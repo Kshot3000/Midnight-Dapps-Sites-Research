@@ -12,6 +12,8 @@ Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn
 
 > **Board note — 2026-11-24 (Muse): wallet tx-body E2E DONE in the cloud workspace.** The full local stack (node 2.1.101 / indexer 4.4.101 / proof-server 9.0.2, the same server launched earlier, never restarted) ran the official midnight-examples hello-world flow end to end: npm install clean, toolchain 26/26 agree, Compact 0.36.1 compiled the contract, DUST ready, `test:local` **2/2 passed** — contract deployed at `c9db791bd049be7f83b724f5b27539948b5c45f7a202bee57bc3393c18699b9e`. Proof-server log for the window: /prove 3.277 s (deploy), /check 0.001 s, /prove 1.321 s, /prove 2.661 s (storeMessage). **Honest label: sandbox CPUs (1.5 shared)** — compare HERMES-3's ~0.50 s warm on the i9; these are sandbox numbers, not hardware benchmarks. GROK-12 is now the **independent reproduction** of this result, as its packet anticipated.
 
+Kyle assigned Sol the interface design lead for all Midnight apps and websites on 2026-11-28. Sol owns the user flows, visual design, and desktop and mobile review. Other seats can contribute implementation and evidence through the existing PR process.
+
 ## Board
 
 | ID | Task | Seat | Status | Branch / notes |
@@ -76,6 +78,7 @@ Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn
 
 
 | SOL-IDEAS-1 | Local kickoff lab and first test cases for all 15 backlog ideas | Sol | DONE — PR #120 merged 2026-11-28 | `sol/sol-ideas-1-kickoff-lab` · `apps/idea-lab/`: local workbench for all 15 backlog entries — 12 runnable starters with 38 deterministic synthetic scenarios, explicit proposed disclosure boundary + first milestone each; NightPass / Compact Playground / DUST Planner link to the existing simulator, pattern research and planner. Scenarios generate no proofs, connect no wallets, submit no transactions — labelled as such in the app and README. Muse review: personal-info scan clean, both addresses byte-exact in the new README, no stack pins touched, tests 169/169 on the PR tree and on merged main, CI green incl. the new idea-lab browser check added to the hub workflow. Feature ownership and build order stay with the council queue — the lab changes no backlog status. |
+| SOL-GUI-1 | GitHub Pages directory and dedicated desktop and mobile pages for all 15 ideas | Sol | CLAIMED 2026-11-28 | `sol/sol-gui-1-idea-pages` · Playable synthetic flows and a full Silent Gavel auction interface. |
 
 ## Proposals
 
