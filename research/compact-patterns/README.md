@@ -34,7 +34,7 @@ One markdown card per outline pattern row (sections A–E, `research/compact-pat
 
 Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 
-### ✅ Done (24 cards, all compile-gated 2026-11-28 UTC, offline --skip-zk)
+### ✅ Done (31 cards, all compile-gated or reference-only 2026-11-28 UTC, offline --skip-zk)
 
 | ID | Card file | Domains | Gate line |
 |---|---|---|---|
@@ -53,8 +53,15 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 | C2 | `c2-send-unshielded.md` | auctions | `GATE c2-send-unshielded exit=0 … 2026-11-28T06:17:24Z` |
 | C3 | `c3-native-night.md` | auctions, escrow | `GATE c3-native-night exit=0 … 2026-11-28T06:17:25Z` |
 | C4 | `c4-balance-guards.md` | auctions | `GATE c4-balance-guards exit=0 … 2026-11-28T06:22:16Z` (2nd attempt; uncast uint sum) |
+| D1 | `d1-schnorr-two-routes.md` | credentials, escrow | route A `GATE d1-schnorr-route-a exit=0 … 2026-11-28T08:02:22Z` (comparison card; route B cited from zk-loan, CI-verified) |
+| D2 | `d2-witness-arithmetic.md` | credentials | `GATE d2-witness-arithmetic exit=0 … 2026-11-28T08:02:23Z` (2nd attempt; `pure` circuit may not call a witness) |
 | D3 | `d3-merkle-membership.md` | voting | `GATE d3-merkle-membership exit=0 … 2026-11-28T04:46:51Z` |
+| D4 | `d4-historic-merkle.md` | credentials | **reference-only** (language repo zerocash + proposal) |
+| D5 | `d5-external-ecdsa.md` | credentials | **reference-only** (language repo `examples/ecdsa/`, `examples/secp256k1/`) |
+| D6 | `d6-hashing-suite.md` | credentials, escrow | `GATE d6-hashing-suite exit=0 … 2026-11-28T08:02:24Z` (2nd attempt; explicit generic args required) — gap closed: first use of keccak256/sha512/hashToCurve |
 | D7 | `d7-x25519-ballot.md` | voting | `GATE d7-x25519-ballot exit=0 … 2026-11-28T04:46:51Z` |
+| D8 | `d8-signature-binding.md` | credentials, escrow | `GATE d8-signature-binding exit=0 … 2026-11-28T08:02:24Z` (2nd attempt; `jubjubSchnorrVerify<1>` explicit generic) |
+| D9 | `d9-emit-events.md` | all | **reference-only** — no example uses `emit` (gap card; stdlib events list cited) |
 | E1 | `e1-commit-reveal.md` | voting, auctions, credentials | `GATE e1-commit-reveal exit=0 … 2026-11-28T06:17:26Z` |
 | E2 | `e2-allowlisted-participation.md` | voting | `GATE e2-allowlisted-participation exit=0 … 2026-11-28T07:10:49Z` |
 | E9 | `e9-deadline-gating.md` | voting, auctions, escrow | `GATE e9-deadline-gating exit=0 … 2026-11-28T07:24:39Z` (2nd attempt; 1st failed: `blockTimeGte` needs the stdlib import) |
@@ -65,7 +72,7 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 
 **Voting domain: complete** (16/16). **Auctions domain: 13/14 cards done** (C14 still queued below).
 
-### ⬜ Queued (30 cards)
+### ⬜ Queued (23 cards)
 
 | ID | Card file (planned) | Domains | Status / notes |
 |---|---|---|---|
@@ -86,13 +93,6 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 | C12 | `c12-evolvenonce-not-composed.md` | escrow | queued — chips source note |
 | C13 | `c13-shielded-escrow-commit.md` | escrow | queued — roulette |
 | C14 | `c14-mip0004-unshielded.md` | auctions | queued — MIP-0004 + token-transfers (docs page stale — code from examples) |
-| D1 | `d1-schnorr-two-routes.md` | credentials, escrow | queued — comparison card; both routes presented, neither endorsed |
-| D2 | `d2-witness-arithmetic.md` | credentials | queued — calculator `divMod`, `schnorr.compact` |
-| D4 | `d4-historic-merkle.md` | credentials | **reference-only** — zerocash + proposal (language repo) |
-| D5 | `d5-external-ecdsa.md` | credentials | **reference-only** — `examples/ecdsa/`, `examples/secp256k1/` (language repo) |
-| D6 | `d6-hashing-suite.md` | credentials, escrow | queued — try gate on stdlib `keccak256/sha512/hashToCurve`; reference-only if the gate fails |
-| D8 | `d8-signature-binding.md` | credentials, escrow | queued — zk-loan |
-| D9 | `d9-emit-events.md` | all | **reference-only** — no example uses `emit` (gap note; stdlib lists events) |
 | E5 | `e5-attestation.md` | credentials | queued — zk-loan |
 | E6 | `e6-ownership-proof.md` | credentials | queued — leaderboard |
 | E7 | `e7-role-rotation.md` | credentials | queued — zk-loan `rotateAdmin` |
@@ -112,7 +112,7 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 - No runtime/simulator/devnet results — compile gate only (outline verification plan item 1; item 2 is a later wave).
 - No testnet, mainnet, funds, wallets, or sign-ups of any kind.
 - Language-repo reference examples (D4/D5/D9 citations) were not compiled against 0.36.1 — cited as reference only.
-- D6 gate attempt not yet made (queued above).
+- D6 gate attempt made this session — passed (see Done table); the gap note (no example uses the hashing suite) stands.
 
 ---
 
