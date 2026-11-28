@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { BID_CAPACITY, bidCommitment, openSimulator, reserveCommitment } from "../src/simulator.mjs";
+
+const bytes = (fill) => new Uint8Array(32).fill(fill);
+const bid = (amount, tag) => ({ amount: BigInt(amount), nonce: bytes(tag) });
+const auctionId = bytes(1);
+const reserve = bid(70, 2);
+const low = bid(76, 3);
+const high = bid(92, 4);
+const heldBack = bid(100, 5);
+const commitEnd = 100;
+const revealEnd = 200;
+const options = {
+  auctionId,
+  commitDeadline: BigInt(commitEnd),
+  revealDeadline: BigInt(revealEnd),
+  depositUnits: 100n,
+  reserveDigest: reserveCommitment(auctionId, reserve.amount, reserve.nonce),
+};
+
+const digest = ({ amount, nonce }) => bidCommitment(auctionId, amount, nonce);
+
+async function atReveal(...bids) {
+  const sim = await openSimulator(options);
+  for (const opening of bids) await sim.commit(opening);
+  sim.advanceTo(commitEnd);
+  return sim;
+}
+
+test("deployment seals the deadlines and uses distinct bid, reserve and auction domains", async () => {
+  await assert.rejects(openSimulator({ ...options, revealDeadline: 100n }), /ordered/);
+  await assert.rejects(openSimulator({ ...options, depositUnits: 0n }), /positive/);
+  await assert.rejects(openSimulator({ ...options, reserveDigest: bytes(0) }), /nonzero/);
+  const sim = await openSimulator(options);
+  assert.equal(sim.ledger().depositUnits, 100n);
+  assert.notDeepEqual(digest(reserve), options.reserveDigest);
+  assert.notDeepEqual(bidCommitment(bytes(9), low.amount, low.nonce), digest(low));
+});
+
+test("admission enforces the fixed ceiling, unique commitments, and capacity", async () => {
+  const sim = await openSimulator(options);
+  await assert.rejects(sim.commit(bid(0, 1)), /fixed deposit ceiling/);
+  await assert.rejects(sim.commit(bid(101, 1)), /fixed deposit ceiling/);
+  await assert.rejects(sim.commit(bid(80, 0)), /nonce must be nonzero/);
+  assert.equal(sim.ledger().bidCount, 0n);
+
+  for (let i = 0; i < BID_CAPACITY; i++) await sim.commit(bid(80, i + 1));
+  await assert.rejects(sim.commit(bid(80, 9)), /bid capacity/);
+  assert.equal(sim.ledger().bidCount, BigInt(BID_CAPACITY));
+
+  const duplicate = await openSimulator(options);
+  await duplicate.commit(low);
+  await assert.rejects(duplicate.commit(low), /already accepted/);
+  assert.equal(duplicate.ledger().bidCount, 1n);
+});
+
+test("compiled circuit enforces both exact deadline boundaries with the runtime clock", async () => {
+  const sim = await openSimulator(options);
+  sim.advanceTo(commitEnd - 1);
+  await sim.commit(low);
+  await sim.commit(high);
+  await assert.rejects(sim.reveal(0n, low), /Reveal window is closed/);
+
+  sim.advanceTo(commitEnd);
+  await assert.rejects(sim.commit(heldBack), /Commit window is closed/);
+  await sim.reveal(0n, low);
+  sim.advanceTo(revealEnd - 1);
+  await sim.reveal(1n, high);
+  await assert.rejects(sim.finalize(reserve, [low, high]), /Reveal window has not ended/);
+
+  sim.advanceTo(revealEnd);
+  await assert.rejects(sim.reveal(1n, high), /Reveal window is closed/);
+  await sim.finalize(reserve, [low, high]);
+  assert.equal(sim.ledger().clearingPrice, 92n);
+  assert.equal(sim.ledger().finalized, true);
+  await assert.rejects(sim.finalize(reserve, [low, high]), /already finalized/);
+});
+
+test("only a matching opening changes the public slot state", async () => {
+  const sim = await atReveal(low, high);
+  await assert.rejects(sim.reveal(2n, high), /Unknown bid slot/);
+  await assert.rejects(sim.reveal(0n, high), /does not match/);
+  await assert.rejects(sim.reveal(0n, { ...low, amount: 79n }), /does not match/);
+  assert.equal(sim.ledger().opened.size(), 0n);
+  const checked = await sim.evaluate("revealBid", { bid: low }, 0n);
+  const [record] = checked.context.callProofDataTrace;
+  assert.deepEqual(checked.result, []);
+  assert.equal(record.publicTranscript.length > 0, true);
+  await sim.reveal(0n, low);
+  await assert.rejects(sim.reveal(0n, low), /already open/);
+  const publicState = sim.ledger();
+  assert.equal(publicState.opened.member(0n), true);
+  assert.deepEqual(publicState.bids.lookup(0n), digest(low));
+  assert.notDeepEqual(publicState.bids.lookup(0n), low.nonce);
+  assert.equal(publicState.clearingPrice, 0n);
+});
+
+test("highest opened bid wins and unopened bids forfeit even if they were higher", async () => {
+  const sim = await atReveal(low, high, heldBack);
+  await sim.reveal(0n, low);
+  await sim.reveal(1n, high);
+  sim.advanceTo(revealEnd);
+  await sim.finalize(reserve, [low, high]);
+  const result = sim.ledger();
+  assert.equal(result.finalized, true);
+  assert.equal(result.hasWinner, true);
+  assert.equal(result.clearingPrice, high.amount);
+  assert.deepEqual(result.winningCommitment, digest(high));
+  assert.deepEqual([...result.forfeited], [2n]);
+  assert.deepEqual(result.bids.lookup(0n), digest(low));
+  assert.deepEqual(result.bids.lookup(2n), digest(heldBack));
+  assert.equal(result.opened.member(2n), false);
+});
+
+test("equal bids use commit order even when opening order is reversed", async () => {
+  const first = bid(92, 8);
+  const sim = await atReveal(first, high);
+  await sim.reveal(1n, high);
+  await sim.reveal(0n, first);
+  sim.advanceTo(revealEnd);
+  await sim.finalize(reserve, [first, high]);
+  assert.deepEqual(sim.ledger().winningCommitment, digest(first));
+});
+
+test("compiled finalization rejects omitted, swapped, or modified admitted openings atomically", async () => {
+  const sim = await atReveal(heldBack, low, high);
+  await sim.reveal(1n, low);
+  await sim.reveal(2n, high);
+  sim.advanceTo(revealEnd);
+  const invalid = [[, low], [, high, low], [, low, { ...high, amount: 50n }]];
+  for (const openings of invalid) {
+    await assert.rejects(sim.finalize(reserve, openings), /every accepted opening/);
+    assert.equal(sim.ledger().finalized, false);
+    assert.equal(sim.ledger().forfeited.size(), 0n);
+    assert.equal(sim.ledger().clearingPrice, 0n);
+  }
+  await sim.finalize(reserve, [, low, high]);
+  assert.deepEqual(sim.ledger().winningCommitment, digest(high));
+  assert.deepEqual([...sim.ledger().forfeited], [0n]);
+});
+
+test("reserve commitment pins the threshold and the threshold itself qualifies", async () => {
+  const exact = bid(70, 7);
+  const sim = await atReveal(exact);
+  await sim.reveal(0n, exact);
+  sim.advanceTo(revealEnd);
+  await assert.rejects(sim.finalize({ ...reserve, amount: 50n }, [exact]), /Reserve opening/);
+  await assert.rejects(sim.finalize({ ...reserve, nonce: bytes(9) }, [exact]), /Reserve opening/);
+  await sim.finalize(reserve, [exact]);
+  assert.equal(sim.ledger().clearingPrice, 70n);
+});
+
+test("a below-reserve auction finalizes without a winner and does not forfeit opened bids", async () => {
+  const below = bid(69, 3);
+  const sim = await atReveal(below);
+  await sim.reveal(0n, below);
+  sim.advanceTo(revealEnd);
+  await sim.finalize(reserve, [below]);
+  assert.equal(sim.ledger().finalized, true);
+  assert.equal(sim.ledger().hasWinner, false);
+  assert.deepEqual(sim.ledger().winningCommitment, bytes(0));
+  assert.equal(sim.ledger().clearingPrice, 0n);
+  assert.equal(sim.ledger().forfeited.size(), 0n);
+});
