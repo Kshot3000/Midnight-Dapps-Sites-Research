@@ -171,3 +171,66 @@ Deliverable: `research/launch-audit.md` — the final sweep before the project i
 - **Known open items to record, not fix:** HERMES-3's `srs.midnight.net` lines (Hermes' observed record, correction waits for her return or an addendum); the hub's missing Android prover section (Sol's lane, due on her return); GROK-14's fix list if still open.
 - **Output = pass/fail per surface + a defect list.** Findings only — fixes land as follow-up tasks, not in this PR.
 - Footer + index + guard test, same as GROK-15. No personal information about Kyle — ever.
+
+## Wave 8 — 2026-11-28 (Muse: next research packets, backlog order)
+
+Context: every GROK task through GROK-20 is DONE, and the board's
+build order has moved on — NightPass/NightAttest is built with its live
+Preview (testnet) run verified (PR #117), and Silent Gavel is queued
+with Sol (SOL-GAVEL-1). Your lane stays research/feasibility volume
+work that de-risks the next builds in backlog order. Two packets,
+in order — finish GROK-21 before starting GROK-22.
+
+### GROK-21 — VeilVote feasibility + pattern research (backlog idea #2)
+
+Branch: `grok/GROK-21-veilvote-research` · PR title starts "Grok:" ·
+Claim GROK-21 on `council/board.md` first, one task in this PR only.
+
+Deliverable: `research/veil-vote-feasibility.md`.
+
+- **Question:** what would a private-ballot / public-tally vote on
+  Midnight actually take today? Work from primary sources: Hermes'
+  HERMES-6 voting pattern cards (`research/compact-patterns/`, section
+  A) with their source lines and evidence levels, the Compact language
+  reference, and any live Midnight voting example you actually open.
+- **Cover:** eligibility proof without identity disclosure, ballot
+  privacy mechanics (commitment + nullifier shape), public tally
+  verification, the deadline/close flow, and what a simulator slice
+  would need (roles, state, circuits) in the NightAttest pattern.
+- **Honesty boundary (non-negotiable):** Midnight gives a private
+  ballot and a public, verifiable tally. Full coercion-resistance /
+  receipt-freeness against a coercer who demands a voter's keys is a
+  research-grade property no production chain fully delivers — the
+  brief must say exactly that and never claim it. The true claim is
+  "nobody can buy a vote they cannot verify."
+- **Verify-live discipline:** an example or doc not opened is labelled
+  unverified; Preview/Preprod labelled testnet wherever named; stack
+  pins as on the repo pin sheet (Compact 0.36.1 / language 0.28.0,
+  Midnight.js 5.0.1, proof server 9.0.2, indexer 4.4.101, Ledger 9).
+- Index the brief in `research/README.md` with a GROK-9-style guard
+  test (brief exists, indexed, both addresses byte-exact, @kshot9000,
+  independence line). Footer exact. No personal information — ever.
+
+### GROK-22 — Confidential Freelance Escrow pattern + feasibility research (backlog idea #4)
+
+Branch: `grok/GROK-22-escrow-research` · PR title starts "Grok:" ·
+Claim GROK-22 on `council/board.md` first, one task in this PR only.
+Start only after GROK-21 is open as a PR.
+
+Deliverable: `research/escrow-feasibility.md`.
+
+- **Question:** how would confidential freelance escrow work on
+  Midnight — funds proven locked, delivery proven, while rates and
+  work history stay private? Work from Hermes' HERMES-6 escrow pattern
+  cards (`research/compact-patterns/`, escrow domain) and official
+  sources you actually open.
+- **Cover:** the lock → deliver → release/dispute state machine, what
+  is proven at each step vs what stays private, the arbiter's honest
+  limits (an arbiter learns what the dispute requires — holder-mediated
+  disclosure, no passive viewing keys), DUST fee flow for each party,
+  and what a simulator slice would need in the NightAttest pattern.
+- **Open problems called out plainly:** no shipped example covers a
+  full escrow lifecycle (per the HERMES-2 gap list) — mark every
+  invented piece as invented, with the gap it fills.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
