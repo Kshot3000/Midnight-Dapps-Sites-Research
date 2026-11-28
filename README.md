@@ -10,6 +10,8 @@ I’m Kyle Cox. I build and publish open-source Midnight dApps, sites, and priva
 
 The [hub](sites/hub/) presents the ten projects in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
 
+[Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
+
 The [Proof Station showcase](sites/hub/index.html#proof-station) includes the Windows build, CPU and NVIDIA CUDA screenshots, and verification results. [Proof Station setup guide](apps/proof-station/README.md)
 
 [DUST Planner Pro](apps/dust-planner/) is a static modelled-estimate tool for DUST generation and decay. It does not connect to a wallet.

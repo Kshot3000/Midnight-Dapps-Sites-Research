@@ -106,20 +106,25 @@ test("the ten projects appear in backlog order with status and primitive descrip
   }
 });
 
-test("the hub shows Proof Station v0.2.0 and a short Android prover v0.5.0 mention", () => {
+test("the hub shows Proof Station and an Android release with matching download and notes", () => {
   assert.match(hub, /Windows x64 · v0\.2\.0/);
   assert.doesNotMatch(hub, /v0\.1\.2/);
   const android = hub.match(/<section\b[^>]*\bid="android-prover"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(android, "hub needs an #android-prover section");
   const card = android[1];
-  assert.match(card, /v0\.5\.0/);
-  assert.doesNotMatch(card, /v0\.4\.0/);
-  assert.match(card, /built to prove on your phone, first device run coming soon/);
+  const version = card.match(/Android 8\.0\+ · (v\d+\.\d+\.\d+)/)?.[1];
+  assert.ok(version, "Android showcase needs a release version");
+  const releases = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases";
+  assert.ok(card.includes(`href="${releases}/download/${version}/midnight-prover-${version}.apk"`));
+  assert.ok(card.includes(`href="${releases}/tag/${version}"`));
+  assert.match(card, /requires one uninstall/);
   assert.match(card, /localhost by default/);
-  assert.match(card, /testnet/i);
+  assert.match(card, /Preview and Preprod testnets/);
   assert.match(card, /unaudited/i);
   assert.match(card, /\bfree\b/i);
-  assert.match(card, /apps\/android-prover\//);
+  assert.match(card, /apps\/android-prover\/README\.md/);
+  assert.match(card, /research\/in-app-prove-verification\.md/);
+  assert.match(card, /Android emulator capture · v0\.7\.1/);
 });
 
 test("hub links and assets resolve from a GitHub Pages project path", () => {

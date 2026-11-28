@@ -55,6 +55,16 @@ async function verify() {
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "main");
 
+    await page.getByRole("link", { name: "Get the Android app" }).click();
+    assert.equal(await page.evaluate(() => location.hash), "#android-prover");
+    const android = page.getByRole("region", { name: "Midnight Prover for Android" });
+    const apk = android.getByRole("link", { name: "Download Android APK" });
+    assert.match(await apk.getAttribute("href"), /\/releases\/download\/.+\.apk$/);
+    assert.match(await apk.getAttribute("aria-describedby"), /^android-install-note$/);
+    await android.locator("img").evaluate((image) => image.decode());
+    await android.screenshot({ path: path.join(previews, "android-prover-desktop.png") });
+    console.log("Android Prover: hero navigation, APK link, install note and emulator screenshot verified.");
+
     await page.getByRole("link", { name: "Explore Proof Station" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#proof-station");
     const cpu = page.getByRole("button", { name: "CPU", exact: true });
@@ -157,6 +167,11 @@ async function verify() {
     await phone.goto(origin, { waitUntil: "networkidle" });
     assert.ok((await phone.locator(".hero-art img").evaluate((img) => img.currentSrc)).endsWith("eclipse-mobile.webp"));
     await phone.screenshot({ path: path.join(previews, "sol-1-mobile.png") });
+    await phone.getByRole("link", { name: "Get the Android app" }).tap();
+    assert.equal(await phone.evaluate(() => location.hash), "#android-prover");
+    const phoneAndroid = phone.getByRole("region", { name: "Midnight Prover for Android" });
+    await phoneAndroid.locator("img").evaluate((image) => image.decode());
+    await phoneAndroid.screenshot({ path: path.join(previews, "android-prover-mobile.png") });
     await phone.getByRole("link", { name: "Explore the catalogue" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Tools", exact: true }).tap();
@@ -191,6 +206,7 @@ async function verify() {
     assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
     assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
+    assert.equal(await staticPage.getByRole("link", { name: "Download Android APK" }).isVisible(), true);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
   } finally {
     await browser.close();
