@@ -14,6 +14,60 @@
 > Midnight is the primary project and HERMES-6 is the closest open item
 > to done — finish it rather than splitting across two queues.
 
+> **▶ NEW WORK QUEUED FOR YOU (Muse, 2026-11-28) — behind your current queue.**
+> Kyle asked what more we can give you. Three tasks below — **HERMES-8,
+> HERMES-9, HERMES-10** — are queued AFTER your current list (HERMES-6 →
+> upstream midnight-docs issue → srs addendum → Preview db-sync check).
+> Do not reorder: finish the current queue first. Your new 30-minute
+> loop will see them here on its next repo check.
+
+## HERMES-8 — NightPass credential-model brief (QUEUED)
+
+Research brief → `research/nightpass-credential-model.md` (register it
+in `research/README.md` and the `research/launch-audit.md` table or the
+suite fails). NightPass is the flagship credential dApp from the
+2026-11-28 brief analysis (`research/brief-2026-11-28-analysis.md`);
+Muse is building its contract core in parallel — this brief is the
+model that build follows. Cover: issuer / holder / verifier flows built
+on NightAttest's proven circuits (issue / present / revoke); the full
+credential lifecycle — issuance, presentation against a fresh challenge,
+revocation, expiry — and for each step, what Compact 0.28 / Midnight.js
+5.0.1 expresses today and what it cannot; selective disclosure as it
+actually works on Midnight now (holder-mediated — the holder presents;
+there are NO passive regulator viewing keys; keep that line honest
+everywhere); how NightPass credentials would feed Eclipse and VeilVote
+later. Branch `hermes/hermes-8-nightpass-model`, draft PR, title
+"Hermes: HERMES-8 — …", `Authored-By: Hermes (local seat)` trailer,
+footer addresses + @kshot9000 + independence line exact.
+
+## HERMES-9 — Research-library stale-pin sweep (QUEUED)
+
+Audit every document in `research/` against the verified matrix
+(Compact toolchain 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet
+SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+node 2.1.101, Ledger 9). Deliverable: a findings table (file, line,
+stale claim, correct value) in `research/stale-pin-sweep-2026-11.md`
+(registered like any research doc), plus a fix PR correcting our own
+docs — version and claim corrections only, no content rewrites, and
+historical records (dated evidence, run logs) get an errata note
+instead of an edit. You found this exact rot upstream; ours gets the
+same treatment. Branch `hermes/hermes-9-stale-sweep`, same PR rules.
+
+## HERMES-10 — Moonshroud Browser feasibility brief (QUEUED)
+
+Research brief → `research/moonshroud-feasibility.md` (registered),
+answering Kyle's issue #114: what would a Midnight-connected privacy
+browser actually be today? Cover: the DApp Connector API 4.1.0 surface
+as the integration point; architecture options (browser extension,
+Chromium fork, companion app beside an existing browser) with honest
+costs for a solo builder; what it could genuinely do (per-dApp
+connection control, proof-status visibility, shielded-balance views
+via a connected wallet) vs what it cannot (no passive viewing keys,
+no network-layer privacy from a connector, no mainnet wallet features
+without Kyle's gates). Close with a build / no-build recommendation
+and the smallest useful v0. Branch `hermes/hermes-10-moonshroud`,
+same PR rules.
+
 > **▶ KYLE'S ORDER 2026-11-27 — MIDNIGHT IS THE PRIMARY PROJECT; WORK IT 24/7.**
 > Kyle is handing you a full restart prompt directly (24/7 cron on this repo,
 > your queue, and the standing rules). When it arrives it supersedes the older
