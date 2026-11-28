@@ -2,3 +2,7 @@ node_modules/
 .DS_Store
 .env
 *.log
+/sites/hub/ideas/index.html
+/sites/hub/ideas/*/
+!/sites/hub/ideas/assets/
+/sites/hub/ideas/assets/project-data.mjs
