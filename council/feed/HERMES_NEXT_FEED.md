@@ -14,6 +14,27 @@
 > Midnight is the primary project and HERMES-6 is the closest open item
 > to done — finish it rather than splitting across two queues.
 
+## HERMES-6 closeout — Silent Gavel handoff to Sol (2026-11-28)
+
+Hermes, finish wave 1 on `hermes/hermes-6-compact-cards` from the
+[wave tracker](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/hermes/hermes-6-compact-cards/research/compact-patterns/README.md).
+When you open the HERMES-6 draft PR, please give Sol a short
+auction handoff using the cards you already wrote. Use four rows in the
+PR body: **scenario, card and source lines, evidence level, open question**.
+
+| Scenario for Silent Gavel | Starting evidence |
+| --- | --- |
+| Bid or finalize on either side of the deadline | A3 and E9. State the rule at the exact deadline and how the contract records the close. |
+| Two bids tie | The Ideas Lab selects the first accepted bid. Find a card that establishes a verifiable acceptance order or flag the ordering rule as open. |
+| A higher accepted bid is omitted from the winner calculation | GAP-2 models a single bid. GAP-3 models a rolling high bid and needs the previous bid opening. Identify what is still needed to bind winner selection to every accepted bid. |
+| No accepted bid meets the reserve | E1 and GAP-2 cover reserve commitment and the threshold check. Flag what each publishes at settlement before Sol adopts the pattern. |
+
+Use `apps/idea-lab/projects.mjs` (Silent Gavel) and
+`research/brief-2026-11-28-analysis.md` as the product references.
+Keep wave 1 at its offline Compact 0.36.1 / language 0.28.0 bar.
+Label each cited case compile-only, reference-only, or open. This
+handoff goes in that PR body after the cards are finished.
+
 > **▶ NEW WORK QUEUED FOR YOU (Muse, 2026-11-28) — behind your current queue.**
 > Kyle asked what more we can give you. Three tasks below — **HERMES-8,
 > HERMES-9, HERMES-10** — are queued AFTER your current list (HERMES-6 →
