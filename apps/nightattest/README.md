@@ -48,7 +48,12 @@ The contract tests cover issuer authorization, replay, forged paths, revocation 
 
 ## Live proof run
 
-For the separate live slice, I’m targeting Preview (testnet) with Midnight.js **5.0.1**, DApp Connector API **4.1.0**, Wallet SDK **2.0.1**, proof server **9.0.2**, indexer **4.4.101** and node **2.1.101** on Ledger 9. The public SRS host is `srs.midnight.network`. Preview (testnet) uses the Midnight-hosted indexer. Preprod (testnet) and mainnet use Blockfrost Midnight or self-hosted indexing. The [browser DApp guide](https://docs.midnight.network/guides/browser-dapp) is Ledger 8-era. I use the [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) for the pins.
+**Done — verified on Preview (testnet), 2026-11-28.** The full runbook
+(exact commands, runner, timings, contract address, and the transaction
+ID for each step) is in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md);
+the runner is in [`live/`](live/) and the machine-readable results in
+[`live-run-results-2026-11-28.json`](live-run-results-2026-11-28.json).
+The live slice targeted Preview (testnet) with Midnight.js **5.0.1**, DApp Connector API **4.1.0**, Wallet SDK **2.0.1**, proof server **9.0.2**, indexer **4.4.101** and node **2.1.101** on Ledger 9. The public SRS host is `srs.midnight.network`. Preview (testnet) uses the Midnight-hosted indexer. Preprod (testnet) and mainnet use Blockfrost Midnight or self-hosted indexing. The [browser DApp guide](https://docs.midnight.network/guides/browser-dapp) is Ledger 8-era. I use the [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) for the pins.
 
 I need my Preview (testnet) wallet address for faucet funding and my wallet signature for DUST registration. The faucet supplies 5,000 tNIGHT per request. **NIGHT must be registered for DUST generation before it can generate DUST to pay fees.** Once it has DUST, the live flow needs a deployed NightAttest contract, a registration transaction, a fresh challenge and a proof-backed presentation transaction. The verifier must check the expected contract’s finalized state for that exact challenge. The [DUST registration brief](../../research/dust-registration.md) covers registration and the first-fee flow.
 
