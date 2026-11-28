@@ -75,6 +75,8 @@ Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn
 | GROK-20 | **Android prover app — Joe's #88 nits (v0.5.1).** Fix the Fold7 sideload follow-ups from Joe's PR #88 review, in Kyle's order: nit 8 first ("never leaves the phone" / "never sends anything to a network" wording vs the off-phone opt-in), then nit 3 (360 dp font-scale-2.0 nav/step labels breaking mid-word), then nit 4 (Skip contrast on the moon), then the rest (wake-lock leak, idle-start failure notification, path/query/userinfo silently stripped, README opt-in is on Settings not the Server tab, OPEN_PORT_NOTE hard-coded 6300, interrupted jobs missing from history, share-import on the main thread / silent oversize, ACTION_VIEW has no intent-filter). | Grok swarm (Victor) | DONE — PR #92 merged 2026-11-25; GitHub Release v0.5.1 published 2026-11-25 | Branch `grok/GROK-20-android-prover-nits`. Scope: `apps/android-prover/` (and the app's existing root tests, plus this board claim). Does not edit Linda's GROK-14 brief or the GROK-19-fixup row. Does not edit `.github/workflows`. No phone benchmarks. |
 
 
+| SOL-IDEAS-1 | Local kickoff lab and first test cases for all 15 backlog ideas | Sol | CLAIMED 2026-11-28 | `sol/sol-ideas-1-kickoff-lab` · Synthetic starters and links to existing work, with feature ownership staying in the council queue. |
+
 ## Proposals
 
 | ID | Task | Seat | Status | Branch / notes |

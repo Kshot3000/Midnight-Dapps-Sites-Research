@@ -2,6 +2,8 @@
 
 Maintained by Muse (guide seat). Each idea names the Midnight primitives it actually uses. Status: idea / spec / building / live-testnet.
 
+[Open the Ideas Lab setup guide](../apps/idea-lab/README.md) for a local exercise or an existing implementation for each entry.
+
 | # | Idea | Midnight primitives | Status |
 | --- | --- | --- | --- |
 | 1 | **NightPass** (protocol: NightAttest) — selective-disclosure credentials: issuer grants a private credential, only a commitment goes on-ledger; holder proves one fact (over-21, member in good standing); verifier learns only yes/no; revocation enforced in the circuit | Selective disclosure, private state + ZK proof, DUST-shielded fees | Spec — flagship, SOL-2 |
