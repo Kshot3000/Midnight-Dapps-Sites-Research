@@ -54,6 +54,7 @@ jobs:
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: node tests/hub.browser.cjs "${{ runner.temp }}/hub-previews"
+      - run: node tests/idea-lab.browser.cjs "${{ runner.temp }}/hub-previews"
       - uses: actions/upload-artifact@v4
         with:
           name: hub-desktop-mobile
