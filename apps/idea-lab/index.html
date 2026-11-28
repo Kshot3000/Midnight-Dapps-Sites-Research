@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1019">
+  <meta name="description" content="Explore all 15 Midnight Dapps ideas and run local exercises with synthetic data.">
+  <title>Midnight Ideas Lab</title>
+  <link rel="stylesheet" href="./lab.css?v=1">
+  <script type="module" src="./lab.mjs?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#project">Skip to selected project</a>
+  <header class="masthead wrap">
+    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">Midnight Dapps, Sites &amp; Research</a>
+    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/ideas/backlog.md">Backlog on GitHub</a>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Midnight Ideas Lab</h1>
+      <p>Run a first exercise for each new idea and find the code for projects already underway.</p>
+      <p class="scope">Local exercises use synthetic data. They do not create zero-knowledge proofs, connect wallets or submit transactions.</p>
+    </section>
+
+    <noscript>
+      <p>Enable JavaScript to run the scenarios. The <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/ideas/backlog.md">backlog</a> lists all 15 ideas.</p>
+    </noscript>
+
+    <div class="workbench" id="workbench" hidden>
+      <nav class="project-nav" aria-label="Projects">
+        <ol id="projects"></ol>
+      </nav>
+      <div class="project-picker">
+        <label for="project-select">Project</label>
+        <select id="project-select"></select>
+      </div>
+
+      <section id="project" class="project" aria-labelledby="project-title" tabindex="-1">
+        <p class="status" id="project-status"></p>
+        <h2 id="project-title"></h2>
+        <p id="project-summary" class="summary"></p>
+        <div id="existing" hidden>
+          <a class="button" id="existing-link"></a>
+          <a class="secondary-link" id="evidence-link" hidden></a>
+        </div>
+
+        <div id="starter" hidden>
+          <form id="scenario-form">
+            <div class="scenario-controls">
+              <div class="field">
+                <label for="scenario">Scenario</label>
+                <select id="scenario"></select>
+              </div>
+              <button class="button" type="submit">Run scenario</button>
+            </div>
+            <details>
+              <summary>Synthetic inputs</summary>
+              <pre id="scenario-input"></pre>
+            </details>
+          </form>
+          <div id="scenario-result" class="result" role="status" aria-atomic="true"></div>
+
+          <dl class="boundaries">
+            <div>
+              <dt>Proposed public output</dt>
+              <dd id="public-output"></dd>
+            </div>
+            <div>
+              <dt>Proposed private data</dt>
+              <dd id="private-plan"></dd>
+            </div>
+          </dl>
+        </div>
+        <section class="next" aria-labelledby="next-title">
+          <h3 id="next-title">First implementation milestone</h3>
+          <p id="next-step"></p>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details>
+      <summary>Support this project</summary>
+      <dl class="donations">
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>

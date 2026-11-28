@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b15">
-  <meta name="description" content="Explore Kyle Cox’s Midnight testnet projects and Midnight Proof Station, a Windows app for running a Preview node and generating CPU and CUDA sample proofs.">
+  <meta name="description" content="Download Midnight Prover for Android, explore Proof Station for Windows, and follow Kyle Cox’s Midnight testnet projects.">
   <title>Midnight Dapps, Sites &amp; Research · Kyle Cox</title>
   <link rel="icon" type="image/png" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./assets/hub.css?v=3">
+  <link rel="stylesheet" href="./assets/hub.css?v=4">
   <script defer src="./assets/hub.js?v=2"></script>
 </head>
 <body id="top">
@@ -19,8 +19,9 @@
         <span>Midnight <small>Dapps, Sites &amp; Research</small></span>
       </a>
       <nav aria-label="Main navigation">
-        <a class="nav-highlight" href="#proof-station">Proof Station</a>
-        <a href="#catalogue">Catalogue</a>
+        <a class="nav-highlight" href="#android-prover">Android Prover</a>
+        <a href="#proof-station">Proof Station</a>
+        <a href="./ideas/">All ideas</a>
         <a href="#how-midnight-works">Privacy</a>
         <a href="#support">Support</a>
       </nav>
@@ -39,10 +40,45 @@
         <h1 id="hero-title">Midnight dApps<br><em>built in the open.</em></h1>
         <p class="hero-intro">I build privacy-preserving apps and developer tools for Midnight. Explore the project designs, open-source code, and progress on testnet.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#proof-station">Explore Proof Station</a>
+          <a class="button button-primary" href="#android-prover">Get the Android app</a>
+          <a class="button button-quiet" href="#proof-station">Explore Proof Station</a>
           <a class="button button-quiet" href="#catalogue">Explore the catalogue</a>
         </div>
         <p class="network-note">Preview &amp; Preprod testnets</p>
+      </div>
+    </section>
+
+    <section class="android-section section" id="android-prover" aria-labelledby="android-prover-title">
+      <div class="wrap android-feature">
+        <div class="android-copy proof-intro">
+          <p class="eyebrow">Android 8.0+ · v0.8.1</p>
+          <h2 id="android-prover-title">Midnight Prover for Android</h2>
+          <p>A free, unaudited app for Preview and Preprod testnets. Load a proof payload, send it to the official Midnight proof server 9.0.2, and copy or save the returned proof.</p>
+          <div class="proof-actions">
+            <a class="button button-primary" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/download/v0.8.1/midnight-prover-v0.8.1.apk"
+               aria-describedby="android-install-note">Download Android APK</a>
+            <a class="button button-quiet" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/android-prover/README.md">Android setup guide</a>
+          </div>
+          <p class="proof-download-note" id="android-install-note">Sideload from GitHub. Upgrading from an earlier build requires one uninstall, which clears saved server settings and job history. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.1">Release notes</a></p>
+          <dl class="android-details">
+            <div>
+              <dt>Proof server required</dt>
+              <dd>The app connects to localhost by default. The setup guide covers running the server and checking its connection.</dd>
+            </div>
+            <div>
+              <dt>Emulator verification</dt>
+              <dd>Release v0.7.1 returned a proof for a bundled DUST-spend sample against the stock server. Phone performance is still unmeasured. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/in-app-prove-verification.md">Read the verification report</a></dd>
+            </div>
+          </dl>
+        </div>
+        <figure class="android-capture">
+          <a class="proof-preview" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/evidence/hermes-7/04-prove-result-1.1s-v0.7.1.png"
+             aria-label="Open full-size Android emulator screenshot">
+            <img src="./assets/android-prover-emulator.webp" width="540" height="1200" loading="lazy" decoding="async"
+                 alt="Midnight Prover showing the returned 2.9 KB DUST-spend sample proof and the copy button.">
+          </a>
+          <figcaption>Android emulator capture · v0.7.1</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -100,21 +136,10 @@
         </div>
       </div>
     </section>
-
-
-    <section class="wrap section" id="android-prover" aria-labelledby="android-prover-title">
-      <div class="section-intro">
-        <p class="eyebrow">Android · v0.5.0</p>
-        <h2 id="android-prover-title">Midnight Prover for Android</h2>
-        <p>A free, unaudited testnet app, built to prove on your phone, first device run coming soon (localhost by default).</p>
-        <p><a class="button button-quiet" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/android-prover/">Android prover guide</a></p>
-      </div>
-    </section>
-
     <section class="wrap section catalogue" id="catalogue" aria-labelledby="catalogue-title">
       <div class="section-intro">
         <h2 id="catalogue-title">Project catalogue</h2>
-        <p>My build queue in order, with the privacy design and testnet status of each project.</p>
+        <p>Browse the original catalogue below or <a href="./ideas/">explore all 15 idea pages</a> and try the prototypes.</p>
       </div>
 
       <div class="filters" id="catalogue-filters" hidden>

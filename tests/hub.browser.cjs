@@ -12,6 +12,7 @@ const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".webp": "image/webp",
   ".png": "image/png",
 };
@@ -21,7 +22,8 @@ const server = http.createServer((request, response) => {
     response.writeHead(404).end();
     return;
   }
-  const filename = path.resolve(root, pathname.slice(prefix.length) || "index.html");
+  const relative = pathname.slice(prefix.length);
+  const filename = path.resolve(root, relative + (pathname.endsWith("/") ? "index.html" : ""));
   if (!filename.startsWith(root + path.sep) || !fs.existsSync(filename)) {
     response.writeHead(404).end();
     return;
@@ -54,6 +56,16 @@ async function verify() {
     assert.equal(await page.evaluate(() => document.activeElement.className), "skip-link");
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "main");
+
+    await page.getByRole("link", { name: "Get the Android app" }).click();
+    assert.equal(await page.evaluate(() => location.hash), "#android-prover");
+    const android = page.getByRole("region", { name: "Midnight Prover for Android" });
+    const apk = android.getByRole("link", { name: "Download Android APK" });
+    assert.match(await apk.getAttribute("href"), /\/releases\/download\/.+\.apk$/);
+    assert.match(await apk.getAttribute("aria-describedby"), /^android-install-note$/);
+    await android.locator("img").evaluate((image) => image.decode());
+    await android.screenshot({ path: path.join(previews, "android-prover-desktop.png") });
+    console.log("Android Prover: hero navigation, APK link, install note and emulator screenshot verified.");
 
     await page.getByRole("link", { name: "Explore Proof Station" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#proof-station");
@@ -157,6 +169,11 @@ async function verify() {
     await phone.goto(origin, { waitUntil: "networkidle" });
     assert.ok((await phone.locator(".hero-art img").evaluate((img) => img.currentSrc)).endsWith("eclipse-mobile.webp"));
     await phone.screenshot({ path: path.join(previews, "sol-1-mobile.png") });
+    await phone.getByRole("link", { name: "Get the Android app" }).tap();
+    assert.equal(await phone.evaluate(() => location.hash), "#android-prover");
+    const phoneAndroid = phone.getByRole("region", { name: "Midnight Prover for Android" });
+    await phoneAndroid.locator("img").evaluate((image) => image.decode());
+    await phoneAndroid.screenshot({ path: path.join(previews, "android-prover-mobile.png") });
     await phone.getByRole("link", { name: "Explore the catalogue" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Tools", exact: true }).tap();
@@ -169,6 +186,59 @@ async function verify() {
     await phone.waitForFunction(() => document.querySelector("#proof-preview-cuda img").naturalWidth === 1028);
     await phone.screenshot({ path: path.join(previews, "proof-station-mobile.png") });
     console.log("Mobile: hero image, navigation, touch filtering, and CUDA preview verified.");
+
+    await page.getByRole("link", { name: "All ideas", exact: true }).click();
+    const directory = new URL("ideas/", origin).href;
+    assert.equal(page.url(), directory);
+    const routes = await page.locator(".idea-card").evaluateAll((links) => links.map((link) => link.href));
+    assert.equal(new Set(routes).size, 15);
+    await page.screenshot({ path: path.join(previews, "midnight-ideas-desktop.png"), fullPage: true });
+    await phone.setViewportSize({ width: 320, height: 850 });
+    await phone.goto(directory);
+    await phone.screenshot({ path: path.join(previews, "midnight-ideas-mobile.png"), fullPage: true });
+    for (const route of routes) {
+      const response = await page.goto(route);
+      assert.equal(response.status(), 200, route);
+      assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1, route);
+      const run = page.getByRole("button", { name: "Run scenario" });
+      if (await run.count()) {
+        await run.click();
+        assert.ok((await page.locator("#outcome").innerText()).length > 0, route);
+      } else {
+        assert.equal(await page.getByRole("heading", { name: "What you can try today" }).isVisible(), true, route);
+      }
+      await phone.goto(route);
+      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320, route);
+    }
+    await page.goto(directory + "dust-planner/");
+    await page.getByRole("link", { name: "Open DUST Planner" }).click();
+    assert.equal(page.url(), directory + "dust-planner/planner/");
+    assert.equal(await page.locator("#planner").isVisible(), true);
+
+    const auctionPage = directory + "silent-gavel/";
+    await page.goto(auctionPage);
+    await page.locator(".lot img").evaluate((image) => image.decode());
+    await page.screenshot({ path: path.join(previews, "silent-gavel-desktop.png"), fullPage: true });
+    const amount = page.getByLabel("Your bid");
+    await amount.fill("99");
+    await page.getByRole("button", { name: "Review bid" }).click();
+    await page.getByRole("button", { name: "Edit bid" }).click();
+    await amount.fill("100");
+    await page.getByRole("button", { name: "Review bid" }).click();
+    assert.match(await page.locator("#bid-review").innerText(), /100 demo credits/);
+    await page.getByRole("button", { name: "Confirm demo bid" }).click();
+    assert.equal(await page.locator("#bid-count").innerText(), "3");
+    await page.getByRole("button", { name: "Close demo auction" }).click();
+    assert.equal(await page.locator("#auction-outcome").innerText(), "Winning bid reference: SG-03.");
+    await page.getByRole("button", { name: "Reset demo" }).click();
+    assert.equal(await page.locator("#bid-count").innerText(), "2");
+    assert.equal(await page.locator("#auction-outcome").innerText(), "");
+
+    await phone.goto(auctionPage);
+    await phone.locator(".lot img").evaluate((image) => image.decode());
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
+    await phone.screenshot({ path: path.join(previews, "silent-gavel-mobile.png"), fullPage: true });
+    console.log("Ideas Pages: all 15 routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
 
     const rejected = await browser.newContext();
     await rejected.addInitScript(() => {
@@ -191,6 +261,7 @@ async function verify() {
     assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
     assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
+    assert.equal(await staticPage.getByRole("link", { name: "Download Android APK" }).isVisible(), true);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
   } finally {
     await browser.close();

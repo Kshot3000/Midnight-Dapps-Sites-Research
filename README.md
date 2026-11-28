@@ -8,7 +8,9 @@ I’m Kyle Cox. I build and publish open-source Midnight dApps, sites, and priva
 - **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
 - **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
 
-The [hub](sites/hub/) presents the ten projects in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
+The [hub](sites/hub/) links to a dedicated page for each of the 15 projects in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
+
+[Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
 
 The [Proof Station showcase](sites/hub/index.html#proof-station) includes the Windows build, CPU and NVIDIA CUDA screenshots, and verification results. [Proof Station setup guide](apps/proof-station/README.md)
 
@@ -57,14 +59,17 @@ Exact pins for **Preview and Preprod testnets**. I checked these on 2026-11-23 a
 
 ## Preview and validate the hub
 
-From the repo root, run the tests with Node.js 24. Serve the static files locally with Python 3, then open the preview URL.
+From the repo root, use Node.js 24 to run the tests and generate the static idea pages. Serve the site locally with Python 3, then open the preview URL.
 
 ```sh
 npm test
+npm run build:pages
 python3 -m http.server 4173 --bind 127.0.0.1 --directory sites/hub
 ```
 
 [Open the local hub](http://127.0.0.1:4173/)
+
+The idea directory is at `/ideas/`. Its individual pages share the Ideas Lab’s synthetic scenarios. Silent Gavel also includes an interactive demo auction, and DUST Planner opens the existing modelled-estimate calculator. The Silent Gavel lot illustration was generated for the demo.
 
 The tests check the repo layout, catalogue order and project labels, link targets, asset cache keys, and complete donation addresses on every authored page. Bump the `?v=` key in the HTML whenever the referenced CSS or JavaScript changes.
 

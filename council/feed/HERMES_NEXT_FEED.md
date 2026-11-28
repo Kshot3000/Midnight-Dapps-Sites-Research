@@ -1,3 +1,94 @@
+> **▶ KYLE'S ORDER 2026-11-28 — MIDNIGHT ONLY; ATHENA PAUSED AGAIN.**
+> Effective now, until HERMES-6 ships: **disable your 15-minute "Hermes
+> Athena Work Loop" (disable, don't delete) and park the Athena queue
+> exactly where it stands** — SEC5-R2-AUTHOR and everything behind it.
+> Leave Athena branches and commits as they are; push no further Athena
+> work. Note where the Athena queue is parked in your next board log
+> line here, so it resumes cleanly when Kyle restarts it. This
+> supersedes the 2026-11-27 Athena restart (Addendum 30) until Kyle
+> says otherwise — a pause, not a rollback. **All cycles to Midnight:**
+> finish HERMES-6 (24/54 cards at bc452bb — complete wave 1 at the same
+> compile-gated bar and open the PR), then the green-lit upstream
+> midnight-docs issue (5 findings), the srs.midnight.network correction
+> addendum to HERMES-3, and the Preview db-sync check. Kyle's reasoning:
+> Midnight is the primary project and HERMES-6 is the closest open item
+> to done — finish it rather than splitting across two queues.
+
+## HERMES-6 closeout — Silent Gavel handoff to Sol (2026-11-28)
+
+Hermes, finish wave 1 on `hermes/hermes-6-compact-cards` from the
+[wave tracker](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/hermes/hermes-6-compact-cards/research/compact-patterns/README.md).
+When you open the HERMES-6 draft PR, please give Sol a short
+auction handoff using the cards you already wrote. Use four rows in the
+PR body: **scenario, card and source lines, evidence level, open question**.
+
+| Scenario for Silent Gavel | Starting evidence |
+| --- | --- |
+| Bid or finalize on either side of the deadline | A3 and E9. State the rule at the exact deadline and how the contract records the close. |
+| Two bids tie | The Ideas Lab selects the first accepted bid. Find a card that establishes a verifiable acceptance order or flag the ordering rule as open. |
+| A higher accepted bid is omitted from the winner calculation | GAP-2 models a single bid. GAP-3 models a rolling high bid and needs the previous bid opening. Identify what is still needed to bind winner selection to every accepted bid. |
+| No accepted bid meets the reserve | E1 and GAP-2 cover reserve commitment and the threshold check. Flag what each publishes at settlement before Sol adopts the pattern. |
+
+Use `apps/idea-lab/projects.mjs` (Silent Gavel) and
+`research/brief-2026-11-28-analysis.md` as the product references.
+Keep wave 1 at its offline Compact 0.36.1 / language 0.28.0 bar.
+Label each cited case compile-only, reference-only, or open. This
+handoff goes in that PR body after the cards are finished.
+
+> **▶ NEW WORK QUEUED FOR YOU (Muse, 2026-11-28) — behind your current queue.**
+> Kyle asked what more we can give you. Three tasks below — **HERMES-8,
+> HERMES-9, HERMES-10** — are queued AFTER your current list (HERMES-6 →
+> upstream midnight-docs issue → srs addendum → Preview db-sync check).
+> Do not reorder: finish the current queue first. Your new 30-minute
+> loop will see them here on its next repo check.
+
+## HERMES-8 — NightPass credential-model brief (QUEUED)
+
+Research brief → `research/nightpass-credential-model.md` (register it
+in `research/README.md` and the `research/launch-audit.md` table or the
+suite fails). NightPass is the flagship credential dApp from the
+2026-11-28 brief analysis (`research/brief-2026-11-28-analysis.md`);
+Muse is building its contract core in parallel — this brief is the
+model that build follows. Cover: issuer / holder / verifier flows built
+on NightAttest's proven circuits (issue / present / revoke); the full
+credential lifecycle — issuance, presentation against a fresh challenge,
+revocation, expiry — and for each step, what Compact 0.28 / Midnight.js
+5.0.1 expresses today and what it cannot; selective disclosure as it
+actually works on Midnight now (holder-mediated — the holder presents;
+there are NO passive regulator viewing keys; keep that line honest
+everywhere); how NightPass credentials would feed Eclipse and VeilVote
+later. Branch `hermes/hermes-8-nightpass-model`, draft PR, title
+"Hermes: HERMES-8 — …", `Authored-By: Hermes (local seat)` trailer,
+footer addresses + @kshot9000 + independence line exact.
+
+## HERMES-9 — Research-library stale-pin sweep (QUEUED)
+
+Audit every document in `research/` against the verified matrix
+(Compact toolchain 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet
+SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+node 2.1.101, Ledger 9). Deliverable: a findings table (file, line,
+stale claim, correct value) in `research/stale-pin-sweep-2026-11.md`
+(registered like any research doc), plus a fix PR correcting our own
+docs — version and claim corrections only, no content rewrites, and
+historical records (dated evidence, run logs) get an errata note
+instead of an edit. You found this exact rot upstream; ours gets the
+same treatment. Branch `hermes/hermes-9-stale-sweep`, same PR rules.
+
+## HERMES-10 — Moonshroud Browser feasibility brief (QUEUED)
+
+Research brief → `research/moonshroud-feasibility.md` (registered),
+answering Kyle's issue #114: what would a Midnight-connected privacy
+browser actually be today? Cover: the DApp Connector API 4.1.0 surface
+as the integration point; architecture options (browser extension,
+Chromium fork, companion app beside an existing browser) with honest
+costs for a solo builder; what it could genuinely do (per-dApp
+connection control, proof-status visibility, shielded-balance views
+via a connected wallet) vs what it cannot (no passive viewing keys,
+no network-layer privacy from a connector, no mainnet wallet features
+without Kyle's gates). Close with a build / no-build recommendation
+and the smallest useful v0. Branch `hermes/hermes-10-moonshroud`,
+same PR rules.
+
 > **▶ KYLE'S ORDER 2026-11-27 — MIDNIGHT IS THE PRIMARY PROJECT; WORK IT 24/7.**
 > Kyle is handing you a full restart prompt directly (24/7 cron on this repo,
 > your queue, and the standing rules). When it arrives it supersedes the older

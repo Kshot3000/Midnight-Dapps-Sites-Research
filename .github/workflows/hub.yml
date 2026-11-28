@@ -7,6 +7,8 @@ on:
       - 'sol/**'
     paths:
       - 'sites/hub/**'
+      - 'apps/idea-lab/**'
+      - 'apps/dust-planner/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'
@@ -53,7 +55,9 @@ jobs:
           node-version: '24'
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
       - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run build:pages
       - run: node tests/hub.browser.cjs "${{ runner.temp }}/hub-previews"
+      - run: node tests/idea-lab.browser.cjs "${{ runner.temp }}/hub-previews"
       - uses: actions/upload-artifact@v4
         with:
           name: hub-desktop-mobile
@@ -79,6 +83,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: sites/hub
