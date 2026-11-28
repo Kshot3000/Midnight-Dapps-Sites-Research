@@ -66,7 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 /**
  * Midnight Prover — a client for Midnight's official proof server 9.0.2
  * (Route 3, CLAUDE-AP-1 verdict: the arm64 server runs in a Linux
- * environment on this phone at localhost:6300; LAN/cloud servers work too).
+ * environment on this phone at localhost:6300; an https server off the phone works only with the opt-in).
  * It makes NO on-device performance claims: proving on phone hardware has
  * not been benchmarked yet.
  */

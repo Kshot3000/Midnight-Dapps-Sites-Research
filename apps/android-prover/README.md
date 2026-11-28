@@ -57,7 +57,7 @@ enforced by `res/xml/network_security_config.xml` in lockstep with the
 app's on-phone check). A server off the phone — **LAN included** — needs
 an explicit opt-in in Settings, behind a warning that private
 inputs leave the phone, and must use **https**. Proof server 9.0.2 only
-speaks plain http, so a LAN (or cloud) server must sit behind a TLS
+speaks plain http, so a LAN (or any off-phone) server must sit behind a TLS
 reverse proxy; there is no https mode in 9.0.2 itself.
 
 The app stores no cloud backup (`android:allowBackup="false"`, with

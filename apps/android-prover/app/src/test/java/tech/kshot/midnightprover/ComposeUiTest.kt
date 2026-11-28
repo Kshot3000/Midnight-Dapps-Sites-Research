@@ -32,7 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
-import java.io.RandomAccessFile
 
 /** Robolectric Compose UI tests: real ViewModel, real engine, real composables. */
 @RunWith(AndroidJUnit4::class)
@@ -140,16 +139,39 @@ class ComposeUiTest {
     @Test fun oversizedDocumentLeavesExistingDraftIntact() {
         val vm = onboarded()
         launch(vm)
-        val file = File.createTempFile("oversized-payload", ".bin", app.cacheDir)
+        // GROK-23: imports are content:// only, so the oversized file is served through a content URI.
+        val uri = Uri.parse("content://tech.kshot.midnightprover.test/oversized-payload")
+        org.robolectric.Shadows.shadowOf(app.contentResolver).registerInputStream(
+            uri,
+            object : java.io.InputStream() {
+                private var left = MainActivity.MAX_IMPORT_BYTES.toLong() + 1L
+                override fun read(): Int = if (left-- > 0) 0 else -1
+            }
+        )
+        rule.runOnIdle {
+            vm.onDraftChange("0x00ff")
+            vm.importDocument(uri, "a file")
+        }
+        rule.waitUntil(10_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            vm.state.value.importMessage.contains("larger than 2 MB")
+        }
+        assertEquals("0x00ff", vm.state.value.draft)
+    }
+
+    @Test fun fileSchemeImportIsRefusedAndLeavesTheDraftIntact() {
+        val vm = onboarded()
+        launch(vm)
+        val file = File.createTempFile("private-prefs", ".xml", app.cacheDir)
         try {
-            RandomAccessFile(file, "rw").use { it.setLength(MainActivity.MAX_IMPORT_BYTES.toLong() + 1L) }
+            file.writeText("<map/>")
             rule.runOnIdle {
                 vm.onDraftChange("0x00ff")
-                vm.importDocument(Uri.fromFile(file), "a file")
+                vm.importDocument(Uri.fromFile(file), "an opened file")
             }
             rule.waitUntil(10_000) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                vm.state.value.importMessage.contains("larger than 2 MB")
+                vm.state.value.importMessage.contains("can't be opened")
             }
             assertEquals("0x00ff", vm.state.value.draft)
         } finally {
