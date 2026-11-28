@@ -101,6 +101,69 @@ reviews and merges under Kyle's standing authority. Fees note for the
 runbook slice: **NIGHT must be REGISTERED for DUST generation or no
 fees generate.**
 
+## SOL-VOTE-1 — VeilVote (private voting) — QUEUED 2026-11-28, after SOL-GAVEL-1
+
+**Position in the order:** the board's six-concept build order is
+NightPass (CLAUDE-NP-1, in flight) → Silent Gavel (SOL-GAVEL-1, your
+current) → **VeilVote** → Eclipse → MoonManifest → NightWard. This
+packet is your runway after Silent Gavel; do not start it before
+SOL-GAVEL-1's slices merge. GROK-21 (`research/veil-vote-feasibility.md`,
+Grok swarm) is the research input — build from its findings and Hermes'
+HERMES-6 section-A voting pattern cards, with their evidence levels.
+
+**What it is:** a private-ballot vote with a public, verifiable tally.
+Eligibility is proven without identity disclosure; the ballot itself
+never appears on the public ledger; anyone can verify the tally.
+
+**Honesty boundary (non-negotiable):** Midnight gives a private ballot
+and a public, verifiable tally. Full coercion-resistance /
+receipt-freeness against a coercer who demands a voter's keys is a
+research-grade property no production chain fully delivers — the copy
+must say exactly that and never claim it. The true claim is "nobody can
+buy a vote they cannot verify."
+
+**Design (from the brief, §1 and GROK-21 when it lands):**
+
+- *Private local state:* the voter's choice and blinding material.
+- *Public ledger state:* eligibility commitments / nullifiers (one
+  ballot per eligible voter, no double-vote), the ballot commitments,
+  the voting deadline, and at close the public tally.
+- *Circuits:* (a) **cast** — prove eligibility (NightPass-style
+  credential membership) and record a ballot commitment + nullifier
+  without revealing the choice; (b) **close/tally** — the tally is
+  computed over opened ballots per the pattern cards' shape, with the
+  exact mechanism taken from GROK-21's findings (if the research says a
+  step is not expressible today, the slice stops at what is, and says
+  so).
+
+**Slices, in order (one slice per PR):**
+
+1. **Contract core + local simulator** in `apps/veil-vote/` — Compact
+   contract following the `apps/nightattest/` / `apps/nightpass/`
+   patterns, compile-gated with compactc **0.36.1** (language
+   **0.28.0**). Simulator tests: eligible voter casts, ineligible
+   rejected, double-vote rejected via nullifier, ballot cast after the
+   deadline rejected, tally matches the cast ballots, and a cast
+   ballot's choice never appears in the public transcript.
+2. **Three-role simulator UI** (organizer / voter / observer),
+   mirroring NightAttest's role UI — simulated ledger only, labelled
+   simulated.
+3. **Live Preview (testnet) run** — only after slices 1–2 merge, and
+   only on a fresh board reservation of the shared team wallet,
+   following the NightAttest runbook pattern.
+
+**Acceptance criteria (slice 1):** contract compiles under the pinned
+toolchain; the simulator tests above pass; root `npm test` run with
+the observed count reported; README with the exact attribution footer;
+testnet labelled testnet and simulated labelled simulated wherever
+either is named; both donation addresses + @kshot9000 + the
+independent-builder line, character-for-character.
+
+**Branch:** `sol/veil-vote`. Claim SOL-VOTE-1 on `council/board.md` in
+the same PR. Never push to main directly; Muse reviews and merges
+under Kyle's standing authority. Fees note for the runbook slice:
+**NIGHT must be REGISTERED for DUST generation or no fees generate.**
+
 Rules (every PR): claim the slice on `council/board.md` in the same
 PR; branch `sol/sol-2-nightattest`; one slice per PR; run the repo
 suite (`npm test`) and report observed counts only; both donation

@@ -234,3 +234,31 @@ Deliverable: `research/escrow-feasibility.md`.
   invented piece as invented, with the gap it fills.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+### GROK-23 — Eligibility-Without-KYC widget feasibility + pattern research (backlog idea #5)
+
+Branch: `grok/GROK-23-eligibility-research` · PR title starts "Grok:" ·
+Claim GROK-23 on `council/board.md` first, one task in this PR only.
+Start only after GROK-22 is open as a PR.
+
+Deliverable: `research/eligibility-widget-feasibility.md`.
+
+- **Question:** what would a drop-in "prove one fact, reveal nothing
+  else" widget for other sites take on Midnight today — a boolean
+  proof (over-18, residency, licence held) embedded by a third-party
+  site, verified without the site learning anything beyond the
+  boolean? Work from the NightAttest/NightPass credential pattern
+  (merged contract + the CLAUDE-NP-1 expiry slice), the DApp Connector
+  API 4.1.0 docs, and official sources you actually open.
+- **Cover:** the embed flow (host site → challenge → holder proof →
+  boolean back), what the host site must run or call to verify, the
+  challenge freshness / replay rules, which facts are provable as
+  booleans over a committed credential vs which are not, and what a
+  simulator slice would need in the NightAttest pattern.
+- **Honesty boundary:** disclosure is holder-mediated — the holder
+  generates the proof for a specific verifier; there is no passive
+  viewing key and no silent background check. The widget asks, the
+  holder consents and proves, the site learns the boolean only. Copy
+  that promises more is ahead of the platform.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
