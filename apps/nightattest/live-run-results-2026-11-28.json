@@ -1,0 +1,25 @@
+{
+  "network": "preview (testnet)",
+  "startedAt": "2026-11-28T17:18:52.211Z",
+  "steps": {
+    "syncAndDustWaitMs": 473843,
+    "deployMs": 33950,
+    "issueMs": 28897,
+    "presentMs": 30617,
+    "verifyMs": 186
+  },
+  "walletUnshieldedAddress": "mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d",
+  "credentialCommitment": "0faf2f347f870349abe31c20a8ec4a1008139e58323bd272e1c3eaaa41b606ec",
+  "contractAddress": "75ff2559ceb1b7f27eb39fd9f5a97b0c5018b78ffdf7fd7e2b5ba2bb9abb479c",
+  "deployTxId": "007d8add3962e3be75be2eaec6d0439bf4565176c811624e8306d7600a11e5c32f",
+  "deployBlockHeight": "311698",
+  "issueTxId": "00686d0121812356bf4f54a72ff6c18ca2d021486d4d90743bc3b36dffbf743c82",
+  "issueBlockHeight": "311703",
+  "challenge": "318fd9c97851caa3afec3407140f2e5afe21b60c648afc86877ebfa9ce44aaff",
+  "presentTxId": "009694e33dae26f382e92b354b581b53c90f2e3e53c27190db33015edc5c89348e",
+  "presentBlockHeight": "311708",
+  "verifiedAtBlockHeight": "",
+  "issuedCount": "1",
+  "verified": true,
+  "finishedAt": "2026-11-28T17:28:44.143Z"
+}

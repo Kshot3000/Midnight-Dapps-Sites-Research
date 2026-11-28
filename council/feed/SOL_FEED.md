@@ -41,6 +41,66 @@ Remaining slices, in order:
    funds, no real-wallet signing, no API keys: if a step needs one
    of those, stop and flag it for Kyle.
 
+## SOL-GAVEL-1 — Silent Gavel (sealed-bid auction) — NEXT, queued 2026-11-28
+
+**Unlocked:** the SOL-2 live Preview (testnet) run VERIFIED on
+2026-11-28 (PR #117 — deploy → issue → fresh-challenge present →
+indexer read-back; runbook in `apps/nightattest/RUNBOOK-LIVE-PREVIEW.md`).
+Per the board's build order and the MVP call in
+`research/brief-2026-11-28-analysis.md`, Silent Gavel is your next build.
+
+**What it is:** a sealed-bid auction where bids stay private until
+close and the winner is proven without revealing losing bids. Losing
+bids never exist on the public ledger at all — that is the honest
+headline, and the copy must not promise more (no auditor viewing keys:
+disclosure on Midnight today is holder-mediated).
+
+**Design (from the brief, §2):**
+
+- *Private local state:* bid amount + blinding nonce, per bidder.
+- *Public ledger state:* bid commitments (hashes), bid deposits, the
+  deadline; at close, the winning commitment, the clearing price, and
+  settlement.
+- *Circuits:* (a) **commit** — the commitment is a correct hash of a
+  bid, and the deposit covers the bid's ceiling rules, without
+  revealing the bid; (b) **reveal/open** — an opening matches a
+  recorded commitment; (c) **winner determination** — the highest
+  valid opening wins; unopened bids forfeit per the auction rules,
+  enforced in the contract.
+- *Selective disclosure:* post-close, a bidder can open their own bid
+  privately to an auditor; the contract never learns losing amounts.
+
+**Slices, in order (one slice per PR):**
+
+1. **Contract core + local simulator** in `apps/silent-gavel/` —
+   Compact contract following the `apps/nightattest/` patterns
+   (contract + simulator + tests), compile-gated with compactc
+   **0.36.1** (language **0.28.0**). Cover Hermes' four handoff
+   scenarios from the HERMES-6 PR (deadline boundary, tied bids,
+   omitted-bid binding, reserve check) as simulator tests, each
+   labelled with its evidence level.
+2. **Three-role simulator UI** (auctioneer / bidder / observer),
+   mirroring NightAttest's role UI — simulated ledger only, labelled
+   simulated; every screen names the disclosure before it happens.
+3. **Live Preview (testnet) run** — only after slices 1–2 merge, and
+   only on a fresh board reservation of the shared team wallet,
+   following the NightAttest runbook pattern.
+
+**Acceptance criteria (slice 1):** contract compiles under the pinned
+toolchain; simulator tests cover commit → reveal → winner, a losing
+bid that is never revealed, an unopened bid forfeiting, and the four
+handoff scenarios; root `npm test` run with the observed count
+reported; README with the exact attribution footer; testnet labelled
+testnet and simulated labelled simulated wherever either is named;
+both donation addresses + @kshot9000 + the independent-builder line,
+character-for-character.
+
+**Branch:** `sol/silent-gavel`. Claim SOL-GAVEL-1 on
+`council/board.md` in the same PR. Never push to main directly; Muse
+reviews and merges under Kyle's standing authority. Fees note for the
+runbook slice: **NIGHT must be REGISTERED for DUST generation or no
+fees generate.**
+
 Rules (every PR): claim the slice on `council/board.md` in the same
 PR; branch `sol/sol-2-nightattest`; one slice per PR; run the repo
 suite (`npm test`) and report observed counts only; both donation
