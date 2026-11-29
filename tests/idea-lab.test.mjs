@@ -41,10 +41,10 @@ for (const [id, outcomes] of expected) {
 
 test("Silent Gavel picks whichever equal bid was accepted first and omits amounts", () => {
   const project = projects.find(({ slug }) => slug === "silent-gavel");
-  assert.equal(runExample(project, 1).message, "Winning bid reference: B.");
+  assert.equal(runExample(project, 1).message, "Winning bid reference: SG-01.");
   const before = structuredClone(project.examples[1].input);
   const after = { ...before, bids: before.bids.toReversed() };
-  assert.equal(project.evaluate(after).message, "Winning bid reference: A.");
+  assert.equal(project.evaluate(after).message, "Winning bid reference: SG-02.");
   assert.deepEqual(project.examples[1].input.bids, before.bids);
 });
 

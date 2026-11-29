@@ -8,7 +8,7 @@ I’m Kyle Cox. I build and publish open-source Midnight dApps, sites, and priva
 - **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
 - **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
 
-The [hub](sites/hub/) links to a dedicated page for each of the 16 projects in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
+The [hub](sites/hub/) links to a dedicated page for each project in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
 
 [Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
 
@@ -68,6 +68,8 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory sites/hub
 ```
 
 [Open the local hub](http://127.0.0.1:4173/)
+
+To preview the compiled simulators on the local hub, install the pinned Compact toolchain and build [NightPass](apps/nightpass/README.md) and [Silent Gavel](apps/silent-gavel/README.md). Then run `npm run build:pages -- --with-compiled-simulators` from the repository root.
 
 The idea directory is at `/ideas/`. Its individual pages share the Ideas Lab’s synthetic scenarios. Silent Gavel also includes an interactive demo auction, and DUST Planner opens the existing modelled-estimate calculator. The Silent Gavel lot illustration was generated for the demo.
 

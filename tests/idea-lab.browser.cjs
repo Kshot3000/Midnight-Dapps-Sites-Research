@@ -25,6 +25,7 @@ const server = http.createServer((request, response) => {
 });
 
 async function verify() {
+  const { projects } = await import("../apps/idea-lab/projects.mjs");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const home = "http://127.0.0.1:" + server.address().port + labPath;
   const browser = await chromium.launch();
@@ -34,11 +35,12 @@ async function verify() {
     await desktop.goto(home);
     const sidebar = desktop.getByRole("navigation", { name: "Projects" });
     await sidebar.getByRole("link", { name: "Silent Gavel" }).waitFor();
-    assert.equal(await sidebar.getByRole("link").count(), 16);
+    assert.equal(await sidebar.getByRole("link").count(), projects.length);
+    await desktop.getByRole("link", { name: "Run the compiled simulator locally" }).waitFor();
     const run = desktop.getByRole("button", { name: "Run scenario" });
     const result = desktop.getByRole("status");
     await run.click();
-    assert.match(await result.innerText(), /Scenario passed.*Winning bid reference: B/s);
+    assert.match(await result.innerText(), /Scenario passed.*Winning bid reference: SG-02/s);
     await desktop.getByLabel("Scenario").selectOption({ label: "Bidding is still open" });
     assert.equal(await result.innerText(), "");
     await run.focus();
@@ -47,8 +49,9 @@ async function verify() {
     await desktop.screenshot({ path: path.join(preview, "idea-lab-desktop.png"), fullPage: true });
 
     await sidebar.getByRole("link", { name: "NightPass", exact: true }).click();
-    const nightattest = desktop.getByRole("link", { name: "Run the NightAttest simulator" });
-    assert.match(await nightattest.getAttribute("href"), /apps\/nightattest\/README\.md$/);
+    const nightpass = desktop.getByRole("link", { name: "Run the NightPass simulator locally" });
+    assert.match(await nightpass.getAttribute("href"), /apps\/nightpass\/README\.md$/);
+    assert.match(await desktop.getByRole("link", { name: "NightAttest testnet evidence" }).getAttribute("href"), /\/pull\/117$/);
     assert.equal(await run.isVisible(), false);
     assert.equal(await desktop.evaluate(() => document.activeElement.id), "project");
     await sidebar.getByRole("link", { name: "DUST Planner Pro", exact: true }).click();

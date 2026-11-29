@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
@@ -13,6 +14,7 @@ const types = {
   ".css": "text/css",
   ".js": "text/javascript",
   ".mjs": "text/javascript",
+  ".wasm": "application/wasm",
   ".webp": "image/webp",
   ".png": "image/png",
 };
@@ -33,6 +35,7 @@ const server = http.createServer((request, response) => {
 });
 
 async function verify() {
+  const { projects } = await import("../apps/idea-lab/projects.mjs");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = "http://127.0.0.1:" + server.address().port + prefix;
   const browser = await chromium.launch();
@@ -191,7 +194,7 @@ async function verify() {
     const directory = new URL("ideas/", origin).href;
     assert.equal(page.url(), directory);
     const routes = await page.locator(".idea-card").evaluateAll((links) => links.map((link) => link.href));
-    assert.equal(new Set(routes).size, 16);
+    assert.equal(new Set(routes).size, projects.length);
     await page.screenshot({ path: path.join(previews, "midnight-ideas-desktop.png"), fullPage: true });
     await phone.setViewportSize({ width: 320, height: 850 });
     await phone.goto(directory);
@@ -238,7 +241,71 @@ async function verify() {
     await phone.locator(".lot img").evaluate((image) => image.decode());
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
     await phone.screenshot({ path: path.join(previews, "silent-gavel-mobile.png"), fullPage: true });
-    console.log("Ideas Pages: all 16 routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
+    await page.getByRole("link", { name: "Run the compiled simulator locally" }).waitFor();
+    const openSimulator = page.getByRole("link", { name: "Open compiled simulator" });
+    if (process.env.HUB_EXPECT_COMPILED_SIMULATORS || await openSimulator.count()) {
+      await openSimulator.click();
+      await page.waitForURL(auctionPage + "simulator/");
+      await page.getByRole("button", { name: "Create auction" }).click();
+      await page.getByRole("status").filter({ hasText: "Auction created" }).waitFor();
+      await page.getByRole("button", { name: "Bidder", exact: true }).click();
+      await page.getByLabel("Bid in demo credits").fill("92");
+      await page.getByRole("button", { name: "Commit demo bid" }).click();
+      await page.getByRole("status").filter({ hasText: "Bid commitment recorded" }).waitFor();
+      assert.equal(await page.locator("#count").innerText(), "1 / 8");
+      await page.screenshot({ path: path.join(previews, "silent-gavel-hosted-simulator.png"), fullPage: true });
+      console.log("Silent Gavel Pages: compiled runtime loaded and committed a bid under the project subpath.");
+    }
+    const passportPage = directory + "nightpass/";
+    await page.goto(passportPage);
+    await page.getByRole("link", { name: "NightAttest testnet evidence" }).waitFor();
+    const openPassport = page.getByRole("link", { name: "Open compiled simulator" });
+    if (process.env.HUB_EXPECT_COMPILED_SIMULATORS || await openPassport.count()) {
+      await openPassport.click();
+      await page.waitForURL(passportPage + "simulator/");
+      await page.getByRole("button", { name: "Holder", exact: true }).click();
+      await page.getByRole("button", { name: "Create simulated passport" }).click();
+      const commitment = await page.getByLabel("Commitment to share with issuer").inputValue();
+      assert.match(commitment, /^[0-9a-f]{64}$/);
+      await page.getByRole("button", { name: "Issuer", exact: true }).click();
+      await page.getByRole("button", { name: "Use holder commitment" }).click();
+      await page.getByLabel("Expires at epoch").fill("2");
+      await page.getByRole("button", { name: "Register commitment" }).click();
+      await page.getByRole("status").filter({ hasText: "Commitment registered" }).waitFor();
+      assert.equal(await page.locator("#active").innerText(), "1");
+      await page.screenshot({ path: path.join(previews, "nightpass-hosted-simulator.png"), fullPage: true });
+      console.log("NightPass Pages: compiled runtime registered an expiring credential under the project subpath.");
+    }
+    console.log("Ideas Pages: all " + projects.length + " routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
+
+    await page.goto(origin);
+    await page.getByRole("link", { name: "Explore NightSage", exact: true }).click();
+    await page.getByRole("link", { name: "Try the session demo" }).click();
+    await page.getByRole("button", { name: "Use sample NightPass" }).waitFor();
+    const sessionRequests = [];
+    const trackSession = (request) => sessionRequests.push(request.url());
+    page.on("request", trackSession);
+    await page.getByRole("button", { name: "Use sample NightPass" }).click();
+    await page.getByRole("button", { name: "Simulate access and pass" }).click();
+    await page.getByLabel("Proposed privacy mode").selectOption("Sealed");
+    await page.getByRole("button", { name: "Start simulated chat" }).click();
+    const sample = "This sample prompt is excluded from the receipt";
+    await page.getByLabel("Sample prompt", { exact: true }).fill(sample);
+    await page.getByRole("button", { name: "Send demo prompt" }).click();
+    assert.ok((await page.getByRole("log").innerText()).includes(sample));
+    await page.getByRole("button", { name: "End session" }).click();
+    assert.equal(await page.locator("#messages").textContent(), "");
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save example receipt" }).click();
+    const receipt = JSON.parse(fs.readFileSync(await (await saved).path(), "utf8"));
+    assert.equal(receipt.kind, "nightsage-local-example");
+    assert.equal(receipt.terms.mode, "Sealed");
+    assert.equal(receipt.digest, createHash("sha256").update(JSON.stringify(receipt.terms)).digest("hex"));
+    assert.equal(JSON.stringify(receipt).includes(sample), false);
+    assert.deepEqual(sessionRequests, []);
+    page.off("request", trackSession);
+    await page.screenshot({ path: path.join(previews, "nightsage-receipt.png"), fullPage: true });
+    console.log("NightSage Pages: transcript clearing, local receipt integrity and no network calls during the demo verified.");
 
     const rejected = await browser.newContext();
     await rejected.addInitScript(() => {

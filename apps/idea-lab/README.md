@@ -1,6 +1,6 @@
 # Midnight Ideas Lab
 
-This local workbench starts from all 16 entries in the [Midnight ideas backlog](../../ideas/backlog.md). It provides 12 runnable starter exercises and links to the existing NightAttest simulator, Compact pattern work and DUST Planner Pro. Each exercise states the proposed disclosure boundary and the first implementation milestone.
+This local workbench covers the [Midnight ideas backlog](../../ideas/backlog.md) with runnable starter exercises and links to current implementations. Each project explains its disclosure boundary and next implementation milestone.
 
 ## Run the lab
 
@@ -16,7 +16,9 @@ python3 -m http.server 4175 --bind 127.0.0.1
 
 | Work | First evidence to collect |
 | --- | --- |
-| NightPass and Silent Gavel | Follow the NightAttest [Preview testnet run](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117). For Silent Gavel, establish that the selected winner comes from the complete accepted bid set. |
+| NightPass | Follow the NightAttest [Preview testnet run](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117) and the NightPass credential lifecycle. |
+| Silent Gavel | The [compiled simulator](../silent-gavel/README.md) checks the complete opened set, tie order, reserve and forfeiture. The next evidence is a Preview (testnet) proof run. |
+| NightSage | Define the NightPass access claim and session receipt commitment. Inference stays off-chain. |
 | VeilVote, Freelance Escrow and ROSCA | Write the voting, release and contribution rules as state transitions. Start with duplicate, disputed and missing-participant cases. |
 | Eligibility Widget, Private Payroll and Eclipse | Define the attester, scope, expiration, revocation and requester binding for each credential. Reuse NightPass where the credential model fits. |
 | Privacy Auditor, Privacy Directory and Compact Playground | Define how to report missing evidence. Use review-approved Hermes cards for the runnable Compact examples. |
@@ -27,7 +29,13 @@ The scenarios run deterministic application rules in the browser. The fixtures a
 
 ## Verify
 
-Run `npm test` from the repository root. The hub browser workflow runs `node tests/idea-lab.browser.cjs` with Playwright and captures desktop and mobile views.
+Run `npm test` from the repository root. To run the same desktop and mobile browser check as the hub workflow:
+
+```sh
+npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+npx --no-install playwright install --with-deps --only-shell chromium
+node tests/idea-lab.browser.cjs /tmp/midnight-idea-lab-previews
+```
 
 Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
 
