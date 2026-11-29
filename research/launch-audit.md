@@ -120,7 +120,9 @@ Columns: **Addr** = both tip addresses byte-exact, with no other `addr1…` stri
 
 | `research/blackbox-app-qa.md` (GROK-34) | pass | pass | pass | pass: pins named (0.36.1 / 0.28.0 / 0.21.0 / 5.0.1 / 2.0.1 / 4.1.0 / 9.0.2 / 4.4.101 / ledger 9) match the verified matrix | n/a (no chain interaction; Preview and Preprod named only as testnets) | pass (live compatibility matrix and live `/blackbox/` opened 2026-11-29; compactc 0.36.1 compile + app tests 8/8; PRs #184, #190 checked merged; emit parse error reproduced) | pass: findings carry `file:line` evidence, fixes are proposals only, browser walkthrough and DUST sponsorship API labelled NOT verified | PASS |
 
-Totals: 43 surfaces audited: **31 PASS, 7 PASS (notes), 5 FAIL**. The five FAILs are the hub (D6, D7), `server-setup/README.md` (D2), the Android app screen `MainActivity.kt` (D3), `dust-registration.md` (D4, D5) and `launch-assets.md` (D1).
+| `research/nightpass-app-qa.md` (GROK-35) | pass | pass | pass | pass: pins named (0.36.1 / 0.28.0 / 0.21.0 / 5.0.1 / 2.0.1 / 4.1.0 / 9.0.2 / 4.4.101 / ledger 9) match the verified matrix | n/a (no chain interaction; Preview and Preprod named only as testnets) | pass (live compatibility matrix opened 2026-11-29; compactc 0.36.1 compile + app tests 7/7; PRs #129, #135, #117 checked; no NightPass runbook on main) | pass: findings carry `file:line` evidence, fixes are proposals only, Playwright role-flow and a live Preview run labelled NOT verified | PASS |
+
+Totals: 44 surfaces audited: **32 PASS, 7 PASS (notes), 5 FAIL**. The five FAILs are the hub (D6, D7), `server-setup/README.md` (D2), the Android app screen `MainActivity.kt` (D3), `dust-registration.md` (D4, D5) and `launch-assets.md` (D1).
 
 ## 5. Claims traced to evidence, and links
 
