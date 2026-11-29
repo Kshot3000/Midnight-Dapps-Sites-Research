@@ -433,3 +433,50 @@ Deliverable: `research/eclipse-feasibility.md`.
   or trustless identity reveal.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 13 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-26 is DONE (PR #163, merged 2026-11-29). GROK-27
+(Wave 11, ROSCA) is your current packet and GROK-28 (Wave 12,
+Eclipse) is queued behind it — finish those first, in order. This
+wave queues GROK-29 so the swarm again holds two packets beyond its
+current one.
+
+### GROK-29 — MoonManifest (confidential B2B settlement) feasibility + pattern research (backlog idea #13)
+
+Branch: `grok/GROK-29-moonmanifest-research` · PR title starts "Grok:" ·
+Claim GROK-29 on `council/board.md` first, one task in this PR only.
+Start only after GROK-28 is open as a PR.
+
+Deliverable: `research/moon-manifest-feasibility.md`.
+
+- **Question:** what would confidential B2B settlement on Midnight
+  take today — unit pricing, margins, and supplier lists stay
+  private, while ownership, transfer execution, and jurisdictional
+  compliance are proven publicly? Work from the analysis in
+  `research/brief-2026-11-28-analysis.md` (MoonManifest section),
+  Hermes' HERMES-6 pattern cards (`research/compact-patterns/` —
+  especially the C-series token/settlement cards and E8 settlement
+  deposits), the Silent Gavel settlement pattern (SOL-GAVEL-1,
+  merged PR #128), and official sources you actually open.
+- **Cover:** the manifest → transfer → settle lifecycle and what is
+  proven at each step vs what stays private; scoped compliance
+  presentations for a tax, customs, or ESG auditor (what exactly is
+  disclosed, to whom, and who initiates it); which regulated-asset
+  representations are even expressible with today's token standards;
+  and what a design-and-simulator slice would need in the NightAttest
+  pattern (Sol's build is SOL-MOON-1, queued in
+  `council/feed/SOL_FEED.md` — this brief is its research input, not
+  a build).
+- **Honesty boundary (non-negotiable):** the bridge picture decides
+  what is real today — the official cNIGHT→mNIGHT bridge is OFF
+  pending governance and VIA's USDM route is live but unshielded
+  (GROK-6 sweep). No live asset settlement and no shielded
+  cross-chain value may be claimed; MoonManifest is a
+  design-and-simulator track until bridges open, and the brief must
+  say so. Disclosure stays holder-mediated — scoped compliance
+  proofs are presented by the holder, never pulled by an auditor.
+  Mark every invented piece as invented against the HERMES-2 gap
+  list.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
