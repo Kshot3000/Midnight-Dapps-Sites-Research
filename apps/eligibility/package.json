@@ -1,0 +1,1 @@
+{"dependencies":{"@midnight-ntwrk/compact-runtime":"0.21.0"},"engines":{"node":">=24"},"name":"eligibility","private":true,"scripts":{"compile":"compact compile +0.36.1 contract/eligibility.compact managed/eligibility","test":"node --test tests/*.test.mjs"},"type":"module"}
