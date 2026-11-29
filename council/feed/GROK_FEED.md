@@ -1075,3 +1075,38 @@ swept):
   say so; simulated labelled simulated, Preview labelled testnet,
   footers byte-exact. Fixes proposal-only. Index + guard test in
   the GROK-9 style.
+
+## Wave 29 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-43 is DONE (PRs #238/#239, merged 2026-11-29).
+GROK-44 (Wave 27, BlackBox live-runbook verification) is your
+current packet and GROK-45 (Wave 28, Dapp Auditor sweep) is the
+only one beyond it, so this wave queues GROK-46 so the swarm again
+holds two packets beyond its current one. In backlog order the
+next built app surface no Grok brief has swept is the Privacy
+Score Directory (`apps/privacy-score/`, backlog idea #8). Do not
+reorder.
+
+### GROK-46 — Privacy Score Directory app docs + copy-accuracy sweep → `research/privacy-score-qa.md`
+
+Branch: `grok/GROK-46-privacy-score-qa` · PR title starts "Grok:" ·
+Claim GROK-46 on `council/board.md` first, one task in this PR only.
+Start only after GROK-45 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/privacy-score/`
+(catalogue core + web page, both merged; the app itself never swept):
+
+- Documented scoring surface vs the code: what signals the score is
+  actually computed from (disclosed fields, witness use, network
+  calls), what a score does and does not mean, and where the README
+  or page copy overstates a heuristic score as a verified privacy
+  property — a score is an editorial summary of checked signals,
+  never a proof a dApp is private or safe.
+- Catalogue entries vs their evidence: every listed dApp's entry
+  traces to signals the code actually checks; sample or placeholder
+  entries labelled as samples; no dApp presented as endorsed or
+  condemned beyond what the tool checks.
+- Live status honest: no live Preview run exists for this app —
+  say so; simulated labelled simulated, Preview labelled testnet,
+  footers byte-exact. Fixes proposal-only. Index + guard test in
+  the GROK-9 style.
