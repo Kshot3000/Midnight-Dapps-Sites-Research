@@ -1,0 +1,29 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C6 pattern core: the fresh-nonce contract coin (trimmed from
+// private-tip-jar.compact:85-115 @ 953f864). `coin` is NOT from the tipper's
+// wallet: the client invents it with a fresh random nonce
+// (createShieldedCoinInfo) and the wallet pays for it — the circuit uses no
+// witness and records no identity at all (tip-jar:13-15).
+export sealed ledger tipColor: Bytes<32>;
+export ledger pot: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+
+constructor(acceptedColor: Bytes<32>) {
+    tipColor = disclose(acceptedColor);
+}
+
+export circuit tip(coin: ShieldedCoinInfo): [] {
+    assert(coin.color == tipColor, "Tips must be paid in the jar's token");
+    assert(coin.value > 0, "A tip must be worth something");
+    // The tipper picks the nonce and the pot key is public: without this guard
+    // a reused nonce with a different value would overwrite the entry and
+    // strand its coin in the contract for good (tip-jar:96-99).
+    assert(!pot.member(disclose(coin.nonce)), "A tip with that nonce is already in the jar");
+    receiveShielded(disclose(coin));
+    pot.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+}

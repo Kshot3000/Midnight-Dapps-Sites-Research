@@ -1,0 +1,20 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C1 pattern core: domain-colored unshielded token, mint to self.
+// Trimmed from midnight-examples @ 953f864: silent-auction.compact:57-65
+// (NFT color "auction:nft") and token-transfers.compact:6-16
+// ("simple:receive"). The color is derived from (domain, this contract),
+// so the same domain string mints different tokens in different contracts.
+export ledger nftType: Bytes<32>;
+
+export circuit mintNft(): Bytes<32> {
+  const domain = pad(32, "auction:nft");
+  const color = mintUnshieldedToken(
+      disclose(domain),
+      1,
+      left<ContractAddress, UserAddress>(kernel.self())
+  );
+  nftType = tokenType(disclose(domain), kernel.self());
+  return color;
+}

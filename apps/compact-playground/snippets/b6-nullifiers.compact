@@ -1,0 +1,22 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B6 pattern core: nullifier — one-time action, replay-rejected.
+// The binding follows the canonical scheme (voting.compact:41-47 @
+// 953f864) minus the proposal id: the nullifier is hashed from a
+// per-DApp domain, the secret key, and the contract instance, so the
+// same identity in two deployments can't be linked or replayed
+// across them.
+export ledger used: Set<Bytes<32>>;
+
+witness secretKey(): Bytes<32>;
+
+export pure circuit actionNullifier(sk: Bytes<32>, instance: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "mip-vote:cast"), sk, instance]);
+}
+
+export circuit act(): [] {
+  const n = disclose(actionNullifier(secretKey(), kernel.self().bytes));
+  assert(!used.member(n), "Already used");
+  used.insert(n);
+}

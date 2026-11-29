@@ -1,0 +1,20 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C5 pattern core: receiveShielded + a disclosed coin-metadata view (trimmed
+// from token-transfers.compact:48-50 and private-tip-jar.compact:91-115 @
+// 953f864). The contract keeps a public view of every coin it touches — the
+// full coin (nonce, color, value) is what a later sendShielded needs.
+export ledger received: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+
+export circuit deposit(coin: ShieldedCoinInfo): [] {
+    assert(coin.value > 0, "Zero-value deposit");
+    // The coin flows into a public effect (the Zswap output to this contract)
+    // and into the ledger — both require the disclose (tip-jar:102-104).
+    receiveShielded(disclose(coin));
+    received.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+}

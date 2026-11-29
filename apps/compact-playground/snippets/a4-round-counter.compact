@@ -1,0 +1,26 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// A4 pattern core: round-scoped key derivation — a fresh key space per
+// round. Trimmed from the writing.md lock.compact example (midnight-docs,
+// docs/compact/reference/writing.mdx:51-68 @ the HERMES-6 local clone):
+// the round is folded into the domain hash, so a user's key in round N
+// can't be linked to their key in round M. The docs example carries
+// pragma 0.27 — the known writing.md drift (HERMES-4 finding); this core
+// pins 0.28 per the verified matrix.
+export ledger authority: Bytes<32>;
+export ledger currentRound: Field;
+
+circuit publicKey(round: Field, sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>(
+      [pad(32, "midnight:examples:lock:pk"), round as Bytes<32>, sk]);
+}
+
+constructor(pk: Bytes<32>) {
+  authority = disclose(pk);
+}
+
+export circuit advance(sk: Bytes<32>): [] {
+  assert(publicKey(currentRound, sk) == authority, "Not this round's authority");
+  currentRound = currentRound + 1;
+}

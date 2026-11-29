@@ -1,0 +1,20 @@
+pragma language_version 0.28;
+
+// D2 pattern core: witness-assisted arithmetic — the off-chain witness
+// performs the expensive division; the circuit only range-checks and
+// re-derives. Trimmed from calculator.compact:1-6, 21-33 @ 953f864
+// (divMod + the ledger-write result field; note the circuit is NOT pure —
+// a witness call makes a circuit impure by compiler rule).
+// The heavier canonical form is zk-loan's schnorr.compact:50-96
+// (getSchnorrReduction: witness gives quotient/remainder of
+// challengeHash / 2^248; Uint<7> typing of the quotient is what stops a
+// forged challenge — see the card for the forgery argument).
+export ledger result: Uint<64>;
+
+witness divMod(num1: Uint<64>, num2: Uint<64>): [Uint<64>, Uint<64>];
+
+export circuit divide(num1: Uint<64>, num2: Uint<64>): [] {
+  const [quo, rem] = divMod(num1, num2);
+  assert(rem < num2 && quo * num2 + rem == num1, "incorrect division");
+  result = disclose(quo);
+}

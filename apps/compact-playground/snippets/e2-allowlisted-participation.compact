@@ -1,0 +1,24 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E2 pattern core: allowlisted participation — enrolment circuit +
+// participation gate. Trimmed from voting.compact:84-93 (enrol), 125-134
+// (cast gate) @ 953f864. The canonical roster is a MerkleTree so the
+// roster itself stays private (see D3); this core uses a public Set for
+// the minimal pattern.
+export ledger roster: Set<Bytes<32>>;
+export ledger usedNullifiers: Set<Bytes<32>>;
+
+export circuit enrol(pk: Bytes<32>): [] {
+  const k = disclose(pk);
+  assert(!roster.member(k), "Voter already enrolled");
+  roster.insert(k);
+}
+
+export circuit act(pk: Bytes<32>, nonce: Bytes<32>): [] {
+  const k = disclose(pk);
+  assert(roster.member(k), "Not an enrolled voter");
+  const n = disclose(nonce);
+  assert(!usedNullifiers.member(n), "Already voted");
+  usedNullifiers.insert(n);
+}

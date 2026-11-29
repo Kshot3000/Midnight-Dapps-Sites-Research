@@ -1,0 +1,45 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E6 pattern core: per-entry ownership proof (trimmed from
+// leaderboard.compact @ 953f864: ScoreEntry 18-22, ledger 24-25, witnesses
+// 27-28, ownerCommitment 30-32, submitScore 42-66, verifyOwnership 75-79).
+// The caller proves ownerCommitment(theirSecretKey) matches the entry's
+// ownerHash; the secret key is a private input and is never disclosed.
+struct ScoreEntry {
+  score: Uint<64>,
+  displayName: Bytes<32>,
+  ownerHash: Bytes<32>
+}
+
+export ledger scores: Map<Uint<64>, ScoreEntry>;
+export ledger nextId: Counter;
+
+witness localSecretKey(): Bytes<32>;
+
+export circuit ownerCommitment(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "leaderboard:owner:"), sk]);
+}
+
+// The custom-name branch of the canonical (leaderboard.compact:52-58, shape 3
+// of B2) is omitted from this core; the anonymous-hash branch is kept.
+export circuit submitScore(score: Uint<64>): [] {
+  const sk = localSecretKey();
+  const ownerHash = ownerCommitment(sk);
+  nextId.increment(1);
+  const entryId = disclose(nextId.read() as Uint<64>);
+  scores.insert(entryId, ScoreEntry {
+    score: disclose(score),
+    displayName: disclose(persistentHash<Bytes<32>>(sk)),
+    ownerHash: disclose(ownerHash)
+  });
+}
+
+// Prove ownership of an entry via ZK proof without revealing the key — the
+// closest existing cousin of credential presentation (leaderboard.compact:68-79).
+export circuit verifyOwnership(targetEntryId: Uint<64>): [] {
+  assert(scores.member(disclose(targetEntryId)), "entry not found");
+  const entry = scores.lookup(disclose(targetEntryId));
+  const callerHash = ownerCommitment(localSecretKey());
+  assert(callerHash == entry.ownerHash, "not the owner");
+}

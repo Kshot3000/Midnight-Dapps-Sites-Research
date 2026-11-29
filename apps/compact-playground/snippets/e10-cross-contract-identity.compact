@@ -1,0 +1,51 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E10 pattern core: cross-contract identity + the C2C gap (trimmed from
+// chips.compact @ 953f864: theHouse 76-77, getDappPublicKey 369-371,
+// mintToTreasury 283-301 with the C2C note 280-282). The SAME derivation
+// (same prefix) is used in chips AND roulette — one secret produces the same
+// dapp key in both contracts, so the operator is linkable across them BY
+// DESIGN (chips.compact:369-370: "matches getDappPublicKey in
+// roulette.compact so the same secret produces the same dapp pubkey across
+// both contracts").
+export sealed ledger theHouse: Bytes<32>;
+export sealed ledger _domain: Bytes<32>;
+export ledger _treasury: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+
+witness localSecretKey(): Bytes<32>;
+
+constructor(domain_: Bytes<32>) {
+    _domain = disclose(domain_);
+    theHouse = disclose(getDappPublicKey(localSecretKey()));
+}
+
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    // The cross-contract identity link: identical to roulette.compact:335-339.
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "roulette:pk:"), _secret]);
+}
+
+circuit requireHouse(): [] {
+    const _sk = localSecretKey();
+    assert(getDappPublicKey(_sk) == theHouse, "Only the house can do that");
+}
+
+export circuit mintToTreasury(amount: Uint<64>, nonce: Bytes<32>): [] {
+    requireHouse();
+    assert(disclose(amount) > 0, "Mint amount must be positive");
+    // Mint-to-self: the only contract-recipient arm that works today. A coin
+    // addressed to a DIFFERENT contract is rejected by the node until C2C
+    // calls land (chips.compact:280-282) — the documented protocol gap this
+    // card records.
+    const coin = mintShieldedToken(
+        _domain,
+        disclose(amount),
+        disclose(nonce),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+    _treasury.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+}

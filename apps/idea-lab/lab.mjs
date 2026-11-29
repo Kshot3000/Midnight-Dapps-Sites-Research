@@ -1,4 +1,4 @@
-import { projects, runExample } from "./projects.mjs?v=1";
+import { projects, runExample } from "./projects.mjs?v=2";
 
 const get = (id) => document.getElementById(id);
 const list = get("projects");
@@ -45,17 +45,20 @@ function showProject(focus = false) {
   activeProject = project;
   anchors.get(project.slug).setAttribute("aria-current", "location");
   projectSelect.value = project.slug;
-  get("project-status").textContent = project.link ? "Existing work" : "Synthetic starter";
+  const resource = project.simulatorGuide ?? project.link;
+  get("project-status").textContent = project.simulatorGuide ? "Contract simulator" : project.link ? "Existing work" : "Synthetic starter";
   get("project-title").textContent = project.name;
   get("project-summary").textContent = project.summary;
   get("next-step").textContent = project.next;
 
-  get("existing").hidden = !project.link;
+  get("existing").hidden = !resource;
   get("starter").hidden = !project.examples;
-  setLink("existing-link", project.link);
+  setLink("existing-link", resource);
   setLink("evidence-link", project.evidence);
 
   if (project.examples) {
+    get("public-label").textContent = project.simulatorGuide ? "Simulated ledger output" : "Proposed public output";
+    get("private-label").textContent = project.simulatorGuide ? "Off-ledger data" : "Proposed private data";
     get("public-output").textContent = project.publicOutput;
     get("private-plan").textContent = project.privatePlan;
     scenarioSelect.replaceChildren(...project.examples.map((scenario) => new Option(scenario.label)));

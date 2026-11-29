@@ -1,0 +1,40 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C10 pattern core: burn — the zero address IS the burn address (trimmed from
+// chips.compact:147-191, 358-367 @ 953f864). A same-tx coin spends transiently
+// to shieldedBurnAddress(); a zeroed refund destination would silently burn
+// the change too, so it is rejected up front (chips.compact:170-172).
+circuit isZeroTarget(target: Either<ZswapCoinPublicKey, ContractAddress>): Boolean {
+    if (target.is_left) {
+        return target.left.bytes == default<Bytes<32>>;
+    } else {
+        return target.right.bytes == default<Bytes<32>>;
+    }
+}
+
+export circuit burn(coin: ShieldedCoinInfo, amount: Uint<128>, refundTo: Either<ZswapCoinPublicKey, ContractAddress>): Maybe<ShieldedCoinInfo> {
+    assert(disclose(amount) <= disclose(coin.value), "burn amount exceeds coin value");
+    // The zero key IS the burn address, so a zeroed refundTo would silently
+    // burn the change too.
+    assert(!isZeroTarget(refundTo), "refund to the zero address");
+    receiveShielded(disclose(coin));
+    const burned = sendImmediateShielded(
+        disclose(coin),
+        shieldedBurnAddress(),
+        disclose(amount)
+    );
+    if (burned.change.is_some) {
+        // Contract-initiated outputs carry no coin ciphertext, so the returned
+        // coin info is the recipient's only copy — deliver it out of band
+        // (chips.compact:156-157).
+        const refunded = sendImmediateShielded(
+            burned.change.value,
+            disclose(refundTo),
+            burned.change.value.value as Uint<128>
+        );
+        return some<ShieldedCoinInfo>(refunded.sent);
+    } else {
+        return none<ShieldedCoinInfo>();
+    }
+}

@@ -1,0 +1,33 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B8 pattern core: ownPublicKey() used ONLY as a routing destination after
+// independent authorization (trimmed from chips.compact burn 262-273 @
+// 953f864 + requireHouse 350-357). The MIP-0011 rule: implementations MUST
+// NOT *authenticate* with ownPublicKey() (chips.compact:336-339); using it as
+// a refund destination is a different thing and is fine (chips.compact:262-269).
+export sealed ledger theHouse: Bytes<32>;
+
+witness localSecretKey(): Bytes<32>;
+
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "b8:pk:"), _secret]);
+}
+
+constructor() {
+    theHouse = disclose(getDappPublicKey(localSecretKey()));
+}
+
+export circuit refund(coin: ShieldedCoinInfo, amount: Uint<128>): [] {
+    // AUTHORIZATION via the derived key (B7) — the check the proof binds:
+    assert(getDappPublicKey(localSecretKey()) == theHouse, "Only the house");
+    assert(disclose(amount) <= disclose(coin.value), "Amount exceeds coin value");
+    receiveShielded(disclose(coin));
+    // ownPublicKey() as DESTINATION only: nothing is authorized by it, and the
+    // caller is already authenticated above (chips.compact:262-269).
+    sendImmediateShielded(
+        disclose(coin),
+        left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()),
+        disclose(amount)
+    );
+}

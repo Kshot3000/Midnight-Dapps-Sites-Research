@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b15">
+  <meta name="description" content="Browse and read the tested Compact pattern snippets from the HERMES-6 pattern cards. Read-only: nothing is compiled or proven in your browser. Runs entirely locally — no wallet, no network.">
+  <title>Compact Playground · Midnight Dapps, Sites &amp; Research</title>
+  <link rel="stylesheet" href="./playground.css?v=1">
+  <script defer type="module" src="./playground-ui.js?v=1"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#top" aria-label="Compact Playground home">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span>Compact Playground <small>Midnight Dapps, Sites &amp; Research</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-highlight" href="#library">Library</a>
+        <a href="#support">Support</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-content">
+        <p class="eyebrow">Open-source work by kshot</p>
+        <h1 id="hero-title">Compact patterns,<br><em>ready to read and reuse.</em></h1>
+        <p class="hero-intro">Every snippet below is a <strong>pattern core</strong> extracted byte-for-byte from the HERMES-6 pattern cards and <strong>compile-gated with compactc 0.36.1</strong> (language 0.28.0, <code>--skip-zk</code>). They are starting points for your own contracts — trimmed to compile standalone, <strong>not deployed and not audited</strong>.</p>
+        <div class="hero-flags">
+          <span class="flag">Read-only browser — nothing is compiled or proven here</span>
+          <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
+          <span class="flag">No wallet, no network, no chain</span>
+        </div>
+        <p class="network-note">Cards labelled GAP or invented describe pieces no shipped example covers yet; they stay labelled that way here. The 3 reference-only cards (D4, D5, D9) carry prose only and no snippet.</p>
+      </div>
+    </section>
+
+    <section class="section" id="library" aria-labelledby="library-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="library-title">Snippet library</h2>
+          <p>Search by keyword or filter by card category (A foundational · B privacy · C tokens · D cryptography). Pick a pattern to read its invariant, the language features it uses, and its full source.</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="snippet-search">Search</label>
+            <input id="snippet-search" name="snippetSearch" type="search" placeholder="e.g. merkle, sealed, escrow">
+          </div>
+          <div class="field">
+            <label for="category-filter">Category</label>
+            <select id="category-filter" name="categoryFilter">
+              <option value="all">All categories</option>
+            </select>
+          </div>
+          <p class="result-count" id="result-count" aria-live="polite"></p>
+        </div>
+
+        <div class="playground-grid">
+          <div class="snippet-list" id="snippet-list" role="list"></div>
+          <article class="detail" aria-labelledby="detail-title">
+            <h3 id="detail-title"></h3>
+            <p class="detail-meta" id="detail-meta"></p>
+            <h4>Invariant</h4>
+            <p id="detail-invariant"></p>
+            <h4>Language features</h4>
+            <p id="detail-features"></p>
+            <h4>Source</h4>
+            <pre class="source"><code id="detail-source"></code></pre>
+            <p class="detail-note" id="detail-note"></p>
+          </article>
+        </div>
+        <p class="results-empty" id="results-empty" hidden>No pattern matches that search.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer" id="support">
+    <div class="wrap">
+      <p>Support this work:</p>
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>
