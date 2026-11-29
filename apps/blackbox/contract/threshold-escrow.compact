@@ -1,0 +1,153 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// BlackBox — Threshold Whistleblower Escrow (Phase 2 contract core).
+// Implements research/blackbox-spec.md §6 exactly:
+//  - an org is registered by the registry admin (knowledge of the admin
+//    secret against the constructor commitment — ownPublicKey() is never
+//    used for authentication anywhere in this contract);
+//  - verified insiders corroborate an incident by submitting reports whose
+//    only disclosed values are the incident tag, a per-incident nullifier,
+//    a 32-byte evidence pointer and a capsule hash;
+//  - the unlock threshold is COPIED from the org record when the incident
+//    is created — submitReport has no threshold parameter, so a first
+//    reporter choosing T = 1 is impossible by construction;
+//  - corroboration means distinct secrets (distinct nullifiers), never
+//    proven distinct people (spec §8, A3/L3).
+
+struct OrgRecord {
+  insiderRoot: Bytes<32>,
+  investigatorKeyHash: Bytes<32>,
+  threshold: Uint<32>,
+  active: Boolean
+}
+
+struct IncidentRecord {
+  reportCount: Uint<64>,
+  threshold: Uint<32>,
+  unlocked: Boolean
+}
+
+export sealed ledger registryAdminCommitment: Bytes<32>;
+export ledger organizations: Map<Bytes<32>, OrgRecord>;
+export ledger incidents: Map<Bytes<32>, IncidentRecord>;
+// Pointers and capsule hashes are stored as tag-bound hashes in flat sets
+// (pointerKey / capsuleKey below) so the ledger ADTs stay flat; the binding
+// hash ties each entry to exactly one incident.
+export ledger evidencePointers: Set<Bytes<32>>;
+export ledger capsuleHashes: Set<Bytes<32>>;
+export ledger usedNullifiers: Set<Bytes<32>>;
+
+witness registryAdminSecret(): Bytes<32>;
+witness reporterSecret(): Bytes<32>;
+witness membershipPath(leaf: Bytes<32>): MerkleTreePath<10, Bytes<32>>;
+
+constructor(adminCommitment: Bytes<32>) {
+  const commitment = disclose(adminCommitment);
+  assert(commitment != default<Bytes<32>>, "Registry admin commitment must be nonzero");
+  registryAdminCommitment = commitment;
+}
+
+export pure circuit adminCommitment(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "blackbox:admin"), secret]);
+}
+
+// The insider leaf, exactly as spec §5: persistentHash(secret, orgId).
+export pure circuit insiderLeaf(secret: Bytes<32>, orgId: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([secret, orgId]);
+}
+
+export pure circuit incidentTag(orgId: Bytes<32>, category: Bytes<32>, targetId: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([orgId, category, targetId]);
+}
+
+// One report per insider secret per incident: the nullifier binds the
+// secret to this incident only, so the same insider may report a
+// different incident without linkage.
+export pure circuit reportNullifier(secret: Bytes<32>, tag: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([secret, tag]);
+}
+
+export pure circuit pointerKey(tag: Bytes<32>, pointer: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "blackbox:pointer"), tag, pointer]);
+}
+
+export pure circuit capsuleKey(tag: Bytes<32>, capsuleHash: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "blackbox:capsule"), tag, capsuleHash]);
+}
+
+circuit requireAdmin(): [] {
+  assert(disclose(adminCommitment(registryAdminSecret()) == registryAdminCommitment), "Registry admin authorization required");
+}
+
+// The org record stores the insider root as its persistentHash (Bytes<32>,
+// per spec §6): a computed Merkle path root is a MerkleTreeDigest, which
+// Compact 0.28 cannot compare directly against Bytes<32>, so both sides
+// are compared through this hash.
+export pure circuit insiderRootHash(root: MerkleTreeDigest): Bytes<32> {
+  return persistentHash<MerkleTreeDigest>(root);
+}
+
+export circuit registerOrg(orgId: Bytes<32>, insiderRoot: MerkleTreeDigest, investigatorKeyHash: Bytes<32>, threshold: Uint<32>): [] {
+  requireAdmin();
+  const id = disclose(orgId);
+  assert(id != default<Bytes<32>>, "Organization id must be nonzero");
+  assert(!organizations.member(id), "Organization is already registered");
+  const root = disclose(insiderRootHash(insiderRoot));
+  assert(root != default<Bytes<32>>, "Insider root must be nonzero");
+  const keyHash = disclose(investigatorKeyHash);
+  assert(keyHash != default<Bytes<32>>, "Investigator key hash must be nonzero");
+  const t = disclose(threshold);
+  assert(t >= 2, "Threshold must be at least 2");
+  organizations.insert(id, OrgRecord {
+    insiderRoot: root,
+    investigatorKeyHash: keyHash,
+    threshold: t,
+    active: true
+  });
+}
+
+export circuit submitReport(orgId: Bytes<32>, category: Bytes<32>, targetId: Bytes<32>, evidencePointer: Bytes<32>, capsuleHash: Bytes<32>): [] {
+  const id = disclose(orgId);
+  assert(organizations.member(id), "Organization is not registered");
+  const org = organizations.lookup(id);
+  assert(org.active, "Organization is not active");
+
+  const tag = disclose(incidentTag(id, category, targetId));
+
+  const secret = reporterSecret();
+  const leaf = insiderLeaf(secret, id);
+  const path = membershipPath(leaf);
+  assert(disclose(path.leaf == leaf), "Path does not match the insider leaf");
+  assert(disclose(insiderRootHash(merkleTreePathRoot<10, Bytes<32>>(path)) == org.insiderRoot), "Reporter is not a verified insider of this organization");
+
+  const nullifier = disclose(reportNullifier(secret, tag));
+  assert(!usedNullifiers.member(nullifier), "This insider has already reported this incident");
+  usedNullifiers.insert(nullifier);
+
+  const pointer = disclose(evidencePointer);
+  assert(pointer != default<Bytes<32>>, "Evidence pointer must be nonzero");
+  const capsule = disclose(capsuleHash);
+  assert(capsule != default<Bytes<32>>, "Capsule hash must be nonzero");
+  evidencePointers.insert(pointerKey(tag, pointer));
+  capsuleHashes.insert(capsuleKey(tag, capsule));
+
+  if (incidents.member(tag)) {
+    const incident = incidents.lookup(tag);
+    const count = (incident.reportCount + 1) as Uint<64>;
+    incidents.insert(tag, IncidentRecord {
+      reportCount: count,
+      threshold: incident.threshold,
+      unlocked: count >= (incident.threshold as Uint<64>)
+    });
+  } else {
+    // First report: the threshold is copied from the org record here.
+    // It is never a reporter-supplied value.
+    incidents.insert(tag, IncidentRecord {
+      reportCount: 1,
+      threshold: org.threshold,
+      unlocked: false
+    });
+  }
+}
