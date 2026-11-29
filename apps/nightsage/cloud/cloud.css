@@ -1,0 +1,18 @@
+.side p + p { margin-top: .65rem; }
+.side p { color: var(--muted); font-size: .85rem; }
+#access-code {
+  width: min(100%, 27rem);
+  min-height: 2.75rem;
+  padding: .45rem .6rem;
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid #536e58;
+  border-radius: .38rem;
+  background: #0b150e;
+}
+.cloud-tools { align-items: end; margin-block: 1rem .6rem; }
+.cloud-tools > div { flex: 1 1 14rem; min-width: 0; }
+.cloud-tools select { margin-bottom: 0; }
+#cloud-chat button { margin-top: .55rem; }
+.cloud-status:not(:empty) { margin-top: .75rem; color: var(--accent); }
+.cloud-status[data-error] { color: #ffcea6; }

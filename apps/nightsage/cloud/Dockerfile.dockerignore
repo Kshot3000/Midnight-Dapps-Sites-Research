@@ -1,0 +1,16 @@
+**
+!sites/
+!sites/nightsage/
+!sites/nightsage/index.html
+!sites/nightsage/nightsage.css
+!apps/
+!apps/nightsage/
+!apps/nightsage/design/
+!apps/nightsage/design/index.html
+!apps/nightsage/design/studio.css
+!apps/nightsage/design/studio.mjs
+!apps/nightsage/cloud/
+!apps/nightsage/cloud/server.mjs
+!apps/nightsage/cloud/cloud.mjs
+!apps/nightsage/cloud/cloud.css
+!apps/nightsage/cloud/index.html

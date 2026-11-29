@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b100e">
+  <title>NightSage · Cloud Studio</title>
+  <link rel="stylesheet" href="./studio.css?v=1">
+  <link rel="stylesheet" href="./cloud.css?v=1">
+  <script type="module" src="./cloud.mjs?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to Cloud Studio</a>
+  <header class="top">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>NightSage</a>
+    <span class="badge">Hosted inference pilot</span>
+    <a class="back" href="../studio/">Session demo</a>
+  </header>
+  <div class="studio">
+    <aside class="side" aria-labelledby="boundary-title">
+      <h2 id="boundary-title">Where your prompts go</h2>
+      <p>NightSage sends the prompt and recent conversation to the selected cloud provider. The provider can read them and applies its own retention policy.</p>
+      <p>Inference runs off-chain. The pilot uses an access code while NightPass access is being developed.</p>
+    </aside>
+    <main id="main" tabindex="-1">
+      <h1>Cloud Studio</h1>
+      <form id="access-form">
+        <label for="access-code">Pilot access code</label>
+        <input type="password" id="access-code" autocomplete="off" maxlength="512" placeholder="Enter the code from your operator" required>
+        <div class="actions"><button class="button" id="connect" type="submit">Connect to Cloud Studio</button></div>
+      </form>
+      <section id="chat-panel" aria-label="Hosted chat" hidden>
+        <div class="actions cloud-tools">
+          <div><label for="cloud-model">Cloud model</label><select id="cloud-model"></select></div>
+          <button class="button quiet" id="clear" type="button">Clear chat</button>
+          <button class="button quiet" id="disconnect" type="button">Disconnect</button>
+        </div>
+        <p class="boundary" id="provider"></p>
+        <div class="timeline" id="cloud-messages" role="log" aria-label="Cloud conversation" aria-live="polite"></div>
+        <form id="cloud-chat">
+          <label for="cloud-prompt">Message</label>
+          <textarea id="cloud-prompt" rows="4" required placeholder="Message the selected model" aria-describedby="provider"></textarea>
+          <button class="button" id="send" type="submit">Send to cloud model</button>
+        </form>
+      </section>
+      <p class="cloud-status" role="status" id="status"></p>
+      <noscript><p>Enable JavaScript to connect to the hosted chat.</p></noscript>
+    </main>
+  </div>
+  <footer class="footer">
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details><summary>Tip the builder</summary>
+      <dl class="donations">
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>
