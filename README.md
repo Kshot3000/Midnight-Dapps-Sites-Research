@@ -1,6 +1,6 @@
 # Midnight Dapps, Sites & Research
 
-I’m Kyle Cox. I build and publish open-source Midnight dApps, sites, and privacy research. The hub is my build queue and a record of what I can verify on the Preview and Preprod testnets.
+I’m kshot. I build and publish open-source Midnight dApps, sites, and privacy research. The hub is my build queue and a record of what I can verify on the Preview and Preprod testnets.
 
 ## What I’m building
 
