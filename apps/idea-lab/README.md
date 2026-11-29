@@ -1,6 +1,6 @@
 # Midnight Ideas Lab
 
-This local workbench starts from all 15 entries in the [Midnight ideas backlog](../../ideas/backlog.md). It provides 12 runnable starter exercises and links to the existing NightAttest simulator, Compact pattern work and DUST Planner Pro. Each exercise states the proposed disclosure boundary and the first implementation milestone.
+This local workbench starts from all 16 entries in the [Midnight ideas backlog](../../ideas/backlog.md). It provides 12 runnable starter exercises and links to the existing NightAttest simulator, Compact pattern work and DUST Planner Pro. Each exercise states the proposed disclosure boundary and the first implementation milestone.
 
 ## Run the lab
 
