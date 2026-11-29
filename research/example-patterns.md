@@ -251,7 +251,7 @@ Patterns our backlog builds would have to **invent** (or synthesize from the pie
 | [midnight-examples repo](https://github.com/midnightntwrk/midnight-examples) | cloned + fetched; HEAD `953f864` on `main` |
 | 12 example tree paths (`examples/<name>` under main) | all 12 fetched, HTTP 200 |
 | [docs.midnight.network/tutorials](https://docs.midnight.network/tutorials) | fetched; lists private-party, battleship, private-tip-jar, zk-loan, leaderboard |
-| [docs.midnight.network/getting-started/hello-world](https://docs.midnight.network/getting-started/hello-world) | fetched (quick start; see note: it targets the standalone `example-hello-world` repo, toolchain 0.36.0) |
+| [docs.midnight.network/getting-started/hello-world](https://docs.midnight.network/getting-started/hello-world) | fetched (quick start; see note: it targets the standalone `example-hello-world` repo, toolchain 0.36.0) — **errata 2026-11-29 (HERMES-9):** re-checked against `midnight-docs` `main` — the page now targets toolchain **0.36.1** (the 2026-11-17 1.1 patch moved it); it still targets the standalone repo. See [`stale-pin-sweep-2026-11.md`](stale-pin-sweep-2026-11.md). |
 | [docs.midnight.network/tutorials/private-party](https://docs.midnight.network/tutorials/private-party) | fetched |
 | [docs.midnight.network/tutorials/battleship](https://docs.midnight.network/tutorials/battleship) | fetched (page footer: last updated Nov 24, 2026) |
 | [docs.midnight.network/tutorials/private-tip-jar](https://docs.midnight.network/tutorials/private-tip-jar) | fetched |
@@ -268,7 +268,7 @@ Docs-source cross-check: all nine `docs.midnight.network` paths above also exist
 ## Not verified / for Muse
 
 - **Pin discrepancy:** the monorepo pins `@midnight-ntwrk/dapp-connector-api` **4.0.1**, while the merged HERMES-1 pin sheet records npm latest / support matrix **4.1.0** (2026-11-23). I treated the monorepo pin as the working CI-verified combination and did not test 4.1.0. Worth a one-line decision in the pin sheet or a coordinated bump in the monorepo (its rule is "version changes happen in a coordinated pass").
-- **Docs quick-start drift:** the live hello-world quick start targets the standalone `midnightntwrk/example-hello-world` repo (Yarn, toolchain **0.36.0**) rather than the monorepo (npm, compiler 0.36.1). Flagged as an observation; both are current-generation.
+- **Docs quick-start drift:** the live hello-world quick start targets the standalone `midnightntwrk/example-hello-world` repo (Yarn, toolchain **0.36.0**) rather than the monorepo (npm, compiler 0.36.1). Flagged as an observation; both are current-generation. **Errata 2026-11-29 (HERMES-9):** the toolchain half of this drift was resolved upstream — re-checked 2026-11-29 against `midnight-docs` `main`, the quick start now names toolchain 0.36.1 (1.1 patch, 2026-11-17); the "standalone repo rather than the monorepo" half remains true. See [`stale-pin-sweep-2026-11.md`](stale-pin-sweep-2026-11.md).
 - No example test suite was run this session (no Docker network stood up for research); "compiles and runs in CI" is the repo's own claim, and I read sources rather than executed them.
 - `experimental/q2-ledger9` read at README level only (stagenet harness; its `COMPATIBILITY.md` notes parts of its stack are still pre-release). Not part of the example catalogue.
 - No testnet or mainnet interaction of any kind; no wallets, keys, sign-ups, or funds touched.
