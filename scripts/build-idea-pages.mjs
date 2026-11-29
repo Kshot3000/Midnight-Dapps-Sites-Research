@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { projects } from "../apps/idea-lab/projects.mjs";
@@ -7,10 +7,11 @@ const packageData = JSON.parse(await readFile(new URL("../package.json", import.
 const credits = packageData.attribution;
 const repo = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research";
 const defaultRoot = fileURLToPath(new URL("../sites/hub", import.meta.url));
+const compiledApps = ["nightpass", "silent-gavel"];
 const presentation = {
   nightpass: ["Credentials", "iris", "A private credential you can present one fact at a time."],
   veilvote: ["Governance", "iris", "Private ballots with a public, auditable result."],
-  "silent-gavel": ["Commerce", "ice", "Sealed bids. The winner is named after bidding closes."],
+  "silent-gavel": ["Commerce", "ice", "Commit a sealed bid, open it after bidding, and see the finalized result."],
   "freelance-escrow": ["Commerce", "gold", "Release payment when delivery is accepted."],
   "eligibility-widget": ["Credentials", "mint", "Give a website an eligibility answer with less disclosure."],
   "private-payroll": ["Credentials", "ice", "Show that pay meets a threshold while keeping exact pay private."],
@@ -28,7 +29,7 @@ const presentation = {
 
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-const status = (project) => ({ 1: "Contract simulator", 9: "Patterns in progress", 10: "Local calculator" })[project.id] ?? "Interactive concept";
+const status = (project) => ({ 1: "Contract simulator", 3: "Contract simulator", 9: "Patterns in progress", 10: "Local calculator" })[project.id] ?? "Interactive concept";
 
 function shell({ title, description, theme = "ice", base, body, script = false, slug = "" }) {
   return `<!doctype html>
@@ -41,8 +42,8 @@ function shell({ title, description, theme = "ice", base, body, script = false, 
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)} · Midnight Dapps</title>
   <link rel="icon" href="${base}../assets/favicon.png" type="image/png">
-  <link rel="stylesheet" href="${base}assets/ideas.css?v=1">
-  ${script ? `<script type="module" src="${base}assets/ideas.mjs?v=1"></script>` : ""}
+  <link rel="stylesheet" href="${base}assets/ideas.css?v=2">
+  ${script ? `<script type="module" src="${base}assets/ideas.mjs?v=2"></script>` : ""}
 </head>
 <body data-theme="${theme}" data-project="${slug}">
   <a class="skip" href="#main">Skip to content</a>
@@ -86,11 +87,19 @@ function directory() {
 
   return shell({
     title: "Midnight Ideas",
-    description: "Explore all 16 Midnight Dapps ideas, from private credentials to sealed-bid auctions.",
+    description: `Explore all ${projects.length} Midnight Dapps ideas, from private credentials to sealed-bid auctions.`,
     base: "./",
     body: `<section class="hero directory-hero" aria-labelledby="title">
       <h1 id="title">Midnight Ideas</h1>
-      <p>Explore 16 Midnight projects, try their first workflows, and see what’s ready to build.</p>
+      <p>Explore ${projects.length} Midnight projects, try their workflows, and see what’s ready to build.</p>
+    </section>
+    <section class="panel featured-demo" data-theme="mint" aria-labelledby="blackbox-demo-title">
+      <div>
+        <span class="kind">Simulated demo · Preview testnet design</span>
+        <h2 id="blackbox-demo-title">BlackBox</h2>
+        <p>Explore threshold evidence escrow with fictional reports and local encryption.</p>
+      </div>
+      <div class="actions"><a class="button" href="../blackbox/">Open BlackBox simulator</a></div>
     </section>
     <ul class="ideas-grid" aria-label="All Midnight ideas">
       ${cards}
@@ -128,8 +137,8 @@ function auctionPanel() {
     </figure>
     <section class="panel bid-panel" aria-labelledby="bid-title">
       <div class="auction-status"><span id="phase">Bidding open</span><span><strong id="bid-count">2</strong> sample bids</span></div>
-      <h2 id="bid-title">Place a sealed bid</h2>
-      <p>Bid with demo credits. This browser preview uses no wallet, real funds, or proofs.</p>
+      <h2 id="bid-title">Try the quick bid demo</h2>
+      <p>This simplified simulation picks a sample winner when you close bidding. The compiled simulator adds a bid opening window and forfeits unopened bids.</p>
       <form id="bid-form" class="interactive" hidden>
         <label for="bid">Your bid</label>
         <div class="control-row">
@@ -159,22 +168,24 @@ function auctionPanel() {
   </section>`;
 }
 
-function existingPanel(project) {
+function existingPanel(project, hostedSimulator) {
   const href = project.id === 10 ? "./planner/" : project.link.href;
   const label = project.id === 10 ? "Open DUST Planner" : project.link.label;
   return `<section class="panel" aria-labelledby="available-title">
     <h2 id="available-title">What you can try today</h2>
     <p>${escape(project.summary)}</p>
     <div class="actions">
-      <a class="button" href="${escape(href)}">${escape(label)}</a>
+      ${hostedSimulator ? '<a class="button" href="./simulator/">Open compiled simulator</a>' : ""}
+      <a class="button${hostedSimulator ? " quiet" : ""}" href="${escape(href)}">${escape(label)}</a>
       ${project.evidence ? `<a class="button quiet" href="${escape(project.evidence.href)}">${escape(project.evidence.label)}</a>` : ""}
     </div>
   </section>`;
 }
 
-function detail(project, index) {
+function detail(project, index, includeSimulators) {
   const [category, theme, headline] = presentation[project.slug];
   const silentGavel = project.slug === "silent-gavel";
+  const hostedSimulator = includeSimulators && compiledApps.includes(project.slug);
   const nextProject = projects[(index + 1) % projects.length];
   return shell({
     title: project.name,
@@ -189,16 +200,20 @@ function detail(project, index) {
       <h1 id="title">${escape(project.name)}</h1>
       <p>${escape(headline)}</p>
       ${project.slug === "nightsage" ? '<div class="actions"><a class="button" href="../../nightsage/">Explore NightSage</a></div>' : ""}
+      ${silentGavel ? `<div class="actions">
+        ${hostedSimulator ? '<a class="button" href="./simulator/">Open compiled simulator</a>' : ""}
+        <a class="button quiet" href="${escape(project.simulatorGuide.href)}">${escape(project.simulatorGuide.label)}</a>
+      </div>` : ""}
     </section>
     ${silentGavel ? auctionPanel() : ""}
     <div class="detail-grid">
-      ${project.examples ? examplePanel(project) : existingPanel(project)}
+      ${project.examples ? examplePanel(project) : existingPanel(project, hostedSimulator)}
       <section class="panel notes" aria-labelledby="next-title">
         <h2 id="next-title">Next milestone</h2>
         <p>${escape(project.next)}</p>
         ${project.examples ? `<dl class="boundaries">
-          <div><dt>Proposed public output</dt><dd>${escape(project.publicOutput)}</dd></div>
-          <div><dt>Proposed private data</dt><dd>${escape(project.privatePlan)}</dd></div>
+          <div><dt>${silentGavel ? "Simulated ledger output" : "Proposed public output"}</dt><dd>${escape(project.publicOutput)}</dd></div>
+          <div><dt>${silentGavel ? "Off-ledger data" : "Proposed private data"}</dt><dd>${escape(project.privatePlan)}</dd></div>
         </dl>` : ""}
       </section>
     </div>
@@ -209,13 +224,20 @@ function detail(project, index) {
   });
 }
 
-export async function buildIdeaPages(root = defaultRoot) {
+export async function buildIdeaPages(root = defaultRoot, { includeSimulators = false } = {}) {
   const ideas = join(root, "ideas");
   const siteAssets = join(ideas, "assets");
   const planner = join(ideas, "dust-planner", "planner");
   const nightsage = join(root, "nightsage");
   const studio = join(nightsage, "studio");
-  await Promise.all([siteAssets, planner, studio].map((dir) => mkdir(dir, { recursive: true })));
+  const cloud = join(nightsage, "cloud");
+  await Promise.all([siteAssets, planner, studio, cloud].map((dir) => mkdir(dir, { recursive: true })));
+  if (includeSimulators) {
+    await Promise.all(compiledApps.map(async (app) => {
+      const dist = new URL("../apps/" + app + "/dist/", import.meta.url);
+      await cp(dist, join(ideas, app, "simulator"), { recursive: true });
+    }));
+  }
 
   await Promise.all([
     writeFile(join(ideas, "index.html"), directory()),
@@ -223,7 +245,7 @@ export async function buildIdeaPages(root = defaultRoot) {
     ...projects.map(async (project, index) => {
       const route = join(ideas, project.slug);
       await mkdir(route, { recursive: true });
-      await writeFile(join(route, "index.html"), detail(project, index));
+      await writeFile(join(route, "index.html"), detail(project, index, includeSimulators));
     }),
     ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js"].map((file) =>
       copyFile(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file))),
@@ -231,11 +253,15 @@ export async function buildIdeaPages(root = defaultRoot) {
       copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
+    cp(new URL("../apps/blackbox/ui/", import.meta.url), join(root, "blackbox"), { recursive: true }),
+    ...["index.html", "cloud.css", "cloud.mjs", "provider.mjs"].map((file) =>
+      copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
 
   return projects.length;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  console.log("Built " + await buildIdeaPages() + " idea pages and the directory.");
+  const count = await buildIdeaPages(defaultRoot, { includeSimulators: process.argv.includes("--with-compiled-simulators") });
+  console.log("Built " + count + " idea pages and the directory.");
 }
