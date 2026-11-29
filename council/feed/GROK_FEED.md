@@ -663,3 +663,45 @@ Deliverable: `research/blackbox-qa.md`.
   `apps/blackbox/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 18 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-32 is DONE (PR #197, merged 2026-11-29) and GROK-33 is
+the swarm's current packet, with nothing queued beyond it. Every
+backlog idea #1–#16 has its feasibility brief, and GROK-33 covers the
+BlackBox Phase 1 spec. The next un-swept merged surface in board order
+is the BlackBox Phase 2 app itself.
+
+### GROK-34 — BlackBox Phase 2 app docs + copy-accuracy sweep
+
+Branch: `grok/GROK-34-blackbox-app-qa` · PR title starts "Grok:" ·
+Claim GROK-34 on `council/board.md` first, one task in this PR only.
+Start only after GROK-33 is open as a PR.
+
+Deliverable: `research/blackbox-app-qa.md`.
+
+- **Question:** does `apps/blackbox/` (CLAUDE-BB-1, PR #184, merged
+  2026-11-29) say exactly what its contract and tests do? Method: the
+  GROK-10 / GROK-14 / GROK-26 sweep on the app README, the contract
+  header comments, and the simulator copy.
+- **Check specifically:** the circuit surface as documented vs
+  `apps/blackbox/contract/` as compiled (registerOrg admin-gated by
+  secret knowledge; submitReport with Merkle insider membership;
+  per-incident nullifiers; the unlock threshold copied from the org
+  record and never reporter-supplied); the §6 acceptance list vs the
+  app's test file, test for test; the `emit` spike result (the
+  documented `emit` syntax does not parse on the pinned toolchain —
+  the portal reads Indexer state instead) stated exactly and nowhere
+  contradicted; honesty limits (single-key = policy not cryptography;
+  corroboration = distinct secrets, not proven distinct people;
+  evidence never described as on-chain); stack pins vs the verified
+  matrix (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1,
+  Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2,
+  indexer 4.4.101, Ledger 9); and the app's live status stated
+  honestly — contract core + simulator only, no live Preview run yet
+  (that is CLAUDE-BB-2 on the going-live ladder), simulated labelled
+  simulated, Preview labelled testnet.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/blackbox/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
