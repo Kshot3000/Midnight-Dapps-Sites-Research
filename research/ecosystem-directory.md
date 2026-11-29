@@ -28,7 +28,7 @@ I did **not** connect a wallet, sign a transaction, request faucet tokens, creat
 | Community wallets overview | Official landscape of Lace plus community wallets | https://docs.midnight.network/sdks/community/wallets/community-wallets-overview | Mixed | Shielded tokens, selective disclosure, where noted | Live. The page itself is dated "Accurate as of June 2026" and tells readers to re-check the catalog and forum. Later product claims (for example Gero in the September 2026 official blog) are noted under Wallets. | Official docs | 2026-11-23 |
 | Awesome Midnight dApps | Officially hosted, community-curated project list | https://github.com/midnightntwrk/midnight-awesome-dapps | Mixed | Mixed | Live repository. Last push 2026-11-18. Includes a `dormant_projects` folder. Repos on that list are not automatically live dApps. | GitHub (official org) | 2026-11-23 |
 | Midnight Forum | Official technical forum | https://forum.midnight.network/ | n/a | n/a | Live (HTTP 200). | Official site | 2026-11-23 |
-| This hub | Kyle Cox's public build queue and research record | https://kshot3000.github.io/Midnight-Dapps-Sites-Research/ | Preview / Preprod (testnet) when a dApp is later labelled live | n/a | Live (HTTP 200). NightAttest is still at spec in this repo; nothing here is labelled as a live testnet dApp yet. | This repository / GitHub Pages | 2026-11-23 |
+| This hub | kshot's public build queue and research record | https://kshot3000.github.io/Midnight-Dapps-Sites-Research/ | Preview / Preprod (testnet) when a dApp is later labelled live | n/a | Live (HTTP 200). NightAttest is still at spec in this repo; nothing here is labelled as a live testnet dApp yet. | This repository / GitHub Pages | 2026-11-23 |
 
 ## Explorers
 

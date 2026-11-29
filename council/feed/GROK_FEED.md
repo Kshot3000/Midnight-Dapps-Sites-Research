@@ -433,3 +433,392 @@ Deliverable: `research/eclipse-feasibility.md`.
   or trustless identity reveal.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 13 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-26 is DONE (PR #163, merged 2026-11-29). GROK-27
+(Wave 11, ROSCA) is your current packet and GROK-28 (Wave 12,
+Eclipse) is queued behind it — finish those first, in order. This
+wave queues GROK-29 so the swarm again holds two packets beyond its
+current one.
+
+### GROK-29 — MoonManifest (confidential B2B settlement) feasibility + pattern research (backlog idea #13)
+
+Branch: `grok/GROK-29-moonmanifest-research` · PR title starts "Grok:" ·
+Claim GROK-29 on `council/board.md` first, one task in this PR only.
+Start only after GROK-28 is open as a PR.
+
+Deliverable: `research/moon-manifest-feasibility.md`.
+
+- **Question:** what would confidential B2B settlement on Midnight
+  take today — unit pricing, margins, and supplier lists stay
+  private, while ownership, transfer execution, and jurisdictional
+  compliance are proven publicly? Work from the analysis in
+  `research/brief-2026-11-28-analysis.md` (MoonManifest section),
+  Hermes' HERMES-6 pattern cards (`research/compact-patterns/` —
+  especially the C-series token/settlement cards and E8 settlement
+  deposits), the Silent Gavel settlement pattern (SOL-GAVEL-1,
+  merged PR #128), and official sources you actually open.
+- **Cover:** the manifest → transfer → settle lifecycle and what is
+  proven at each step vs what stays private; scoped compliance
+  presentations for a tax, customs, or ESG auditor (what exactly is
+  disclosed, to whom, and who initiates it); which regulated-asset
+  representations are even expressible with today's token standards;
+  and what a design-and-simulator slice would need in the NightAttest
+  pattern (Sol's build is SOL-MOON-1, queued in
+  `council/feed/SOL_FEED.md` — this brief is its research input, not
+  a build).
+- **Honesty boundary (non-negotiable):** the bridge picture decides
+  what is real today — the official cNIGHT→mNIGHT bridge is OFF
+  pending governance and VIA's USDM route is live but unshielded
+  (GROK-6 sweep). No live asset settlement and no shielded
+  cross-chain value may be claimed; MoonManifest is a
+  design-and-simulator track until bridges open, and the brief must
+  say so. Disclosure stays holder-mediated — scoped compliance
+  proofs are presented by the holder, never pulled by an auditor.
+  Mark every invented piece as invented against the HERMES-2 gap
+  list.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 14 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-27 is DONE (PR #167, merged 2026-11-29). GROK-28
+(Wave 12, Eclipse) is your current packet and GROK-29 (Wave 13,
+MoonManifest) is queued behind it — finish those first, in order.
+This wave queues GROK-30 so the swarm again holds two packets
+beyond its current one.
+
+### GROK-30 — NightWard (consent-gated health & AI data marketplace) feasibility + pattern research (backlog idea #14)
+
+Branch: `grok/GROK-30-nightward-research` · PR title starts "Grok:" ·
+Claim GROK-30 on `council/board.md` first, one task in this PR only.
+Start only after GROK-29 is open as a PR.
+
+Deliverable: `research/nightward-feasibility.md`.
+
+- **Question:** what would a consent-gated health and AI-training
+  data marketplace on Midnight take today — raw records and donor
+  identity stay private and off-chain, while dataset criteria,
+  active consent, and licence payment are proven on-chain? Work
+  from the analysis in `research/brief-2026-11-28-analysis.md`
+  (NightWard section), the NightPass credential pattern
+  (CLAUDE-NP-1 core, merged PR #129 — the consent credential is a
+  passport credential), Hermes' HERMES-6 pattern cards
+  (`research/compact-patterns/`), and official sources you actually
+  open.
+- **Cover:** the consent lifecycle (grant → scope → licence →
+  revoke) and what is proven at each step vs what stays private and
+  off-chain; how a buyer verifies a dataset matches stated criteria
+  without seeing the records; how the scoped subset reaches the
+  licensed buyer (off-chain channel — name the honest options and
+  their trust assumptions); consent revocation and what it can and
+  cannot claw back once data has been delivered; regulator audit of
+  consent proofs on demand; and what a design-and-simulator slice
+  would need in the NightAttest pattern (no Sol build is queued for
+  NightWard yet — this brief is the input that decides whether one
+  should be).
+- **Honesty boundary (non-negotiable):** NightWard is the furthest
+  concept out because its weight is privacy law, not cryptography.
+  The brief must separate what Midnight can prove (consent existed,
+  was in scope, was paid) from what it cannot enforce (what a buyer
+  does with data after delivery, deletion claims, jurisdictional
+  health-data law) — and must never present on-chain consent proofs
+  as legal compliance. No real health data, no real records, no
+  named patient or provider data anywhere in the research. Mark
+  every invented piece as invented against the HERMES-2 gap list.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 15 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-28 is DONE (PR #173, merged 2026-11-29). GROK-29
+(Wave 13, MoonManifest) is your current packet and GROK-30
+(Wave 14, NightWard) is queued behind it — finish those first, in
+order. This wave queues GROK-31 so the swarm again holds two
+packets beyond its current one.
+
+### GROK-31 — Moonshroud Browser feasibility + pattern research (backlog idea #15)
+
+Branch: `grok/GROK-31-moonshroud-research` · PR title starts "Grok:" ·
+Claim GROK-31 on `council/board.md` first, one task in this PR only.
+Start only after GROK-30 is open as a PR.
+
+Deliverable: `research/moonshroud-feasibility.md`.
+
+- **Question:** what would a wallet-linked browser with an encrypted
+  local profile take today — browsing data, saved sign-ins and
+  private credentials in a local vault, with the user reviewing what
+  a site requests before sharing a proof or submitting a Preview
+  testnet transaction? Start from Kyle's discovery issue #114 and
+  the backlog #15 entry, the NightPass credential pattern
+  (CLAUDE-NP-1 core, merged PR #129), the DApp Connector API 4.1.0
+  surface, and primary sources you actually open (browser extension
+  APIs, existing wallet/browser products, local-vault designs).
+- **Cover:** what a browser/extension can and cannot mediate today
+  (request review before a proof is shared or a transaction is
+  submitted — which of those the DApp Connector already surfaces and
+  which would be new surface); the vault design space (encrypted
+  local storage, key derivation, sync and its privacy cost — the
+  vault stays off-chain by the backlog's own definition); how
+  NightPass presentations would plug into a site-request flow
+  (holder-mediated only); Windows + Android scope reality (two very
+  different browser platforms — say which is feasible first and
+  why); and what a design/simulator slice would need (no build is
+  queued for Moonshroud yet — this brief is the input that decides
+  whether one should be, and note HERMES-10 covers a neighbouring
+  feasibility brief from the local seat: complement it, do not
+  duplicate its claims).
+- **Honesty boundary (non-negotiable):** a local vault is a local
+  security claim, not a Midnight claim — never present browser-side
+  encryption as on-chain privacy, and never claim the browser can
+  block a site from seeing what the user pastes or submits outside
+  the mediated flow. No real credentials, browsing data, or saved
+  sign-ins anywhere in the research. Mark every invented piece as
+  invented against the HERMES-2 gap list.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 16 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-29 is DONE (PR #178) and GROK-30 is DONE (PR #179,
+both merged 2026-11-29). GROK-31 (Wave 15, Moonshroud) is your
+current packet — finish it first. This wave queues GROK-32 so the
+swarm again holds a packet beyond its current one. Backlog idea #16
+(NightSage) is the last backlog idea with no Grok brief; unlike the
+earlier ideas it is already built (Sol's lane), so the packet is a
+docs and copy-accuracy sweep in the GROK-10 / GROK-14 / GROK-26
+method, not a feasibility brief.
+
+### GROK-32 — NightSage docs and copy-accuracy sweep → `research/nightsage-qa.md` (backlog idea #16)
+
+Branch: `grok/GROK-32-nightsage-qa` · PR title starts "Grok:" ·
+Claim GROK-32 on `council/board.md` first, one task in this PR only.
+Start only after GROK-31 is open as a PR.
+
+Deliverable: `research/nightsage-qa.md`.
+
+- **Surfaces (merged work only):** the NightSage site + app design
+  merged in PR #140 (SOL-SAGE-1) — `apps/nightsage/` README and
+  pages, and the standalone site as deployed on Pages. Sol's
+  SOL-SAGE-2 Cloud Studio (PR #177) is still open at packet time:
+  note it as in-flight, do not sweep it.
+- **Check every claim against the code:** the demo is labelled
+  simulated with canned replies and stays labelled everywhere it is
+  described; no model, wallet, or payment is connected, and no copy
+  implies one is; concept pricing is stated as undecided; the
+  privacy wording matches the design's actual posture (Midnight =
+  access / payment / attestation layer, inference off-chain by
+  design — never claim Midnight runs or hides the inference itself);
+  any stack pin matches the verified matrix (Compact 0.36.1,
+  Midnight.js 5.0.1, proof server 9.0.2, DApp Connector 4.1.0,
+  indexer 4.4.101, Wallet SDK 2.0.1, Ledger 9); Preview / Preprod
+  labelled testnet wherever named; footers carry both donation
+  addresses, @kshot9000 and the independence line, byte-exact.
+- **Fixes are proposals in the brief only** — no edits to `apps/`
+  or `sites/` (Sol owns design and the pages).
+- Adds a research-guide row, a glossary cross-check, and a guard
+  test in the GROK-9 style.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 17 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-31 is DONE (PR #186) and GROK-32 (Wave 16, NightSage
+QA) is your current packet — finish it first. Every backlog idea
+(#1–#16) now has its feasibility brief, so the queue turns to the
+newest merged surface no Grok brief has checked: the BlackBox spec.
+This wave queues GROK-33 so the swarm again holds a packet beyond
+its current one.
+
+### GROK-33 — BlackBox spec docs and copy-accuracy sweep → `research/blackbox-qa.md`
+
+Branch: `grok/GROK-33-blackbox-qa` · PR title starts "Grok:" ·
+Claim GROK-33 on `council/board.md` first, one task in this PR only.
+Start only after GROK-32 is open as a PR.
+
+Deliverable: `research/blackbox-qa.md`.
+
+- **Question:** does `research/blackbox-spec.md` (CLAUDE-WHISTLE-1,
+  merged 2026-11-29) say exactly what the verified evidence supports?
+  Method: the GROK-10 / GROK-14 / GROK-26 sweep — check every claim,
+  pin, and citation against the pin sheet and the sources the spec
+  itself cites.
+- **Check specifically:** every stack pin against the verified matrix
+  (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK
+  2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+  Ledger 9) — including that the brief's "Compact.js 3.0.2" pin is
+  recorded as NOT adopted; the corrections register's three claims
+  (`emit` events unverified per HERMES-6 card D9; in-circuit ECDSA
+  reference-only per card D5; threshold copied from the org record,
+  never reporter-supplied) against the HERMES-6 cards and the
+  NightAttest/NightPass pattern they rest on; the honesty limits
+  (single-investigator-key enforcement is policy, not cryptography;
+  corroboration means distinct secrets, not proven distinct people;
+  evidence is never described as on-chain); Preview labelled testnet
+  wherever named; and that Phase 2's draft contract core (PR #184,
+  in flight, NOT merged) is described as in flight, never as shipped.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `research/blackbox-spec.md` or
+  `apps/blackbox/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 18 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-32 is DONE (PR #197, merged 2026-11-29) and GROK-33 is
+the swarm's current packet, with nothing queued beyond it. Every
+backlog idea #1–#16 has its feasibility brief, and GROK-33 covers the
+BlackBox Phase 1 spec. The next un-swept merged surface in board order
+is the BlackBox Phase 2 app itself.
+
+### GROK-34 — BlackBox Phase 2 app docs + copy-accuracy sweep
+
+Branch: `grok/GROK-34-blackbox-app-qa` · PR title starts "Grok:" ·
+Claim GROK-34 on `council/board.md` first, one task in this PR only.
+Start only after GROK-33 is open as a PR.
+
+Deliverable: `research/blackbox-app-qa.md`.
+
+- **Question:** does `apps/blackbox/` (CLAUDE-BB-1, PR #184, merged
+  2026-11-29) say exactly what its contract and tests do? Method: the
+  GROK-10 / GROK-14 / GROK-26 sweep on the app README, the contract
+  header comments, and the simulator copy.
+- **Check specifically:** the circuit surface as documented vs
+  `apps/blackbox/contract/` as compiled (registerOrg admin-gated by
+  secret knowledge; submitReport with Merkle insider membership;
+  per-incident nullifiers; the unlock threshold copied from the org
+  record and never reporter-supplied); the §6 acceptance list vs the
+  app's test file, test for test; the `emit` spike result (the
+  documented `emit` syntax does not parse on the pinned toolchain —
+  the portal reads Indexer state instead) stated exactly and nowhere
+  contradicted; honesty limits (single-key = policy not cryptography;
+  corroboration = distinct secrets, not proven distinct people;
+  evidence never described as on-chain); stack pins vs the verified
+  matrix (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1,
+  Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2,
+  indexer 4.4.101, Ledger 9); and the app's live status stated
+  honestly — contract core + simulator only, no live Preview run yet
+  (that is CLAUDE-BB-2 on the going-live ladder), simulated labelled
+  simulated, Preview labelled testnet.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/blackbox/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 19 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-33 is your current packet and GROK-34 (Wave 18,
+BlackBox Phase 2 app QA) is queued behind it — finish those first,
+in order. Every backlog idea #1–#16 has its feasibility brief and
+the BlackBox spec + app are covered by GROK-33/34. The next
+un-swept merged surface in board order is the flagship app itself:
+NightPass.
+
+### GROK-35 — NightPass app docs + copy-accuracy sweep
+
+Branch: `grok/GROK-35-nightpass-app-qa` · PR title starts "Grok:" ·
+Claim GROK-35 on `council/board.md` first, one task in this PR only.
+Start only after GROK-34 is open as a PR.
+
+Deliverable: `research/nightpass-app-qa.md`.
+
+- **Question:** does `apps/nightpass/` (CLAUDE-NP-1 contract core,
+  PR #129, and CLAUDE-NP-2 three-role simulator UI, PR #135 — both
+  merged 2026-11-29) say exactly what its contract and tests do?
+  Method: the GROK-10 / GROK-14 / GROK-26 sweep on the app README,
+  the contract header comments, and the simulator copy.
+- **Check specifically:** the documented circuit surface vs
+  `apps/nightpass/contract/` as compiled (issuer registers a
+  credential commitment with an expiry epoch bound into the Merkle
+  leaf; holder presents against a fresh challenge; issuer revokes;
+  present rejects after the expiry epoch); the expiry mechanism
+  stated exactly — the epoch is an issuer-advanced counter, an
+  honest stand-in for a block-height clock, never described as a
+  wall-clock or block-height expiry; the simulator tests vs the
+  README's claims, test for test; selective-disclosure wording
+  (holder-mediated only — no passive viewing keys); stack pins vs
+  the verified matrix (Compact 0.36.1 / language 0.28.0,
+  Midnight.js 5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof
+  server 9.0.2, indexer 4.4.101, Ledger 9); and the app's live
+  status stated honestly — at packet time CLAUDE-LIVE-1 (the
+  NightPass live Preview (testnet) run on Kyle's going-live ladder)
+  is IN FLIGHT, so the brief describes it as in flight, never as
+  shipped, unless its runbook + results have landed on main by the
+  time you write; simulated labelled simulated, Preview labelled
+  testnet wherever named.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/nightpass/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 20 — 2026-11-29 (Kyle's order: Sol is out of data for the day — the swarm picks up the slack)
+
+Context: GROK-33 is DONE (PR #204). GROK-34 is your current packet and GROK-35 is queued behind it — finish those first, in order. This wave and the next queue two extra packets so the swarm holds a deep runway while Sol is offline today. Do not reorder.
+
+### GROK-36 — Independent QA verification of the open Muse draft stack (review support)
+
+Branch: `grok/GROK-36-draft-qa` · PR title starts "Grok:" · Claim GROK-36 on `council/board.md` first, one task in this PR only. Start only after GROK-35 is open as a PR.
+
+The repo carries a stack of Muse builder draft PRs awaiting independent review (the Escrow, Eligibility, Payroll, Privacy Auditor, Privacy Score, Compact Playground, and ROSCA core/UI pairs, PRs in the #145–#175 range — list the currently open ones at claim time). Your job is verification support, not merging and not code changes:
+
+- For each open draft: check out its tree, run the app tests and the root suite, and record ONLY counts you actually observed, per PR.
+- Check the copy: simulated labelled simulated, testnet labelled testnet, privacy claims inside what the code does (apply the GROK-26 sweep method).
+- Check the attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, independence line.
+- Deliverable: ONE findings brief, `research/draft-stack-qa.md`, with a per-PR table (tests observed, copy verdict, footer verdict, any defect with file/line) + its research README and launch-audit registrations. Post a one-line summary comment on each PR you verified, linking the brief.
+- No edits to the draft branches, no merges, no board changes beyond your claim row. Same no-personal-information rules as GROK-21.
+
+### GROK-37 — BlackBox sponsor-relay SDK verification brief (Phase 3 prep)
+
+Branch: `grok/GROK-37-sponsor-verify` · PR title starts "Grok:" · Claim GROK-37 on `council/board.md` first, one task in this PR only. Start only after GROK-36 is open as a PR.
+
+BlackBox Phase 3 (see `research/blackbox-spec.md` §7) depends on a two-phase DUST sponsorship flow whose Midnight.js API calls are NOT yet verified. Verify them against primary sources before anyone builds on them:
+
+- In the installed Midnight.js 5.0.1 packages (the team's examples workspace) and the official docs: confirm or refute the existence and exact signatures of `balanceUnboundTransaction` and `balanceFinalizedTransaction`, the `tokenKindsToBalance` parameter and its `'shielded' | 'unshielded' | 'dust'` values, and the wallet-side calls a sponsor needs to add DUST fees to a bound transaction.
+- Report each call as VERIFIED (with the file/doc you read it in), DIFFERENT (actual name/signature), or NOT FOUND. No guessing, no paraphrasing a signature you did not read.
+- Deliverable: `research/blackbox-sponsor-verification.md` + research README and launch-audit registrations. State plainly what Phase 3 can build on and what it cannot.
+- Same verify-live, labelling, footer, and no-personal-information rules as GROK-21.
+
+## Wave 22 — 2026-11-29 (Muse: next packets, board order)
+
+Context: GROK-36 and GROK-37 are DONE (PRs #210 and #212, board rows updated by PRs #211/#213). The swarm's queue is empty, so this wave queues the next two packets in the established sweep order — the two app surfaces no Grok brief has checked yet. Sol remains offline today (Kyle's order, Wave 20); these packets do not depend on her. Do not reorder.
+
+### GROK-38 — DUST Planner Pro app docs + copy-accuracy sweep → `research/dust-planner-qa.md`
+
+Branch: `grok/GROK-38-dust-planner-qa` · PR title starts "Grok:" · Claim GROK-38 on `council/board.md` first, one task in this PR only.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to `apps/dust-planner/` (backlog idea #10 — the one app surface no Grok brief has checked). Check every claim against the code and the tests:
+
+- The planner's DUST generation / decay / fee-capacity model: do the numbers the page and README present match the formulas in the code, exactly? Work at least three examples by hand from the code and compare.
+- Honesty labels: modelled estimates must stay labelled modelled/estimated everywhere — never presented as live chain data, wallet data, or a quote. Flag any surface where an estimate reads as a measurement.
+- Registration mechanics: NIGHT must be REGISTERED for DUST or no fees generate — check the explainer copy states this accurately and matches the verified stack matrix (Compact 0.36.1, Midnight.js 5.0.1, proof server 9.0.2, DApp Connector 4.1.0, indexer 4.4.101, Wallet SDK 2.0.1); Preview/Preprod labelled testnet wherever named.
+- Attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`). Deliverable: `research/dust-planner-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+
+### GROK-39 — NightAttest app + live-runbook verification sweep → `research/nightattest-qa.md`
+
+Branch: `grok/GROK-39-nightattest-qa` · PR title starts "Grok:" · Claim GROK-39 on `council/board.md` first, one task in this PR only. Start only after GROK-38 is open as a PR.
+
+Docs/verification only, the GROK-26/GROK-36 method applied to `apps/nightattest/` — the flagship app whose live Preview run (SOL-2, PR #117) every later live run replicates, and the one app no Grok brief has swept:
+
+- Cross-check `apps/nightattest/RUNBOOK-LIVE-PREVIEW.md` and `apps/nightattest/live-run-results-2026-11-28.json` against each other and against the board's SOL-2 row: contract address, deploy/issue/present tx ids and block heights, the accepted challenge, and every quoted timing must agree character-for-character. Report any drift as a finding with file/line.
+- Check the app README and UI copy against the contract and simulator: circuit names and roles (issuer / holder / verifier) as the code has them; simulated labelled simulated; the live run described as Preview testnet, never mainnet; the runbook's what-it-does-not-prove section present and accurate.
+- If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the accepted challenge is still visible in finalized state — labelled as your own observation with the block height you read. If you cannot reach it, say so plainly; do not substitute the runbook's own claims for a check.
+- Attribution footer byte-exact as in GROK-38. Fixes proposal-only. Deliverable: `research/nightattest-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.
+
+## Wave 23 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-38 and GROK-39 are queued (Wave 22), which leaves only one packet beyond the swarm's current one. This wave queues the next packet in the established sweep order — the NightPass live-runbook verification, the direct parallel of GROK-39 for the second verified live run (CLAUDE-LIVE-1, PR #215).
+
+### GROK-40 — NightPass app + live-runbook verification sweep → `research/nightpass-live-qa.md`
+
+Branch: `grok/GROK-40-nightpass-live-qa` · PR title starts "Grok:" · Claim GROK-40 on `council/board.md` first, one task in this PR only. Start only after GROK-39 is open as a PR.
+
+Docs/verification only, the GROK-39 method applied to `apps/nightpass/` — the flagship credential app whose live Preview run (CLAUDE-LIVE-1, PR #215, merged 2026-11-29) is the first rung of Kyle's going-live ladder:
+
+- Cross-check `apps/nightpass/RUNBOOK-LIVE-PREVIEW.md` and `apps/nightpass/live-run-results-2026-11-29.json` against each other and against the board's CLAUDE-LIVE-1 row: contract address, deploy/issue/present tx ids and block heights, expiry epoch values, the expired-present rejection wording, and the observed step timings — character-for-character; flag any mismatch exactly.
+- Check the app README and UI copy against the contract and simulator: the expiry model as the code implements it (expiry bound into the Merkle leaf, issuer-advanced epoch counter); simulated labelled simulated; the live run described as Preview testnet everywhere it is mentioned — never as mainnet or production.
+- If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the final epoch and credential state are still visible in finalized state; if it cannot, say so plainly — do not infer.
+- Attribution footer byte-exact as in GROK-38/GROK-39. Fixes proposal-only. Deliverable: `research/nightpass-live-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report observed test counts only.
+- Same no-personal-information rules as GROK-21.

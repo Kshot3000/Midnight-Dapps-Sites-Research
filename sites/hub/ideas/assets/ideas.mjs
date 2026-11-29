@@ -1,4 +1,4 @@
-import { projects, runExample } from "./project-data.mjs?v=1";
+import { projects, runExample } from "./project-data.mjs?v=2";
 
 const get = (id) => document.getElementById(id);
 const project = projects.find(({ slug }) => slug === document.body.dataset.project);
