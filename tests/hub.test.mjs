@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { buildIdeaPages } from "../scripts/build-idea-pages.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const hubDirectory = join(root, "sites/hub");
@@ -127,7 +129,10 @@ test("the hub shows Proof Station and an Android release with matching download 
   assert.match(card, /Android emulator capture · v0\.7\.1/);
 });
 
-test("hub links and assets resolve from a GitHub Pages project path", () => {
+test("hub links and assets resolve from a GitHub Pages project path", async (t) => {
+  const generated = mkdtempSync(join(tmpdir(), "midnight-hub-links-"));
+  t.after(() => rmSync(generated, { recursive: true, force: true }));
+  await buildIdeaPages(generated);
   const deployment = new URL("https://example.invalid/Midnight-Dapps-Sites-Research/");
   const ids = [...hub.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, "IDs must be unique");
@@ -145,7 +150,7 @@ test("hub links and assets resolve from a GitHub Pages project path", () => {
 
       assert.ok(url.pathname.startsWith(deployment.pathname), target + " leaves the Pages project path");
       const path = url.pathname.slice(deployment.pathname.length) || "index.html";
-      assert.ok(existsSync(join(hubDirectory, path)), target + " does not exist");
+      assert.ok(existsSync(join(hubDirectory, path)) || existsSync(join(generated, path)), target + " does not exist");
       if (url.hash) assert.ok(ids.includes(decodeURIComponent(url.hash.slice(1))), target + " has no anchor");
       if (/\.(css|js)$/.test(path)) assert.match(url.search, /^\?v=[1-9]\d*$/, target + " needs a cache key");
     }

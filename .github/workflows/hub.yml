@@ -7,8 +7,10 @@ on:
       - 'sol/**'
     paths:
       - 'sites/hub/**'
+      - 'sites/nightsage/**'
       - 'apps/idea-lab/**'
       - 'apps/dust-planner/**'
+      - 'apps/nightsage/design/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'
