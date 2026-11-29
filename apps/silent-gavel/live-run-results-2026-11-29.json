@@ -1,0 +1,64 @@
+{
+  "network": "preview (testnet)",
+  "startedAt": "2026-11-29T21:35:46.289Z",
+  "steps": {
+    "syncAndDustWaitMs": 1065202,
+    "deployMs": 83353,
+    "commitBid1Ms": 27898,
+    "commitBid2Ms": 29703,
+    "revealBid1Ms": 29490,
+    "revealBid2Ms": 29892,
+    "finalizeMs": 79476,
+    "verifyMs": 238
+  },
+  "walletUnshieldedAddress": "mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d",
+  "auctionId": "7207aef0820f96b91b733f2aca895f8838e443b47da834d088c823b5b8d57945",
+  "depositUnits": "100",
+  "reserveAmount": "70",
+  "bidAmounts": [
+    "76",
+    "92"
+  ],
+  "commitDeadline": "1795990143",
+  "revealDeadline": "1795991043",
+  "contractAddress": "3e74fab16273bd90f11515ea752467fce6463ab8678146bf80ecf471897ea4b2",
+  "deployTxId": "00e0b0b7607bdadb8073053a63b016f25109c7de80487468a9f3973f69509bbf8c",
+  "deployBlockHeight": "328471",
+  "commits": [
+    {
+      "bidder": 1,
+      "amount": "76",
+      "txId": "00a721c0b9fcdbfd561bfaa48380c097e94c03aea0b3f08efc000b161ffb353947",
+      "blockHeight": "328476"
+    },
+    {
+      "bidder": 2,
+      "amount": "92",
+      "txId": "003373dca8e34465b985d1c944c3dbd81168e25f1f930b6d47d5c3efe4396179ce",
+      "blockHeight": "328481"
+    }
+  ],
+  "reveals": [
+    {
+      "bidder": 1,
+      "slot": 0,
+      "txId": "00406f399f2869849765923337de384b12e1c1b22cb53fd8024c055c5f4af2032a",
+      "blockHeight": "328615"
+    },
+    {
+      "bidder": 2,
+      "slot": 1,
+      "txId": "000c7aa0ae02dec33c346c28a691773bd2bca14f6ff5f2d60afc217682a802f847",
+      "blockHeight": "328620"
+    }
+  ],
+  "finalizeTxId": "00ac8dacc6bf9489e0ee1ba81ed7a0e1689a708f604fed7246bf0f8645cc775991",
+  "finalizeBlockHeight": "328773",
+  "expectedWinningCommitment": "64a4b7fe517a16934916c6c3e239d2259c55f18ad5b23bd80b04768931b45bc6",
+  "verifiedAtBlockHeight": "",
+  "clearingPrice": "92",
+  "hasWinner": true,
+  "finalized": true,
+  "verified": true,
+  "finishedAt": "2026-11-29T22:25:37.783Z"
+}
