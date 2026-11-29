@@ -1,0 +1,45 @@
+name: Escrow checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/escrow/**'
+      - '.github/workflows/escrow.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/escrow/**'
+      - '.github/workflows/escrow.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/escrow
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8 # v1
+        with:
+          compact-version: '0.36.1'
+      - run: npm ci
+      - run: npm run compile
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          ESCROW_SCREENSHOTS: ${{ runner.temp }}/escrow-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: escrow-simulated-previews
+          path: ${{ runner.temp }}/escrow-previews
+          if-no-files-found: error

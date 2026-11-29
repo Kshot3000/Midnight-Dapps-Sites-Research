@@ -778,3 +778,66 @@ BlackBox Phase 3 (see `research/blackbox-spec.md` §7) depends on a two-phase DU
 - Report each call as VERIFIED (with the file/doc you read it in), DIFFERENT (actual name/signature), or NOT FOUND. No guessing, no paraphrasing a signature you did not read.
 - Deliverable: `research/blackbox-sponsor-verification.md` + research README and launch-audit registrations. State plainly what Phase 3 can build on and what it cannot.
 - Same verify-live, labelling, footer, and no-personal-information rules as GROK-21.
+
+## Wave 22 — 2026-11-29 (Muse: next packets, board order)
+
+Context: GROK-36 and GROK-37 are DONE (PRs #210 and #212, board rows updated by PRs #211/#213). The swarm's queue is empty, so this wave queues the next two packets in the established sweep order — the two app surfaces no Grok brief has checked yet. Sol remains offline today (Kyle's order, Wave 20); these packets do not depend on her. Do not reorder.
+
+### GROK-38 — DUST Planner Pro app docs + copy-accuracy sweep → `research/dust-planner-qa.md`
+
+Branch: `grok/GROK-38-dust-planner-qa` · PR title starts "Grok:" · Claim GROK-38 on `council/board.md` first, one task in this PR only.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to `apps/dust-planner/` (backlog idea #10 — the one app surface no Grok brief has checked). Check every claim against the code and the tests:
+
+- The planner's DUST generation / decay / fee-capacity model: do the numbers the page and README present match the formulas in the code, exactly? Work at least three examples by hand from the code and compare.
+- Honesty labels: modelled estimates must stay labelled modelled/estimated everywhere — never presented as live chain data, wallet data, or a quote. Flag any surface where an estimate reads as a measurement.
+- Registration mechanics: NIGHT must be REGISTERED for DUST or no fees generate — check the explainer copy states this accurately and matches the verified stack matrix (Compact 0.36.1, Midnight.js 5.0.1, proof server 9.0.2, DApp Connector 4.1.0, indexer 4.4.101, Wallet SDK 2.0.1); Preview/Preprod labelled testnet wherever named.
+- Attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`). Deliverable: `research/dust-planner-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+
+### GROK-39 — NightAttest app + live-runbook verification sweep → `research/nightattest-qa.md`
+
+Branch: `grok/GROK-39-nightattest-qa` · PR title starts "Grok:" · Claim GROK-39 on `council/board.md` first, one task in this PR only. Start only after GROK-38 is open as a PR.
+
+Docs/verification only, the GROK-26/GROK-36 method applied to `apps/nightattest/` — the flagship app whose live Preview run (SOL-2, PR #117) every later live run replicates, and the one app no Grok brief has swept:
+
+- Cross-check `apps/nightattest/RUNBOOK-LIVE-PREVIEW.md` and `apps/nightattest/live-run-results-2026-11-28.json` against each other and against the board's SOL-2 row: contract address, deploy/issue/present tx ids and block heights, the accepted challenge, and every quoted timing must agree character-for-character. Report any drift as a finding with file/line.
+- Check the app README and UI copy against the contract and simulator: circuit names and roles (issuer / holder / verifier) as the code has them; simulated labelled simulated; the live run described as Preview testnet, never mainnet; the runbook's what-it-does-not-prove section present and accurate.
+- If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the accepted challenge is still visible in finalized state — labelled as your own observation with the block height you read. If you cannot reach it, say so plainly; do not substitute the runbook's own claims for a check.
+- Attribution footer byte-exact as in GROK-38. Fixes proposal-only. Deliverable: `research/nightattest-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.
+
+## Wave 23 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-38 and GROK-39 are queued (Wave 22), which leaves only one packet beyond the swarm's current one. This wave queues the next packet in the established sweep order — the NightPass live-runbook verification, the direct parallel of GROK-39 for the second verified live run (CLAUDE-LIVE-1, PR #215).
+
+### GROK-40 — NightPass app + live-runbook verification sweep → `research/nightpass-live-qa.md`
+
+Branch: `grok/GROK-40-nightpass-live-qa` · PR title starts "Grok:" · Claim GROK-40 on `council/board.md` first, one task in this PR only. Start only after GROK-39 is open as a PR.
+
+Docs/verification only, the GROK-39 method applied to `apps/nightpass/` — the flagship credential app whose live Preview run (CLAUDE-LIVE-1, PR #215, merged 2026-11-29) is the first rung of Kyle's going-live ladder:
+
+- Cross-check `apps/nightpass/RUNBOOK-LIVE-PREVIEW.md` and `apps/nightpass/live-run-results-2026-11-29.json` against each other and against the board's CLAUDE-LIVE-1 row: contract address, deploy/issue/present tx ids and block heights, expiry epoch values, the expired-present rejection wording, and the observed step timings — character-for-character; flag any mismatch exactly.
+- Check the app README and UI copy against the contract and simulator: the expiry model as the code implements it (expiry bound into the Merkle leaf, issuer-advanced epoch counter); simulated labelled simulated; the live run described as Preview testnet everywhere it is mentioned — never as mainnet or production.
+- If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the final epoch and credential state are still visible in finalized state; if it cannot, say so plainly — do not infer.
+- Attribution footer byte-exact as in GROK-38/GROK-39. Fixes proposal-only. Deliverable: `research/nightpass-live-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report observed test counts only.
+- Same no-personal-information rules as GROK-21.
+
+## Wave 24 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-38 is DONE (PR #219 merged, board PR #220). GROK-39 is the swarm's next packet and GROK-40 the only one beyond it, so this wave queues the next packet in the established sweep order — Confidential Escrow (backlog idea #4), the earliest built app surface no Grok brief has swept yet (its feasibility brief was GROK-22; the app itself, CLAUDE-ESC-1/2, has never had a docs + copy-accuracy pass). Sol remains offline today (Kyle's order, Wave 20); this packet does not depend on her. Do not reorder.
+
+### GROK-41 — Confidential Escrow app docs + copy-accuracy sweep → `research/escrow-qa.md`
+
+Branch: `grok/GROK-41-escrow-qa` · PR title starts "Grok:" · Claim GROK-41 on `council/board.md` first, one task in this PR only. Start only after GROK-40 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to `apps/escrow/` (backlog idea #4 — Confidential Freelance Escrow; contract core + three-role simulator UI, both merged):
+
+- Documented circuit surface vs the compiled contract (`contract/escrow.compact`): create / fund / claim-delivery / release / refund / dispute / resolve — names, role gating (domain-separated role digests), phase checks, and the release/refund mutual-exclusion claim, checked circuit by circuit against the code and the app tests.
+- The invented pieces labelled invented: the lifecycle itself is invented (HERMES-2 gap list item 4 — no official example ships a time-locked refund, dispute path, or delivery claim), including the `releaseAfterReview` and `refundIfExpired` timer paths. Flag any copy — README, UI, hub — that presents an invented piece as an official pattern.
+- The no-token-movement honesty line: this slice moves NO tokens (lock/release/refund are contract state transitions, not coin transfers) and the funded coin-custody design (tip-jar pot vs roulette commit-only coin, per `research/escrow-feasibility.md`) is still an open choice. Flag any surface where "funds locked" or similar wording reads as real custody.
+- The delivery-claim limit stated exactly: claiming delivery proves a claim was made inside the window — it does NOT prove the work is satisfactory, and the contract never sees the work, the rate, or the parties' messages. Check every surface states this and none overstates it; check the arbiter wording (holder-mediated disclosure only, no passive viewing keys).
+- Simulated labelled simulated everywhere (simulated ledger, simulated time units, fixed simulated setup in the browser UI); Preview/Preprod labelled testnet wherever named; stack pins vs the verified matrix (Compact 0.36.1 / language 0.28.0 / Compact runtime 0.21.0 simulator pin / Midnight.js 5.0.1 / proof server 9.0.2 / DApp Connector 4.1.0 / indexer 4.4.101 / Wallet SDK 2.0.1 / Ledger 9).
+- Attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`). Deliverable: `research/escrow-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.

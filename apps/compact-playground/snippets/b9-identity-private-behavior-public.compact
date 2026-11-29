@@ -1,0 +1,22 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B9 pattern core: identity-private, behavior-public — the roulette tradeoff
+// (roulette.compact @ 953f864: theHouse 74, player pseudonym 156-158, bet
+// ledgers 78-79 + 159-175). The pseudonym goes on chain; the behavior keyed
+// by it is fully observable; the secret behind the pseudonym never is.
+export ledger acts: Map<Bytes<32>, Uint<64>>;
+
+witness localSecretKey(): Bytes<32>;
+
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "b9:pk:"), _secret]);
+}
+
+export circuit act(): [] {
+    // The pseudonym is disclosed — an observer sees WHO (pseudonym) acted and
+    // how many times; never the secret, never a wallet address.
+    const p = disclose(getDappPublicKey(localSecretKey()));
+    const prev: Uint<64> = acts.member(p) ? acts.lookup(p) : (0 as Uint<64>);
+    acts.insert(p, prev + 1 as Uint<64>);
+}

@@ -1,0 +1,24 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// D8 pattern core: signature-message binding — the attestation is signed
+// over a message that embeds the recipient identity (transientHash of the
+// user public key), so a signature issued to someone else fails
+// verification. Trimmed from zk-loan.compact:135-141 @ 953f864 (the
+// signed-hash comment: "binding it to ONE identity: a signature issued to
+// someone else fails verification (anti-replay)").
+export ledger adminKey: JubjubPoint;
+export ledger approvedTier: Uint<64>;
+
+witness adminSignature(): JubjubSchnorrSignature;
+
+circuit userHash(userPubKey: Bytes<32>): Field {
+  return transientHash<Bytes<32>>(userPubKey);
+}
+
+export circuit requestLoan(userPubKey: Bytes<32>, tier: Uint<64>): [] {
+  const h = userHash(userPubKey);
+  const msg: Vector<1, Field> = [h];
+  assert(jubjubSchnorrVerify<1>(msg, adminSignature(), adminKey), "Invalid attestation signature");
+  approvedTier = disclose(tier);
+}

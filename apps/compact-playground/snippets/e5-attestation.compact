@@ -1,0 +1,86 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E5 pattern core: attestation — registry + in-circuit signature verify +
+// tier rules (trimmed from zk-loan.compact @ 953f864: providers 89-90,
+// witness 92-95, requestLoan 126-143, evaluateApplicant 168-208). The
+// canonical example verifies with the co-located schnorr.compact module
+// (zk-loan.compact:38, route B); this core uses the stdlib builtin
+// (D1 route A) to stay single-file.
+export enum LoanStatus {
+    Approved,
+    Rejected
+}
+
+// The private credit profile. Not exported: it only ever flows from the
+// witness into the circuit and is never written to the ledger (zk-loan:59-65).
+struct Applicant {
+    creditScore: Uint<16>;
+    monthlyIncome: Uint<16>;
+    monthsAsCustomer: Uint<16>;
+}
+
+// Registered attestation providers: providerId -> Jubjub public key
+// (zk-loan:89-90).
+export ledger providers: Map<Uint<16>, JubjubPoint>;
+export ledger topTierAmount: Uint<16>;
+export ledger status: LoanStatus;
+
+witness getAttestedScoringWitness(): [Applicant, JubjubSchnorrSignature, Uint<16>];
+witness getUserSecretKey(): Bytes<32>;
+
+export pure circuit userPkOf(sk: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "e5:user:pk:"), sk]);
+}
+
+// Entry point: derives identity, runs the private evaluation, and discloses
+// ONLY the outcome (zk-loan:126-143).
+export circuit requestLoan(): [] {
+    const pubKey = userPkOf(getUserSecretKey());
+    const disclosedPubKey = disclose(pubKey);
+    const userPubKeyHash = transientHash<Bytes<32>>(disclosedPubKey);
+
+    // The tier logic runs in the private sub-circuit below; only this
+    // explicit disclose lets the outcome reach the ledger (zk-loan:138-141).
+    const [tierAmount, tierStatus] = evaluateApplicant(userPubKeyHash);
+    topTierAmount = disclose(tierAmount);
+    status = disclose(tierStatus);
+}
+
+// Private credit evaluation. Runs only as part of requestLoan's proof. The
+// witness profile is trusted ONLY after the provider's signature over it has
+// been verified in-circuit (zk-loan:168-208).
+circuit evaluateApplicant(userPubKeyHash: Field): [Uint<16>, LoanStatus] {
+    const [profile, signature, providerId] = getAttestedScoringWitness();
+
+    // The provider must be registered on-chain. Disclosing the id reveals
+    // WHICH provider attested, but nothing about the profile
+    // (zk-loan:174-176).
+    assert(providers.member(disclose(providerId)), "Attestation provider not registered");
+    const providerPk = providers.lookup(disclose(providerId));
+
+    // Signed message: must match, element for element, what the provider
+    // signed off-chain (zk-loan:179-190).
+    const msg: Vector<4, Field> = [
+        profile.creditScore as Field,
+        profile.monthlyIncome as Field,
+        profile.monthsAsCustomer as Field,
+        userPubKeyHash
+    ];
+    assert(jubjubSchnorrVerify<4>(msg, signature, providerPk), "Invalid attestation signature");
+
+    // Tier rules (zk-loan:192-207). The branching on witness values is legal
+    // here because this circuit RETURNS a value; the caller discloses it
+    // explicitly. (A branch on a witness comparison that writes the ledger
+    // directly is rejected by the enforcer — tested 2026-11-28 in the
+    // earlier gate run: e5's first attempt failed on exactly that.)
+    if (profile.creditScore >= 700 && profile.monthlyIncome >= 2000 && profile.monthsAsCustomer >= 24) {
+        return [10000 as Uint<16>, LoanStatus.Approved];
+    } else if (profile.creditScore >= 600 && profile.monthlyIncome >= 1500) {
+        return [7000 as Uint<16>, LoanStatus.Approved];
+    } else if (profile.creditScore >= 580) {
+        return [3000 as Uint<16>, LoanStatus.Approved];
+    } else {
+        return [0 as Uint<16>, LoanStatus.Rejected];
+    }
+}

@@ -1,0 +1,30 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E7 pattern core: role rotation (trimmed from zk-loan rotateAdmin,
+// zk-loan.compact:266-273, 114-121 @ 953f864). Hand the role to a PUBLIC
+// derived key the next admin already controls (they compute it off-chain
+// with the pure derivation); no secret ever leaves either party.
+export new type AdminPublicKey = Bytes<32>;
+export new type AdminSecretKey = Bytes<32>;
+
+// Derived admin public key. Rotatable via `rotateAdmin` (zk-loan:87-88).
+export ledger contractAdmin: AdminPublicKey;
+
+witness getAdminSecret(): AdminSecretKey;
+
+// Admin identity, no PIN binding — stable across the admin's rotations
+// (zk-loan:114-121). Nominal key types in the hash tuple (a bare
+// `Bytes<32>` in the final slot of a tuple type is a parse error in
+// compactc 0.36.1 — tested 2026-11-28 in the earlier gate run: e7's first
+// attempt with a bare `Bytes<32>` slot failed to parse).
+export pure circuit deriveAdminPublicKey(sk: AdminSecretKey): AdminPublicKey {
+    return persistentHash<[Bytes<18>, AdminSecretKey]>(["zkloan:admin:pk:v1", sk]) as AdminPublicKey;
+}
+
+export circuit rotateAdmin(newAdmin: AdminPublicKey): [] {
+    // The caller proves they hold the current admin secret; the equality is
+    // all that matters — the secret never leaves the prover (zk-loan:266-273).
+    assert(contractAdmin == deriveAdminPublicKey(getAdminSecret()), "Only admin can rotate admin role");
+    contractAdmin = disclose(newAdmin);
+}

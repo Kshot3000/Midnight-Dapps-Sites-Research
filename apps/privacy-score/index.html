@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b15">
+  <meta name="description" content="A directory of this repository's own Midnight apps, scored by what they share, prove, keep private and hand off-chain. Self-assessed from each app's README — not a third-party audit. Runs entirely in your browser.">
+  <title>Privacy Score Directory · Midnight Dapps, Sites &amp; Research</title>
+  <link rel="stylesheet" href="./directory.css?v=1">
+  <script defer type="module" src="./directory-ui.js?v=1"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#top" aria-label="Privacy Score Directory home">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span>Privacy Score Directory <small>Midnight Dapps, Sites &amp; Research</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-highlight" href="#directory">Directory</a>
+        <a href="#rubric">Rubric</a>
+        <a href="#support">Support</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-content">
+        <p class="eyebrow">Open-source work by kshot</p>
+        <h1 id="hero-title">What does each dApp expose?<br><em>Scored in plain English.</em></h1>
+        <p class="hero-intro">Every entry below is one of <strong>this repository's own apps</strong>, scored by the same rubric: what it <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, what it <strong>keeps private</strong>, and what it <strong>hands off-chain</strong> to someone else's machine.</p>
+        <div class="hero-flags">
+          <span class="flag">Self-assessed from each app's README — not a third-party audit</span>
+          <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
+          <span class="flag">No wallet, no network, no chain</span>
+        </div>
+        <p class="network-note">Preview and Preprod are testnets and are labelled testnet on every entry that depends on them. Local-only and local simulator entries say so. No external dApp is rated yet — rating someone else's product needs their evidence, not a reading of their marketing.</p>
+      </div>
+    </section>
+
+    <section class="section" id="directory" aria-labelledby="directory-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="directory-title">Directory</h2>
+          <p>Sorted best score first. The findings on each card show exactly where the points went, so anyone can recompute a score by hand from the entry's own declarations.</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="network-filter">Network</label>
+            <select id="network-filter" name="networkFilter"></select>
+          </div>
+          <p class="result-count" id="result-count" aria-live="polite"></p>
+        </div>
+
+        <div class="card-grid" id="directory-cards"></div>
+        <p class="results-empty" id="results-empty" hidden>No entry runs on that network yet.</p>
+      </div>
+    </section>
+
+    <section class="section" id="rubric" aria-labelledby="rubric-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="rubric-title">The rubric</h2>
+          <p>Deliberately crude. Its job is to make the trade-offs visible and comparable, not to pretend a single number is an audit.</p>
+        </div>
+        <ul class="how-list">
+          <li><strong>Start at 100.</strong></li>
+          <li><strong>−15</strong> for each thing the dApp hands to a server or operator off-chain.</li>
+          <li><strong>−10</strong> for each sensitive thing it makes public.</li>
+          <li><strong>−5</strong> for each non-sensitive thing it makes public (public by design — a winning auction price, an opaque commitment hash).</li>
+          <li><strong>0</strong> for facts it proves in zero knowledge and for data that never leaves the user's side.</li>
+          <li>Floor 0. Grades: <strong>A</strong> ≥ 90, <strong>B</strong> ≥ 75, <strong>C</strong> ≥ 60, <strong>D</strong> ≥ 40, <strong>F</strong> &lt; 40.</li>
+        </ul>
+        <p class="how-note">Where an app's README states a caveat — Silent Gavel's finalizer receiving opened bids off-chain in the simulator slice, the Android prover's payload going to a user-configured server — the caveat is <strong>scored, not hidden</strong>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="support">
+    <div class="wrap">
+      <p>Support this work:</p>
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>

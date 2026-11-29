@@ -1,0 +1,49 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C7 pattern core: insertCoin + the pot map — the Merkle index is recorded so
+// the coin is spendable later (trimmed from private-tip-jar.compact:47-65,
+// 79-83, 91-141 @ 953f864). insertCoin fills in the commitment-tree index the
+// ledger assigns when the transaction lands (tip-jar:107-109) — that is what
+// makes the later sendShielded possible (tip-jar:128-130).
+export sealed ledger owner: Bytes<32>;
+export ledger pot: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+
+witness ownerSecretKey(): Bytes<32>;
+
+// Domain-separated owner key, pure so a UI can compute it off chain
+// (tip-jar:75-83).
+export pure circuit ownerKey(sk: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "private-tip-jar:owner:"), sk]);
+}
+
+constructor() {
+    owner = disclose(ownerKey(ownerSecretKey()));
+}
+
+export circuit tip(coin: ShieldedCoinInfo): [] {
+    assert(coin.value > 0, "A tip must be worth something");
+    assert(!pot.member(disclose(coin.nonce)), "A tip with that nonce is already in the jar");
+    receiveShielded(disclose(coin));
+    // insertCoin records the coin as a QualifiedShieldedCoinInfo with the
+    // tree index the ledger assigns when this transaction lands.
+    pot.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+}
+
+export circuit withdraw(tipKey: Bytes<32>): [] {
+    // Ownership is proven by knowing the secret behind `owner` (tip-jar:120-122).
+    assert(ownerKey(ownerSecretKey()) == owner, "Only the owner can withdraw");
+    const key = disclose(tipKey);
+    assert(pot.member(key), "No such tip in the jar");
+    // `pot` holds the coin WITH the mt_index the ledger assigned when the tip
+    // landed — that is what sendShielded spends against.
+    const coin = pot.lookup(key);
+    // ownPublicKey() here is a ROUTING destination only — the owner check
+    // above did the authorizing (tip-jar:132-134; see B8).
+    sendShielded(coin, left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()), coin.value);
+    pot.remove(key);
+}

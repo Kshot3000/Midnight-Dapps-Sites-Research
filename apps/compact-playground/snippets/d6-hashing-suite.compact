@@ -1,0 +1,18 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// D6 pattern core: the stdlib hashing suite — native circuits for
+// keccak256 (-> Bytes<32>), sha512 (-> Bytes<64>), and hashToCurve
+// (arbitrary T -> JubjubPoint with unknown discrete log). Signatures from
+// midnight-docs docs/compact/standard-library/exports.md:529-549 (keccak256,
+// sha512) and 752-767 (hashToCurve). Gap note: none of the 12 CI-verified
+// examples uses these yet — this core is the first compile check.
+export ledger k: Bytes<32>;
+export ledger s: Bytes<64>;
+export ledger p: JubjubPoint;
+
+export circuit run(v: Bytes<32>): [] {
+  k = disclose(keccak256<Bytes<32>>(v));
+  s = disclose(sha512<Bytes<32>>(v));
+  p = disclose(hashToCurve<Bytes<32>>(v));
+}

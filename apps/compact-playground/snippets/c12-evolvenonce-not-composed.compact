@@ -1,0 +1,36 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C12 pattern core: caller-supplied (secret) nonce mint — the path chips
+// ADOPTS. The MIP-0011 derived-nonce extension is deliberately NOT composed:
+// it derives the nonce from public ledger state, which the MIP is explicit
+// makes mints recipient-PUBLIC — anyone can recompute the commitment by
+// enumerating candidate recipient keys (chips.compact:126-137 @ 953f864).
+export sealed ledger _domain: Bytes<32>;
+export sealed ledger theHouse: Bytes<32>;
+
+witness localSecretKey(): Bytes<32>;
+
+constructor(domain_: Bytes<32>) {
+    _domain = disclose(domain_);
+    theHouse = disclose(getDappPublicKey(localSecretKey()));
+}
+
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "c12:pk:"), _secret]);
+}
+
+export circuit mintToWallet(recipient: ZswapCoinPublicKey, amount: Uint<64>, nonce: Bytes<32>): [] {
+    const _sk = localSecretKey();
+    assert(getDappPublicKey(_sk) == theHouse, "Only the house can mint");
+    // The nonce is secret and caller-supplied: with a uniformly random nonce
+    // the commitment is unlinkable to the recipient (chips.compact:130-132).
+    // An earlier version of chips kept a public nonce chain, and every mint
+    // recipient could be identified from chain data alone (chips.compact:135-137).
+    mintShieldedToken(
+        _domain,
+        disclose(amount),
+        disclose(nonce),
+        left<ZswapCoinPublicKey, ContractAddress>(disclose(recipient))
+    );
+}

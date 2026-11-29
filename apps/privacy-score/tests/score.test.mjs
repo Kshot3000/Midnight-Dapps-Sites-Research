@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { DIRECTORY } from "../src/directory.mjs";
+import { gradeFor, scoreDirectory, scoreEntry, validateEntry } from "../src/score.mjs";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+
+const fixture = (overrides = {}) => ({
+  id: "fixture",
+  name: "Fixture",
+  appPath: "apps/privacy-score",
+  evidence: "apps/privacy-score/README.md",
+  network: "local-only",
+  summary: "Synthetic scoring fixture.",
+  shares: [],
+  proves: [],
+  keepsPrivate: [],
+  collectsOffChain: [],
+  ...overrides,
+});
+
+test("a dApp that exposes nothing scores 100 / A", () => {
+  const result = scoreEntry(fixture({ keepsPrivate: ["everything"] }));
+  assert.equal(result.score, 100);
+  assert.equal(result.grade, "A");
+});
+
+test("rubric deductions: off-chain −15, sensitive share −10, public-by-design share −5", () => {
+  const result = scoreEntry(
+    fixture({
+      collectsOffChain: ["payload to a configured server"],
+      shares: [
+        { item: "home address", sensitive: true },
+        { item: "winning price", sensitive: false },
+      ],
+    }),
+  );
+  assert.equal(result.score, 70);
+  assert.equal(result.grade, "C");
+  assert.equal(result.findings.filter((f) => f.includes("−")).length, 3);
+});
+
+test("score floors at 0 and grades span A–F", () => {
+  const worst = scoreEntry(fixture({ collectsOffChain: ["a", "b", "c", "d", "e", "f", "g"] }));
+  assert.equal(worst.score, 0);
+  assert.equal(worst.grade, "F");
+  assert.equal(gradeFor(90), "A");
+  assert.equal(gradeFor(75), "B");
+  assert.equal(gradeFor(60), "C");
+  assert.equal(gradeFor(40), "D");
+  assert.equal(gradeFor(39), "F");
+});
+
+test("validation rejects malformed entries and unknown networks", () => {
+  assert.throws(() => validateEntry(fixture({ network: "devnet" })), /entry\.network/);
+  assert.throws(() => validateEntry(fixture({ shares: [{ item: "x" }] })), /shares item/);
+  assert.throws(() => validateEntry(fixture({ proves: "yes" })), /entry\.proves/);
+  assert.throws(() => scoreDirectory([fixture(), fixture()]), /duplicate entry id/);
+});
+
+test("directory covers the repo's own apps, each backed by a file that exists", () => {
+  assert.ok(DIRECTORY.length >= 7, `expected at least 7 entries, got ${DIRECTORY.length}`);
+  for (const entry of DIRECTORY) {
+    validateEntry(entry);
+    assert.ok(existsSync(join(repoRoot, entry.appPath)), `${entry.id}: appPath missing: ${entry.appPath}`);
+    assert.ok(existsSync(join(repoRoot, entry.evidence)), `${entry.id}: evidence missing: ${entry.evidence}`);
+  }
+});
+
+test("every directory entry proves or keeps something private — a Midnight directory entry with neither is suspect", () => {
+  for (const entry of DIRECTORY) {
+    assert.ok(entry.proves.length + entry.keepsPrivate.length >= 1, `${entry.id} declares no proves/keepsPrivate`);
+  }
+});
+
+test("directory scores are deterministic, in range, and sorted best-first", () => {
+  const scored = scoreDirectory(DIRECTORY);
+  assert.equal(scored.length, DIRECTORY.length);
+  for (const { result } of scored) {
+    assert.ok(result.score >= 0 && result.score <= 100, `${result.id} score out of range`);
+    assert.equal(result.grade, gradeFor(result.score));
+  }
+  for (let i = 1; i < scored.length; i++) {
+    assert.ok(scored[i - 1].result.score >= scored[i].result.score, "not sorted by score");
+  }
+  assert.deepEqual(
+    scoreDirectory(DIRECTORY).map((s) => [s.result.id, s.result.score]),
+    scored.map((s) => [s.result.id, s.result.score]),
+  );
+});

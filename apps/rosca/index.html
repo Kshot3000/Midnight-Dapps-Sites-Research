@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try the ROSCA rotating savings circle flow with the local Compact contract simulator.">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>ROSCA · Rotating Savings Circle</title>
+  <link rel="stylesheet" href="./src/rosca.css">
+  <script type="module" src="./src/rosca.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
+        <span class="moon" aria-hidden="true"></span>
+        Midnight Dapps
+      </a>
+      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/rosca">Source &amp; setup</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
+        <h1 id="title">ROSCA</h1>
+        <p class="intro">A rotating savings circle: three members each pay 10 units every round, one member takes the pot each round, and after three rounds everyone has received exactly once.</p>
+        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and moves no assets — contributions and pots are unit records. All results stay in this tab. Reload to start a new session.</p>
+      </div>
+      <div class="eclipse" aria-hidden="true"></div>
+    </section>
+
+    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+    <p id="boot-status" class="boot-status" role="status" hidden></p>
+    <div class="workspace">
+      <div class="workbench">
+        <nav class="role-nav" aria-label="ROSCA roles">
+          <button type="button" data-role="organizer" aria-controls="organizer" aria-pressed="true">Organizer</button>
+          <button type="button" data-role="members" aria-controls="members" aria-pressed="false">Members</button>
+          <button type="button" data-role="draw" aria-controls="draw" aria-pressed="false">Draw &amp; payout</button>
+        </nav>
+
+        <section id="organizer" class="role-panel" aria-labelledby="organizer-title">
+          <h2 id="organizer-title">Open the circle</h2>
+          <p class="role-intro">The organizer's digest was sealed when the circle was deployed. Only the organizer can start the circle, and only once at least two members have joined — use the Members panel first, then start. Starting opens round 1 and closes joining.</p>
+          <fieldset id="organizer-controls" disabled>
+            <div class="actions">
+              <button id="start-circle" class="button primary" type="button">Start circle</button>
+            </div>
+          </fieldset>
+          <p id="organizer-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="members" class="role-panel" aria-labelledby="members-title" hidden>
+          <h2 id="members-title">Join and contribute</h2>
+          <p class="role-intro">Joining records only a commitment — a hash of the member's private secret — in the slot the ledger assigns. Contributing is member-private: the circuit proves membership with the secret and spends a per-round nullifier, so the ledger records that a member contributed this round, never which member. The amount is fixed at 10 units, once per member per round.</p>
+          <fieldset id="members-controls" disabled>
+            <div class="actions">
+              <button id="join-ada" class="button" type="button">Join as Ada</button>
+              <button id="join-bo" class="button" type="button">Join as Bo</button>
+              <button id="join-cy" class="button" type="button">Join as Cy</button>
+              <button id="contribute-ada" class="button primary" type="button">Contribute as Ada</button>
+              <button id="contribute-bo" class="button" type="button">Contribute as Bo</button>
+              <button id="contribute-cy" class="button" type="button">Contribute as Cy</button>
+            </div>
+          </fieldset>
+          <p id="members-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="draw" class="role-panel" aria-labelledby="draw-title" hidden>
+          <h2 id="draw-title">Draw the round's receiver</h2>
+          <p class="role-intro">The draw is commit–reveal: each member commits a fresh seed, then reveals it (a reveal is a public act; the seed goes on the ledger). The draw scans every slot — already-paid members are skipped, a member who committed but never revealed forfeits this round, and the highest revealed seed wins. Only the drawn receiver can claim, and only if they contributed every round so far; the pot is exactly what was paid in this round.</p>
+          <fieldset id="draw-controls" disabled>
+            <div class="actions">
+              <button id="commit-ada" class="button" type="button">Commit draw as Ada</button>
+              <button id="commit-bo" class="button" type="button">Commit draw as Bo</button>
+              <button id="commit-cy" class="button" type="button">Commit draw as Cy</button>
+              <button id="reveal-ada" class="button" type="button">Reveal draw as Ada</button>
+              <button id="reveal-bo" class="button" type="button">Reveal draw as Bo</button>
+              <button id="reveal-cy" class="button" type="button">Reveal draw as Cy</button>
+              <button id="run-draw" class="button primary" type="button">Run draw</button>
+              <button id="claim-pot" class="button primary" type="button">Claim pot</button>
+            </div>
+          </fieldset>
+          <p id="draw-status" class="feedback" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="context" aria-label="Simulation and privacy">
+        <section class="context-card" aria-labelledby="ledger-title">
+          <h2 id="ledger-title">Simulated ledger</h2>
+          <dl class="ledger">
+            <div><dt>Members joined</dt><dd id="joined">—</dd></div>
+            <div><dt>Current round</dt><dd id="round">—</dd></div>
+            <div><dt>Contributions this round</dt><dd id="contributions">—</dd></div>
+            <div><dt>This round's receiver</dt><dd id="receiver">—</dd></div>
+            <div><dt>Members paid</dt><dd id="paid">—</dd></div>
+            <div><dt>Total paid out (units)</dt><dd id="total-paid">—</dd></div>
+            <div><dt>Ada</dt><dd id="ada-status">—</dd></div>
+            <div><dt>Bo</dt><dd id="bo-status">—</dd></div>
+            <div><dt>Cy</dt><dd id="cy-status">—</dd></div>
+          </dl>
+        </section>
+        <section class="context-card privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">What the circuit reveals</h2>
+          <dl>
+            <dt>Private throughout</dt>
+            <dd>Each member's secret, and which member a contribution came from — contributions spend per-round nullifiers, so the ledger records that a member paid, never who. The organizer's secret stays private too.</dd>
+            <dt>Public on a deployed contract</dt>
+            <dd>Member commitments by slot, the round counter, contribution counts, revealed draw seeds, each round's receiver slot, and payout totals. Revealing a draw seed is a public act by design.</dd>
+            <dt>Honest limits</dt>
+            <dd>There is no trustless on-chain randomness: the draw is only as fair as the commit–reveal inputs, and a member who reveals last can withhold (forfeiting that round's draw). The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Within a circle of three, the anonymity set is only the circle.</dd>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>
