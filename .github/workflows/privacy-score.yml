@@ -28,3 +28,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+      - run: npm install --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser

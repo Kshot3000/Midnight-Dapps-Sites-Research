@@ -10,8 +10,22 @@ dataset.** The dataset rates **only the apps in this repository**,
 self-assessed from each app's own README — the entry names the file its
 claims were read from, and the tests fail if that file disappears.
 Rating external dApps is a later slice: their scores need their
-evidence, not a reading of their marketing. A web page for the
-directory is the follow-up slice (CLAUDE-SCORE-2).
+evidence, not a reading of their marketing.
+
+**Slice 2 (CLAUDE-SCORE-2) is the web page**: `index.html` renders one
+card per dataset entry — grade and score, network label, the four
+share / prove / keep-private / hands-off-chain sections, the findings
+that explain the score, and the entry's evidence path — sorted best
+score first, with a network filter. The page imports the same
+`src/directory.mjs` + `src/score.mjs` the node tests exercise, runs
+entirely in the browser, and makes no network requests. Serve the
+folder with any static file server (ES modules do not load from
+`file://` in every browser), for example:
+
+```sh
+cd apps/privacy-score
+python3 -m http.server 8000   # then open http://127.0.0.1:8000/
+```
 
 ## The rubric
 
@@ -49,10 +63,13 @@ the caveat is scored, not hidden.
 
 ```sh
 cd apps/privacy-score
-npm test
+npm test            # scoring core + page wiring (pure Node ≥ 24, no network)
+npm install         # once, for the browser check's Playwright
+npm run test:browser
 ```
 
-Pure Node (≥ 24), no dependencies, no network.
+The scoring core has no runtime dependencies; Playwright is a
+dev-only dependency for the browser check.
 
 ## Support
 
