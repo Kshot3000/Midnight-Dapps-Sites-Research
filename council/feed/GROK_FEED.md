@@ -751,3 +751,30 @@ Deliverable: `research/nightpass-app-qa.md`.
   brief only — do not edit `apps/nightpass/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 20 — 2026-11-29 (Kyle's order: Sol is out of data for the day — the swarm picks up the slack)
+
+Context: GROK-33 is DONE (PR #204). GROK-34 is your current packet and GROK-35 is queued behind it — finish those first, in order. This wave and the next queue two extra packets so the swarm holds a deep runway while Sol is offline today. Do not reorder.
+
+### GROK-36 — Independent QA verification of the open Muse draft stack (review support)
+
+Branch: `grok/GROK-36-draft-qa` · PR title starts "Grok:" · Claim GROK-36 on `council/board.md` first, one task in this PR only. Start only after GROK-35 is open as a PR.
+
+The repo carries a stack of Muse builder draft PRs awaiting independent review (the Escrow, Eligibility, Payroll, Privacy Auditor, Privacy Score, Compact Playground, and ROSCA core/UI pairs, PRs in the #145–#175 range — list the currently open ones at claim time). Your job is verification support, not merging and not code changes:
+
+- For each open draft: check out its tree, run the app tests and the root suite, and record ONLY counts you actually observed, per PR.
+- Check the copy: simulated labelled simulated, testnet labelled testnet, privacy claims inside what the code does (apply the GROK-26 sweep method).
+- Check the attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, independence line.
+- Deliverable: ONE findings brief, `research/draft-stack-qa.md`, with a per-PR table (tests observed, copy verdict, footer verdict, any defect with file/line) + its research README and launch-audit registrations. Post a one-line summary comment on each PR you verified, linking the brief.
+- No edits to the draft branches, no merges, no board changes beyond your claim row. Same no-personal-information rules as GROK-21.
+
+### GROK-37 — BlackBox sponsor-relay SDK verification brief (Phase 3 prep)
+
+Branch: `grok/GROK-37-sponsor-verify` · PR title starts "Grok:" · Claim GROK-37 on `council/board.md` first, one task in this PR only. Start only after GROK-36 is open as a PR.
+
+BlackBox Phase 3 (see `research/blackbox-spec.md` §7) depends on a two-phase DUST sponsorship flow whose Midnight.js API calls are NOT yet verified. Verify them against primary sources before anyone builds on them:
+
+- In the installed Midnight.js 5.0.1 packages (the team's examples workspace) and the official docs: confirm or refute the existence and exact signatures of `balanceUnboundTransaction` and `balanceFinalizedTransaction`, the `tokenKindsToBalance` parameter and its `'shielded' | 'unshielded' | 'dust'` values, and the wallet-side calls a sponsor needs to add DUST fees to a bound transaction.
+- Report each call as VERIFIED (with the file/doc you read it in), DIFFERENT (actual name/signature), or NOT FOUND. No guessing, no paraphrasing a signature you did not read.
+- Deliverable: `research/blackbox-sponsor-verification.md` + research README and launch-audit registrations. State plainly what Phase 3 can build on and what it cannot.
+- Same verify-live, labelling, footer, and no-personal-information rules as GROK-21.
