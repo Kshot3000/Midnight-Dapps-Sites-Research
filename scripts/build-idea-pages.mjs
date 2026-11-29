@@ -90,7 +90,7 @@ function directory() {
     base: "./",
     body: `<section class="hero directory-hero" aria-labelledby="title">
       <h1 id="title">Midnight Ideas</h1>
-      <p>Explore 15 Midnight projects, try their first workflows, and see what’s ready to build.</p>
+      <p>Explore 16 Midnight projects, try their first workflows, and see what’s ready to build.</p>
     </section>
     <ul class="ideas-grid" aria-label="All Midnight ideas">
       ${cards}

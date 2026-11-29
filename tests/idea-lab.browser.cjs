@@ -25,7 +25,6 @@ const server = http.createServer((request, response) => {
 });
 
 async function verify() {
-  const { projects } = await import("../apps/idea-lab/projects.mjs");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const home = "http://127.0.0.1:" + server.address().port + labPath;
   const browser = await chromium.launch();
@@ -35,7 +34,7 @@ async function verify() {
     await desktop.goto(home);
     const sidebar = desktop.getByRole("navigation", { name: "Projects" });
     await sidebar.getByRole("link", { name: "Silent Gavel" }).waitFor();
-    assert.equal(await sidebar.getByRole("link").count(), projects.length);
+    assert.equal(await sidebar.getByRole("link").count(), 16);
     const run = desktop.getByRole("button", { name: "Run scenario" });
     const result = desktop.getByRole("status");
     await run.click();
