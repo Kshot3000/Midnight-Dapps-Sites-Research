@@ -1,0 +1,97 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// GAP-2 (invented, outline gap list item 2): sealed-bid auction combining
+// a private bid, a secret reserve, and funded settlement. No official
+// example covers this combination. Design: one sealed bid (private-bid's
+// commit pattern, @ 953f864 examples/private-bid), the organizer's reserve
+// committed at deploy (silent-auction's commitPrice pattern), a stake to
+// disincentivize a never-settling organizer (E8), and settlement that moves
+// NIGHT: the winner pays the bid, the organizer receives bid + stake.
+// Claimed privacy boundary: the bid amount stays private until reveal;
+// before then the chain shows only that a bid >= minimum exists (E3) and
+// nothing about the reserve. Compile-gated only (wave-1 bar); no runtime
+// test.
+export sealed ledger organizer: Bytes<32>;
+export sealed ledger reserveCommit: Bytes<32>;
+export sealed ledger minimumBid: Uint<64>;
+export sealed ledger stakeAmount: Uint<64>;
+export enum Phase { STAKING, BIDDING, RESERVE_REVEALED, SETTLED }
+export ledger phase: Phase;
+export ledger bidCommit: Bytes<32>;
+export ledger bidderKey: Bytes<32>;
+export ledger revealedBid: Uint<64>;
+export ledger publicReserve: Uint<64>;
+export ledger organizerAddress: UserAddress;
+
+witness localSk(): Bytes<32>;
+witness localSalt(): Bytes<32>;
+
+circuit commitPrice(value: Uint<64>, salt: Bytes<32>): Bytes<32> {
+  return persistentCommit<Uint<64>>(value, salt);
+}
+
+circuit orgKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "gap2:org:"), sk]);
+}
+
+circuit bidderKeyOf(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "gap2:bidder:"), sk]);
+}
+
+circuit bidSalt(key: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "gap2:salt:"), kernel.self().bytes, key]);
+}
+
+constructor(minimum: Uint<64>, reserve: Uint<64>, stake: Uint<64>, address: UserAddress) {
+  // The organizer's secret reserve is committed here and sealed; the value
+  // itself never touches the ledger until revealReserve.
+  minimumBid = disclose(minimum);
+  reserveCommit = commitPrice(reserve, localSalt());
+  stakeAmount = disclose(stake);
+  organizerAddress = disclose(address);
+  phase = Phase.STAKING;
+}
+
+export circuit stake(): [] {
+  assert(phase == Phase.STAKING, "Staking is closed");
+  assert(organizer == disclose(orgKey(localSk())), "You are not the organizer");
+  receiveUnshielded(nativeToken(), stakeAmount as Uint<128>);
+  phase = Phase.BIDDING;
+}
+
+export circuit placeBid(amount: Uint<64>): [] {
+  assert(phase == Phase.BIDDING, "Bidding is closed");
+  assert(amount >= minimumBid, "Bid is below the minimum");
+  const key = disclose(bidderKeyOf(localSk()));
+  assert(key != organizer, "The organizer cannot bid");
+  bidderKey = key;
+  bidCommit = persistentCommit<Uint<64>>(amount, bidSalt(key));
+}
+
+export circuit revealReserve(reserve: Uint<64>): [] {
+  assert(phase == Phase.BIDDING, "Reserve already revealed");
+  assert(organizer == disclose(orgKey(localSk())), "You are not the organizer");
+  assert(commitPrice(reserve, localSalt()) == reserveCommit,
+      "Reserve does not match the deploy commitment");
+  publicReserve = disclose(reserve);
+  phase = Phase.RESERVE_REVEALED;
+}
+
+export circuit revealBid(amount: Uint<64>): [] {
+  assert(phase == Phase.RESERVE_REVEALED, "Reserve not revealed yet");
+  assert(bidderKey == disclose(bidderKeyOf(localSk())), "Not the bidder");
+  assert(bidCommit == persistentCommit<Uint<64>>(amount, bidSalt(bidderKey)),
+      "Amount does not match the committed bid");
+  revealedBid = disclose(amount);
+}
+
+export circuit settle(): [] {
+  assert(phase == Phase.RESERVE_REVEALED, "Not ready to settle");
+  assert(revealedBid >= publicReserve, "Bid does not meet the reserve");
+  receiveUnshielded(nativeToken(), revealedBid as Uint<128>);
+  const total = revealedBid + stakeAmount;
+  sendUnshielded(nativeToken(), total as Uint<128>,
+      right<ContractAddress, UserAddress>(organizerAddress));
+  phase = Phase.SETTLED;
+}

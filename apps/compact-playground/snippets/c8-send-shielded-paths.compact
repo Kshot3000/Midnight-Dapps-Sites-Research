@@ -1,0 +1,35 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C8 pattern core: the two shielded spend paths (trimmed from
+// chips.compact:147-216 @ 953f864): a same-tx coin must be spent transiently
+// (sendImmediateShielded — it is not yet in the global commitment tree), a
+// contract-held coin is spent with a Merkle proof (sendShielded).
+export ledger held: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+
+export circuit store(coin: ShieldedCoinInfo): [] {
+    receiveShielded(disclose(coin));
+    held.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+}
+
+// Same-tx burn: the coin is fresh in this transaction, so it is taken
+// unqualified — it has no meaningful mt_index yet, and accepting a qualified
+// form would let the caller supply an arbitrary index (chips.compact:149-153).
+export circuit burnSameTx(coin: ShieldedCoinInfo): [] {
+    receiveShielded(disclose(coin));
+    sendImmediateShielded(disclose(coin), shieldedBurnAddress(), disclose(coin.value));
+}
+
+// Held burn: the coin's commitment is already in the tree, so it spends via
+// the Merkle path. No receiveShielded — claiming a receive would need a fresh
+// output that does not exist (chips.compact:193-196). Change is auto-received
+// by the contract (chips.compact:197-200).
+export circuit burnHeld(key: Bytes<32>): [] {
+    const coin = held.lookup(disclose(key));
+    sendShielded(coin, shieldedBurnAddress(), coin.value);
+    held.remove(disclose(key));
+}

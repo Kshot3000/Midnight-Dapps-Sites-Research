@@ -1,0 +1,13 @@
+pragma language_version 0.28;
+
+// B1 pattern core: private-by-default + explicit disclose().
+// Witness-derived values never reach the ledger unless passed
+// through disclose(). Removing the disclose() below is a COMPILE
+// error (the disclosure enforcer), not a runtime surprise.
+export ledger stored: Bytes<32>;
+
+witness secret(): Bytes<32>;
+
+export circuit store(): [] {
+  stored = disclose(secret());
+}

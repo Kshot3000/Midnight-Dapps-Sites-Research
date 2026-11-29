@@ -1,0 +1,18 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C3 pattern core: native NIGHT in/out of a contract.
+// Trimmed from token-transfers.compact:36-46 @ 953f864 (default<Bytes<32>>
+// is the NIGHT color) and silent-auction.compact:46-55 (the organizer
+// deposit uses nativeToken() — same color, named form).
+export circuit receiveNight(amount: Uint<128>): [] {
+  receiveUnshielded(nativeToken(), disclose(amount));
+}
+
+export circuit sendNightToUser(amount: Uint<64>, user_addr: UserAddress): [] {
+  sendUnshielded(
+      nativeToken(),
+      disclose(amount) as Uint<128>,
+      right<ContractAddress, UserAddress>(disclose(user_addr))
+  );
+}

@@ -1,0 +1,46 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B2 pattern core: witness callbacks vs private circuit args — all three
+// shapes from midnight-examples @ 953f864:
+//   1. witness callback WITH args: off-chain logic, enforced on-chain
+//      (calculator.compact:21-32)
+//   2. private circuit ARG: secret passed in, only its commitment stored
+//      (private-party.compact:32-44, 113-117)
+//   3. witness callback on demand, no args (leaderboard.compact:28, 52-58)
+export ledger result: Uint<16>;
+export ledger hashedGuests: Set<Bytes<32>>;
+export ledger displayName: Bytes<32>;
+
+// Shape 1: declare an off-chain function expected to divide two numbers
+// (calculator:21-22); enforce correct logic on-chain (calculator:24-27).
+witness divMod(num1: Uint<16>, num2: Uint<16>): [Uint<16>, Uint<16>];
+
+export circuit divide(num1: Uint<16>, num2: Uint<16>): [] {
+    const [quo, rem] = divMod(num1, num2);
+    assert(rem < num2 && quo * num2 + rem == num1, "incorrect division");
+    result = disclose(quo);
+}
+
+// Shape 2: commit to the guest's address, salted with their secret — the
+// commitment hides the address, and only someone holding the same secret
+// can recompute it (private-party:113-117).
+circuit commitAddress(_secret: Bytes<32>, _address: Bytes<32>): Bytes<32> {
+    return persistentCommit<Bytes<32>>(_address, _secret);
+}
+
+export circuit rsvp(_address: Bytes<32>, _secret: Bytes<32>): [] {
+    // party goer identity stays private: only the commitment is stored
+    // (private-party:41-44; "doesn't need disclose bc persistentCommit").
+    const commitHash = commitAddress(_secret, _address);
+    assert(!hashedGuests.member(commitHash), "You are already on the list");
+    hashedGuests.insert(commitHash);
+}
+
+// Shape 3: private data enters the ZK circuit on demand, no args
+// (leaderboard:28, 38-39).
+witness getCustomName(): Bytes<32>;
+
+export circuit setName(): [] {
+    displayName = disclose(getCustomName());
+}

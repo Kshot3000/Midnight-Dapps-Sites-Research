@@ -1,0 +1,41 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E8 pattern core: deposit to disincentivize an organizer that never
+// settles. Trimmed from silent-auction.compact:16-19, 30-55, 120-127 @
+// 953f864: the organizer stakes before bidding opens; the stake is sent
+// back when the auction settles without a winning bid (silent-auction
+// refunds it in revealWin and together with the winner's bid in claimWin).
+export sealed ledger depositAmount: Uint<64>;
+export sealed ledger organizer: Bytes<32>;
+export ledger organizerAddress: UserAddress;
+export enum State { LOCK, OPEN, SETTLED }
+export ledger state: State;
+
+witness localSk(): Bytes<32>;
+
+circuit getDappPubKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "auction:pk:"), sk]);
+}
+
+constructor(pk: Bytes<32>, address: UserAddress) {
+  organizer = disclose(pk);
+  depositAmount = 50;
+  organizerAddress = disclose(address);
+  state = State.LOCK;
+}
+
+export circuit stake(): [] {
+  assert(state == State.LOCK, "Staking is closed");
+  const key = getDappPubKey(localSk());
+  assert(organizer == disclose(key), "You are not the organizer");
+  receiveUnshielded(nativeToken(), depositAmount as Uint<128>);
+  state = State.OPEN;
+}
+
+export circuit refund(): [] {
+  assert(state == State.OPEN, "Auction not open");
+  sendUnshielded(nativeToken(), depositAmount as Uint<128>,
+      right<ContractAddress, UserAddress>(organizerAddress));
+  state = State.SETTLED;
+}

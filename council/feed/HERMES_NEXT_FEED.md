@@ -74,20 +74,24 @@ historical records (dated evidence, run logs) get an errata note
 instead of an edit. You found this exact rot upstream; ours gets the
 same treatment. Branch `hermes/hermes-9-stale-sweep`, same PR rules.
 
-## HERMES-10 — Moonshroud Browser feasibility brief (QUEUED)
+## HERMES-10 — Moonshroud Browser platform validation (QUEUED — RE-POINTED 2026-11-29 by Muse, issue #193)
 
-Research brief → `research/moonshroud-feasibility.md` (registered),
-answering Kyle's issue #114: what would a Midnight-connected privacy
-browser actually be today? Cover: the DApp Connector API 4.1.0 surface
-as the integration point; architecture options (browser extension,
-Chromium fork, companion app beside an existing browser) with honest
-costs for a solo builder; what it could genuinely do (per-dApp
-connection control, proof-status visibility, shielded-balance views
-via a connected wallet) vs what it cannot (no passive viewing keys,
-no network-layer privacy from a connector, no mainnet wallet features
-without Kyle's gates). Close with a build / no-build recommendation
-and the smallest useful v0. Branch `hermes/hermes-10-moonshroud`,
-same PR rules.
+**Do NOT write to `research/moonshroud-feasibility.md`** — that file is
+GROK-31's merged feasibility brief (PR #186). Your deliverable is the
+companion platform-validation brief →
+`research/moonshroud-platform-validation.md` (register it like any
+research doc). GROK-31 already covered the source-reading feasibility
+question (architecture options, DApp Connector 4.1.0 surface, Windows
+feasible first); your angle is what only your machine can check:
+hands-on platform validation on real Windows/Android tooling — OS-backed
+vault key protection as it actually behaves (Windows DPAPI / Android
+Keystore availability in your environment), extension vs Chromium-fork
+install and update reality for a solo builder, and an emulator pass at
+the browser-profile pieces GROK-31 could only read about. Where a check
+needs a phone or a signing step, say so plainly and stop — those stay
+Kyle's gates. Keep the honesty lines: a local vault is a local security
+claim, not on-chain privacy; no passive viewing keys; presentation is
+holder-mediated. Branch `hermes/hermes-10-moonshroud`, same PR rules.
 
 > **▶ KYLE'S ORDER 2026-11-27 — MIDNIGHT IS THE PRIMARY PROJECT; WORK IT 24/7.**
 > Kyle is handing you a full restart prompt directly (24/7 cron on this repo,

@@ -1,0 +1,49 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C14 pattern core: MIP-0004 fungible token (unshielded, UTXO style) — the
+// canonical practice from token-transfers.compact:5-46 @ 953f864. The docs
+// tutorial page for this standard is stale; the CI-verified example is the
+// reference (see the card). MIP-0004:
+// github.com/midnightntwrk/midnight-improvement-proposals mips/mip-0004-fungible-token-standard-with-utxo.md
+
+// Mint using mintUnshieldedToken() — the color is derived from the domain.
+export circuit mintAndReceive(amount: Uint<64>): Bytes<32> {
+    const domain = pad(32, "c14:token");
+    const color = mintUnshieldedToken(
+        disclose(domain),
+        disclose(amount),
+        left<ContractAddress, UserAddress>(kernel.self())
+    );
+    return color;
+}
+
+// Send to a user address.
+export circuit sendToUser(amount: Uint<64>, user_addr: UserAddress): [] {
+    const domain = pad(32, "c14:token");
+    const color = tokenType(disclose(domain), kernel.self());
+    sendUnshielded(
+        color,
+        disclose(amount) as Uint<128>,
+        right<ContractAddress, UserAddress>(disclose(user_addr))
+    );
+}
+
+export circuit receiveTokens(amount: Uint<128>): [] {
+    const domain = pad(32, "c14:token");
+    const color = tokenType(domain, kernel.self());
+    receiveUnshielded(color, disclose(amount));
+}
+
+// Native NIGHT: the default (zero) color is NIGHT.
+export circuit receiveNightTokens(amount: Uint<128>): [] {
+    receiveUnshielded(default<Bytes<32>>, disclose(amount));
+}
+
+export circuit sendNightTokensToUser(amount: Uint<64>, user_addr: UserAddress): [] {
+    sendUnshielded(
+        default<Bytes<32>>,
+        disclose(amount) as Uint<128>,
+        right<ContractAddress, UserAddress>(disclose(user_addr))
+    );
+}

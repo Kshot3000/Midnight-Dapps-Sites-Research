@@ -1,0 +1,48 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C13 pattern core: shielded escrow — commit-only storage (trimmed from
+// roulette.compact @ 953f864: escrowSalt/escrowedCoin 79-82, escrowCommit
+// 115-123, betColor 147-175). The escrowed bet is stored only as a
+// persistentCommit over [nonce, color, value] with a player-held salt — no
+// coin nonce ever reaches public state, and the coin itself is replayed from
+// the player's private state at claim time.
+export ledger betCommits: Map<Bytes<32>, Bytes<32>>;
+export ledger betValues: Map<Bytes<32>, Uint<64>>;
+
+witness localSecretKey(): Bytes<32>;
+// The salt is held by the player, never the contract (roulette.compact:79).
+witness escrowSalt(): Bytes<32>;
+
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "roulette:pk:"), _secret]);
+}
+
+// Bind an escrowed coin to a player-held salt. mt_index is deliberately left
+// out: it is assigned when the transaction lands, so it is not known here and
+// would make the commitment impossible to reopen (roulette.compact:115-116).
+circuit escrowCommit(coin: QualifiedShieldedCoinInfo, salt: Bytes<32>): Bytes<32> {
+    return persistentCommit<Vector<3, Bytes<32>>>(
+        [coin.nonce, coin.color, coin.value as Bytes<32>],
+        salt
+    );
+}
+
+export circuit bet(coin: ShieldedCoinInfo): [] {
+    const player = disclose(getDappPublicKey(localSecretKey()));
+    assert(!betCommits.member(player), "Already placed a bet this round");
+    // The coin enters contract custody via receiveShielded, but NOTHING that
+    // identifies it reaches the chain — only the commitment the player can
+    // reopen later. Note there is NO insertCoin call here: the payout in the
+    // claim path is derived from this coin's nonce, so publishing it would let
+    // anyone confirm which wallet was paid (roulette.compact:164-171).
+    receiveShielded(disclose(coin));
+    const q = QualifiedShieldedCoinInfo {
+        nonce: coin.nonce,
+        color: coin.color,
+        value: coin.value,
+        mt_index: 0 as Uint<64>
+    };
+    betCommits.insert(player, disclose(escrowCommit(q, escrowSalt())));
+    betValues.insert(player, disclose(coin.value) as Uint<64>);
+}
