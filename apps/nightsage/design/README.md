@@ -51,7 +51,7 @@ The Studio uses same-tab memory, local browser APIs and canned output. No wallet
 
 The Pages build copies the static landing page and Studio into the hub’s publish directory. The app design can be reviewed independently from any NightPass or payment contract work.
 
-An optional [Cloud Studio pilot](../cloud/README.md) uses the same landing page and design on a separately hosted Node service. It sends real model requests when configured and states the provider’s access to prompt text before sending.
+[Cloud Studio](../cloud/README.md) uses the same design and connects directly from the browser to a customer’s own provider. It ships in the same Pages build.
 
 Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
 

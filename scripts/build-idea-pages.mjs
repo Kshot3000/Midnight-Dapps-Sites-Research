@@ -215,7 +215,8 @@ export async function buildIdeaPages(root = defaultRoot) {
   const planner = join(ideas, "dust-planner", "planner");
   const nightsage = join(root, "nightsage");
   const studio = join(nightsage, "studio");
-  await Promise.all([siteAssets, planner, studio].map((dir) => mkdir(dir, { recursive: true })));
+  const cloud = join(nightsage, "cloud");
+  await Promise.all([siteAssets, planner, studio, cloud].map((dir) => mkdir(dir, { recursive: true })));
 
   await Promise.all([
     writeFile(join(ideas, "index.html"), directory()),
@@ -231,6 +232,8 @@ export async function buildIdeaPages(root = defaultRoot) {
       copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
+    ...["index.html", "cloud.css", "cloud.mjs", "provider.mjs"].map((file) =>
+      copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
 
   return projects.length;

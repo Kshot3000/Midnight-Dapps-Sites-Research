@@ -1,42 +1,23 @@
 # NightSage Cloud Studio
 
-Cloud Studio is a hosted inference pilot. It serves the NightSage site, the simulated Studio at `/studio/`, and provider-backed chat at `/cloud/`. Both routes share the NightSage design. The existing GitHub Pages deployment continues to build the simulated Studio.
+Cloud Studio is a free GitHub Pages chat interface. Customers bring their own OpenRouter key or their own hosted vLLM endpoint and key. The browser sends requests directly to that provider, which accounts for usage and may charge the customer. NightSage has no model account, inference relay, shared credentials or sign-in.
 
-The default model is [Dolphin Mistral 24B Venice Edition](https://openrouter.ai/cognitivecomputations/dolphin-mistral-24b-venice-edition), served through OpenRouter’s chat completions API. OpenRouter lists it as **Venice: Uncensored**. Provider availability, content policies, model behavior and billing depend on the selected service. Operators can instead point the relay at their own [OpenAI-compatible vLLM endpoint](https://docs.vllm.ai/en/latest/serving/online_serving/openai_compatible_server/) and choose the model IDs it serves.
-
-## Run the pilot
-
-Use Node.js 24. Set the following values in the host’s secret or environment configuration. Generate the access code with `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and distribute it only to pilot participants.
-
-| Variable | Value |
+| Provider | What to enter |
 | --- | --- |
-| `NIGHTSAGE_PROVIDER_KEY` | OpenRouter API key by default, or the key for your own inference endpoint. Server secret. |
-| `NIGHTSAGE_ACCESS_TOKEN` | Separate pilot access code, at least 32 non-space ASCII characters. |
-| `NIGHTSAGE_PROVIDER_URL` | Optional API base URL, default `https://openrouter.ai/api/v1`. For a self-hosted deployment, set the HTTPS API base, typically ending in `/v1`. |
-| `NIGHTSAGE_MODELS` | Optional JSON array of `{"id":"provider-model-id","label":"Display label"}` records. Required for custom providers. Only configured IDs can be used. |
-| `PORT` / `HOST` | Local defaults `4176` and `127.0.0.1`. Set `HOST=0.0.0.0` on a remote host and use its assigned `PORT`. |
+| OpenRouter | Your [OpenRouter API key](https://openrouter.ai/keys). [Dolphin Mistral 24B Venice Edition](https://openrouter.ai/cognitivecomputations/dolphin-mistral-24b-venice-edition), listed as Venice: Uncensored, is the preset. You can enter any chat model ID available to your account. |
+| Hosted vLLM | Your trusted HTTPS API base URL ending in `/v1`, its API key and the exact chat model ID served. |
 
-Start from the repository root.
+Use a dedicated provider key with a spending limit or scope where your provider supports it. NightSage holds it in memory for the current tab and discards it on disconnect or navigation. Each request sends the key and recent relevant chat over HTTPS to the named provider. That provider can read the conversation and applies its own processing and retention policy. Clearing the tab does not delete data already received by the provider.
 
-```sh
-node apps/nightsage/cloud/server.mjs
-```
+## Make a vLLM endpoint browser-accessible
 
-Open [Cloud Studio locally](http://127.0.0.1:4176/cloud/). With a remote Node host, configure HTTPS at the host’s proxy, use the same start command and use `/healthz` as a health check. The included `apps/nightsage/cloud/Dockerfile` can also be built with the repository root as its context.
+Allow the exact origin shown in the Cloud Studio setup form through CORS. For the GitHub Pages site this is `https://kshot3000.github.io`, with no project path. The API must allow `POST` and the `Authorization` and `Content-Type` headers. If a reverse proxy handles CORS, let the browser's `OPTIONS` preflight through and enforce authentication on the actual chat request. Use HTTPS and make the API accessible to the customer’s browser.
 
-For a custom vLLM deployment, keep the GPU service behind a private network or reverse proxy that restricts access to NightSage. vLLM’s model API key does not protect every server endpoint. Set `NIGHTSAGE_MODELS` to the server’s actual served model name. The relay accepts text chat and does not forward tool calls or arbitrary provider options.
+Protect the GPU service behind a restricted reverse proxy. vLLM's `--api-key` only authenticates some routes. See the [vLLM server configuration](https://docs.vllm.ai/en/latest/api/vllm/entrypoints/common/cli_args/) and [security guidance](https://docs.vllm.ai/en/latest/usage/security.html#api-key-authentication-limitations).
 
-## Access and data handling
+## Preview
 
-The browser uses an access code for this pilot. It keeps the code and conversation in memory and sends the most recent bounded conversation context to the relay with each chat message. The relay authenticates each request, keeps the provider key server-side and forwards the text over the configured provider connection. It does not write transcripts to disk.
-
-Hosted providers can read submitted prompts and responses. Their retention and logging policies apply. Clearing or disconnecting removes content from the tab. Data already received by a provider is governed by that provider. NightPass verification, shielded payment and Midnight receipts remain separate work. The hosted pilot does not claim zero retention, end-to-end encrypted inference or anything on-chain.
-
-The single-process pilot limits output to 768 tokens, accepts up to two concurrent requests and caps requests at twelve per minute. A provider can charge for work even if a response is interrupted. Configure the provider account’s own usage limit for the pilot. Each scaled instance gets its own process limits.
-
-## Test
-
-`npm test` runs the integration tests with an in-process HTTP mock of the provider. It exercises authorization, model selection, conversation forwarding, error handling and the request limit without using cloud credits.
+Run `npm run build:pages`, then serve `sites/hub` with a static HTTP server. Cloud Studio is at `/nightsage/cloud/` relative to that directory. The simulated NightPass and receipt flow remains available at `/nightsage/studio/`.
 
 Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
 

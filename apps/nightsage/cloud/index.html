@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0b100e">
   <title>NightSage · Cloud Studio</title>
-  <link rel="stylesheet" href="./studio.css?v=1">
+  <link rel="stylesheet" href="../studio/studio.css?v=1">
   <link rel="stylesheet" href="./cloud.css?v=1">
   <script type="module" src="./cloud.mjs?v=1"></script>
 </head>
@@ -13,25 +15,38 @@
   <a class="skip" href="#main">Skip to Cloud Studio</a>
   <header class="top">
     <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>NightSage</a>
-    <span class="badge">Hosted inference pilot</span>
+    <span class="badge">Bring your own provider</span>
     <a class="back" href="../studio/">Session demo</a>
   </header>
   <div class="studio">
     <aside class="side" aria-labelledby="boundary-title">
       <h2 id="boundary-title">Where your prompts go</h2>
-      <p>NightSage sends the prompt and recent conversation to the selected cloud provider. The provider can read them and applies its own retention policy.</p>
-      <p>Inference runs off-chain. The pilot uses an access code while NightPass access is being developed.</p>
+      <p>Your browser sends prompts and recent messages directly to your provider. Its retention policy applies.</p>
+      <p>NightSage is free to use. Your provider may charge your account for inference. NightSage keeps its local copy of your key and chat in this tab until you disconnect or leave.</p>
     </aside>
     <main id="main" tabindex="-1">
       <h1>Cloud Studio</h1>
-      <form id="access-form">
-        <label for="access-code">Pilot access code</label>
-        <input type="password" id="access-code" autocomplete="off" maxlength="512" placeholder="Enter the code from your operator" required>
-        <div class="actions"><button class="button" id="connect" type="submit">Connect to Cloud Studio</button></div>
+      <form id="provider-form" autocomplete="off" hidden>
+        <label for="provider-choice">Inference provider</label>
+        <select id="provider-choice">
+          <option value="openrouter">OpenRouter</option>
+          <option value="vllm">Hosted vLLM</option>
+        </select>
+        <div id="endpoint-fields" hidden>
+          <label for="endpoint">vLLM API base URL</label>
+          <input type="url" id="endpoint" placeholder="https://inference.example.com/v1" aria-describedby="endpoint-help">
+          <p class="field-help" id="endpoint-help">Use your HTTPS endpoint. It must allow requests from <code id="page-origin"></code> through CORS.</p>
+        </div>
+        <label for="cloud-model">Model ID</label>
+        <input type="text" id="cloud-model" spellcheck="false" maxlength="180" required aria-describedby="model-help">
+        <p class="field-help" id="model-help"></p>
+        <label for="provider-key">Your provider API key</label>
+        <input type="password" id="provider-key" autocomplete="off" maxlength="512" required aria-describedby="key-help">
+        <p class="field-help" id="key-help"></p>
+        <button class="button" type="submit">Start chat</button>
       </form>
       <section id="chat-panel" aria-label="Hosted chat" hidden>
         <div class="actions cloud-tools">
-          <div><label for="cloud-model">Cloud model</label><select id="cloud-model"></select></div>
           <button class="button quiet" id="clear" type="button">Clear chat</button>
           <button class="button quiet" id="disconnect" type="button">Disconnect</button>
         </div>
@@ -44,7 +59,7 @@
         </form>
       </section>
       <p class="cloud-status" role="status" id="status"></p>
-      <noscript><p>Enable JavaScript to connect to the hosted chat.</p></noscript>
+      <noscript><p>Enable JavaScript to use Cloud Studio.</p></noscript>
     </main>
   </div>
   <footer class="footer">

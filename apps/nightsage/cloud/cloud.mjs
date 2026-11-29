@@ -1,8 +1,14 @@
+import { complete, createConnection, defaultModel, limits } from "./provider.mjs";
+
 const get = (id) => document.getElementById(id);
-const access = get("access-form");
-const code = get("access-code");
+const settings = get("provider-form");
+const provider = get("provider-choice");
+const key = get("provider-key");
+const endpoint = get("endpoint");
 const model = get("cloud-model");
 const prompt = get("cloud-prompt");
+const chatPanel = get("chat-panel");
+const send = get("send");
 const log = get("cloud-messages");
 const status = get("status");
 let session;
@@ -10,16 +16,6 @@ let session;
 function showStatus(message, error = false) {
   status.textContent = message;
   status.toggleAttribute("data-error", error);
-}
-
-async function api(route, token, options = {}) {
-  const response = await fetch("./api/" + route, {
-    ...options,
-    headers: { Authorization: "Bearer " + token, ...(options.body ? { "Content-Type": "application/json" } : {}) },
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error ?? "The relay could not complete this request.");
-  return payload;
 }
 
 function addMessage(role, content, label) {
@@ -32,73 +28,93 @@ function addMessage(role, content, label) {
   log.scrollTop = log.scrollHeight;
 }
 
-function contextFor(current, input) {
+function contextFor(history, input) {
   const messages = [{ role: "user", content: input }];
   let length = input.length;
-  for (let i = current.history.length - 2; i >= 0 && messages.length + 2 <= current.config.maxMessages; i -= 2) {
-    const user = current.history[i];
-    const answer = current.history[i + 1];
+  for (let i = history.length - 2; i >= 0 && messages.length + 2 <= limits.maxMessages; i -= 2) {
+    const user = history[i];
+    const answer = history[i + 1];
     length += user.content.length + answer.content.length;
-    if (length > current.config.maxContext) break;
+    if (length > limits.maxContext) break;
     messages.unshift(user, answer);
   }
   return messages;
 }
 
 function clearChat() {
-  session?.request?.abort();
   if (session) {
+    session.request?.abort();
     session.request = null;
     session.history = [];
   }
   log.replaceChildren();
   prompt.value = "";
-  get("send").disabled = false;
+  send.disabled = false;
   prompt.disabled = false;
-  model.disabled = false;
 }
 
-access.addEventListener("submit", async (event) => {
+function disconnect() {
+  clearChat();
+  session = null;
+  key.value = "";
+  chatPanel.hidden = true;
+  settings.hidden = false;
+}
+
+function configureProvider() {
+  const isVllm = provider.value === "vllm";
+  key.value = "";
+  endpoint.required = isVllm;
+  get("endpoint-fields").hidden = !isVllm;
+  model.value = isVllm ? "" : defaultModel;
+  get("model-help").textContent = isVllm
+    ? "Use the exact model name configured on your vLLM server."
+    : "Dolphin Mistral 24B Venice Edition is the preset. You can enter any available OpenRouter chat model ID.";
+  const help = get("key-help");
+  if (isVllm) {
+    help.textContent = "Use the key issued for your hosted vLLM endpoint.";
+  } else {
+    const link = document.createElement("a");
+    link.href = "https://openrouter.ai/keys";
+    link.textContent = "Create a dedicated OpenRouter key";
+    help.replaceChildren(link, " with your own credit limit.");
+  }
+}
+
+provider.addEventListener("change", () => {
+  configureProvider();
+  showStatus("");
+});
+settings.addEventListener("submit", (event) => {
   event.preventDefault();
-  const token = code.value.trim();
-  const button = get("connect");
-  if (button.disabled) return;
-  button.disabled = true;
-  showStatus("Connecting…");
   try {
-    const config = await api("config", token, { signal: AbortSignal.timeout(10_000) });
-    session = { token, config, history: [], request: null };
-    model.replaceChildren(...config.models.map(({ label, id }) => new Option(label, id)));
-    prompt.maxLength = config.maxPrompt;
-    get("provider").textContent = "Prompts and recent chat go to " + config.provider + ". Processing is hosted.";
-    code.value = "";
-    access.hidden = true;
-    get("chat-panel").hidden = false;
-    showStatus("Connected. Choose a cloud model or start a chat.");
+    const connection = createConnection({ provider: provider.value, baseUrl: endpoint.value, model: model.value, key: key.value });
+    const providerLabel = connection.provider === "openrouter" ? "OpenRouter" : "Hosted vLLM";
+    session = { connection, history: [], request: null };
+    get("provider").textContent = providerLabel + " · " + connection.model + " · Requests go to " + connection.endpoint;
+    key.value = "";
+    settings.hidden = true;
+    chatPanel.hidden = false;
+    showStatus("Send a message to start the session.");
     prompt.focus();
   } catch (error) {
     showStatus(error.message, true);
-  } finally {
-    button.disabled = false;
   }
 });
 
-model.addEventListener("change", () => {
-  clearChat();
-  showStatus("New chat. Prompts will go to the newly selected model.");
-});
 get("clear").addEventListener("click", () => {
   clearChat();
   showStatus("Chat cleared from this tab.");
   prompt.focus();
 });
 get("disconnect").addEventListener("click", () => {
-  clearChat();
-  session = null;
-  get("chat-panel").hidden = true;
-  access.hidden = false;
+  disconnect();
   showStatus("Disconnected.");
-  code.focus();
+  key.focus();
+});
+window.addEventListener("pagehide", () => {
+  disconnect();
+  showStatus("");
 });
 
 get("cloud-chat").addEventListener("submit", async (event) => {
@@ -108,24 +124,17 @@ get("cloud-chat").addEventListener("submit", async (event) => {
   if (!current || current.request || !input) return;
   const request = new AbortController();
   current.request = request;
-  const selectedModel = model.value;
-  const label = model.selectedOptions[0].textContent;
-  const messages = contextFor(current, input);
+  const messages = contextFor(current.history, input);
   const stillActive = () => session === current && current.request === request;
-  model.disabled = true;
-  get("send").disabled = true;
+  send.disabled = true;
   prompt.disabled = true;
-  showStatus("Waiting for " + label + "…");
+  showStatus("Waiting for the model…");
   try {
-    const result = await api("chat", current.token, {
-      method: "POST",
-      signal: request.signal,
-      body: JSON.stringify({ model: selectedModel, messages }),
-    });
+    const reply = await complete(current.connection, messages, request.signal);
     if (!stillActive()) return;
-    current.history = [...messages, { role: "assistant", content: result.message }];
+    current.history = [...messages, { role: "assistant", content: reply }];
     addMessage("user", input, "You");
-    addMessage("assistant", result.message, label);
+    addMessage("assistant", reply, current.connection.model);
     prompt.value = "";
     showStatus("Reply received.");
   } catch (error) {
@@ -133,10 +142,14 @@ get("cloud-chat").addEventListener("submit", async (event) => {
   } finally {
     if (stillActive()) {
       current.request = null;
-      model.disabled = false;
-      get("send").disabled = false;
+      send.disabled = false;
       prompt.disabled = false;
       prompt.focus();
     }
   }
 });
+
+get("page-origin").textContent = window.location.origin;
+prompt.maxLength = limits.maxPrompt;
+configureProvider();
+settings.hidden = false;

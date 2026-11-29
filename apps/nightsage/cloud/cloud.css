@@ -1,7 +1,8 @@
 .side p + p { margin-top: .65rem; }
 .side p { color: var(--muted); font-size: .85rem; }
-#access-code {
-  width: min(100%, 27rem);
+#provider-form input {
+  display: block;
+  width: min(100%, 35rem);
   min-height: 2.75rem;
   padding: .45rem .6rem;
   font: inherit;
@@ -10,9 +11,10 @@
   border-radius: .38rem;
   background: #0b150e;
 }
-.cloud-tools { align-items: end; margin-block: 1rem .6rem; }
-.cloud-tools > div { flex: 1 1 14rem; min-width: 0; }
-.cloud-tools select { margin-bottom: 0; }
+.field-help { margin-block: .35rem .95rem; font-size: .83rem; color: var(--muted); }
+.field-help a { color: var(--accent); }
+.cloud-tools { margin-block: 1rem .6rem; }
+#provider, .message { overflow-wrap: anywhere; }
 #cloud-chat button { margin-top: .55rem; }
 .cloud-status:not(:empty) { margin-top: .75rem; color: var(--accent); }
 .cloud-status[data-error] { color: #ffcea6; }

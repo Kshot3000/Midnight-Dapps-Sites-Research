@@ -16,21 +16,21 @@
       <a href="#how">How it works</a>
       <a href="#privacy">Privacy</a>
       <a href="#faq">FAQ</a>
-      <!-- NightSage cloud entry -->
+      <a href="./studio/">Session demo</a>
     </nav>
-    <a class="button outline" href="./studio/">Session demo <span aria-hidden="true">→</span></a>
+    <a class="button outline" href="./cloud/">Cloud Studio <span aria-hidden="true">→</span></a>
   </header>
   <main id="main" tabindex="-1">
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Midnight app concept</p>
         <h1 id="hero-title">A private space<br>to <em>think.</em></h1>
-        <p class="lede">Private AI sessions, gated by Midnight. Enter with a NightPass credential and choose where your prompts are processed.</p>
+        <p class="lede">Chat with your own OpenRouter or hosted vLLM account. Explore the proposed Midnight access and receipts in the separate session demo.</p>
         <div class="actions">
-          <a class="button" href="./studio/">Try the session demo <span aria-hidden="true">→</span></a>
-          <a href="#privacy">Compare privacy modes</a>
+          <a class="button" href="./cloud/">Open Cloud Studio <span aria-hidden="true">→</span></a>
+          <a href="./studio/">Try the session demo</a>
         </div>
-        <p class="small">The demo runs in your browser with canned replies.</p>
+        <p class="small">NightSage is free. Your cloud provider may charge your account for inference.</p>
       </div>
       <div class="hero-art" aria-hidden="true"><div class="aperture"></div></div>
       <aside class="session-preview" aria-labelledby="preview-title">
@@ -76,9 +76,9 @@
       <h2 id="faq-title">Questions</h2>
       <div class="questions">
         <details><summary>Does the AI run on Midnight?</summary><p>Inference runs off-chain, either on your device or at a backend. Midnight is the planned layer for access proofs, shielded payments, and session-term commitments.</p></details>
-        <details><summary>Do I need a NightSage account?</summary><p>The proposed flow uses a NightPass credential for access without a NightSage account database. The service still needs short-lived state to manage sessions and prevent replay.</p></details>
+        <details><summary>Do I need a NightSage account?</summary><p>Cloud Studio uses your own provider key. The proposed Midnight access flow uses NightPass credentials and is available as a simulation.</p></details>
         <details><summary>What does a session receipt tell me?</summary><p>A receipt can let you check that supplied terms match an anchored commitment. It cannot establish that a backend followed those terms or prove that inference happened by itself.</p></details>
-        <details><summary>What can I try today?</summary><p>The <a href="./studio/">simulated studio</a> walks through a sample credential, access check, settings, a canned chat and a local receipt. No actual model, wallet, payment or on-chain receipt is connected.</p></details>
+        <details><summary>What can I try today?</summary><p><a href="./cloud/">Cloud Studio</a> sends real chats to the provider you configure. The <a href="./studio/">simulated studio</a> walks through an example NightPass, canned chat and local receipt.</p></details>
       </div>
     </section>
   </main>
