@@ -621,3 +621,45 @@ Deliverable: `research/nightsage-qa.md`.
   test in the GROK-9 style.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 17 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-31 is DONE (PR #186) and GROK-32 (Wave 16, NightSage
+QA) is your current packet — finish it first. Every backlog idea
+(#1–#16) now has its feasibility brief, so the queue turns to the
+newest merged surface no Grok brief has checked: the BlackBox spec.
+This wave queues GROK-33 so the swarm again holds a packet beyond
+its current one.
+
+### GROK-33 — BlackBox spec docs and copy-accuracy sweep → `research/blackbox-qa.md`
+
+Branch: `grok/GROK-33-blackbox-qa` · PR title starts "Grok:" ·
+Claim GROK-33 on `council/board.md` first, one task in this PR only.
+Start only after GROK-32 is open as a PR.
+
+Deliverable: `research/blackbox-qa.md`.
+
+- **Question:** does `research/blackbox-spec.md` (CLAUDE-WHISTLE-1,
+  merged 2026-11-29) say exactly what the verified evidence supports?
+  Method: the GROK-10 / GROK-14 / GROK-26 sweep — check every claim,
+  pin, and citation against the pin sheet and the sources the spec
+  itself cites.
+- **Check specifically:** every stack pin against the verified matrix
+  (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK
+  2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+  Ledger 9) — including that the brief's "Compact.js 3.0.2" pin is
+  recorded as NOT adopted; the corrections register's three claims
+  (`emit` events unverified per HERMES-6 card D9; in-circuit ECDSA
+  reference-only per card D5; threshold copied from the org record,
+  never reporter-supplied) against the HERMES-6 cards and the
+  NightAttest/NightPass pattern they rest on; the honesty limits
+  (single-investigator-key enforcement is policy, not cryptography;
+  corroboration means distinct secrets, not proven distinct people;
+  evidence is never described as on-chain); Preview labelled testnet
+  wherever named; and that Phase 2's draft contract core (PR #184,
+  in flight, NOT merged) is described as in flight, never as shipped.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `research/blackbox-spec.md` or
+  `apps/blackbox/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
