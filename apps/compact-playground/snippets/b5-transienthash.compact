@@ -1,0 +1,32 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B5 pattern core: transientHash in-proof binding (zk-loan anti-replay,
+// zk-loan.compact:128-143, 179-190 @ 953f864). The signed message binds the
+// claim to ONE identity: a signature issued to someone else fails
+// verification (zk-loan:135-136).
+export ledger providerPk: JubjubPoint;
+
+witness getUserSecretKey(): Bytes<32>;
+witness getClaimWitness(): [Uint<16>, JubjubSchnorrSignature];
+
+export pure circuit userPkOf(sk: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "b5:user:pk:"), sk]);
+}
+
+export circuit submitClaim(): Uint<16> {
+    const pubKey = userPkOf(getUserSecretKey());
+    // The derived key is derived from witness data and leaves the circuit,
+    // so it must be disclosed (zk-loan:129-131).
+    const disclosedPubKey = disclose(pubKey);
+    // Ephemeral per-proof binding: transientHash, not persistentHash
+    // (zk-loan:137; stdlib: "not guaranteed to persist between upgrades…
+    // can be used for consistency checks").
+    const userPubKeyHash = transientHash<Bytes<32>>(disclosedPubKey);
+    const [claim, signature] = getClaimWitness();
+    // Must match, element for element, what the provider signed off-chain
+    // (zk-loan:179-190).
+    const msg: Vector<2, Field> = [claim as Field, userPubKeyHash];
+    assert(jubjubSchnorrVerify<2>(msg, signature, providerPk), "Invalid attestation signature");
+    return disclose(claim);
+}

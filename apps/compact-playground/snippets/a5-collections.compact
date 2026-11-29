@@ -1,0 +1,19 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// A5 pattern core: Map / Set / Counter as ledger fields.
+export ledger scores: Map<Bytes<32>, Uint<64>>;
+export ledger seen: Set<Bytes<32>>;
+export ledger rounds: Counter;
+
+export circuit setScore(k: Bytes<32>, v: Uint<64>): [] {
+  const key = disclose(k);
+  const val = disclose(v);
+  assert(!seen.member(key) || scores.member(key), "Unknown key");
+  seen.insert(key);
+  scores.insert(key, val);
+}
+
+export circuit tickRound(): [] {
+  rounds.increment(1);
+}

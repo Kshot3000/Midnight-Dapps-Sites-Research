@@ -1,0 +1,16 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B3 pattern core: domain-separated identity hashing.
+// Verbatim derivation from midnight-examples voting @ 953f864
+// (voting.compact:35-40) — the per-DApp domain strings make the
+// same secret key produce different pseudonyms in different
+// applications, so identities are unlinkable across DApps.
+witness secretKey(): Bytes<32>;
+
+export pure circuit adminKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "mip-vote:admin"), sk]);
+}
+export pure circuit voterKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "mip-vote:pk"), sk]);
+}

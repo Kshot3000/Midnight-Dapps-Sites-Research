@@ -1,0 +1,16 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// D1 pattern core — ROUTE A (stdlib builtin): minimal contract using
+// jubjubSchnorrVerify. Route B (witness-assisted module) is cited in the
+// card, not inlined: zk-loan's co-located schnorr.compact module
+// (`import "schnorr" prefix Schnorr_;` at zk-loan.compact:38 @ 953f864).
+// Signature from midnight-docs docs/compact/standard-library/exports.md:769-786.
+export ledger adminKey: JubjubPoint;
+export ledger approved: Boolean;
+
+export circuit attest(userHash: Field, signature: JubjubSchnorrSignature): [] {
+  const msg: Vector<1, Field> = [userHash];
+  assert(jubjubSchnorrVerify<1>(msg, signature, adminKey), "Invalid attestation signature");
+  approved = true;
+}

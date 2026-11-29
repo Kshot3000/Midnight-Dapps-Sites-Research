@@ -1,0 +1,21 @@
+pragma language_version 0.28;
+
+// A3 pattern core: one enum per lifecycle phase; every transition
+// asserts the phase it leaves. (voting: 2 phases; silent-auction: 4;
+// private-party: 5 — each with transition asserts.)
+export enum Phase { IDLE, RUNNING, DONE }
+export ledger phase: Phase;
+
+constructor() {
+  phase = Phase.IDLE;
+}
+
+export circuit start(): [] {
+  assert(phase == Phase.IDLE, "Already started");
+  phase = Phase.RUNNING;
+}
+
+export circuit finish(): [] {
+  assert(phase == Phase.RUNNING, "Not running");
+  phase = Phase.DONE;
+}

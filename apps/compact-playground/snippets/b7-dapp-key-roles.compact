@@ -1,0 +1,31 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// B7 pattern core: dApp-key role pseudonyms (the pattern shared by 8 of the
+// 12 midnight-examples @ 953f864). Roles are identified by domain-separated
+// hashes of a secret, never wallet addresses. Trimmed from
+// roulette.compact:74-75, 106-114, 335-339 (theHouse + getDappPublicKey).
+export sealed ledger theHouse: Bytes<32>;
+export ledger lastAction: Bytes<32>;
+
+witness localSecretKey(): Bytes<32>;
+
+// hash a publicKey specific to this DApp so that users cannot be tracked
+// across DApps. The _secret should be a high-entropy 32-byte value
+// (roulette.compact:335-339, verbatim intent).
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "b7:pk:"), _secret]);
+}
+
+constructor() {
+    // The deployer becomes the house: their derived key (NOT their secret)
+    // is pinned on-chain (roulette:106-114).
+    theHouse = disclose(getDappPublicKey(localSecretKey()));
+}
+
+export circuit houseAct(): [] {
+    // Only the holder of the secret can satisfy the equality — the check is
+    // bound to the proof, not to a wallet address.
+    assert(getDappPublicKey(localSecretKey()) == theHouse, "Only the house can act");
+    lastAction = theHouse;
+}

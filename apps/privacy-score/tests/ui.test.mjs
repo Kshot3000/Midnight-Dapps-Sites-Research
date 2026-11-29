@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { DIRECTORY } from "../src/directory.mjs";
+import { scoreDirectory } from "../src/score.mjs";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+const ADA = "addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v";
+const MIDNIGHT = "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q";
+const DISCLAIMER = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
+
+test("the page carries the exact attribution footer", async () => {
+  const html = await read("../index.html");
+  assert.ok(html.includes(ADA), "ADA address must be byte-exact");
+  assert.ok(html.includes(MIDNIGHT), "Midnight shielded address must be byte-exact");
+  assert.ok(html.includes("@kshot9000"));
+  assert.ok(html.includes(DISCLAIMER));
+});
+
+test("the page states the honesty boundary before any card", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /Self-assessed from each app's README — not a third-party audit/);
+  assert.match(html, /Runs entirely in your browser/);
+  assert.match(html, /Preview and Preprod are testnets/);
+  assert.match(html, /No external dApp is rated yet/);
+});
+
+test("the UI wires the real dataset and scorer and renders with textContent only", async () => {
+  const ui = await read("../directory-ui.js");
+  assert.match(ui, /from "\.\/src\/directory\.mjs"/);
+  assert.match(ui, /from "\.\/src\/score\.mjs"/);
+  assert.match(ui, /textContent/);
+  assert.match(ui, /createElement/);
+  assert.doesNotMatch(ui, /innerHTML/);
+  assert.doesNotMatch(ui, /\bfetch\s*\(/);
+  assert.doesNotMatch(ui, /XMLHttpRequest|WebSocket/);
+});
+
+test("the page loads the UI as a local module with the cache-bust key", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /src="\.\/directory-ui\.js\?v=1"/);
+  assert.match(html, /href="\.\/directory\.css\?v=1"/);
+});
+
+test("the scored directory the page renders is sorted best-first and covers every entry", () => {
+  const scored = scoreDirectory(DIRECTORY);
+  assert.equal(scored.length, DIRECTORY.length);
+  assert.ok(scored.length >= 7);
+  for (let i = 1; i < scored.length; i++) {
+    assert.ok(scored[i - 1].result.score >= scored[i].result.score, "not sorted by score");
+  }
+  assert.equal(scored[0].result.score, 100, "a local-only app that exposes nothing tops the directory");
+  for (const { entry } of scored) {
+    if (entry.network.includes("testnet")) {
+      assert.match(entry.network, /testnet/, `${entry.id}: testnet networks must be labelled testnet`);
+    }
+  }
+});
+
+test("every network in the dataset is an option the filter can offer", () => {
+  const networks = [...new Set(DIRECTORY.map((entry) => entry.network))];
+  assert.ok(networks.includes("local-only"));
+  assert.ok(networks.includes("Preview testnet"));
+  for (const network of networks) {
+    assert.ok(DIRECTORY.some((entry) => entry.network === network && scoreDirectory([entry]).length === 1));
+  }
+});

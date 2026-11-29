@@ -1,0 +1,21 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C2 pattern core: unshielded send/receive — always-public flows.
+// Trimmed from token-transfers.compact:19-34 @ 953f864. Amounts are
+// Uint<128> at the token API boundary (widened from Uint<64> with `as`).
+export circuit sendToUser(amount: Uint<64>, user_addr: UserAddress): [] {
+  const domain = pad(32, "auction:fee");
+  const color = tokenType(disclose(domain), kernel.self());
+  sendUnshielded(
+      color,
+      disclose(amount) as Uint<128>,
+      right<ContractAddress, UserAddress>(disclose(user_addr))
+  );
+}
+
+export circuit receiveTokens(amount: Uint<128>): [] {
+  const domain = pad(32, "auction:fee");
+  const color = tokenType(domain, kernel.self());
+  receiveUnshielded(color, disclose(amount));
+}
