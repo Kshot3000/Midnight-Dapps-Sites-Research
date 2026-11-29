@@ -23,6 +23,7 @@ const presentation = {
   moonmanifest: ["Commerce", "ice", "Model the approvals behind confidential trade settlement."],
   nightward: ["Trust tools", "mint", "Check that a data request fits the scope of consent."],
   moonshroud: ["Browser", "iris", "Review what a site is asking for before approving a proof."],
+  nightsage: ["Private AI", "iris", "AI sessions with no account at all — your credential is your login, and only the receipt is public."],
 };
 
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -85,11 +86,11 @@ function directory() {
 
   return shell({
     title: "Midnight Ideas",
-    description: "Explore all 15 Midnight Dapps ideas, from private credentials to sealed-bid auctions.",
+    description: "Explore all 16 Midnight Dapps ideas, from private credentials to sealed-bid auctions.",
     base: "./",
     body: `<section class="hero directory-hero" aria-labelledby="title">
       <h1 id="title">Midnight Ideas</h1>
-      <p>Explore 15 Midnight projects, try their first workflows, and see what’s ready to build.</p>
+      <p>Explore 16 Midnight projects, try their first workflows, and see what’s ready to build.</p>
     </section>
     <ul class="ideas-grid" aria-label="All Midnight ideas">
       ${cards}

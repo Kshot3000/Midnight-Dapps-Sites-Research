@@ -147,6 +147,12 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     fun importDocument(uri: Uri, source: String) {
         if (engine.session.value.isRunning) return
+        // Only content:// documents are read. A file:// URI from another app could point at this
+        // app's own private files (shared_prefs, drafts), so it is refused here as well as in the manifest.
+        if (!isImportableUriScheme(uri.scheme)) {
+            importFailed("That file from $source can't be opened. Share or open it from a file manager that hands over a content:// file.")
+            return
+        }
         documentImport?.cancel()
         local.update { it.copy(importMessage = "Reading $source…") }
         documentImport = viewModelScope.launch {
@@ -284,3 +290,6 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         const val SAMPLE_ASSET = "sample-dust-spend-payload.hex"
     }
 }
+
+/** Document imports accept `content://` only; `file://` (and anything else) is refused. */
+internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
