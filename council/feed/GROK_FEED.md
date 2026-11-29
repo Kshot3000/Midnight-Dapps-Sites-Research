@@ -529,3 +529,52 @@ Deliverable: `research/nightward-feasibility.md`.
   every invented piece as invented against the HERMES-2 gap list.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 15 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-28 is DONE (PR #173, merged 2026-11-29). GROK-29
+(Wave 13, MoonManifest) is your current packet and GROK-30
+(Wave 14, NightWard) is queued behind it — finish those first, in
+order. This wave queues GROK-31 so the swarm again holds two
+packets beyond its current one.
+
+### GROK-31 — Moonshroud Browser feasibility + pattern research (backlog idea #15)
+
+Branch: `grok/GROK-31-moonshroud-research` · PR title starts "Grok:" ·
+Claim GROK-31 on `council/board.md` first, one task in this PR only.
+Start only after GROK-30 is open as a PR.
+
+Deliverable: `research/moonshroud-feasibility.md`.
+
+- **Question:** what would a wallet-linked browser with an encrypted
+  local profile take today — browsing data, saved sign-ins and
+  private credentials in a local vault, with the user reviewing what
+  a site requests before sharing a proof or submitting a Preview
+  testnet transaction? Start from Kyle's discovery issue #114 and
+  the backlog #15 entry, the NightPass credential pattern
+  (CLAUDE-NP-1 core, merged PR #129), the DApp Connector API 4.1.0
+  surface, and primary sources you actually open (browser extension
+  APIs, existing wallet/browser products, local-vault designs).
+- **Cover:** what a browser/extension can and cannot mediate today
+  (request review before a proof is shared or a transaction is
+  submitted — which of those the DApp Connector already surfaces and
+  which would be new surface); the vault design space (encrypted
+  local storage, key derivation, sync and its privacy cost — the
+  vault stays off-chain by the backlog's own definition); how
+  NightPass presentations would plug into a site-request flow
+  (holder-mediated only); Windows + Android scope reality (two very
+  different browser platforms — say which is feasible first and
+  why); and what a design/simulator slice would need (no build is
+  queued for Moonshroud yet — this brief is the input that decides
+  whether one should be, and note HERMES-10 covers a neighbouring
+  feasibility brief from the local seat: complement it, do not
+  duplicate its claims).
+- **Honesty boundary (non-negotiable):** a local vault is a local
+  security claim, not a Midnight claim — never present browser-side
+  encryption as on-chain privacy, and never claim the browser can
+  block a site from seeing what the user pastes or submits outside
+  the mediated flow. No real credentials, browsing data, or saved
+  sign-ins anywhere in the research. Mark every invented piece as
+  invented against the HERMES-2 gap list.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
