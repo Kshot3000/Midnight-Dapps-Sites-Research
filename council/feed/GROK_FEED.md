@@ -705,3 +705,49 @@ Deliverable: `research/blackbox-app-qa.md`.
   brief only — do not edit `apps/blackbox/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 19 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-33 is your current packet and GROK-34 (Wave 18,
+BlackBox Phase 2 app QA) is queued behind it — finish those first,
+in order. Every backlog idea #1–#16 has its feasibility brief and
+the BlackBox spec + app are covered by GROK-33/34. The next
+un-swept merged surface in board order is the flagship app itself:
+NightPass.
+
+### GROK-35 — NightPass app docs + copy-accuracy sweep
+
+Branch: `grok/GROK-35-nightpass-app-qa` · PR title starts "Grok:" ·
+Claim GROK-35 on `council/board.md` first, one task in this PR only.
+Start only after GROK-34 is open as a PR.
+
+Deliverable: `research/nightpass-app-qa.md`.
+
+- **Question:** does `apps/nightpass/` (CLAUDE-NP-1 contract core,
+  PR #129, and CLAUDE-NP-2 three-role simulator UI, PR #135 — both
+  merged 2026-11-29) say exactly what its contract and tests do?
+  Method: the GROK-10 / GROK-14 / GROK-26 sweep on the app README,
+  the contract header comments, and the simulator copy.
+- **Check specifically:** the documented circuit surface vs
+  `apps/nightpass/contract/` as compiled (issuer registers a
+  credential commitment with an expiry epoch bound into the Merkle
+  leaf; holder presents against a fresh challenge; issuer revokes;
+  present rejects after the expiry epoch); the expiry mechanism
+  stated exactly — the epoch is an issuer-advanced counter, an
+  honest stand-in for a block-height clock, never described as a
+  wall-clock or block-height expiry; the simulator tests vs the
+  README's claims, test for test; selective-disclosure wording
+  (holder-mediated only — no passive viewing keys); stack pins vs
+  the verified matrix (Compact 0.36.1 / language 0.28.0,
+  Midnight.js 5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof
+  server 9.0.2, indexer 4.4.101, Ledger 9); and the app's live
+  status stated honestly — at packet time CLAUDE-LIVE-1 (the
+  NightPass live Preview (testnet) run on Kyle's going-live ladder)
+  is IN FLIGHT, so the brief describes it as in flight, never as
+  shipped, unless its runbook + results have landed on main by the
+  time you write; simulated labelled simulated, Preview labelled
+  testnet wherever named.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/nightpass/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
