@@ -33,3 +33,13 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          ELIGIBILITY_SCREENSHOTS: ${{ runner.temp }}/eligibility-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eligibility-simulated-previews
+          path: ${{ runner.temp }}/eligibility-previews
+          if-no-files-found: error

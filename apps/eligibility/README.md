@@ -2,7 +2,7 @@
 
 Eligibility answers the one question a relying site actually needs — *does this visitor meet our threshold?* — without collecting the underlying fact. An issuer attests a numeric attribute once (age, licence class, residency score) and it is bound into a credential commitment; the holder later answers the site's fresh challenge by proving in a compiled Compact circuit that the attested attribute meets the site's public threshold. The attribute is a witness: it is never a circuit argument and never lands on the ledger. The only disclosed fact is the comparison result.
 
-The local simulator uses the Compact runtime against a simulated ledger. It generates no proofs, connects to no wallet or network, and checks no real-world identity: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own process. The embeddable web widget UI is a later slice; this slice is the contract core the widget would call.
+The local simulator uses the Compact runtime against a simulated ledger. It generates no proofs, connects to no wallet or network, and checks no real-world identity: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own process. The three-role simulator UI below runs the same contract in the browser; a production embeddable widget — a relying site's own page calling a deployed contract through a wallet — is later work.
 
 Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation) narrowed to a single threshold question. GROK-24's feasibility brief for this idea is still queued; where this slice anticipates it, the choices are labelled below.
 
@@ -19,6 +19,17 @@ npm test
 ```
 
 The compiler uses language **0.28.0** and the simulator pins Compact runtime **0.21.0**. The compile step generates circuit keys in the ignored `managed/eligibility/` directory.
+
+## Three-role simulator UI
+
+`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (issue Alice's and Bob's credentials, revoke, advance the epoch), **Holder** (present against the site's fresh challenge) and **Relying site** (issue a fresh challenge under its public threshold policy of 21). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice attested 30, Bob attested 19, credentials expiring at epoch 3) so the panels can share one widget flow; the attributes and secrets stay in the tab's memory and never land on the simulated ledger — only commitments, status records and accepted challenges are public there. It generates no proofs, connects to no wallet or network, and checks no real-world identity.
+
+```sh
+cd apps/eligibility
+npm run compile
+npm run build
+npm run test:browser
+```
 
 ## How the check works in this slice
 
@@ -42,7 +53,8 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 | Attribute binding | Compiled local simulator. Presenting with any attribute other than the attested one — higher or lower — computes an unissued commitment and rejects. |
 | Attribute privacy | Compiled local simulator. The public ledger fields carry no attribute value after issue and presentation; only commitments, status records and accepted challenges are public. |
 | Expiry and revocation | Compiled local simulator. Presentation fails past the expiry epoch and after revocation; a self-extended expiry fails the leaf-path check; other holders are unaffected. |
-| Widget UI, proving, live run | Open. The embeddable widget UI, real proving and a Preview testnet run are separate later work. |
+| Three-role simulator UI | Browser simulator over the same compiled contract: issuer / holder / relying-site panels, threshold met and unmet, replay rejection, revocation and expiry paths, exact attribution footer at desktop and mobile widths. |
+| Proving, live run | Open. Real proving and a Preview testnet run are separate later work. |
 
 Pattern references: [NightAttest](../nightattest/) (the credential core this generalises), NightPass (CLAUDE-NP-1, in review), [Compact pattern outline](../../research/compact-patterns-outline.md).
 
