@@ -191,7 +191,7 @@ async function verify() {
     const directory = new URL("ideas/", origin).href;
     assert.equal(page.url(), directory);
     const routes = await page.locator(".idea-card").evaluateAll((links) => links.map((link) => link.href));
-    assert.equal(new Set(routes).size, 15);
+    assert.equal(new Set(routes).size, 16);
     await page.screenshot({ path: path.join(previews, "midnight-ideas-desktop.png"), fullPage: true });
     await phone.setViewportSize({ width: 320, height: 850 });
     await phone.goto(directory);
@@ -238,7 +238,7 @@ async function verify() {
     await phone.locator(".lot img").evaluate((image) => image.decode());
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
     await phone.screenshot({ path: path.join(previews, "silent-gavel-mobile.png"), fullPage: true });
-    console.log("Ideas Pages: all 15 routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
+    console.log("Ideas Pages: all 16 routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
 
     const rejected = await browser.newContext();
     await rejected.addInitScript(() => {
