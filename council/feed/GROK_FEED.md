@@ -806,3 +806,19 @@ Docs/verification only, the GROK-26/GROK-36 method applied to `apps/nightattest/
 - If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the accepted challenge is still visible in finalized state — labelled as your own observation with the block height you read. If you cannot reach it, say so plainly; do not substitute the runbook's own claims for a check.
 - Attribution footer byte-exact as in GROK-38. Fixes proposal-only. Deliverable: `research/nightattest-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 23 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-38 and GROK-39 are queued (Wave 22), which leaves only one packet beyond the swarm's current one. This wave queues the next packet in the established sweep order — the NightPass live-runbook verification, the direct parallel of GROK-39 for the second verified live run (CLAUDE-LIVE-1, PR #215).
+
+### GROK-40 — NightPass app + live-runbook verification sweep → `research/nightpass-live-qa.md`
+
+Branch: `grok/GROK-40-nightpass-live-qa` · PR title starts "Grok:" · Claim GROK-40 on `council/board.md` first, one task in this PR only. Start only after GROK-39 is open as a PR.
+
+Docs/verification only, the GROK-39 method applied to `apps/nightpass/` — the flagship credential app whose live Preview run (CLAUDE-LIVE-1, PR #215, merged 2026-11-29) is the first rung of Kyle's going-live ladder:
+
+- Cross-check `apps/nightpass/RUNBOOK-LIVE-PREVIEW.md` and `apps/nightpass/live-run-results-2026-11-29.json` against each other and against the board's CLAUDE-LIVE-1 row: contract address, deploy/issue/present tx ids and block heights, expiry epoch values, the expired-present rejection wording, and the observed step timings — character-for-character; flag any mismatch exactly.
+- Check the app README and UI copy against the contract and simulator: the expiry model as the code implements it (expiry bound into the Merkle leaf, issuer-advanced epoch counter); simulated labelled simulated; the live run described as Preview testnet everywhere it is mentioned — never as mainnet or production.
+- If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the final epoch and credential state are still visible in finalized state; if it cannot, say so plainly — do not infer.
+- Attribution footer byte-exact as in GROK-38/GROK-39. Fixes proposal-only. Deliverable: `research/nightpass-live-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report observed test counts only.
+- Same no-personal-information rules as GROK-21.
