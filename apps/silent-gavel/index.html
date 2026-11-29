@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e17">
+  <title>Silent Gavel · Auction Simulator</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to auction workspace</a>
+  <header class="mast wrap">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Silent Gavel</a>
+    <a href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/ideas/silent-gavel/">Project page</a>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="kicker">Compiled Compact simulator</p>
+        <h1 id="title">The Obsidian Study</h1>
+        <p>Run a sealed-bid auction from three perspectives and see exactly what reaches the simulated ledger.</p>
+        <p class="scope">Fictional lot · Demo credits · Same-tab simulation</p>
+      </div>
+      <img id="lot-image" width="1200" height="800" alt="Fictional black obsidian auction lot under blue light">
+    </section>
+
+    <noscript><p>Enable JavaScript to run the compiled browser simulator.</p></noscript>
+    <div id="workspace" hidden>
+      <section class="phase-bar" aria-label="Simulated auction phase">
+        <div><span class="caption">Auction phase</span><strong id="phase">Setup</strong></div>
+        <ol aria-label="Auction timeline">
+          <li data-phase="setup" aria-current="step">Setup</li>
+          <li data-phase="commit">Bidding</li>
+          <li data-phase="reveal">Opening</li>
+          <li data-phase="close">Close</li>
+        </ol>
+      </section>
+      <div class="roles" role="group" aria-label="Auction views">
+        <button type="button" aria-pressed="true" data-role="auctioneer">Auctioneer</button>
+        <button type="button" aria-pressed="false" data-role="bidder">Bidder</button>
+        <button type="button" aria-pressed="false" data-role="observer">Observer</button>
+      </div>
+      <div class="desk">
+        <div class="role-area">
+          <section class="panel" id="auctioneer" aria-labelledby="auctioneer-title">
+            <h2 id="auctioneer-title" tabindex="-1">Auctioneer</h2>
+            <form id="setup-form">
+              <p class="intro">Create a local auction with a private reserve and a fixed deposit ceiling of 100 demo credits per bid.</p>
+              <label for="reserve">Reserve in demo credits</label>
+              <input type="number" id="reserve" min="0" max="100" step="1" value="70" required>
+              <p class="disclosure">The ledger receives the reserve commitment and the deadlines. The reserve amount and nonce stay in the auctioneer’s local state.</p>
+              <button class="button" type="submit">Create auction</button>
+            </form>
+            <div id="manage-auction" hidden>
+              <p id="manage-intro" class="intro"></p>
+              <p id="manage-disclosure" class="disclosure"></p>
+              <button class="button" id="advance" type="button"></button>
+              <button class="button quiet" id="finalize" type="button" hidden>Finalize auction</button>
+              <button class="button quiet" id="reset" type="button" hidden>Reset simulation</button>
+            </div>
+          </section>
+
+          <section class="panel" id="bidder" aria-labelledby="bidder-title" hidden>
+            <h2 id="bidder-title" tabindex="-1">Bidder</h2>
+            <p id="bidder-intro" class="intro">The auctioneer has to create an auction first.</p>
+            <form id="commit-form" hidden>
+              <label for="amount">Bid in demo credits</label>
+              <input type="number" id="amount" min="1" max="100" step="1" placeholder="80" required>
+              <p class="disclosure">The ledger records your slot and commitment. Your amount and nonce stay off-ledger.</p>
+              <button class="button" type="submit">Commit demo bid</button>
+            </form>
+            <div id="receipt-panel" class="receipt" hidden>
+              <label for="receipt-select">Local bidder receipt</label>
+              <select id="receipt-select"></select>
+              <dl class="facts">
+                <div><dt>Private bid amount</dt><dd id="receipt-amount"></dd></div>
+                <div><dt>Ledger status</dt><dd id="receipt-status"></dd></div>
+                <div><dt>Commitment</dt><dd><code id="receipt-commitment"></code></dd></div>
+              </dl>
+              <p id="open-disclosure" class="disclosure" hidden>Opening marks this slot public and makes the amount and nonce available to the simulated finalizer in this tab. The bid amount remains off-ledger.</p>
+              <button id="open-bid" class="button" type="button" hidden>Open selected bid</button>
+            </div>
+          </section>
+
+          <section class="panel" id="observer" aria-labelledby="observer-title" hidden>
+            <h2 id="observer-title" tabindex="-1">Observer</h2>
+            <p class="intro">Read public fields from the compiled simulator. This view displays the reserve commitment, bidder slots, opening flags and the result.</p>
+            <p id="ledger-empty">The ledger will appear after the auctioneer creates an auction.</p>
+            <div id="ledger-view" hidden>
+              <details>
+                <summary>Reserve commitment</summary>
+                <code id="reserve-digest"></code>
+              </details>
+              <p id="bids-empty">No commitments recorded.</p>
+              <ul class="ledger-list" id="ledger-bids" aria-label="Public bid commitments"></ul>
+              <p class="result" id="result" hidden></p>
+            </div>
+          </section>
+          <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+        </div>
+        <aside class="summary panel" aria-labelledby="summary-title">
+          <h2 id="summary-title">Public overview</h2>
+          <dl class="facts">
+            <div><dt>Simulated time</dt><dd id="time">—</dd></div>
+            <div><dt>Commit deadline</dt><dd>60 s</dd></div>
+            <div><dt>Reveal deadline</dt><dd>120 s</dd></div>
+            <div><dt>Bid commitments</dt><dd id="count">0 / 8</dd></div>
+            <div><dt>Opened slots</dt><dd id="opened-count">0</dd></div>
+            <div><dt>Forfeited slots</dt><dd id="forfeited-count">0</dd></div>
+          </dl>
+          <p class="small">All roles share this tab’s memory. The simulator produces no proofs, moves no funds and connects to no network.</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer class="footer wrap">
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details><summary>Support this project</summary>
+      <dl>
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>
