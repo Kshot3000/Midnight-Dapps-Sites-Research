@@ -1,0 +1,30 @@
+name: Privacy Score checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/privacy-score/**'
+      - '.github/workflows/privacy-score.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/privacy-score/**'
+      - '.github/workflows/privacy-score.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  privacy-score:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/privacy-score
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm test
