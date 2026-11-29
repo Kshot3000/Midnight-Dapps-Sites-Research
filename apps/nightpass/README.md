@@ -9,12 +9,34 @@ nothing but the fact that a valid, unrevoked, unexpired credential
 answered. The credential secret, the attribute values and the Merkle
 path never leave the holder's device and never touch the ledger.
 
-**This slice is the Compact contract core + local simulator tests only.**
-No wallet, no network, no proof generation — the same honest labelling as
-the NightAttest simulator slice. The live Preview (testnet) run for the
-underlying protocol is NightAttest's (PR #117, verified 2026-11-28); a
-NightPass live run is a later slice. The three-role simulator UI is the
-next slice.
+**Slices so far: the Compact contract core + local simulator tests
+(CLAUDE-NP-1), and the three-role simulator UI (CLAUDE-NP-2, this
+slice).** No wallet, no network, no proof generation — the same honest
+labelling as the NightAttest simulator slices. The live Preview
+(testnet) run for the underlying protocol is NightAttest's (PR #117,
+verified 2026-11-28); a NightPass live run is a later slice.
+
+## Three-role simulator UI (CLAUDE-NP-2)
+
+`index.html` + `src/` run the compiled contract in the browser through
+the Compact simulator — the same pattern as NightAttest's role UI, with
+the expiry surface added:
+
+- **Issuer** registers a commitment with an **expiry epoch** (bound
+  into the Merkle leaf at registration), revokes it, and advances the
+  epoch counter.
+- **Holder** creates the credential locally (the secret never leaves
+  the tab) and presents against the verifier's fresh challenge; the
+  presentation carries the expiry the issuer granted.
+- **Verifier** issues single-use challenges and checks acceptance.
+- The simulated-ledger panel shows commitments issued, active
+  credentials, challenges accepted and the **current epoch**; advancing
+  the epoch past a credential's expiry makes its next presentation fail
+  with "Credential has expired" — exercised end to end in
+  `tests/roles.browser.mjs`.
+
+Simulated only: the simulator evaluates the circuits without generating
+proof bytes, and nothing leaves the tab.
 
 ## What this slice adds over NightAttest
 
@@ -56,6 +78,9 @@ UI slices, not to this local simulator slice).
 npm install
 npm run compile   # compact compile +0.36.1 contract/nightpass.compact managed/nightpass
 npm test          # node --test tests/*.test.mjs
+npm run dev       # the three-role simulator UI (vite)
+npm run build     # production build of the UI
+npm run test:browser   # playwright role-flow tests (needs CHROMIUM_PATH)
 ```
 
 The tests cover issuer authorization (issue / revoke / epoch advance),
