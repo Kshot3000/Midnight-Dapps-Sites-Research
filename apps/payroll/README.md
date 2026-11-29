@@ -2,7 +2,7 @@
 
 Payroll Proof answers the questions a lender, landlord or benefits verifier actually needs — *is this person employed at a salary above our threshold? have they been there at least this long?* — without revealing the employer or the exact pay. An employer or payroll provider (the issuer) attests two facts once — annual salary and tenure in months — and both are bound into a single credential commitment; the holder later answers a verifier's fresh challenge by proving in a compiled Compact circuit that one attested fact meets the verifier's public threshold. Both facts are witnesses: neither is ever a circuit argument and neither lands on the ledger. The only disclosed fact is the comparison result.
 
-The local simulator uses the Compact runtime against a simulated ledger. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own records. The three-role simulator UI is a later slice; this slice is the contract core.
+The local simulator uses the Compact runtime against a simulated ledger. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own records. The three-role simulator UI below runs the same contract in the browser.
 
 Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation) with two attested facts in one commitment, generalising the single-attribute threshold shape of the Eligibility widget (CLAUDE-ELIG-1). GROK-25's feasibility brief for this idea is still queued; where this slice anticipates it, the choices are labelled below. Salary figures in the tests are whole currency units per year, by simulator convention only.
 
@@ -19,6 +19,17 @@ npm test
 ```
 
 The compiler uses language **0.28.0** and the simulator pins Compact runtime **0.21.0**. The compile step generates circuit keys in the ignored `managed/payroll/` directory.
+
+## Three-role simulator UI
+
+`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (issue Alice's and Bob's credentials, revoke, advance the epoch), **Holder** (present a salary proof or a tenure proof against the verifier's fresh challenge) and **Verifier** (issue a fresh challenge under its public policies: salary threshold 50000, tenure threshold 24 months). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice attested salary 85000 / tenure 30 months, Bob attested 42000 / 8 months, credentials expiring at epoch 3) so the panels can share one flow; the facts and secrets stay in the tab's memory and never land on the simulated ledger — only commitments, status records and accepted challenges are public there. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record.
+
+```sh
+cd apps/payroll
+npm run compile
+npm run build
+npm run test:browser
+```
 
 ## How the proof works in this slice
 
@@ -44,7 +55,8 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 | Fact binding | Compiled local simulator. Presenting with any salary or tenure other than the attested pair — higher or lower — computes an unissued commitment and rejects. |
 | Fact + employer privacy | Compiled local simulator. The public ledger fields carry no salary, tenure or employer value after issue and presentation; only commitments, status records and accepted challenges are public. |
 | Expiry and revocation | Compiled local simulator. Presentation fails past the expiry epoch and after revocation; a self-extended expiry fails the leaf-path check; other holders are unaffected. |
-| Simulator UI, proving, live run | Open. The three-role simulator UI, real proving and a Preview testnet run are separate later work. |
+| Three-role simulator UI | Browser simulator over the same compiled contract: issuer / holder / verifier panels, salary and tenure thresholds met and unmet, replay rejection, revocation and expiry paths, exact attribution footer at desktop and mobile widths. |
+| Proving, live run | Open. Real proving and a Preview testnet run are separate later work. |
 
 Pattern references: [NightAttest](../nightattest/) (the credential core this generalises), NightPass (CLAUDE-NP-1), Eligibility widget (CLAUDE-ELIG-1, in review), [Compact pattern outline](../../research/compact-patterns-outline.md).
 

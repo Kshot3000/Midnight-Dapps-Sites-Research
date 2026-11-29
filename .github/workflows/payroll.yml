@@ -33,3 +33,13 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          PAYROLL_SCREENSHOTS: ${{ runner.temp }}/payroll-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: payroll-simulated-previews
+          path: ${{ runner.temp }}/payroll-previews
+          if-no-files-found: error
