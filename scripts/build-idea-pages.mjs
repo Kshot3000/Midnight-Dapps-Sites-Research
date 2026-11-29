@@ -230,7 +230,8 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
   const planner = join(ideas, "dust-planner", "planner");
   const nightsage = join(root, "nightsage");
   const studio = join(nightsage, "studio");
-  await Promise.all([siteAssets, planner, studio].map((dir) => mkdir(dir, { recursive: true })));
+  const cloud = join(nightsage, "cloud");
+  await Promise.all([siteAssets, planner, studio, cloud].map((dir) => mkdir(dir, { recursive: true })));
   if (includeSimulators) {
     await Promise.all(compiledApps.map(async (app) => {
       const dist = new URL("../apps/" + app + "/dist/", import.meta.url);
@@ -253,6 +254,8 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
     cp(new URL("../apps/blackbox/ui/", import.meta.url), join(root, "blackbox"), { recursive: true }),
+    ...["index.html", "cloud.css", "cloud.mjs", "provider.mjs"].map((file) =>
+      copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
 
   return projects.length;
