@@ -1,0 +1,187 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C11 pattern core: MIP-0011 native shielded token — Fungible profile +
+// supply accounting (trimmed from chips.compact @ 953f864: state 36-73,
+// constructor 77-88, getters 104-122, _mint 124-145, _burn 147-191,
+// _burnFromContract 193-216, accounting 218-228, mintToTreasury 283-301,
+// burnFromTreasury 303-323, requireHouse 350-357, isZeroTarget 359-367,
+// getDappPublicKey 369-371). House-only mint/burn via requireHouse(); the
+// caller supplies a secret random nonce (C12). MIP-0011:
+// github.com/midnightntwrk/midnight-improvement-proposals mips/mip-0011-native-shielded-token.md
+export sealed ledger _name: Opaque<"string">;
+export sealed ledger _symbol: Opaque<"string">;
+export sealed ledger _decimals: Uint<8>;
+export sealed ledger _domain: Bytes<32>;
+export ledger _totalMinted: Uint<128>;
+export ledger _totalBurned: Uint<128>;
+export ledger _treasury: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+export sealed ledger theHouse: Bytes<32>;
+
+witness localSecretKey(): Bytes<32>;
+
+constructor(
+    name_: Opaque<"string">,
+    symbol_: Opaque<"string">,
+    decimals_: Uint<8>,
+    domain_: Bytes<32>
+) {
+    _name = disclose(name_);
+    _symbol = disclose(symbol_);
+    _decimals = disclose(decimals_);
+    _domain = disclose(domain_);
+    const _sk = localSecretKey();
+    theHouse = disclose(getDappPublicKey(_sk));
+}
+
+export circuit name(): Opaque<"string"> {
+    return _name;
+}
+
+export circuit symbol(): Opaque<"string"> {
+    return _symbol;
+}
+
+export circuit decimals(): Uint<8> {
+    return _decimals;
+}
+
+// MUST be computed at call time, never precomputed in the constructor:
+// kernel.self() resolves differently during construction (chips.compact:105-108).
+export circuit tokenColor(): Bytes<32> {
+    return tokenType(_domain, kernel.self());
+}
+
+export circuit totalMinted(): Uint<128> {
+    return _totalMinted;
+}
+
+export circuit totalBurned(): Uint<128> {
+    return _totalBurned;
+}
+
+// totalMinted is exact; totalBurned is a lower bound (contract-mediated burns
+// only) — so totalSupply is an upper bound on circulating supply
+// (chips.compact:44-49).
+export circuit totalSupply(): Uint<128> {
+    return _totalMinted - _totalBurned;
+}
+
+circuit _mint(
+    recipient: Either<ZswapCoinPublicKey, ContractAddress>,
+    amount: Uint<64>,
+    nonce: Bytes<32>
+): ShieldedCoinInfo {
+    assert(!isZeroTarget(recipient), "NativeShieldedToken: mint to the zero address");
+    return mintShieldedToken(_domain, disclose(amount), disclose(nonce), disclose(recipient));
+}
+
+circuit _burn(
+    coin: ShieldedCoinInfo,
+    amount: Uint<128>,
+    refundTo: Either<ZswapCoinPublicKey, ContractAddress>
+): Maybe<ShieldedCoinInfo> {
+    // The only barrier stopping a contract from burning one token while
+    // accounting it against another: the protocol-level receive does not
+    // validate color (chips.compact:163-165).
+    assert(coin.color == tokenType(_domain, kernel.self()), "NativeShieldedToken: wrong token color");
+    assert(disclose(amount) <= disclose(coin.value), "NativeShieldedToken: burn amount exceeds coin value");
+    assert(!isZeroTarget(refundTo), "NativeShieldedToken: refund to the zero address");
+    receiveShielded(disclose(coin));
+    const burned = sendImmediateShielded(
+        disclose(coin),
+        shieldedBurnAddress(),
+        disclose(amount)
+    );
+    if (burned.change.is_some) {
+        const refunded = sendImmediateShielded(
+            burned.change.value,
+            disclose(refundTo),
+            burned.change.value.value as Uint<128>
+        );
+        return some<ShieldedCoinInfo>(refunded.sent);
+    } else {
+        return none<ShieldedCoinInfo>();
+    }
+}
+
+circuit _burnFromContract(coin: QualifiedShieldedCoinInfo, amount: Uint<128>): Maybe<ShieldedCoinInfo> {
+    assert(coin.color == tokenType(_domain, kernel.self()), "NativeShieldedToken: wrong token color");
+    assert(disclose(amount) <= disclose(coin.value), "NativeShieldedToken: burn amount exceeds coin value");
+    const burned = sendShielded(
+        disclose(coin),
+        shieldedBurnAddress(),
+        disclose(amount)
+    );
+    return burned.change;
+}
+
+circuit _addMinted(amount: Uint<128>): [] {
+    // The cast reverts on Uint<128> overflow, as MIP-0011 requires.
+    _totalMinted = (_totalMinted + amount) as Uint<128>;
+}
+
+circuit _addBurned(amount: Uint<128>): [] {
+    _totalBurned = (_totalBurned + amount) as Uint<128>;
+}
+
+// The single authorization gate: every supply-changing circuit calls it.
+// Deliberately NOT ownPublicKey() — MIP-0011 states implementations MUST NOT
+// authenticate with it (chips.compact:336-339; see B8).
+circuit requireHouse(): [] {
+    const _sk = localSecretKey();
+    assert(getDappPublicKey(_sk) == theHouse, "Only the house can do that");
+}
+
+circuit isZeroTarget(target: Either<ZswapCoinPublicKey, ContractAddress>): Boolean {
+    if (target.is_left) {
+        return target.left.bytes == default<Bytes<32>>;
+    } else {
+        return target.right.bytes == default<Bytes<32>>;
+    }
+}
+
+circuit getDappPublicKey(_secret: Bytes<32>): Bytes<32> {
+    // Same derivation + prefix as roulette.compact:335-339 — the cross-contract
+    // operator identity (see E10).
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "roulette:pk:"), _secret]);
+}
+
+// Mint chips into this contract's own treasury. Mint-to-self needs no
+// receiveShielded (the issuing-contract arm of recipient); a coin addressed to
+// a DIFFERENT contract is rejected by the node until C2C calls land
+// (chips.compact:280-282 — the documented protocol gap, see E10).
+export circuit mintToTreasury(amount: Uint<64>, nonce: Bytes<32>): [] {
+    requireHouse();
+    assert(disclose(amount) > 0, "Mint amount must be positive");
+    const coin = _mint(
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self()),
+        amount,
+        nonce
+    );
+    _treasury.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+    _addMinted(disclose(amount) as Uint<128>);
+}
+
+// The house destroys treasury-held chips — the Merkle-spend burn variant.
+export circuit burnFromTreasury(key: Bytes<32>, amount: Uint<128>): [] {
+    requireHouse();
+    assert(_treasury.member(disclose(key)), "No treasury coin under that key");
+    const coin = _treasury.lookup(disclose(key));
+    const change = _burnFromContract(coin, amount);
+    _addBurned(disclose(amount));
+    // MIP-0011: the consumer SHOULD persist the returned change — it replaces
+    // `coin` as the holding and is not otherwise recoverable (chips.compact:311-314).
+    _treasury.remove(disclose(key));
+    if (change.is_some) {
+        _treasury.insertCoin(
+            disclose(change.value.nonce),
+            disclose(change.value),
+            right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+        );
+    }
+}

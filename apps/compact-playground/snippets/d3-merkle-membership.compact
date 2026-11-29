@@ -1,0 +1,30 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// D3 pattern core: Merkle membership proof.
+// Trimmed from midnight-examples voting @ 953f864 (voting.compact:10-11,
+// 26, 84-93, 129-131): the admin enrols voter keys into a fixed-depth
+// MerkleTree; a voter proves membership with a MerkleTreePath witness —
+// the leaf is disclosed (that is the voter's public pseudonym), the tree
+// root check happens against ledger state, and the path itself never
+// reveals who else is on the list.
+export ledger voters: MerkleTree<10, Bytes<32>>;
+export ledger voterKeys: Set<Bytes<32>>;
+export ledger enrolled: Counter;
+
+witness voterPath(): MerkleTreePath<10, Bytes<32>>;
+
+export circuit enrol(pk: Bytes<32>): [] {
+  const k = disclose(pk);
+  assert(!voterKeys.member(k), "Voter already enrolled");
+  assert(enrolled.read() < 1024, "Voter list is full");
+  voterKeys.insert(k);
+  voters.insert(k);
+  enrolled.increment(1);
+}
+
+export circuit proveMembership(pk: Bytes<32>): [] {
+  const path = voterPath();
+  assert(disclose(path.leaf == pk), "Path is not for this voter");
+  assert(voters.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Not an enrolled voter");
+}

@@ -1,0 +1,24 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C4 pattern core: unshielded balance guards inside circuits.
+// Pattern from private-party.compact:100-102 @ 953f864
+// (unshieldedBalanceGte over collected entry fees before sweeping).
+// The outline's C4 row names token-transfers, which carries no guard —
+// the guard itself is the stdlib function, used in private-party.
+export ledger collected: Uint<64>;
+
+export circuit addEntry(fee: Uint<64>): [] {
+  const f = disclose(fee);
+  receiveUnshielded(default<Bytes<32>>, f as Uint<128>);
+  collected = (collected + f) as Uint<64>;
+}
+
+export circuit sweepToOrganizer(user_addr: UserAddress): [] {
+  assert(unshieldedBalanceGte(nativeToken(), collected), "Contract balance wrong");
+  sendUnshielded(
+      nativeToken(),
+      collected as Uint<128>,
+      right<ContractAddress, UserAddress>(disclose(user_addr))
+  );
+}

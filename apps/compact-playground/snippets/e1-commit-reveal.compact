@@ -1,0 +1,31 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E1 pattern core: commit-reveal with reveal-time re-derivation.
+// Trimmed from silent-auction.compact:17, 30-44, 105-128, 157-159 @ 953f864:
+// the organizer commits the reserve at deploy (sealed); reveal re-derives
+// the commitment from the claimed value + witness salt and asserts equality
+// before the value is disclosed ("Attempt to change min price detected").
+export sealed ledger hiddenPrice: Bytes<32>;
+export ledger publicPrice: Uint<16>;
+export enum State { LOCKED, REVEALED }
+export ledger state: State;
+
+witness localSalt(): Bytes<32>;
+
+circuit commitPrice(price: Uint<16>, salt: Bytes<32>): Bytes<32> {
+  return persistentCommit<Uint<16>>(price, salt);
+}
+
+constructor(minPrice: Uint<16>) {
+  hiddenPrice = commitPrice(disclose(minPrice), localSalt());
+  state = State.LOCKED;
+}
+
+export circuit reveal(minPrice: Uint<16>): [] {
+  assert(state == State.LOCKED, "Already revealed");
+  const salt = localSalt();
+  assert(commitPrice(minPrice, salt) == hiddenPrice, "Attempt to change min price detected, shame on you.");
+  state = State.REVEALED;
+  publicPrice = disclose(minPrice);
+}

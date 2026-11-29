@@ -1,0 +1,48 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// A6 pattern core: struct + nominal `new type` (trimmed from
+// zk-loan.compact @ 953f864: LoanApplication 53-57, Applicant 61-65,
+// new types 67-71, deriveAdminPublicKey 117-121).
+export enum LoanStatus {
+    Approved,
+    Rejected
+}
+
+export struct LoanApplication {
+    authorizedAmount: Uint<16>;
+    status: LoanStatus;
+}
+
+// Not exported: stays internal, witness -> circuit only (zk-loan:59-65).
+struct Applicant {
+    creditScore: Uint<16>;
+    monthlyIncome: Uint<16>;
+}
+
+// Distinct nominal types over Bytes<32>: a user key cannot be passed where
+// an admin key is expected (and vice versa) without an explicit cast
+// (zk-loan:67-71).
+export new type UserSecretKey = Bytes<32>;
+export new type UserPublicKey = Bytes<32>;
+export new type AdminPublicKey = Bytes<32>;
+
+export ledger loans: Map<Bytes<32>, LoanApplication>;
+export ledger contractAdmin: AdminPublicKey;
+
+export pure circuit deriveAdminPublicKey(sk: UserSecretKey): AdminPublicKey {
+    return persistentHash<[Bytes<18>, UserSecretKey]>(["zkloan:admin:pk:v1", sk]) as AdminPublicKey;
+}
+
+export pure circuit scoreOf(a: Applicant): Uint<16> {
+    return a.creditScore;
+}
+
+export circuit recordLoan(user: Bytes<32>, amount: Uint<16>): [] {
+    const loan = LoanApplication { authorizedAmount: amount, status: LoanStatus.Approved };
+    loans.insert(disclose(user), disclose(loan));
+}
+
+export circuit setAdmin(sk: UserSecretKey): [] {
+    contractAdmin = disclose(deriveAdminPublicKey(sk));
+}

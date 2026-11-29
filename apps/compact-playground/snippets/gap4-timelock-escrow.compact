@@ -1,0 +1,88 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// GAP-4 INVENTED PATTERN CORE (no official example exists — outline gap 4):
+// timelocked, dispute-capable escrow with partial refunds. Unshielded NIGHT
+// variant — the timelock/dispute/partial-refund MACHINERY is the pattern
+// (E9 deadline gating + A3 state machine + C2 unshielded sends); a shielded-
+// coin variant (C13-style commit escrow) is the natural upgrade path.
+// COMPILE-GATED ONLY — no runtime test in wave 1.
+export enum Phase {
+    LOCKED,
+    DISPUTED,
+    RELEASED,
+    REFUNDED
+}
+
+export sealed ledger sender: UserAddress;
+export sealed ledger recipient: UserAddress;
+export ledger phase: Phase;
+export ledger deposit: Uint<128>;
+export ledger releaseAt: Uint<64>;
+export ledger disputeEnds: Uint<64>;
+
+constructor(sender_: UserAddress, recipient_: UserAddress) {
+    sender = disclose(sender_);
+    recipient = disclose(recipient_);
+}
+
+// The sender locks funds with an absolute release time (the E9 pattern: the
+// deadline is a public argument, range-checked, and must be in the future).
+// While locked, the sender can still open a dispute up to releaseAt; the
+// dispute stays open for `disputeWindow` seconds after releaseAt.
+export circuit depositFunds(amount: Uint<128>, releaseAt_: Uint<64>, disputeWindow: Uint<64>): [] {
+    assert(deposit == 0, "Already deposited");
+    // B1/E9: disclose the caller-supplied args once, up front, before any
+    // effect — including blockTimeLt, whose stdlib circuit may disclose the
+    // bound it is checking (the e9-deadline-gating core does exactly this).
+    const amt = disclose(amount);
+    const dl = disclose(releaseAt_);
+    const win = disclose(disputeWindow);
+    assert(amt > 0, "Zero deposit");
+    assert(dl < 1000000000000, "Release time out of range");
+    assert(blockTimeLt(dl), "Release time is in the past");
+    receiveUnshielded(default<Bytes<32>>, amt);
+    deposit = amt;
+    releaseAt = dl;
+    disputeEnds = (dl + win) as Uint<64>;
+    phase = Phase.LOCKED;
+}
+
+// After the timelock elapses and no dispute is open: the recipient takes
+// everything.
+export circuit release(): [] {
+    assert(phase == Phase.LOCKED, "Not in LOCKED phase");
+    assert(blockTimeGte(releaseAt), "Timelock not elapsed");
+    sendUnshielded(default<Bytes<32>>, deposit, right<ContractAddress, UserAddress>(recipient));
+    deposit = 0;
+    phase = Phase.RELEASED;
+}
+
+// The sender opens a dispute before the timelock elapses. Once open, the
+// recipient can no longer call release().
+export circuit openDispute(): [] {
+    assert(phase == Phase.LOCKED, "Not in LOCKED phase");
+    assert(blockTimeLt(releaseAt), "Too late to dispute — release is already available");
+    phase = Phase.DISPUTED;
+}
+
+// After the dispute window elapses: partial refund. Compact has no integer
+// division operator (absent from the parser and unused across all 13
+// midnight-examples), so the split cannot be computed from a percentage: the
+// resolver passes the amount the SENDER keeps, and the contract bounds it.
+// The rest goes to the recipient; either side may receive zero.
+export circuit resolveDispute(toSender: Uint<128>): [] {
+    assert(phase == Phase.DISPUTED, "Not in DISPUTED phase");
+    assert(blockTimeGte(disputeEnds), "Dispute window not elapsed");
+    const amountToSender = disclose(toSender);
+    assert(amountToSender <= deposit, "Refund exceeds the deposit");
+    const toRecipient: Uint<128> = deposit - amountToSender;
+    if (amountToSender > 0) {
+        sendUnshielded(default<Bytes<32>>, amountToSender, right<ContractAddress, UserAddress>(sender));
+    }
+    if (toRecipient > 0) {
+        sendUnshielded(default<Bytes<32>>, toRecipient, right<ContractAddress, UserAddress>(recipient));
+    }
+    deposit = 0;
+    phase = Phase.REFUNDED;
+}

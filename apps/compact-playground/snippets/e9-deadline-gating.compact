@@ -1,0 +1,27 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E9 pattern core: deadline gating via blockTimeLt (builtin) and
+// blockTimeGte (CompactStandardLibrary — the import below is required).
+// Trimmed from voting.compact:106-117 (open), 127 (cast gate),
+// 157-162 (counting window: closes 48h = 172800s after the announced
+// deadline) @ 953f864. Stdlib window reference:
+// LFDT-Minokawa/compact examples/std_lib/block_time.compact (language
+// repo — reference-only, not CI-verified for ledger-9 apps).
+export ledger deadline: Uint<64>;
+export ledger countingEnds: Uint<64>;
+export ledger done: Boolean;
+
+export circuit open(d: Uint<64>): [] {
+  const dl = disclose(d);
+  assert(dl < 1000000000000, "Deadline out of range");
+  assert(blockTimeLt(dl), "Deadline is in the past");
+  deadline = dl;
+  countingEnds = (dl + 172800) as Uint<64>;
+}
+
+export circuit close(): [] {
+  assert(blockTimeGte(deadline), "Deadline not reached");
+  assert(blockTimeLt(countingEnds), "Counting window has ended");
+  done = true;
+}
