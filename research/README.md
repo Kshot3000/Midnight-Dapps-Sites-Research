@@ -58,6 +58,7 @@ This folder holds twenty-seven sourced research briefs and a plain-language glos
 Held drafts for Kshot's weekly upstream-issue batch. These are not research briefs, are not counted in the sixteen above, and must not be filed until he okays them.
 
 - [proof-server-host-option.md](upstream-drafts/proof-server-host-option.md) — DRAFT, not filed. Request for a configurable bind host on the official proof server.
+- [midnight-docs-issues.md](upstream-drafts/midnight-docs-issues.md) — DRAFT, not filed. Docs accuracy batch, re-verified 2026-11-29: 2 findings still reproduce (writing-page 0.27 pragma; wallet-developer-guide ledger-8 install block + DUST role 4 vs 2); 4 of the original 6 were dropped because the docs site restructured — re-verification log inside the draft.
 
 ---
 
