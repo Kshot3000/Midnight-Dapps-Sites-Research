@@ -175,3 +175,24 @@ test("the board claims GROK-16 for Bob Research and records GROK-13-fixup as don
   assert.match(row("GROK-13-fixup"), /DONE/);
   assert.match(row("GROK-13-fixup"), /2efcc1e/);
 });
+
+test("the Totals line matches the number of PASS, PASS (notes) and FAIL rows in the surface table", () => {
+  const content = brief();
+  const rows = surfaceRows(content);
+  const tally = { pass: 0, notes: 0, fail: 0 };
+  for (const { line } of rows) {
+    const verdict = verdictOf(line);
+    if (/^FAIL\b/.test(verdict)) tally.fail += 1;
+    else if (/^PASS\b/.test(verdict) && /notes/i.test(verdict)) tally.notes += 1;
+    else if (/^PASS\b/.test(verdict)) tally.pass += 1;
+    else assert.fail("unrecognised verdict on " + line);
+  }
+  const total = tally.pass + tally.notes + tally.fail;
+  assert.equal(total, rows.length, "every surface row must have a classified verdict");
+  const totals = content.split("\n").find((line) => /^Totals:/.test(line));
+  assert.ok(totals, "the audit must have a Totals line");
+  const expected =
+    "Totals: " + total + " surfaces audited: **" +
+    tally.pass + " PASS, " + tally.notes + " PASS (notes), " + tally.fail + " FAIL**.";
+  assert.equal(totals.slice(0, expected.length), expected, "Totals line must match the table: " + totals);
+});
