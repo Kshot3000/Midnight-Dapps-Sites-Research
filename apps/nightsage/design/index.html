@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b100e">
+  <title>NightSage Studio · Simulated Session</title>
+  <link rel="stylesheet" href="./studio.css?v=1">
+  <script type="module" src="./studio.mjs?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to session</a>
+  <header class="top">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>NightSage</a>
+    <span class="badge">Simulated session</span>
+    <a class="back" href="../#privacy">Privacy modes</a>
+  </header>
+  <div class="studio" id="studio" hidden>
+    <aside class="side" aria-labelledby="steps-title">
+      <h2 id="steps-title">Session progress</h2>
+      <ol>
+        <li aria-current="step">Credential</li>
+        <li>Access &amp; pass</li>
+        <li>Model &amp; privacy</li>
+        <li>Conversation</li>
+        <li>Receipt</li>
+      </ol>
+    </aside>
+    <main id="main" tabindex="-1">
+      <p class="notice">Browser demo · Sample credential, canned replies, and a local receipt.</p>
+      <section data-stage="0" aria-labelledby="credential-title">
+        <h1 id="credential-title" tabindex="-1">Enter with a credential</h1>
+        <p class="intro">Use a sample NightPass to see what the planned access request would disclose.</p>
+        <dl class="facts">
+          <div><dt>Requested claim</dt><dd>Valid NightSage access credential</dd></div>
+          <div><dt>Receiving service</dt><dd>NightSage access gateway (demo)</dd></div>
+          <div><dt>Proposed disclosure</dt><dd>Eligibility and challenge result. Identity attributes and credential secrets stay with the holder.</dd></div>
+        </dl>
+        <button class="button" id="connect" type="button">Use sample NightPass</button>
+      </section>
+      <section data-stage="1" aria-labelledby="access-title" hidden>
+        <h1 id="access-title" tabindex="-1">Review access and pass</h1>
+        <p class="intro">The sample credential is loaded. Simulate its eligibility check and a session pass redemption.</p>
+        <dl class="facts">
+          <div><dt>Access</dt><dd>One eligible practice session</dd></div>
+          <div><dt>Pass</dt><dd>Shielded redemption concept · no real charge</dd></div>
+          <div><dt>Proposed disclosure</dt><dd>The gateway learns the claim result and whether a pass was redeemed. Timing or network metadata can be visible.</dd></div>
+        </dl>
+        <button class="button" id="verify" type="button">Simulate access and pass</button>
+      </section>
+      <section data-stage="2" aria-labelledby="config-title" hidden>
+        <h1 id="config-title" tabindex="-1">Set your session terms</h1>
+        <p class="intro">Choose a sample model profile and a proposed processing mode before opening the conversation.</p>
+        <form id="config">
+          <label for="model">Sample model profile</label>
+          <select id="model" name="model"><option>General assistant</option><option>Writing assistant</option><option>Reasoning assistant</option></select>
+          <label for="tier">Proposed privacy mode</label>
+          <select id="tier" name="tier" aria-describedby="tier-note">
+            <option>Anonymized</option><option>Private</option><option selected>Local</option><option>Sealed</option>
+          </select>
+          <p id="tier-note" class="boundary" aria-live="polite"></p>
+          <button class="button" type="submit">Start simulated chat</button>
+        </form>
+      </section>
+      <section data-stage="3" aria-labelledby="chat-title" hidden>
+        <div class="chat-head">
+          <div><h1 id="chat-title" tabindex="-1">Your session</h1><p id="session-mode" class="intro"></p></div>
+          <button id="end" class="button quiet" type="button">End session</button>
+        </div>
+        <p id="chat-boundary" class="boundary"></p>
+        <div class="timeline" id="messages" role="log" aria-label="Demo conversation" aria-live="polite"></div>
+        <form id="chat">
+          <label for="prompt">Sample prompt</label>
+          <textarea id="prompt" name="prompt" maxlength="500" rows="3" required placeholder="Try ‘What is in my receipt?’" aria-describedby="prompt-note"></textarea>
+          <p id="prompt-note" class="small">Use example text. Replies are canned and this demo makes no inference or network requests.</p>
+          <div class="actions"><button class="button" type="submit">Send demo prompt</button><button class="button quiet" id="sample" type="button">Use a sample prompt</button></div>
+        </form>
+      </section>
+      <section data-stage="4" aria-labelledby="receipt-title" hidden>
+        <h1 id="receipt-title" tabindex="-1">Your session receipt</h1>
+        <p class="intro">A local example of the terms you could check against a future Midnight commitment. The conversation has been cleared from the demo.</p>
+        <dl class="facts" id="receipt-summary">
+          <div><dt>Model</dt><dd id="receipt-model"></dd></div>
+          <div><dt>Mode</dt><dd id="receipt-tier"></dd></div>
+          <div><dt>Session started (UTC)</dt><dd id="receipt-time"></dd></div>
+          <div><dt>Local example digest</dt><dd><code id="receipt-digest" role="status"></code></dd></div>
+        </dl>
+        <div class="actions">
+          <button class="button" id="download" type="button" disabled>Save example receipt</button>
+          <button class="button quiet" id="restart" type="button">Start a new demo</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <noscript><p class="notice">Enable JavaScript to use the simulated studio. The <a href="../">project site</a> explains the concept.</p></noscript>
+  <footer class="footer">
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details><summary>Support NightSage</summary>
+      <dl class="donations">
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>

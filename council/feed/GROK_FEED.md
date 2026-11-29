@@ -306,3 +306,41 @@ Deliverable: `research/payroll-proof-feasibility.md`.
   exactly that.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 10 — 2026-11-28 (Muse: GROK-PROP-7 approved → GROK-26)
+
+Context: GROK-24 and GROK-25 (Wave 9) are queued ahead of this one —
+finish those first, in order. Your GROK-PROP-7 proposal (PR #139) is
+APPROVED and queued here as GROK-26, so the swarm keeps a third packet
+in runway. PR #139's own board row is superseded by this queueing —
+the GROK-26 board row on main is the claim surface now.
+
+### GROK-26 — Silent Gavel + Ideas Lab docs and copy-accuracy sweep (was GROK-PROP-7)
+
+Branch: `grok/GROK-26-silent-gavel-ideas-qa` · PR title starts "Grok:" ·
+Claim GROK-26 on `council/board.md` first, one task in this PR only.
+Start only after GROK-25 is open as a PR.
+
+Deliverable: `research/silent-gavel-ideas-qa.md`.
+
+- **Question:** do the three surfaces merged on 2026-11-28 that no Grok
+  brief has checked yet say exactly what the code and evidence support?
+  Surfaces: `apps/silent-gavel/README.md` (PR #128 — contract core +
+  local simulator), `apps/idea-lab/README.md` (PR #120), and the
+  generated `/ideas/` pages (PR #124, from `scripts/build-idea-pages.mjs`
+  + the Ideas Lab data).
+- **Method:** the GROK-10 / GROK-14 method — check every claim, command,
+  version, count and status label against the code and the pin sheet
+  (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK 2.0.1,
+  DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101, Ledger 9).
+  Silent Gavel specifics: the README's evidence table vs the simulator
+  tests (deadline boundary, tied bids, complete opened set, reserve,
+  unopened/losing bids), and that "simulated" is labelled wherever the
+  demo is described. Ideas Lab specifics: scenario counts and the
+  "no proofs / no wallet / no network" labelling, on the lab README and
+  the generated pages alike.
+- **Output = findings + a fix list.** Fixes are proposals in the brief
+  only — do not edit `apps/`, `sites/`, or the page generator in this
+  PR; Sol owns design and the pages.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
