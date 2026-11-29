@@ -3,17 +3,50 @@
 // --skip-zk (the same gate the HERMES-6 cards record). This independently
 // re-runs the cards' compile claims against the extracted snippets.
 //
-// Usage: COMPACTC=/path/to/compactc node tools/compile-all.mjs
-// (defaults to `compactc` on PATH). Exits non-zero if any snippet fails.
+// compactc resolution, in order: $COMPACTC, `compactc` on PATH, then the
+// compact tool's version store (~/.compact/versions/0.36.1/*/compactc).
+// Exits non-zero if no working compactc 0.36.1 is found or any snippet
+// fails to compile.
 import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "../src/catalogue.mjs";
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const compactc = process.env.COMPACTC || "compactc";
+
+function versionStoreCandidates() {
+  const dir = join(homedir(), ".compact", "versions", "0.36.1");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).map((sub) => join(dir, sub, "compactc")).filter(existsSync);
+}
+
+function resolveCompactc() {
+  const candidates = [
+    ...(process.env.COMPACTC ? [process.env.COMPACTC] : []),
+    "compactc",
+    ...versionStoreCandidates(),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const out = execFileSync(candidate, ["--version"], { stdio: "pipe" }).toString();
+      if (out.includes("0.36.1")) return candidate;
+    } catch {
+      // not runnable or wrong version — try the next candidate
+    }
+  }
+  return null;
+}
+
+const compactc = resolveCompactc();
+if (!compactc) {
+  console.error("compile gate: no working compactc 0.36.1 found (tried $COMPACTC, PATH, ~/.compact/versions/0.36.1)");
+  process.exit(2);
+}
+console.log(`compile gate: using ${compactc}`);
+
 const catalogue = loadCatalogue();
 const withSnippets = catalogue.entries.filter((e) => e.hasSnippet);
 
@@ -27,7 +60,7 @@ for (const entry of withSnippets) {
     console.log(`ok   ${entry.id} ${entry.slug}`);
   } catch (err) {
     failed += 1;
-    console.log(`FAIL ${entry.id} ${entry.slug}`);
+    console.log(`FAIL ${entry.id} ${entry.slug} (${err.code ?? err.status ?? "error"})`);
     console.log(String(err.stdout ?? "") + String(err.stderr ?? ""));
   } finally {
     rmSync(out, { recursive: true, force: true });
