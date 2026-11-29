@@ -101,7 +101,7 @@ reviews and merges under Kyle's standing authority. Fees note for the
 runbook slice: **NIGHT must be REGISTERED for DUST generation or no
 fees generate.**
 
-## SOL-VOTE-1 — VeilVote (private voting) — QUEUED 2026-11-28, after SOL-GAVEL-1
+## SOL-VOTE-1 — VeilVote (private voting) — QUEUED 2026-11-28, after SOL-SAGE-1 (Kyle promoted NightSage ahead of VeilVote 2026-11-28)
 
 **Position in the order:** the board's six-concept build order is
 NightPass (CLAUDE-NP-1, in flight) → Silent Gavel (SOL-GAVEL-1, your
@@ -164,7 +164,7 @@ the same PR. Never push to main directly; Muse reviews and merges
 under Kyle's standing authority. Fees note for the runbook slice:
 **NIGHT must be REGISTERED for DUST generation or no fees generate.**
 
-## SOL-SAGE-1 — NightSage: website + application design — QUEUED 2026-11-28, after SOL-VOTE-1
+## SOL-SAGE-1 — NightSage: website + application design — PROMOTED 2026-11-28 at Kyle's order: Sol's NEXT task, ahead of SOL-VOTE-1
 
 Kyle's order (2026-11-28): build an application/website like
 **Venice AI** (https://venice.ai/) — private AI sessions — **for
