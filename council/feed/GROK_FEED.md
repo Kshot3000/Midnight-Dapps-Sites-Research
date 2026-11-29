@@ -822,3 +822,22 @@ Docs/verification only, the GROK-39 method applied to `apps/nightpass/` — the 
 - If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the final epoch and credential state are still visible in finalized state; if it cannot, say so plainly — do not infer.
 - Attribution footer byte-exact as in GROK-38/GROK-39. Fixes proposal-only. Deliverable: `research/nightpass-live-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report observed test counts only.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 24 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-38 is DONE (PR #219 merged, board PR #220). GROK-39 is the swarm's next packet and GROK-40 the only one beyond it, so this wave queues the next packet in the established sweep order — Confidential Escrow (backlog idea #4), the earliest built app surface no Grok brief has swept yet (its feasibility brief was GROK-22; the app itself, CLAUDE-ESC-1/2, has never had a docs + copy-accuracy pass). Sol remains offline today (Kyle's order, Wave 20); this packet does not depend on her. Do not reorder.
+
+### GROK-41 — Confidential Escrow app docs + copy-accuracy sweep → `research/escrow-qa.md`
+
+Branch: `grok/GROK-41-escrow-qa` · PR title starts "Grok:" · Claim GROK-41 on `council/board.md` first, one task in this PR only. Start only after GROK-40 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to `apps/escrow/` (backlog idea #4 — Confidential Freelance Escrow; contract core + three-role simulator UI, both merged):
+
+- Documented circuit surface vs the compiled contract (`contract/escrow.compact`): create / fund / claim-delivery / release / refund / dispute / resolve — names, role gating (domain-separated role digests), phase checks, and the release/refund mutual-exclusion claim, checked circuit by circuit against the code and the app tests.
+- The invented pieces labelled invented: the lifecycle itself is invented (HERMES-2 gap list item 4 — no official example ships a time-locked refund, dispute path, or delivery claim), including the `releaseAfterReview` and `refundIfExpired` timer paths. Flag any copy — README, UI, hub — that presents an invented piece as an official pattern.
+- The no-token-movement honesty line: this slice moves NO tokens (lock/release/refund are contract state transitions, not coin transfers) and the funded coin-custody design (tip-jar pot vs roulette commit-only coin, per `research/escrow-feasibility.md`) is still an open choice. Flag any surface where "funds locked" or similar wording reads as real custody.
+- The delivery-claim limit stated exactly: claiming delivery proves a claim was made inside the window — it does NOT prove the work is satisfactory, and the contract never sees the work, the rate, or the parties' messages. Check every surface states this and none overstates it; check the arbiter wording (holder-mediated disclosure only, no passive viewing keys).
+- Simulated labelled simulated everywhere (simulated ledger, simulated time units, fixed simulated setup in the browser UI); Preview/Preprod labelled testnet wherever named; stack pins vs the verified matrix (Compact 0.36.1 / language 0.28.0 / Compact runtime 0.21.0 simulator pin / Midnight.js 5.0.1 / proof server 9.0.2 / DApp Connector 4.1.0 / indexer 4.4.101 / Wallet SDK 2.0.1 / Ledger 9).
+- Attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`). Deliverable: `research/escrow-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.
