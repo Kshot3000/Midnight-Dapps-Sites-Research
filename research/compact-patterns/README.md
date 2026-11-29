@@ -34,7 +34,7 @@ One markdown card per outline pattern row (sections A–E, `research/compact-pat
 
 Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 
-### ✅ Done (38 cards, all compile-gated or reference-only 2026-11-28 UTC, offline --skip-zk)
+### ✅ Done (54 cards, all compile-gated or reference-only, 2026-11-28/29 UTC, offline --skip-zk)
 
 | ID | Card file | Domains | Gate line |
 |---|---|---|---|
@@ -76,43 +76,40 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 | B7 | `b7-dapp-key-roles.md` | credentials | `GATE b7-dapp-key-roles exit=0 … 2026-11-28T23:17:51Z` (getDappPub* function verified in 5/13 contracts; zk-loan variant noted) |
 | E5 | `e5-attestation.md` | credentials | `GATE e5-attestation exit=0 … 2026-11-28T23:17:52Z` (earlier same-day attempt: enforcer rejected a witness-branch writing the ledger) |
 | E7 | `e7-role-rotation.md` | credentials | `GATE e7-role-rotation exit=0 … 2026-11-28T23:17:53Z` (earlier same-day attempt: bare `Bytes<32>` tuple slot parse error) |
+| B8 | `b8-ownpublickey-antipattern.md` | credentials, escrow | `GATE b8-ownpublickey-antipattern exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:24Z` |
+| B9 | `b9-identity-private-behavior-public.md` | escrow | `GATE b9-identity-private-behavior-public exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:26Z` |
+| C5 | `c5-receive-shielded.md` | escrow | `GATE c5-receive-shielded exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:26Z` |
+| C6 | `c6-fresh-nonce-coins.md` | escrow | `GATE c6-fresh-nonce-coins exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:27Z` |
+| C7 | `c7-insert-coin-pot.md` | escrow | `GATE c7-insert-coin-pot exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:28Z` |
+| C8 | `c8-send-shielded-paths.md` | escrow | `GATE c8-send-shielded-paths exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:29Z` |
+| C9 | `c9-merge-coin-payouts.md` | escrow | `GATE c9-merge-coin-payouts exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:29Z` |
+| C10 | `c10-burn.md` | escrow | `GATE c10-burn exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:30Z` |
+| C11 | `c11-mip0011-token.md` | escrow | `GATE c11-mip0011-token exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:31Z` (full MIP-0011 token section from chips, trimmed) |
+| C12 | `c12-evolvenonce-not-composed.md` | escrow | `GATE c12-evolvenonce-not-composed exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:31Z` |
+| C13 | `c13-shielded-escrow-commit.md` | escrow | `GATE c13-shielded-escrow-commit exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:32Z` |
+| C14 | `c14-mip0004-unshielded.md` | auctions | `GATE c14-mip0004-unshielded exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:33Z` (docs page stale — code from the CI-verified example) |
+| E6 | `e6-ownership-proof.md` | credentials | `GATE e6-ownership-proof exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:33Z` |
+| E10 | `e10-cross-contract-identity.md` | escrow | `GATE e10-cross-contract-identity exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:34Z` (C2C protocol gap documented) |
+| GAP-1 | `gap1-portable-credentials.md` | credentials | **invented** · `GATE gap1-portable-credentials exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T03:03:35Z` (compile-gated only, no runtime test in wave 1) |
+| GAP-4 | `gap4-timelock-escrow.md` | escrow | **invented** · `GATE gap4-timelock-escrow exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-29T04:05:36Z` (4th attempt — see NOT-verified note: no integer-division operator in Compact) |
 
-**Voting domain: complete** (16/16). **Auctions domain: 13/14 cards done** (C14 still queued below).
+**All four domains complete: voting 16/16, credentials 20/20, auctions 14/14, escrow 26/26. Wave 1 (54/54 cards) is COMPLETE 2026-11-29 UTC — the wave-1 PR is opening from this session.**
 
-### ⬜ Queued (16 cards)
+### ⬜ Queued (0 cards)
 
-| ID | Card file (planned) | Domains | Status / notes |
-|---|---|---|---|
-| B8 | `b8-ownpublickey-antipattern.md` | credentials, escrow | queued — anti-pattern card; legitimate use snippet gated |
-| B9 | `b9-identity-private-behavior-public.md` | escrow | queued — roulette source (documented) |
-| C5 | `c5-receive-shielded.md` | escrow | queued — tip-jar, token-transfers |
-| C6 | `c6-fresh-nonce-coins.md` | escrow | queued — tip-jar |
-| C7 | `c7-insert-coin-pot.md` | escrow | queued — tip-jar |
-| C8 | `c8-send-shielded-paths.md` | escrow | queued — token-transfers, chips |
-| C9 | `c9-merge-coin-payouts.md` | escrow | queued — roulette `claimWinnings` |
-| C10 | `c10-burn.md` | escrow | queued — chips |
-| C11 | `c11-mip0011-token.md` | escrow | queued — chips (native MIP-0011) |
-| C12 | `c12-evolvenonce-not-composed.md` | escrow | queued — chips source note |
-| C13 | `c13-shielded-escrow-commit.md` | escrow | queued — roulette |
-| C14 | `c14-mip0004-unshielded.md` | auctions | queued — MIP-0004 + token-transfers (docs page stale — code from examples) |
-| E6 | `e6-ownership-proof.md` | credentials | queued — leaderboard |
-| E10 | `e10-cross-contract-identity.md` | escrow | queued — chips; C2C protocol gap documented |
-| GAP-1 | `gap1-portable-credentials.md` | credentials | **invented (gap 1)** — issue → repeated private presentation → in-circuit revocation |
-| GAP-4 | `gap4-timelock-escrow.md` | escrow | **invented (gap 4)** — timelocked/dispute-capable escrow, partial refunds |
+Nothing left in queue — every wave-1 card (the 50 row cards + the 4 invented-gap cards) is done and gated.
 
 ## How to resume (for future ticks)
 
-1. Write the next queued card(s): canonical contract at file:lines from `midnight-examples` @ `953f864` (local `.ref/midnight-examples`), pattern-core `.compact` in scratch `h6/cards-src/`, gate via `h6/gate.sh` on octanode (`wsl -d octanode -- bash /mnt/c/…/h6/gate.sh <name> <src>`), fix until exit 0, then the card `.md` in this directory with the exact gate line in `Verified:`.
-2. Invented cards: design minimal contracts, gate them, state the claimed boundary + "compile-gated only, no runtime test" explicitly.
-3. When a card lands, move its row from Queued to Done (with the full gate line) and commit.
-4. All 54 done → board row SUBMITTED + draft PR (title `Hermes:`), PR body: what was verified live / what was NOT verified / questions for Muse.
+Wave 1 is COMPLETE (54/54, 2026-11-29 UTC). The wave-1 draft PR is opening from the same session (title `Hermes:`) with: what was verified live (every card's compile gate, 0.36.1 `--skip-zk`), what was NOT verified (no runtime leg — see below), and the Silent Gavel auction handoff for Sol (four scenarios, in the PR body per the feed). A future wave (wave 2) would pick up: the outline's verification-plan item 2 (runtime/simulator leg for the cards), E4 (out of wave-1 scope), and any new patterns Muse queues on the board.
 
 ## What was NOT verified (this wave so far)
 
-- No runtime/simulator/devnet results — compile gate only (outline verification plan item 1; item 2 is a later wave).
+- No runtime/simulator/devnet results — compile gate only (outline verification plan item 1; item 2 is a later wave). GAP-1 and GAP-4 are INVENTED patterns: compile-gated only, no runtime test — the cards say so in their status line.
 - No testnet, mainnet, funds, wallets, or sign-ups of any kind.
 - Language-repo reference examples (D4/D5/D9 citations) were not compiled against 0.36.1 — cited as reference only.
 - D6 gate attempt made this session — passed (see Done table); the gap note (no example uses the hashing suite) stands.
+- GAP-4 gate history (honest record): 4 attempts — (1) the Compact parser rejects integer division `/` (the operator is absent; unused across all 13 midnight-examples), so the percentage split became a resolver-supplied bounded amount; (2) B1 — passing a circuit argument directly to `blockTimeLt` / `receiveUnshielded` / a ledger write without `disclose` is an enforcer error; the fix discloses into locals first, exactly as the E9 core does.
 
 ---
 
