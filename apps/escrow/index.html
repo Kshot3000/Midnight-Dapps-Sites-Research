@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try the Confidential Freelance Escrow lifecycle with the local Compact contract simulator.">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Escrow · Confidential Freelance Escrow</title>
+  <link rel="stylesheet" href="./src/escrow.css">
+  <script type="module" src="./src/escrow.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
+        <span class="moon" aria-hidden="true"></span>
+        Midnight Dapps
+      </a>
+      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/escrow">Source &amp; setup</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
+        <h1 id="title">Escrow</h1>
+        <p class="intro">Lock against a committed amount, claim delivery against a committed work hash, and end released or refunded — never both.</p>
+        <p class="mode-note">This browser runs a simulated contract. It moves no tokens and generates no proofs. All results stay in this tab. Reload to start a new session.</p>
+      </div>
+      <div class="eclipse" aria-hidden="true"></div>
+    </section>
+
+    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+    <p id="boot-status" class="boot-status" role="status" hidden></p>
+    <div class="workspace">
+      <div class="workbench">
+        <nav class="role-nav" aria-label="Escrow roles">
+          <button type="button" data-role="client" aria-controls="client" aria-pressed="true">Client</button>
+          <button type="button" data-role="freelancer" aria-controls="freelancer" aria-pressed="false">Freelancer</button>
+          <button type="button" data-role="arbiter" aria-controls="arbiter" aria-pressed="false">Arbiter</button>
+        </nav>
+
+        <section id="client" class="role-panel" aria-labelledby="client-title">
+          <h2 id="client-title">Lock and settle the escrow</h2>
+          <p class="role-intro">Create the simulated escrow (agreed amount 500, committed — the amount itself never lands on the ledger), fund the lock before the delivery deadline, then accept a delivery to release, dispute it, or take the timer paths. Advancing simulated time moves the clock both parties and the arbiter see.</p>
+          <fieldset id="client-controls" disabled>
+            <div class="actions">
+              <button id="create-escrow" class="button primary" type="button">Create simulated escrow</button>
+              <button id="fund" class="button" type="button" disabled>Fund escrow</button>
+              <button id="accept-release" class="button" type="button" disabled>Accept delivery and release</button>
+              <button id="client-dispute" class="button" type="button" disabled>Dispute as client</button>
+              <button id="refund-expired" class="button" type="button" disabled>Refund after delivery deadline</button>
+              <button id="release-review" class="button" type="button" disabled>Release after review deadline</button>
+              <button id="advance-time" class="button" type="button" disabled>Advance simulated time</button>
+            </div>
+          </fieldset>
+          <p id="client-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="freelancer" class="role-panel" aria-labelledby="freelancer-title" hidden>
+          <h2 id="freelancer-title">Claim delivery</h2>
+          <p class="role-intro">Claim delivery while the escrow is funded and before the delivery deadline. The ledger records a commitment to the work, never the work — a claim proves it was made in the window, not that the work is satisfactory.</p>
+          <fieldset id="freelancer-controls" disabled>
+            <div class="actions">
+              <button id="claim-delivery" class="button primary" type="button">Claim delivery</button>
+              <button id="freelancer-dispute" class="button" type="button">Dispute as freelancer</button>
+            </div>
+          </fieldset>
+          <p id="freelancer-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="arbiter" class="role-panel" aria-labelledby="arbiter-title" hidden>
+          <h2 id="arbiter-title">Resolve a dispute</h2>
+          <p class="role-intro">Only the arbiter named at creation can resolve a disputed escrow, to release or to refund. The arbiter learns only what a party presents to them off-chain — the contract never sees the work, the rate, or the parties' messages.</p>
+          <fieldset id="arbiter-controls" disabled>
+            <div class="actions">
+              <button id="resolve-release" class="button primary" type="button">Resolve to release</button>
+              <button id="resolve-refund" class="button" type="button">Resolve to refund</button>
+            </div>
+          </fieldset>
+          <p id="arbiter-status" class="feedback" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="context" aria-label="Simulation and privacy">
+        <section class="context-card" aria-labelledby="ledger-title">
+          <h2 id="ledger-title">Simulated ledger</h2>
+          <dl class="ledger">
+            <div><dt>Phase</dt><dd id="phase">—</dd></div>
+            <div><dt>Simulated time</dt><dd id="time">—</dd></div>
+            <div><dt>Delivery deadline</dt><dd id="delivery-deadline">—</dd></div>
+            <div><dt>Review deadline</dt><dd id="review-deadline">—</dd></div>
+          </dl>
+        </section>
+        <section class="context-card privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">What the circuit reveals</h2>
+          <dl>
+            <dt>Private throughout</dt>
+            <dd>Each role's secret, the agreed amount and its nonce, and the work itself. The ledger holds only domain-separated role digests, the amount commitment and the work commitment.</dd>
+            <dt>Public on a deployed contract</dt>
+            <dd>The escrow id, role digests, amount commitment, deadlines, phase changes and any work commitment. Transaction timing and metadata can still reveal patterns.</dd>
+            <dt>Honest limits</dt>
+            <dd>This slice moves no tokens and generates no proofs: the lock, release and refund are contract state transitions. The contract proves the agreed rules were followed — never that the work is satisfactory.</dd>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>

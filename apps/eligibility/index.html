@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try the Eligibility-Without-KYC widget flow with the local Compact contract simulator.">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Eligibility · Eligibility-Without-KYC widget</title>
+  <link rel="stylesheet" href="./src/eligibility.css">
+  <script type="module" src="./src/eligibility.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
+        <span class="moon" aria-hidden="true"></span>
+        Midnight Dapps
+      </a>
+      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/eligibility">Source &amp; setup</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
+        <h1 id="title">Eligibility</h1>
+        <p class="intro">One boolean for the relying site — does this visitor meet our threshold? — proven in circuit, with the underlying fact never revealed.</p>
+        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and checks no real-world identity. All results stay in this tab. Reload to start a new session.</p>
+      </div>
+      <div class="eclipse" aria-hidden="true"></div>
+    </section>
+
+    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+    <p id="boot-status" class="boot-status" role="status" hidden></p>
+    <div class="workspace">
+      <div class="workbench">
+        <nav class="role-nav" aria-label="Eligibility roles">
+          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
+          <button type="button" data-role="holder" aria-controls="holder" aria-pressed="false">Holder</button>
+          <button type="button" data-role="site" aria-controls="site" aria-pressed="false">Relying site</button>
+        </nav>
+
+        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
+          <h2 id="issuer-title">Attest a credential</h2>
+          <p class="role-intro">The issuer attests a numeric attribute once — Alice at 30, Bob at 19 in this simulated session — and it is bound into a credential commitment. Only the commitment lands on the ledger; the attribute itself never does. Credentials expire at epoch 3, and advancing the epoch walks the session toward expiry. Revoking Alice removes her leaf from the active tree.</p>
+          <fieldset id="issuer-controls" disabled>
+            <div class="actions">
+              <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
+              <button id="issue-bob" class="button" type="button">Issue Bob's credential</button>
+              <button id="revoke-alice" class="button" type="button">Revoke Alice's credential</button>
+              <button id="advance-epoch" class="button" type="button">Advance epoch</button>
+            </div>
+          </fieldset>
+          <p id="issuer-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="holder" class="role-panel" aria-labelledby="holder-title" hidden>
+          <h2 id="holder-title">Answer the site's challenge</h2>
+          <p class="role-intro">The holder answers the relying site's fresh challenge themselves — disclosure on Midnight is holder-mediated, so there is no silent background check. The circuit proves the attested attribute meets the site's threshold; the attribute stays a witness and is never revealed. A failed answer consumes nothing: the same challenge can still be answered by a holder who meets the threshold.</p>
+          <fieldset id="holder-controls" disabled>
+            <div class="actions">
+              <button id="present-alice" class="button primary" type="button">Present as Alice</button>
+              <button id="present-bob" class="button" type="button">Present as Bob</button>
+            </div>
+          </fieldset>
+          <p id="holder-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="site" class="role-panel" aria-labelledby="site-title" hidden>
+          <h2 id="site-title">Ask one boolean</h2>
+          <p class="role-intro">The relying site's public policy is a threshold of 21 on the attested attribute. Each check starts with a fresh challenge, so an accepted answer cannot be replayed — here or anywhere else. The site learns the boolean for its challenge and nothing else: not the attribute, not the holder's identity.</p>
+          <fieldset id="site-controls" disabled>
+            <div class="actions">
+              <button id="new-challenge" class="button primary" type="button">New challenge</button>
+            </div>
+          </fieldset>
+          <p id="site-status" class="feedback" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="context" aria-label="Simulation and privacy">
+        <section class="context-card" aria-labelledby="ledger-title">
+          <h2 id="ledger-title">Simulated ledger</h2>
+          <dl class="ledger">
+            <div><dt>Credentials issued</dt><dd id="issued">—</dd></div>
+            <div><dt>Challenges accepted</dt><dd id="accepted">—</dd></div>
+            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
+            <div><dt>Alice's credential</dt><dd id="alice-status">—</dd></div>
+            <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
+            <div><dt>Current challenge</dt><dd id="challenge">—</dd></div>
+          </dl>
+        </section>
+        <section class="context-card privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">What the circuit reveals</h2>
+          <dl>
+            <dt>Private throughout</dt>
+            <dd>Each holder's secret and attested attribute, and the issuer's secret. The ledger holds only credential commitments, status records and accepted challenges.</dd>
+            <dt>Public on a deployed contract</dt>
+            <dd>The issuer digest, the commitments, expiry epochs, the site's threshold, and which challenges were accepted. Transaction timing and metadata can still reveal patterns.</dd>
+            <dt>Honest limits</dt>
+            <dd>This slice generates no proofs and verifies no real-world identity: the circuit proves the attribute the issuer attested meets the threshold — whether the issuer checked a real document is the issuer's own process. There is no passive viewing key and no silent background check.</dd>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>

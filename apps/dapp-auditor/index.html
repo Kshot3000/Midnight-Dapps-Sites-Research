@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b15">
+  <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
+  <title>What Does This dApp See? · Midnight Dapps, Sites &amp; Research</title>
+  <link rel="stylesheet" href="./auditor.css?v=1">
+  <script defer type="module" src="./auditor-ui.js?v=1"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#top" aria-label="What Does This dApp See? home">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span>What Does This dApp See? <small>Midnight Dapps, Sites &amp; Research</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-highlight" href="#auditor">Auditor</a>
+        <a href="#how">How it reads</a>
+        <a href="#support">Support</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-content">
+        <p class="eyebrow">Open-source work by kshot</p>
+        <h1 id="hero-title">What does this dApp see?<br><em>A plain-English read of a Compact contract.</em></h1>
+        <p class="hero-intro">Paste a contract's source below. The auditor sorts what it finds into three buckets — what the dApp <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, and what it <strong>keeps private</strong> — and flags the two leak shapes a static read can see.</p>
+        <div class="hero-flags">
+          <span class="flag">Static heuristic read — not a security proof</span>
+          <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
+          <span class="flag">No wallet, no network, no chain</span>
+        </div>
+        <p class="network-note">A clean report means only that neither checked leak shape was found in the source you pasted.</p>
+      </div>
+    </section>
+
+    <section class="section" id="auditor" aria-labelledby="auditor-title">
+      <div class="wrap auditor-layout">
+        <form class="form-card" id="auditor-form" novalidate>
+          <div class="section-intro">
+            <h2 id="auditor-title">Audit a contract</h2>
+            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample trips both warnings on purpose.</p>
+          </div>
+
+          <div class="field">
+            <label for="contract-name">Contract name (for the report heading)</label>
+            <input id="contract-name" name="contractName" type="text" autocomplete="off" value="my-contract.compact">
+          </div>
+
+          <div class="field">
+            <label for="contract-source">Compact contract source</label>
+            <textarea id="contract-source" name="contractSource" rows="16" spellcheck="false" aria-describedby="source-hint"></textarea>
+            <p class="hint" id="source-hint">The source never leaves this page — the analysis is plain JavaScript running locally.</p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="button button-primary">Audit this contract</button>
+            <button type="button" class="button button-quiet" id="load-clean">Load the credential sample</button>
+            <button type="button" class="button button-quiet" id="load-leaky">Load the leaky sample</button>
+          </div>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </form>
+
+        <section class="results-card" aria-labelledby="results-title" aria-live="polite">
+          <h2 id="results-title">Report</h2>
+          <p class="results-empty" id="results-empty">No audit yet. Paste a contract — or load a sample — and run the auditor.</p>
+          <div id="results" hidden>
+            <p class="results-for">Report for <strong id="report-name"></strong></p>
+
+            <h3>It SHARES <span class="bucket-note">public on the ledger</span></h3>
+            <ul id="share-list"></ul>
+
+            <h3>It PROVES <span class="bucket-note">private inputs, public yes/no</span></h3>
+            <ul id="prove-list"></ul>
+
+            <h3>It KEEPS PRIVATE <span class="bucket-note">never disclosed in the source</span></h3>
+            <ul id="private-list"></ul>
+
+            <h3>Warnings</h3>
+            <ul id="warning-list"></ul>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="how-title">How it reads</h2>
+          <p>The auditor is a static, heuristic read of the source text. It does not compile the contract, does not run any circuit, and cannot see off-chain witness implementations, side channels, timing or metadata.</p>
+        </div>
+        <ul class="how-list">
+          <li><strong>SHARE</strong> — ledger fields, plus every value a circuit passes through <code>disclose()</code>.</li>
+          <li><strong>PROVE</strong> — circuits that read witnesses and gate on <code>assert()</code>: the verifier learns the outcome, not the inputs.</li>
+          <li><strong>KEEP PRIVATE</strong> — witnesses never passed bare to <code>disclose()</code> and never written raw to a ledger field.</li>
+          <li><strong>Warnings</strong> — exactly two shapes: a witness passed bare to <code>disclose()</code>, and a ledger write whose statement mentions a witness with no hash or commitment step in between.</li>
+        </ul>
+        <p class="how-note">A clean report is <strong>not a security proof</strong>. It means neither of the two checked leak shapes was found in the source — nothing more.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="support">
+    <div class="wrap">
+      <p>Support this work:</p>
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>

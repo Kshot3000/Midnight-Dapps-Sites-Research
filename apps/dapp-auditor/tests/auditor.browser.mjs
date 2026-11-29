@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+// Static-file browser check for the auditor UI: serves apps/dapp-auditor/
+// with a plain node http server (the app has no build step) and drives
+// the real page in Chromium. The page must make no network requests
+// beyond its own static files — pasted source never leaves the browser.
+
+const appDir = fileURLToPath(new URL("../", import.meta.url));
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
+
+let server;
+let browser;
+let url;
+
+before(async () => {
+  server = createServer((req, res) => {
+    const path = new URL(req.url, "http://127.0.0.1").pathname;
+    const file = join(appDir, path === "/" ? "index.html" : path);
+    if (!file.startsWith(appDir) || !existsSync(file) || !statSync(file).isFile()) {
+      res.writeHead(404).end("not found");
+      return;
+    }
+    res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
+    createReadStream(file).pipe(res);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  url = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function openAuditor(t) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  const requests = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto(url);
+  t.after(async () => {
+    assert.deepEqual(errors, [], "page must not throw");
+    assert.ok(requests.every((r) => r.startsWith(url)), `no request may leave the page origin, saw: ${requests.join(", ")}`);
+    await page.close();
+  });
+  return page;
+}
+
+test("the credential sample audits clean: secrets stay private, no warnings", async (t) => {
+  const page = await openAuditor(t);
+  await page.getByRole("button", { name: "Load the credential sample" }).click();
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText("Witness: holderSecret()").waitFor({ state: "visible" });
+  await page.getByText("Witness: issuerSecret()").waitFor({ state: "visible" });
+  const warnings = await page.locator("#warning-list").textContent();
+  assert.match(warnings, /None of the two checked leak shapes/);
+  assert.match(warnings, /not a security proof/);
+});
+
+test("the leaky sample surfaces both warning shapes", async (t) => {
+  const page = await openAuditor(t);
+  await page.getByRole("button", { name: "Load the leaky sample" }).click();
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText("[witness-disclosed]").waitFor({ state: "visible" });
+  await page.getByText("[possible-raw-witness-to-ledger]").waitFor({ state: "visible" });
+  const privates = await page.locator("#private-list").textContent();
+  assert.match(privates, /No witness stays fully private/);
+});
+
+test("an empty paste is an inline error, not a crash", async (t) => {
+  const page = await openAuditor(t);
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText(/Nothing to audit yet/).waitFor({ state: "visible" });
+});

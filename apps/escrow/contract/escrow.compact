@@ -1,0 +1,168 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+struct AmountOpening {
+  amount: Uint<64>,
+  nonce: Bytes<32>
+}
+
+struct SealedAmount {
+  domain: Bytes<32>,
+  escrow: Bytes<32>,
+  amount: Uint<64>
+}
+
+// Phases: 0 open, 1 funded, 2 delivered, 3 disputed, 4 released, 5 refunded.
+// Released and refunded are terminal and mutually exclusive.
+export sealed ledger escrowId: Bytes<32>;
+export sealed ledger clientDigest: Bytes<32>;
+export sealed ledger freelancerDigest: Bytes<32>;
+export sealed ledger arbiterDigest: Bytes<32>;
+export sealed ledger amountDigest: Bytes<32>;
+export sealed ledger deliveryDeadline: Uint<64>;
+export sealed ledger reviewDeadline: Uint<64>;
+
+export ledger phase: Uint<8>;
+export ledger workDigest: Bytes<32>;
+export ledger disputedFrom: Uint<8>;
+
+witness clientSecret(): Bytes<32>;
+witness freelancerSecret(): Bytes<32>;
+witness arbiterSecret(): Bytes<32>;
+witness amountOpening(): AmountOpening;
+
+constructor(tag: Bytes<32>, client: Bytes<32>, freelancer: Bytes<32>,
+            arbiter: Bytes<32>, amount: Bytes<32>,
+            deliveryEnd: Uint<64>, reviewEnd: Uint<64>) {
+  const id = disclose(tag);
+  const clientKey = disclose(client);
+  const freelancerKey = disclose(freelancer);
+  const arbiterKey = disclose(arbiter);
+  const amountHash = disclose(amount);
+  const delivery = disclose(deliveryEnd);
+  const review = disclose(reviewEnd);
+  assert(id != default<Bytes<32>>, "Escrow id must be nonzero");
+  assert(clientKey != default<Bytes<32>>, "Client digest must be nonzero");
+  assert(freelancerKey != default<Bytes<32>>, "Freelancer digest must be nonzero");
+  assert(clientKey != freelancerKey, "Client and freelancer must be different roles");
+  assert(amountHash != default<Bytes<32>>, "Amount commitment must be nonzero");
+  assert(delivery > 0 && delivery < review, "Deadlines must be positive and ordered");
+
+  escrowId = id;
+  clientDigest = clientKey;
+  freelancerDigest = freelancerKey;
+  arbiterDigest = arbiterKey;
+  amountDigest = amountHash;
+  deliveryDeadline = delivery;
+  reviewDeadline = review;
+}
+
+export pure circuit clientKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "escrow:client:v1"), secret]);
+}
+
+export pure circuit freelancerKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "escrow:freelancer:v1"), secret]);
+}
+
+export pure circuit arbiterKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "escrow:arbiter:v1"), secret]);
+}
+
+export pure circuit amountCommitment(tag: Bytes<32>, amount: Uint<64>, nonce: Bytes<32>): Bytes<32> {
+  return persistentCommit<SealedAmount>(
+    SealedAmount { domain: pad(32, "escrow:amount:v1"), escrow: tag, amount: amount },
+    nonce
+  );
+}
+
+circuit requireClient(): [] {
+  assert(disclose(clientKey(clientSecret()) == clientDigest), "Client authorization required");
+}
+
+circuit requireFreelancer(): [] {
+  assert(disclose(freelancerKey(freelancerSecret()) == freelancerDigest), "Freelancer authorization required");
+}
+
+circuit requireArbiter(): [] {
+  assert(arbiterDigest != default<Bytes<32>>, "This escrow has no arbiter");
+  assert(disclose(arbiterKey(arbiterSecret()) == arbiterDigest), "Arbiter authorization required");
+}
+
+// The client proves the locked amount matches the amount committed at
+// creation, without the amount or its nonce landing on the ledger.
+// This slice models the lock as contract state only: it moves no tokens.
+export circuit fund(): [] {
+  assert(phase == 0, "Escrow is not open");
+  assert(blockTimeLt(deliveryDeadline), "Delivery deadline has passed");
+  requireClient();
+  const opening = amountOpening();
+  assert(disclose(opening.amount > 0), "Locked amount must be positive");
+  assert(disclose(opening.nonce != default<Bytes<32>>), "Amount nonce must be nonzero");
+  assert(disclose(amountCommitment(escrowId, opening.amount, opening.nonce) == amountDigest),
+    "Locked amount does not match the committed amount");
+  phase = 1;
+}
+
+// The freelancer records a commitment to the delivered work. The work
+// itself stays off-chain; this proves a claim was made in the window,
+// not that the work is satisfactory.
+export circuit claimDelivery(work: Bytes<32>): [] {
+  assert(phase == 1, "Escrow is not funded");
+  assert(blockTimeLt(deliveryDeadline), "Delivery deadline has passed");
+  requireFreelancer();
+  const digest = disclose(work);
+  assert(digest != default<Bytes<32>>, "Work commitment must be nonzero");
+  workDigest = digest;
+  phase = 2;
+}
+
+export circuit acceptRelease(): [] {
+  assert(phase == 2, "Escrow has no delivery to accept");
+  requireClient();
+  phase = 4;
+}
+
+// If the client stays silent past the review deadline, the delivery
+// releases. Invented timer path (no official example ships one).
+export circuit releaseAfterReview(): [] {
+  assert(phase == 2, "Escrow has no delivery under review");
+  assert(blockTimeGte(reviewDeadline), "Review window has not ended");
+  phase = 4;
+}
+
+// If no delivery is claimed by the delivery deadline, the lock refunds.
+// Invented timer path (no official example ships one).
+export circuit refundIfExpired(): [] {
+  assert(phase == 1, "Escrow is not funded");
+  assert(blockTimeGte(deliveryDeadline), "Delivery deadline has not passed");
+  phase = 5;
+}
+
+export circuit clientDispute(): [] {
+  assert(phase == 1 || phase == 2, "Only a funded or delivered escrow can be disputed");
+  requireClient();
+  disputedFrom = phase;
+  phase = 3;
+}
+
+export circuit freelancerDispute(): [] {
+  assert(phase == 1 || phase == 2, "Only a funded or delivered escrow can be disputed");
+  requireFreelancer();
+  disputedFrom = phase;
+  phase = 3;
+}
+
+// The arbiter decides from facts the parties present off-chain. The
+// contract checks only the arbiter's key and the disclosed decision;
+// it never sees the work, the rate, or the parties' messages.
+export circuit resolveDispute(release: Boolean): [] {
+  assert(phase == 3, "Escrow is not disputed");
+  requireArbiter();
+  if (disclose(release)) {
+    phase = 4;
+  } else {
+    phase = 5;
+  }
+}
