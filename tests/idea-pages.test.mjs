@@ -14,6 +14,7 @@ test("the Pages build publishes every project, its navigation, and the existing 
   const ideas = join(root, "ideas");
   const directory = await readFile(join(ideas, "index.html"), "utf8");
   assert.ok(directory.includes("Explore " + projects.length + " Midnight projects"));
+  assert.match(directory, /href="\.\.\/blackbox\/">Open BlackBox simulator/);
   const { attribution } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.deepEqual(
     [...directory.matchAll(/class="idea-card" href="\.\/([^/]+)\/"/g)].map((match) => match[1]),

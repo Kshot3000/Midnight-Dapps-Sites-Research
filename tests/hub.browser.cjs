@@ -44,13 +44,22 @@ async function verifyBlackBox(desktop, phone, origin) {
   const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
 
   await desktop.goto(origin);
-  await desktop.getByRole("link", { name: "Explore BlackBox", exact: true }).click();
-  assert.equal(desktop.url(), appUrl);
+  assert.equal(await desktop.getByRole("link", { name: "Explore BlackBox", exact: true }).getAttribute("href"), "./blackbox/");
+  const feature = desktop.getByRole("region", { name: "BlackBox", exact: true });
+  assert.match(await feature.innerText(), /Simulated demo · Preview testnet design/i);
+  await feature.locator("img").evaluate((image) => image.decode());
+  await feature.screenshot({ path: path.join(previews, "blackbox-hub-feature.png") });
+  await feature.getByRole("link", { name: "Open BlackBox simulator" }).click();
+  await desktop.waitForURL(appUrl);
   await desktop.getByLabel("Sample credential").waitFor();
   await desktop.screenshot({ path: path.join(previews, "blackbox-reporter-desktop.png"), fullPage: true });
 
   await phone.setViewportSize({ width: 320, height: 850 });
-  await phone.goto(appUrl);
+  await phone.goto(new URL("ideas/", origin).href);
+  const directoryDemo = phone.getByRole("region", { name: "BlackBox", exact: true });
+  assert.match(await directoryDemo.innerText(), /Simulated demo · Preview testnet design/i);
+  await directoryDemo.getByRole("link", { name: "Open BlackBox simulator" }).tap();
+  await phone.waitForURL(appUrl);
   const credential = phone.getByLabel("Sample credential");
   await credential.waitFor();
   const png = Buffer.from(await phone.evaluate(async () => {
@@ -124,7 +133,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   assert.deepEqual(network.filter((url) => !url.startsWith("blob:")), []);
   phone.off("request", collect);
   phone.off("pageerror", collectError);
-  console.log("BlackBox Pages: 320px reporter flow, local upload encryption, both rejections, threshold, aggregate monitor and local investigator decryption verified.");
+  console.log("BlackBox Pages: homepage and ideas directory launches, 320px reporter flow, both rejections, and local investigator decryption verified.");
 }
 
 async function verify() {

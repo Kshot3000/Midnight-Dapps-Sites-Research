@@ -4,7 +4,7 @@ I built this browser-only simulation to review the reporter, transparency, and i
 
 ## Run the front-end
 
-From the repository root, run `npm run build:pages` and serve `sites/hub/` on localhost. Open `/blackbox/` from the hub. GitHub Pages uses the same static files under the repository subpath. For a standalone preview, serve `apps/blackbox/ui/` directly on localhost.
+From the repository root, run `npm run build:pages` and serve `sites/hub/` on localhost. Open the BlackBox simulator from the hub homepage or the Midnight Ideas directory. Both launch `/blackbox/` in the local build. GitHub Pages uses the same static files under the repository subpath. For a standalone preview, serve `apps/blackbox/ui/` directly on localhost.
 
 ```sh
 npm run build:pages

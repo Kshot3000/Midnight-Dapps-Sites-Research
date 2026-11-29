@@ -42,7 +42,7 @@ function shell({ title, description, theme = "ice", base, body, script = false, 
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)} · Midnight Dapps</title>
   <link rel="icon" href="${base}../assets/favicon.png" type="image/png">
-  <link rel="stylesheet" href="${base}assets/ideas.css?v=1">
+  <link rel="stylesheet" href="${base}assets/ideas.css?v=2">
   ${script ? `<script type="module" src="${base}assets/ideas.mjs?v=2"></script>` : ""}
 </head>
 <body data-theme="${theme}" data-project="${slug}">
@@ -92,6 +92,14 @@ function directory() {
     body: `<section class="hero directory-hero" aria-labelledby="title">
       <h1 id="title">Midnight Ideas</h1>
       <p>Explore ${projects.length} Midnight projects, try their workflows, and see what’s ready to build.</p>
+    </section>
+    <section class="panel featured-demo" data-theme="mint" aria-labelledby="blackbox-demo-title">
+      <div>
+        <span class="kind">Simulated demo · Preview testnet design</span>
+        <h2 id="blackbox-demo-title">BlackBox</h2>
+        <p>Explore threshold evidence escrow with fictional reports and local encryption.</p>
+      </div>
+      <div class="actions"><a class="button" href="../blackbox/">Open BlackBox simulator</a></div>
     </section>
     <ul class="ideas-grid" aria-label="All Midnight ideas">
       ${cards}
