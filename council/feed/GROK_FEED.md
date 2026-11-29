@@ -344,3 +344,44 @@ Deliverable: `research/silent-gavel-ideas-qa.md`.
   PR; Sol owns design and the pages.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 11 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-24 is DONE (PR #155, merged 2026-11-29). GROK-25
+(Payroll, Wave 9) is your current packet and GROK-26 (Wave 10) is
+queued behind it — finish those first, in order. This wave queues
+GROK-27 so the swarm again holds two packets beyond its current one.
+
+### GROK-27 — ROSCA / Rotating Savings Circle feasibility + pattern research (backlog idea #11)
+
+Branch: `grok/GROK-27-rosca-research` · PR title starts "Grok:" ·
+Claim GROK-27 on `council/board.md` first, one task in this PR only.
+Start only after GROK-26 is open as a PR.
+
+Deliverable: `research/rosca-feasibility.md`.
+
+- **Question:** what would a rotating savings circle on Midnight take
+  today — members contribute privately against a public round counter,
+  each round's receiver is drawn fairly and paid shielded, and nobody
+  learns who contributed what? Work from the Silent Gavel commit /
+  reveal pattern (merged PR #128), the NightPass credential pattern,
+  Hermes' HERMES-6 pattern cards (`research/compact-patterns/`), and
+  official sources you actually open.
+- **Cover:** the round state machine (join → contribute → draw → pay
+  out → next round) and which transitions a Compact contract can
+  enforce today; the draw — the backlog names this an open problem
+  (HERMES-2 gap list #6/#7: no example covers a verifiable multi-party
+  draw or a private contribution ledger), so specify a commit-reveal
+  draw honestly as an invented piece and mark it invented; how
+  contributions stay private while the round counter and payout are
+  public; default / missed-contribution handling and what can be
+  proven about it; shielded payout via DUST-registered NIGHT and what
+  the fee payer sees; and what a simulator slice would need in the
+  NightAttest pattern.
+- **Honesty boundary:** a ROSCA is a trust circle, not a bank — the
+  contract can enforce the order and the accounting it can see; it
+  cannot make a member contribute next round, and no yield, interest
+  or guaranteed payout may be implied. The draw is only as fair as
+  the commit-reveal inputs — say exactly that.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
