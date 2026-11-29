@@ -1,4 +1,4 @@
-# "What Does This dApp See?" — privacy auditor (CLAUDE-AUDIT-1, slice 1)
+# "What Does This dApp See?" — privacy auditor (CLAUDE-AUDIT-1 core + CLAUDE-AUDIT-2 UI)
 
 Backlog idea #7. Paste in a Compact contract's source and get a
 plain-English breakdown in the three buckets a user actually cares
@@ -27,23 +27,42 @@ of the two checked leak shapes was found in this source" — never "this
 dApp is safe". Contracts are labelled by the file they came from; no
 live chain, wallet or network is involved in any way.
 
-## Slice 1 scope
+## Slices
 
-`src/auditor.mjs` is the analyser (`auditContract(source, name)` →
-report object; `formatReport(report)` → the three-bucket markdown).
-`tests/auditor.test.mjs` covers the classification rules on synthetic
-clean/leaky fixtures and runs the auditor against this repo's own
-shipped contracts (NightAttest, NightPass, Silent Gavel) — the
-credential-secret witnesses must stay private in all of them. The
-paste-in web UI is the follow-up slice (CLAUDE-AUDIT-2), mirroring the
-core → UI order of the other apps in this repo.
+**Slice 1 (CLAUDE-AUDIT-1)** — `src/auditor.mjs` is the analyser
+(`auditContract(source, name)` → report object; `formatReport(report)`
+→ the three-bucket markdown). `tests/auditor.test.mjs` covers the
+classification rules on synthetic clean/leaky fixtures and runs the
+auditor against this repo's own shipped contracts (NightAttest,
+NightPass, Silent Gavel) — the credential-secret witnesses must stay
+private in all of them.
+
+**Slice 2 (CLAUDE-AUDIT-2)** — the paste-in web UI: `index.html` +
+`auditor.css` + `auditor-ui.js`, a static page with no build step. It
+imports the same `src/auditor.mjs` the node tests exercise, so the page
+and the tests can never drift apart. Two built-in samples
+(`src/samples.mjs`) load with one click: a credential contract that
+keeps its secrets private, and a leaky one that trips both warnings.
+Everything runs locally in the browser — the page makes no network
+requests beyond its own static files, and report items are rendered
+with `textContent` only, so pasted source cannot inject markup.
+`tests/ui.test.mjs` guards the samples, the exact attribution footer
+and the honesty wording; `tests/auditor.browser.mjs` drives the real
+page in Chromium (sample flows, empty-paste error, no off-origin
+requests).
 
 ## Run it
 
 ```sh
 cd apps/dapp-auditor
-npm test
+npm test                 # analyser + UI guard tests
+npm install              # once, for the browser test's Playwright
+npm run test:browser     # serves the folder locally, drives Chromium
 ```
+
+To use the UI, serve this folder with any static file server (for
+example `python3 -m http.server` in this directory) and open
+`index.html`.
 
 Pattern references: [NightAttest](../nightattest/) and
 [NightPass](../nightpass/) (the contracts the guard tests audit),
