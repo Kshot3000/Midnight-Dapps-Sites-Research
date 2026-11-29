@@ -1,0 +1,154 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// Private Payroll Proof — contract core (backlog idea #6).
+// An employer or payroll provider (the issuer) attests two private facts
+// about an employee (the holder) once — annual salary and tenure in
+// months — bound into a single credential commitment. The holder later
+// answers a verifier's fresh challenge by proving, in circuit, that one
+// attested fact meets the verifier's public threshold (salary >= X, or
+// tenure >= Y months). Both facts are witnesses: they never become
+// circuit arguments and never land on the ledger — the only disclosed
+// fact is the comparison result. The employer's identity never lands on
+// the ledger either; only the issuer's key digest does.
+//
+// Disclosure is holder-mediated, exactly as in NightPass/NightAttest:
+// there is no passive employer feed and no viewing key. The holder must
+// be present and answer each fresh challenge themselves.
+//
+// A proof shows the issuer ATTESTED the fact — it does not show the
+// underlying payroll record was honest. That distinction is the
+// contract's honesty boundary, stated in the README.
+//
+// Expiry follows the NightPass (CLAUDE-NP-1) pattern: the expiry epoch
+// is bound into the Merkle leaf, and the epoch is a contract counter
+// the issuer advances — a simulator-verifiable stand-in for a wall
+// clock. Payroll facts go stale, so issuers bound staleness by issuing
+// short-lived credentials and refreshing them; revocation is how an
+// issuer ends presentations when employment ends.
+
+struct CredentialStatus {
+  slot: Uint<64>,
+  active: Boolean,
+  expiresAtEpoch: Uint<64>
+}
+
+export sealed ledger issuerDigest: Bytes<32>;
+export ledger issuedCount: Counter;
+export ledger epoch: Counter;
+export ledger credentials: Map<Bytes<32>, CredentialStatus>;
+export ledger activeCredentials: MerkleTree<10, Bytes<32>>;
+export ledger acceptedChallenges: Set<Bytes<32>>;
+export ledger acceptedCount: Counter;
+
+witness issuerSecret(): Bytes<32>;
+witness holderSecret(): Bytes<32>;
+witness holderSalary(): Uint<64>;
+witness holderTenureMonths(): Uint<64>;
+witness holderPath(leaf: Bytes<32>): MerkleTreePath<10, Bytes<32>>;
+
+constructor(digest: Bytes<32>) {
+  const publicDigest = disclose(digest);
+  assert(publicDigest != default<Bytes<32>>, "Issuer digest must be nonzero");
+  issuerDigest = publicDigest;
+}
+
+export pure circuit issuerKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "payroll:issuer:v1"), secret]);
+}
+
+// The commitment binds the holder's secret AND both attested facts, so a
+// holder cannot present a higher salary or a longer tenure than the
+// issuer attested, and two employees with identical facts still hold
+// distinct credentials.
+export pure circuit credentialCommitment(secret: Bytes<32>, salary: Uint<64>, tenureMonths: Uint<64>): Bytes<32> {
+  const salaryHash = persistentHash<Uint<64>>(salary);
+  const tenureHash = persistentHash<Uint<64>>(tenureMonths);
+  return persistentHash<Vector<4, Bytes<32>>>([pad(32, "payroll:credential:v1"), secret, salaryHash, tenureHash]);
+}
+
+// The Merkle leaf binds the credential commitment to its expiry epoch,
+// so the expiry cannot be swapped or extended without the issuer
+// re-issuing.
+export pure circuit credentialLeaf(commitment: Bytes<32>, expiresAtEpoch: Uint<64>): Bytes<32> {
+  const epochHash = persistentHash<Uint<64>>(expiresAtEpoch);
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "payroll:leaf:v1"), commitment, epochHash]);
+}
+
+circuit requireIssuer(): [] {
+  assert(disclose(issuerKey(issuerSecret()) == issuerDigest), "Issuer authorization required");
+}
+
+export circuit issue(commitment: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
+  requireIssuer();
+  const key = disclose(commitment);
+  assert(key != default<Bytes<32>>, "Credential commitment must be nonzero");
+  assert(!credentials.member(key), "Credential commitment has already been issued");
+  const expiry = disclose(expiresAtEpoch);
+  assert(expiry > epoch.read(), "Credential expiry must be in the future");
+  const slot = issuedCount.read();
+  assert(slot < 1024, "Payroll credential capacity reached");
+  activeCredentials.insertIndex(credentialLeaf(key, expiry), slot);
+  credentials.insert(key, CredentialStatus { slot: slot, active: true, expiresAtEpoch: expiry });
+  issuedCount.increment(1);
+}
+
+export circuit revoke(commitment: Bytes<32>): [] {
+  requireIssuer();
+  const key = disclose(commitment);
+  assert(credentials.member(key), "Credential commitment was never issued");
+  const record = credentials.lookup(key);
+  assert(record.active, "Credential is already revoked");
+  activeCredentials.insertIndexDefault(record.slot);
+  credentials.insert(key, CredentialStatus { slot: record.slot, active: false, expiresAtEpoch: record.expiresAtEpoch });
+}
+
+export circuit advanceEpoch(): [] {
+  requireIssuer();
+  epoch.increment(1);
+}
+
+// Shared presentation preconditions: a fresh nonzero challenge, an
+// unexpired credential, and membership of the credential's leaf in the
+// current active tree (revocation and expiry both depend on the current
+// root — historical roots would admit old paths). Returns nothing; the
+// caller records the accepted challenge only after its own threshold
+// check has passed, so a failed presentation consumes nothing.
+circuit requirePresentable(challenge: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
+  const nonce = disclose(challenge);
+  assert(nonce != default<Bytes<32>>, "Verifier challenge must be nonzero");
+  assert(!acceptedChallenges.member(nonce), "Verifier challenge has already been used");
+  assert(disclose(epoch.read() <= expiresAtEpoch), "Credential has expired");
+  const commitment = credentialCommitment(holderSecret(), holderSalary(), holderTenureMonths());
+  const leaf = credentialLeaf(commitment, expiresAtEpoch);
+  const path = holderPath(leaf);
+  assert(disclose(path.leaf == leaf && commitment != default<Bytes<32>>), "Path does not match the credential");
+  assert(activeCredentials.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Credential is not in the current active tree");
+}
+
+// Prove salary >= the verifier's public threshold. The threshold is the
+// verifier's policy, so it is a disclosed argument; the salary is not.
+export circuit presentCompensation(challenge: Bytes<32>, minSalary: Uint<64>, expiresAtEpoch: Uint<64>): [] {
+  const minimum = disclose(minSalary);
+  assert(minimum > 0, "Threshold must be positive");
+  const salary = holderSalary();
+  assert(disclose(salary >= minimum), "Salary does not meet the threshold");
+  requirePresentable(challenge, expiresAtEpoch);
+  acceptedChallenges.insert(disclose(challenge));
+  acceptedCount.increment(1);
+}
+
+// Prove tenure >= the verifier's public threshold, in months. Same
+// shape as presentCompensation; neither fact is disclosed by either
+// circuit — each presentation recomputes the full commitment from both
+// witnesses, so the un-asked fact stays private too.
+export circuit presentTenure(challenge: Bytes<32>, minTenureMonths: Uint<64>, expiresAtEpoch: Uint<64>): [] {
+  const minimum = disclose(minTenureMonths);
+  assert(minimum > 0, "Threshold must be positive");
+  const tenure = holderTenureMonths();
+  assert(disclose(tenure >= minimum), "Tenure does not meet the threshold");
+  requirePresentable(challenge, expiresAtEpoch);
+  acceptedChallenges.insert(disclose(challenge));
+  acceptedCount.increment(1);
+}
