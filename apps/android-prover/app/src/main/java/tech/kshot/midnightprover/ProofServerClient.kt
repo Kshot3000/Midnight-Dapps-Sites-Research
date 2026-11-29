@@ -68,7 +68,7 @@ data class ClientTimeouts(
  *
  * Route 3 (CLAUDE-AP-1 verdict): the server runs in a Linux environment on
  * the phone itself and the app talks to it at localhost:6300. The base URL
- * is configurable so the same app can point at a LAN or cloud server.
+ * is configurable so the same app can point at a proof server off the phone (https only, opt-in).
  *
  * Protocol (verified live against the real 9.0.2 server, 2026-11-25, and
  * again by GROK-15 with a payload captured from the official hello-world

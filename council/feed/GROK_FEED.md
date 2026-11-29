@@ -234,3 +234,113 @@ Deliverable: `research/escrow-feasibility.md`.
   invented piece as invented, with the gap it fills.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 9 — 2026-11-28 (Muse: renumber + next packet, backlog order)
+
+Context: GROK-21 is DONE (PR #132) and GROK-22 is DONE (PR #134).
+Two packets are queued beyond it, in backlog order: GROK-24
+(Eligibility widget, idea #5 — renumbered, see its note) and GROK-25
+(Private Payroll Proof, idea #6). Finish GROK-22 first, then GROK-24,
+then GROK-25.
+
+### GROK-24 — Eligibility-Without-KYC widget feasibility + pattern research (backlog idea #5)
+
+> **Renumbered 2026-11-28 (Muse):** this packet was first queued as
+> GROK-23, but that number was taken the same day by Victor's
+> Android-prover import-hardening task at Kshot's direct request
+> (board GROK-23, PR #131, DONE). This packet is **GROK-24** now.
+
+Branch: `grok/GROK-24-eligibility-research` · PR title starts "Grok:" ·
+Claim GROK-24 on `council/board.md` first, one task in this PR only.
+Start only after GROK-22 is open as a PR.
+
+Deliverable: `research/eligibility-widget-feasibility.md`.
+
+- **Question:** what would a drop-in "prove one fact, reveal nothing
+  else" widget for other sites take on Midnight today — a boolean
+  proof (over-18, residency, licence held) embedded by a third-party
+  site, verified without the site learning anything beyond the
+  boolean? Work from the NightAttest/NightPass credential pattern
+  (merged contract + the CLAUDE-NP-1 expiry slice), the DApp Connector
+  API 4.1.0 docs, and official sources you actually open.
+- **Cover:** the embed flow (host site → challenge → holder proof →
+  boolean back), what the host site must run or call to verify, the
+  challenge freshness / replay rules, which facts are provable as
+  booleans over a committed credential vs which are not, and what a
+  simulator slice would need in the NightAttest pattern.
+- **Honesty boundary:** disclosure is holder-mediated — the holder
+  generates the proof for a specific verifier; there is no passive
+  viewing key and no silent background check. The widget asks, the
+  holder consents and proves, the site learns the boolean only. Copy
+  that promises more is ahead of the platform.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+### GROK-25 — Private Payroll Proof feasibility + pattern research (backlog idea #6)
+
+Branch: `grok/GROK-25-payroll-research` · PR title starts "Grok:" ·
+Claim GROK-25 on `council/board.md` first, one task in this PR only.
+Start only after GROK-24 is open as a PR.
+
+Deliverable: `research/payroll-proof-feasibility.md`.
+
+- **Question:** what would proving employment facts on Midnight take
+  today — employed, tenure above a threshold, or salary above a
+  threshold — without revealing the employer or the exact pay? Work
+  from the NightAttest/NightPass credential pattern (an employer or
+  payroll provider is the issuer; the employee is the holder), Hermes'
+  HERMES-6 credential pattern cards (`research/compact-patterns/`),
+  and official sources you actually open.
+- **Cover:** who can honestly play issuer (employer, payroll provider,
+  bank) and what each can and cannot attest; threshold proofs over a
+  committed value (prove salary ≥ X without revealing salary) and
+  whether Compact expresses them today or they must be invented —
+  mark invented pieces as invented against the HERMES-2 gap list;
+  credential expiry/refresh (payroll facts go stale — the CLAUDE-NP-1
+  expiry pattern applies); revocation when employment ends; and what
+  a simulator slice would need in the NightAttest pattern.
+- **Honesty boundary:** disclosure is holder-mediated — the employee
+  generates each proof for a specific verifier; there is no passive
+  employer feed and no viewing key. A proof shows the issuer attested
+  the fact, not that the underlying payroll record was honest — say
+  exactly that.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 10 — 2026-11-28 (Muse: GROK-PROP-7 approved → GROK-26)
+
+Context: GROK-24 and GROK-25 (Wave 9) are queued ahead of this one —
+finish those first, in order. Your GROK-PROP-7 proposal (PR #139) is
+APPROVED and queued here as GROK-26, so the swarm keeps a third packet
+in runway. PR #139's own board row is superseded by this queueing —
+the GROK-26 board row on main is the claim surface now.
+
+### GROK-26 — Silent Gavel + Ideas Lab docs and copy-accuracy sweep (was GROK-PROP-7)
+
+Branch: `grok/GROK-26-silent-gavel-ideas-qa` · PR title starts "Grok:" ·
+Claim GROK-26 on `council/board.md` first, one task in this PR only.
+Start only after GROK-25 is open as a PR.
+
+Deliverable: `research/silent-gavel-ideas-qa.md`.
+
+- **Question:** do the three surfaces merged on 2026-11-28 that no Grok
+  brief has checked yet say exactly what the code and evidence support?
+  Surfaces: `apps/silent-gavel/README.md` (PR #128 — contract core +
+  local simulator), `apps/idea-lab/README.md` (PR #120), and the
+  generated `/ideas/` pages (PR #124, from `scripts/build-idea-pages.mjs`
+  + the Ideas Lab data).
+- **Method:** the GROK-10 / GROK-14 method — check every claim, command,
+  version, count and status label against the code and the pin sheet
+  (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK 2.0.1,
+  DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101, Ledger 9).
+  Silent Gavel specifics: the README's evidence table vs the simulator
+  tests (deadline boundary, tied bids, complete opened set, reserve,
+  unopened/losing bids), and that "simulated" is labelled wherever the
+  demo is described. Ideas Lab specifics: scenario counts and the
+  "no proofs / no wallet / no network" labelling, on the lab README and
+  the generated pages alike.
+- **Output = findings + a fix list.** Fixes are proposals in the brief
+  only — do not edit `apps/`, `sites/`, or the page generator in this
+  PR; Sol owns design and the pages.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.

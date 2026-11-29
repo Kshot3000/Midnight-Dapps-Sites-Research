@@ -316,7 +316,7 @@ private fun OffPhoneCard(state: ProverUiState, vm: ProverViewModel) {
         SectionLabel("Privacy")
         SwitchRow(
             "Allow a server off this phone",
-            "Off by default. When on, you can enter an https:// proof server on your network or in the cloud.",
+            "Off by default. When on, you can enter an https:// proof server on your network or anywhere off this phone.",
             state.settings.allowOffPhone
         ) { on -> if (on) confirm = true else vm.setAllowOffPhone(false) }
         if (state.settings.allowOffPhone) Text(Copy.OFF_PHONE_WARNING, style = MaterialTheme.typography.bodySmall, color = MidnightPalette.WarningAmber)

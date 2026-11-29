@@ -93,10 +93,10 @@ against it.
 The app does **not** use a server off this phone by default, because
 the proving payload contains your private proof inputs. Kyle's rule:
 **https is required for every server off the phone, LAN included.** To
-use one: on the app's **Server** tab, turn on **Allow a server off this
+use one: on the app's **Settings** tab, turn on **Allow a server off this
 phone** (read the warning), then enter an **https://** URL — the app
 refuses plain http to anything except 127.0.0.1, localhost and ::1.
-Proof server 9.0.2 only speaks plain http, so a LAN (or cloud) server
+Proof server 9.0.2 only speaks plain http, so a LAN (or any off-phone) server
 must sit behind a TLS reverse proxy you control; there is no https
 option on the proof server itself.
 

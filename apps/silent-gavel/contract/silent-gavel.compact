@@ -1,0 +1,144 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+struct Opening {
+  amount: Uint<32>,
+  nonce: Bytes<32>
+}
+
+struct SealedAmount {
+  domain: Bytes<32>,
+  auction: Bytes<32>,
+  amount: Uint<32>
+}
+
+struct Candidate {
+  digest: Bytes<32>,
+  price: Uint<32>
+}
+
+export sealed ledger auctionId: Bytes<32>;
+export sealed ledger commitDeadline: Uint<64>;
+export sealed ledger revealDeadline: Uint<64>;
+export sealed ledger depositUnits: Uint<32>;
+export sealed ledger reserveDigest: Bytes<32>;
+
+export ledger bidCount: Uint<8>;
+export ledger bids: Map<Uint<8>, Bytes<32>>;
+export ledger acceptedDigests: Set<Bytes<32>>;
+export ledger opened: Set<Uint<8>>;
+export ledger forfeited: Set<Uint<8>>;
+export ledger finalized: Boolean;
+export ledger hasWinner: Boolean;
+export ledger winningCommitment: Bytes<32>;
+export ledger clearingPrice: Uint<32>;
+
+witness bidOpening(): Opening;
+witness reserveOpening(): Opening;
+witness openedBids(): Vector<8, Opening>;
+
+constructor(tag: Bytes<32>, commitsEnd: Uint<64>, revealsEnd: Uint<64>,
+            fixedDeposit: Uint<32>, reserve: Bytes<32>) {
+  const id = disclose(tag);
+  const commitEnd = disclose(commitsEnd);
+  const revealEnd = disclose(revealsEnd);
+  const deposit = disclose(fixedDeposit);
+  const reserveHash = disclose(reserve);
+  assert(id != default<Bytes<32>>, "Auction id must be nonzero");
+  assert(commitEnd > 0 && commitEnd < revealEnd, "Deadlines must be positive and ordered");
+  assert(deposit > 0, "Deposit must be positive");
+  assert(reserveHash != default<Bytes<32>>, "Reserve commitment must be nonzero");
+
+  auctionId = id;
+  commitDeadline = commitEnd;
+  revealDeadline = revealEnd;
+  depositUnits = deposit;
+  reserveDigest = reserveHash;
+}
+
+export pure circuit bidCommitment(tag: Bytes<32>, amount: Uint<32>, nonce: Bytes<32>): Bytes<32> {
+  return persistentCommit<SealedAmount>(
+    SealedAmount { domain: pad(32, "silent-gavel:bid:v1"), auction: tag, amount: amount },
+    nonce
+  );
+}
+
+export pure circuit reserveCommitment(tag: Bytes<32>, amount: Uint<32>, nonce: Bytes<32>): Bytes<32> {
+  return persistentCommit<SealedAmount>(
+    SealedAmount { domain: pad(32, "silent-gavel:reserve:v1"), auction: tag, amount: amount },
+    nonce
+  );
+}
+
+// Admission checks a fixed demo deposit ceiling. The contract has no token transfers.
+export circuit commitBid(): [] {
+  assert(!finalized && blockTimeLt(commitDeadline), "Commit window is closed");
+  const slot = bidCount;
+  assert(slot < 8, "Auction has reached its bid capacity");
+
+  const ceiling = depositUnits;
+  const opening = bidOpening();
+  assert(disclose(opening.amount > 0 && opening.amount <= ceiling), "Bid must fit the fixed deposit ceiling");
+  assert(disclose(opening.nonce != default<Bytes<32>>), "Bid nonce must be nonzero");
+  const digest = disclose(bidCommitment(auctionId, opening.amount, opening.nonce));
+
+  assert(!acceptedDigests.member(digest), "Bid commitment already accepted");
+  bids.insert(slot, digest);
+  acceptedDigests.insert(digest);
+  bidCount = (slot + 1) as Uint<8>;
+}
+
+export circuit revealBid(index: Uint<8>): [] {
+  assert(!finalized && blockTimeGte(commitDeadline) && blockTimeLt(revealDeadline), "Reveal window is closed");
+  const slot = disclose(index);
+  assert(bids.member(slot), "Unknown bid slot");
+  assert(!opened.member(slot), "Bid is already open");
+
+  const opening = bidOpening();
+  const digest = bids.lookup(slot);
+  assert(disclose(bidCommitment(auctionId, opening.amount, opening.nonce) == digest), "Opening does not match accepted bid");
+  opened.insert(slot);
+}
+
+circuit considerBid(best: Candidate, slot: Uint<8>, opening: Opening, reserve: Uint<32>): Candidate {
+  if (slot >= bidCount) {
+    return best;
+  }
+  if (!opened.member(slot)) {
+    forfeited.insert(slot);
+    return best;
+  }
+  const digest = bids.lookup(slot);
+  assert(disclose(bidCommitment(auctionId, opening.amount, opening.nonce) == digest), "Finalizer must supply every accepted opening");
+  if (opening.amount >= reserve && opening.amount > best.price) {
+    return Candidate { digest: digest, price: opening.amount };
+  }
+  return best;
+}
+
+export circuit finalize(): [] {
+  assert(!finalized, "Auction already finalized");
+  assert(blockTimeGte(revealDeadline), "Reveal window has not ended");
+
+  const ceiling = depositUnits;
+  const tag = auctionId;
+  const digest = reserveDigest;
+  const reserve = reserveOpening();
+  assert(disclose(reserve.nonce != default<Bytes<32>> && reserve.amount <= ceiling &&
+    reserveCommitment(tag, reserve.amount, reserve.nonce) == digest), "Reserve opening does not match auction");
+
+  // Scan every admitted slot in acceptance order. The witness provider cannot choose
+  // which opened slots to include. Strictly greater keeps the earlier slot on a tie.
+  const slots: Vector<8, Uint<8>> = [0, 1, 2, 3, 4, 5, 6, 7];
+  const winner = fold(
+    (best: Candidate, slot: Uint<8>, opening: Opening): Candidate => considerBid(best, slot, opening, reserve.amount),
+    default<Candidate>, slots, openedBids()
+  );
+
+  const price = disclose(winner.price);
+  hasWinner = price > 0;
+  clearingPrice = price;
+  winningCommitment = disclose(winner.digest);
+  finalized = true;
+}

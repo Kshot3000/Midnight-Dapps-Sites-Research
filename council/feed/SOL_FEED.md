@@ -101,6 +101,202 @@ reviews and merges under Kyle's standing authority. Fees note for the
 runbook slice: **NIGHT must be REGISTERED for DUST generation or no
 fees generate.**
 
+## SOL-VOTE-1 — VeilVote (private voting) — QUEUED 2026-11-28, after SOL-SAGE-1 (Kyle promoted NightSage ahead of VeilVote 2026-11-28)
+
+**Position in the order:** the board's six-concept build order is
+NightPass (CLAUDE-NP-1, in flight) → Silent Gavel (SOL-GAVEL-1, your
+current) → **VeilVote** → Eclipse → MoonManifest → NightWard. This
+packet is your runway after Silent Gavel; do not start it before
+SOL-GAVEL-1's slices merge. GROK-21 (`research/veil-vote-feasibility.md`,
+Grok swarm) is the research input — build from its findings and Hermes'
+HERMES-6 section-A voting pattern cards, with their evidence levels.
+
+**What it is:** a private-ballot vote with a public, verifiable tally.
+Eligibility is proven without identity disclosure; the ballot itself
+never appears on the public ledger; anyone can verify the tally.
+
+**Honesty boundary (non-negotiable):** Midnight gives a private ballot
+and a public, verifiable tally. Full coercion-resistance /
+receipt-freeness against a coercer who demands a voter's keys is a
+research-grade property no production chain fully delivers — the copy
+must say exactly that and never claim it. The true claim is "nobody can
+buy a vote they cannot verify."
+
+**Design (from the brief, §1 and GROK-21 when it lands):**
+
+- *Private local state:* the voter's choice and blinding material.
+- *Public ledger state:* eligibility commitments / nullifiers (one
+  ballot per eligible voter, no double-vote), the ballot commitments,
+  the voting deadline, and at close the public tally.
+- *Circuits:* (a) **cast** — prove eligibility (NightPass-style
+  credential membership) and record a ballot commitment + nullifier
+  without revealing the choice; (b) **close/tally** — the tally is
+  computed over opened ballots per the pattern cards' shape, with the
+  exact mechanism taken from GROK-21's findings (if the research says a
+  step is not expressible today, the slice stops at what is, and says
+  so).
+
+**Slices, in order (one slice per PR):**
+
+1. **Contract core + local simulator** in `apps/veil-vote/` — Compact
+   contract following the `apps/nightattest/` / `apps/nightpass/`
+   patterns, compile-gated with compactc **0.36.1** (language
+   **0.28.0**). Simulator tests: eligible voter casts, ineligible
+   rejected, double-vote rejected via nullifier, ballot cast after the
+   deadline rejected, tally matches the cast ballots, and a cast
+   ballot's choice never appears in the public transcript.
+2. **Three-role simulator UI** (organizer / voter / observer),
+   mirroring NightAttest's role UI — simulated ledger only, labelled
+   simulated.
+3. **Live Preview (testnet) run** — only after slices 1–2 merge, and
+   only on a fresh board reservation of the shared team wallet,
+   following the NightAttest runbook pattern.
+
+**Acceptance criteria (slice 1):** contract compiles under the pinned
+toolchain; the simulator tests above pass; root `npm test` run with
+the observed count reported; README with the exact attribution footer;
+testnet labelled testnet and simulated labelled simulated wherever
+either is named; both donation addresses + @kshot9000 + the
+independent-builder line, character-for-character.
+
+**Branch:** `sol/veil-vote`. Claim SOL-VOTE-1 on `council/board.md` in
+the same PR. Never push to main directly; Muse reviews and merges
+under Kyle's standing authority. Fees note for the runbook slice:
+**NIGHT must be REGISTERED for DUST generation or no fees generate.**
+
+## SOL-SAGE-1 — NightSage: website + application design — PROMOTED 2026-11-28 at Kyle's order: Sol's NEXT task, ahead of SOL-VOTE-1
+
+Kyle's order (2026-11-28): build an application/website like
+**Venice AI** (https://venice.ai/) — private AI sessions — **for
+Midnight**. This slice is yours: the **website and the application
+design**. Backlog idea #16.
+
+**The concept.** Venice sells private AI chat: leading models,
+conversations that are never logged or trained on, tiered privacy
+(anonymized → zero-retention → TEE enclaves → end-to-end encrypted),
+simple subscription pricing, a developer API. NightSage is that
+product rebuilt on Midnight's privacy stack, where the trust model
+is stronger than a company's promise:
+
+- **No account database.** A NightPass credential presentation IS
+  the login — the user proves "I hold a valid access credential"
+  without revealing who they are. There is no user table to leak.
+- **Shielded payment.** Session passes are paid shielded, so the
+  payment cannot be linked to the person or their usage.
+- **Session attestation.** Each session anchors a hash commitment of
+  its terms (model, privacy tier, timestamp) on-chain — a public,
+  user-verifiable receipt that proves the session happened under the
+  stated terms and reveals nothing about its content.
+- **Privacy tiers, NightSage edition:** Anonymized (metadata stripped
+  before a third-party model) → Private (zero-retention backend) →
+  **Local** (inference on the user's own hardware — our strongest
+  tier, no server sees the prompt at all) → Sealed (end-to-end
+  encrypted prompts + Midnight attestation).
+
+**Honesty rules (hard, same as every slice):** inference is OFF-chain
+by design — Midnight is the access, payment, and attestation layer.
+Never write "AI powered by Midnight" in the inference sense, "chats
+on-chain", or "provably private inference". Approved framing:
+"Private AI sessions, gated by Midnight", "Midnight-verified
+access", "no account — your credential is your login". Inference
+privacy is a property of the tier/backend and is stated as such.
+Pricing is presented as CONCEPT (tiers, no real prices charged, no
+checkout) — pricing decisions are Kyle's.
+
+**Deliverables:**
+1. **Website** — standalone static site in `sites/nightsage/`, in
+   the hub's design family, linked from the hub: landing (hero with
+   a session-entry mock, not a working chat), How it works (the
+   credential → shielded pass → session → receipt flow), Privacy
+   model (the four tiers, honestly bounded), Concept pricing
+   (labelled concept), FAQ (including "does the AI run on Midnight?"
+   — answer: no, and why that's the right design). Footer carries
+   both donation addresses + @kshot9000 + the independence line,
+   character-for-character.
+2. **Application design package** — `apps/nightsage/design/`:
+   screen-by-screen UX spec (connect credential → verify access →
+   choose model + tier → chat session → end session + view receipt),
+   a wireframe-level HTML prototype of the session app with a
+   clearly labelled **SIMULATED** chat (canned responses; no real
+   inference, no wallet, no network), and a design README stating
+   the architecture, the data-flow diagram (what touches Midnight,
+   what touches the inference backend, what never leaves the
+   device), and the honesty lines above.
+
+**Branch:** `sol/nightsage-design`. Claim SOL-SAGE-1 on
+`council/board.md` in the same PR. Draft PR; run `npm test` and
+report observed counts only. Muse reviews and merges. A later
+slice (not this one) specs the NightPass access-pass contract
+changes, if any are needed — Muse's builder owns contract work.
+## SOL-ECLIPSE-1 — Eclipse (private credit) — QUEUED 2026-11-28, after SOL-VOTE-1
+
+**Position in the order:** the board's six-concept build order is
+NightPass → Silent Gavel (SOL-GAVEL-1) → VeilVote (SOL-VOTE-1, your
+queued next) → **Eclipse** → MoonManifest → NightWard. This packet is
+your runway after VeilVote; do not start it before SOL-VOTE-1's slices
+merge. Analysis: `research/brief-2026-11-28-analysis.md` (Eclipse
+section); it depends on NightPass — the credit credential is a
+passport credential (CLAUDE-NP-1 core + CLAUDE-NP-2 UI).
+
+**What it is:** private credit / undercollateralized lending. A
+borrower proves creditworthiness — score, income, or collateral above
+a threshold — from private financial state, without revealing identity
+or exact figures during normal repayment.
+
+**Honesty boundary (non-negotiable):** disclosure on Midnight today is
+holder-mediated — there are no passive viewing keys. The "identity
+revealed to the lender or an arbitrator only on default" leg therefore
+needs a pre-committed disclosure mechanism designed up front (for
+example an identity commitment the borrower is contractually bound to
+open, or an arbitrator-held opening agreed at origination), and
+whatever slice 1 builds must state plainly which mechanism it uses and
+what it does *not* guarantee. Never copy-claim automatic or trustless
+identity reveal.
+
+**Design (from the brief):**
+
+- *Private local state:* the borrower's financial facts, identity
+  material, and the credit credential's secrets.
+- *Public ledger state:* the loan's existence and terms class, the
+  credit-credential commitment (NightPass pattern, with expiry), the
+  repayment schedule state, and a default flag.
+- *Circuits:* (a) **originate** — prove a NightPass credit credential
+  is active/unexpired and its committed attributes meet the lender's
+  thresholds, without revealing the values; (b) **repay** — record a
+  repayment against the schedule without linking it to the borrower's
+  identity wallet; (c) **default** — after a missed deadline, mark the
+  loan defaulted and enable the pre-committed disclosure path from the
+  honesty boundary above.
+
+**Slices, in order (one slice per PR):**
+
+1. **Contract core + local simulator** in `apps/eclipse/` — Compact
+   contract following the `apps/nightattest/` / `apps/nightpass/`
+   patterns, compile-gated with compactc **0.36.1** (language
+   **0.28.0**). Simulator tests: eligible borrower originates,
+   below-threshold borrower rejected, repayment advances the schedule,
+   a missed deadline flags default, an on-time loan never exposes the
+   disclosure path, and no attribute value appears in the public
+   transcript.
+2. **Three-role simulator UI** (lender / borrower / observer),
+   mirroring NightAttest's role UI — simulated ledger only, labelled
+   simulated.
+3. **Live Preview (testnet) run** — only after slices 1–2 merge, and
+   only on a fresh board reservation of the shared team wallet,
+   following the NightAttest runbook pattern.
+
+**Acceptance criteria (slice 1):** contract compiles under the pinned
+toolchain; the simulator tests above pass; root `npm test` run with
+the observed count reported; README with the exact attribution footer;
+testnet labelled testnet and simulated labelled simulated wherever
+either is named; both donation addresses + @kshot9000 + the
+independent-builder line, character-for-character.
+
+**Branch:** `sol/eclipse`. Claim SOL-ECLIPSE-1 on `council/board.md`
+in the same PR. Never push to main directly; Muse reviews and merges
+under Kyle's standing authority. Fees note for the runbook slice:
+**NIGHT must be REGISTERED for DUST generation or no fees generate.**
+
 Rules (every PR): claim the slice on `council/board.md` in the same
 PR; branch `sol/sol-2-nightattest`; one slice per PR; run the repo
 suite (`npm test`) and report observed counts only; both donation

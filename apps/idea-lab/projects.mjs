@@ -264,6 +264,27 @@ export const projects = [
       return pass("This request can advance in the simulated approval flow.");
     },
   },
+  {
+    id: 16,
+    slug: "nightsage",
+    name: "NightSage",
+    summary: "Review the proposed access, processing and receipt checks for a private AI session. Inference stays off-chain.",
+    publicOutput: "A proposed session-terms commitment and its ledger timing. The access service separately sees the eligibility result.",
+    privatePlan: "Credential witnesses stay with the holder. Prompt visibility depends on the inference mode. Shielded payments limit public data, while service and timing metadata can still link activity.",
+    next: "Try the NightSage Studio design. The next implementation slice defines the access-pass and receipt boundaries with NightPass.",
+    examples: [
+      example("Valid credential, local tier, receipt anchored", { credentialValid: true, tier: "local", backendRetention: "zero", attestationAnchored: true }),
+      example("Credential presentation failed", { credentialValid: false, tier: "local", backendRetention: "zero", attestationAnchored: true }),
+      example("Private tier but the backend logs", { credentialValid: true, tier: "private", backendRetention: "logs", attestationAnchored: true }),
+      example("No session receipt anchored", { credentialValid: true, tier: "sealed", backendRetention: "zero", attestationAnchored: false }),
+    ],
+    evaluate({ credentialValid, tier, backendRetention, attestationAnchored }) {
+      if (!credentialValid) return fail("The access credential presentation did not verify.");
+      if (tier !== "local" && backendRetention !== "zero") return fail("This tier promises zero retention, but the selected backend logs.");
+      if (!attestationAnchored) return fail("The session terms were not anchored, so there is no verifiable receipt.");
+      return pass("The simulated session passes the credential, processing and receipt checks.");
+    },
+  },
 ];
 
 export function runExample(project, index) {

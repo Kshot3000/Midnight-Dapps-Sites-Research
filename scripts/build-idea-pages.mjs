@@ -23,6 +23,7 @@ const presentation = {
   moonmanifest: ["Commerce", "ice", "Model the approvals behind confidential trade settlement."],
   nightward: ["Trust tools", "mint", "Check that a data request fits the scope of consent."],
   moonshroud: ["Browser", "iris", "Review what a site is asking for before approving a proof."],
+  nightsage: ["Private AI", "mint", "Credential-gated AI sessions with a choice of where prompts are processed."],
 };
 
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -85,11 +86,11 @@ function directory() {
 
   return shell({
     title: "Midnight Ideas",
-    description: "Explore all 15 Midnight Dapps ideas, from private credentials to sealed-bid auctions.",
+    description: "Explore all 16 Midnight Dapps ideas, from private credentials to sealed-bid auctions.",
     base: "./",
     body: `<section class="hero directory-hero" aria-labelledby="title">
       <h1 id="title">Midnight Ideas</h1>
-      <p>Explore 15 Midnight projects, try their first workflows, and see what’s ready to build.</p>
+      <p>Explore 16 Midnight projects, try their first workflows, and see what’s ready to build.</p>
     </section>
     <ul class="ideas-grid" aria-label="All Midnight ideas">
       ${cards}
@@ -187,6 +188,7 @@ function detail(project, index) {
       <p class="kind">${escape(category)} <span aria-hidden="true">/</span> ${status(project)}</p>
       <h1 id="title">${escape(project.name)}</h1>
       <p>${escape(headline)}</p>
+      ${project.slug === "nightsage" ? '<div class="actions"><a class="button" href="../../nightsage/">Explore NightSage</a></div>' : ""}
     </section>
     ${silentGavel ? auctionPanel() : ""}
     <div class="detail-grid">
@@ -211,7 +213,9 @@ export async function buildIdeaPages(root = defaultRoot) {
   const ideas = join(root, "ideas");
   const siteAssets = join(ideas, "assets");
   const planner = join(ideas, "dust-planner", "planner");
-  await Promise.all([mkdir(siteAssets, { recursive: true }), mkdir(planner, { recursive: true })]);
+  const nightsage = join(root, "nightsage");
+  const studio = join(nightsage, "studio");
+  await Promise.all([siteAssets, planner, studio].map((dir) => mkdir(dir, { recursive: true })));
 
   await Promise.all([
     writeFile(join(ideas, "index.html"), directory()),
@@ -223,6 +227,10 @@ export async function buildIdeaPages(root = defaultRoot) {
     }),
     ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js"].map((file) =>
       copyFile(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file))),
+    ...["index.html", "nightsage.css"].map((file) =>
+      copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
+    ...["index.html", "studio.css", "studio.mjs"].map((file) =>
+      copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
   ]);
 
   return projects.length;
