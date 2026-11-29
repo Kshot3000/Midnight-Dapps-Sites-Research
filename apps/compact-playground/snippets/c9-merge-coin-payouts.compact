@@ -1,0 +1,43 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// C9 pattern core: mergeCoin payout unlinkability (trimmed from
+// roulette.compact:193-233 @ 953f864). mergeCoin derives the merged coin's
+// nonce from its FIRST input only (roulette.compact:195-198): passing the
+// player's secret escrow coin first means the payout inherits a nonce nobody
+// can recompute; merging the other way round would derive it from a nonce in
+// public state.
+export ledger pool: Map<Bytes<32>, QualifiedShieldedCoinInfo>;
+
+witness escrowedCoin(): QualifiedShieldedCoinInfo;
+
+export circuit depositMatch(coin: ShieldedCoinInfo): [] {
+    receiveShielded(disclose(coin));
+    pool.insertCoin(
+        disclose(coin.nonce),
+        disclose(coin),
+        right<ZswapCoinPublicKey, ContractAddress>(kernel.self())
+    );
+}
+
+export circuit claimPayout(matchKey: Bytes<32>): [] {
+    // The escrowed coin is replayed from the player's private state — the
+    // contract cannot look it up: that is the point (roulette.compact:80-82).
+    const coin = escrowedCoin();
+    assert(pool.member(disclose(matchKey)), "Match coin not available");
+    const match = pool.lookup(disclose(matchKey));
+    // FIRST input = the secret escrow coin: the payout nonce is non-recomputable.
+    const merged = mergeCoin(disclose(coin), match);
+    const mergedQ = QualifiedShieldedCoinInfo {
+        nonce: merged.nonce,
+        color: merged.color,
+        value: merged.value,
+        mt_index: 0 as Uint<64>
+    };
+    sendShielded(
+        mergedQ,
+        left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()),
+        merged.value as Uint<128>
+    );
+    pool.remove(disclose(matchKey));
+}

@@ -1,0 +1,17 @@
+pragma language_version 0.28;
+
+// A2 pattern core: parameters frozen at deploy.
+// `sealed` fields can be written exactly once — by the constructor.
+// Post-init writes to a sealed field are rejected.
+export sealed ledger adminPk: Bytes<32>;
+export ledger phase: Uint<64>;
+
+constructor(pk: Bytes<32>) {
+  adminPk = disclose(pk);
+  phase = 1;
+}
+
+export circuit setPhase(v: Uint<64>): [] {
+  assert(v < 100, "Phase out of range");
+  phase = disclose(v);
+}

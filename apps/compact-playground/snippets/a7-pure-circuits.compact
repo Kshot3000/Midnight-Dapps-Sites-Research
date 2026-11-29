@@ -1,0 +1,18 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// A7 pattern core: exported pure circuits — reusable derivation functions
+// callable by the contract and by clients (JS runtime) with no ledger
+// state. Trimmed verbatim from voting.compact:35-55 @ 953f864 (vote
+// value narrowed to Uint<8> for standalone compilation).
+export pure circuit adminKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "mip-vote:admin"), sk]);
+}
+
+export pure circuit voterKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "mip-vote:pk"), sk]);
+}
+
+export pure circuit ballotCommit(v: Uint<8>, salt: Bytes<32>): Bytes<32> {
+  return persistentCommit<Uint<8>>(v, salt);
+}

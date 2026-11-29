@@ -1,0 +1,28 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// E3 pattern core: in-proof property of a private value.
+// Trimmed from private-bid.compact:34-38, 47-69, 76-105 @ 953f864: the
+// comparison runs inside the proof; the network learns only that it held —
+// "the proof says so" (private-bid.compact:24).
+export sealed ledger minimumBid: Uint<64>;
+export ledger bidCommitments: Map<Bytes<32>, Bytes<32>>;
+
+witness localSecretKey(): Bytes<32>;
+
+constructor(minimum: Uint<64>) {
+  minimumBid = disclose(minimum);
+}
+
+circuit derive(purpose: Bytes<32>, secretKey: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([purpose, kernel.self().bytes, secretKey]);
+}
+
+export circuit placeBid(amount: Uint<64>): [] {
+  const secretKey = localSecretKey();
+  assert(amount >= minimumBid, "Bid is below the minimum");
+  const bidder = disclose(derive(pad(32, "private-bid:key:"), secretKey));
+  assert(!bidCommitments.member(bidder), "This bidder already placed a bid");
+  const salt = derive(pad(32, "private-bid:salt:"), secretKey);
+  bidCommitments.insert(bidder, persistentCommit<Uint<64>>(amount, salt));
+}
