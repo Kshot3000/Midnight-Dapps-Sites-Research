@@ -1,0 +1,51 @@
+{
+  "network": "preview (testnet)",
+  "startedAt": "2026-11-29T19:59:32.752Z",
+  "steps": {
+    "syncAndDustWaitMs": 1162971,
+    "deployMs": 132107,
+    "registerOrgMs": 51625,
+    "submitReport1Ms": 45852,
+    "submitReport2Ms": 40324,
+    "submitReport3Ms": 42059,
+    "duplicateMs": 499,
+    "nonMemberMs": 500,
+    "verifyMs": 189
+  },
+  "walletUnshieldedAddress": "mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d",
+  "orgId": "dbac6ccb8e1e351784d465ccce219912b78640a7bd7d47100b23fd9279fe350a",
+  "threshold": "3",
+  "incidentTag": "1fcc01331f6837c48f4073c58f67990553e3e745bd44afc86d088226aef26447",
+  "contractAddress": "b378f089d3ba34948e070c4866654d0d01d5c4502880470775bf83c456b79d3a",
+  "deployTxId": "009eccd05c9e95307dda0c97eb4413e7dceafeea552d5ca7f53b49e8fceeb2be63",
+  "deployBlockHeight": "327584",
+  "registerTxId": "005670fc80626d6f273f1bb988e7c9171068fbfedda093ebcbdd9b19d12842a54c",
+  "registerBlockHeight": "327592",
+  "reports": [
+    {
+      "insider": 1,
+      "txId": "00679ee4596e3761c0edfa12455095ab047c184320ddc58645fdc8f59b620c27ac",
+      "blockHeight": "327602"
+    },
+    {
+      "insider": 2,
+      "txId": "000ea77666e07e171533f5f6d9dd70118c73c1f2604d7c6105e3139690cd01f542",
+      "blockHeight": "327609"
+    },
+    {
+      "insider": 3,
+      "txId": "002cf1034e8834bfd9d58c3efda6a88907e11a809f7cbf4f028587865b7b47a703",
+      "blockHeight": "327616"
+    }
+  ],
+  "duplicateRejected": true,
+  "duplicateError": "failed assert: This insider has already reported this incident",
+  "nonMemberRejected": true,
+  "nonMemberError": "Error executing circuit 'submitReport'",
+  "verifiedAtBlockHeight": "",
+  "reportCount": "3",
+  "incidentThreshold": "3",
+  "unlocked": true,
+  "verified": true,
+  "finishedAt": "2026-11-29T20:24:41.314Z"
+}
