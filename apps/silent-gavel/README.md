@@ -25,7 +25,15 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 
 The finalizer learns each opened bid off-chain to run the winner circuit. The simulator gives it those openings explicitly. If a required opening or the reserve preimage is withheld, finalization stalls. Designing the private handoff and recovery path is a prerequisite for funded use. The winning price, bid count, slots, open/forfeit flags and timing are public. An equal losing bid can sometimes be inferred from other information. Concurrent participants may also infer information from their own bids and the result.
 
-The Pages demo uses its own sample workflow. This slice provides the compiled simulator for a later auctioneer, bidder and observer interface.
+The Pages demo uses its own sample workflow. The local browser interface below runs the compiled simulator.
+
+## Try the three roles in your browser
+
+After installing and compiling, run `npm run dev` in `apps/silent-gavel/` and open the localhost URL Vite prints. Create an auction as **Auctioneer**, add one or more sample bids as **Bidder**, then use the **Auctioneer** view to advance to opening. Choose a local receipt as **Bidder** and open its commitment. Advance to close and finalize from **Auctioneer**. The **Observer** view reads the result, commitments and flags from the simulated ledger.
+
+The roles share memory in one tab. Revealed openings are available to the simulated finalizer. The observer sees public ledger fields only. Reloading or resetting clears the demo. The UI uses a manual simulated clock, so you can check the phase boundaries without waiting.
+
+Run `npm run build` to produce the local static preview, then `npm run preview` to serve it. For browser tests, install Chromium with `npx --no-install playwright install --only-shell chromium` and run `npm run test:browser`. Set `SILENT_GAVEL_SCREENSHOTS` to save the desktop and mobile role previews.
 
 ## Evidence
 

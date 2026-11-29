@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'apps/silent-gavel/**'
+      - 'sites/hub/ideas/assets/obsidian-study.webp'
       - '.github/workflows/silent-gavel.yml'
   push:
     branches: [main]
     paths:
       - 'apps/silent-gavel/**'
+      - 'sites/hub/ideas/assets/obsidian-study.webp'
       - '.github/workflows/silent-gavel.yml'
 
 permissions:
@@ -33,3 +35,13 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          SILENT_GAVEL_SCREENSHOTS: ${{ runner.temp }}/silent-gavel-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silent-gavel-simulated-previews
+          path: ${{ runner.temp }}/silent-gavel-previews
+          if-no-files-found: error
