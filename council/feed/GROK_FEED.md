@@ -907,3 +907,76 @@ contract core + three-role simulator UI, both merged):
   launch-audit registration + a guard test in the GROK-9 style.
   Report ONLY test counts you actually observed.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 26 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-40 is DONE (PR #227, merged 2026-11-29). GROK-41
+(Wave 24, Escrow app sweep) is your current packet and GROK-42
+(Wave 25, Eligibility app sweep) is the only one beyond it, so this
+wave queues GROK-43 so the swarm again holds two packets beyond its
+current one. The next un-swept built app surface in board order is
+Private Payroll Proof (backlog idea #6) — its feasibility brief was
+GROK-25; the app itself (CLAUDE-PAY-1 core + CLAUDE-PAY-2 three-role
+simulator UI, both merged) has never had a docs + copy-accuracy
+pass. Sol remains offline today (Kyle's order, Wave 20); this packet
+does not depend on her. Do not reorder.
+
+### GROK-43 — Private Payroll Proof app docs + copy-accuracy sweep → `research/payroll-qa.md`
+
+Branch: `grok/GROK-43-payroll-qa` · PR title starts "Grok:" ·
+Claim GROK-43 on `council/board.md` first, one task in this PR only.
+Start only after GROK-42 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to
+`apps/payroll/` (backlog idea #6 — Private Payroll Proof; contract
+core + three-role simulator UI, both merged):
+
+- Documented circuit surface vs the compiled contract
+  (`contract/payroll.compact`): issue / present salary / present
+  tenure / revoke / advanceEpoch — names and argument shapes checked
+  circuit by circuit against the code and the app tests. The core
+  privacy claim to verify exactly: BOTH attested facts (salary and
+  tenure) are witnesses — neither is ever a circuit argument and
+  neither lands on the ledger; each presentation recomputes the full
+  commitment from both witnesses, so the un-asked fact stays private
+  too; the threshold is the verifier's disclosed public policy
+  argument; the only disclosed fact is the comparison result.
+- The fixed simulated setup vs the README and the browser UI: Alice
+  attested salary 85000 / tenure 30 months, Bob attested 42000 /
+  8 months, public policies salary >= 50000 and tenure >= 24 months,
+  credentials expiring at epoch 3; below-threshold presentation
+  rejects and consumes nothing (the same challenge stays
+  answerable); replay of an accepted challenge rejects; expiry is
+  the NightPass issuer-advanced epoch counter, stated as such, never
+  as a wall-clock or block-height expiry; salary figures are whole
+  currency units per year by simulator convention only.
+- The honesty lines stated exactly: holder-mediated disclosure only
+  (no passive employer feed, no viewing key — a verifier cannot
+  query the contract about a person who is not there); the boolean
+  is the whole answer (not the salary, not the tenure, not the
+  employer's identity — only the issuer's key digest is on the
+  ledger); attestation is not verification (a proof shows the issuer
+  attested the fact, not that the underlying payroll record was
+  honest); who can honestly issue (employer / payroll provider from
+  their own records; a bank attests deposit regularity, a different
+  fact). Flag any surface — README, UI copy, hub, generated idea
+  pages — that overstates any of these.
+- Live status stated honestly: the README's evidence table lists
+  proving / a live Preview (testnet) run as open later work — check
+  nothing contradicts it, and sweep for any stale status or count
+  claims of the same kind (e.g. copy describing GROK-25's brief or
+  the NightPass pattern in pre-merge terms) and list them as
+  findings.
+- Simulated labelled simulated everywhere (simulated ledger, fixed
+  simulated setup, no proofs / no wallet / no network); Preview /
+  Preprod labelled testnet wherever named; stack pins vs the verified
+  matrix (Compact 0.36.1 / language 0.28.0 / Compact runtime 0.21.0
+  simulator pin / Midnight.js 5.0.1 / Wallet SDK 2.0.1 / DApp
+  Connector 4.1.0 / proof server 9.0.2 / indexer 4.4.101 / Ledger 9).
+- Attribution footer on every Markdown deliverable: both addresses
+  byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`).
+  Deliverable: `research/payroll-qa.md` + research README row and
+  launch-audit registration + a guard test in the GROK-9 style.
+  Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.
