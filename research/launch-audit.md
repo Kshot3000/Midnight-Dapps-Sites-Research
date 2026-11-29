@@ -124,7 +124,9 @@ Columns: **Addr** = both tip addresses byte-exact, with no other `addr1…` stri
 
 | `research/draft-stack-qa.md` (GROK-36) | pass | pass | pass | pass: pins named (0.36.1 / 0.28.0 / 0.21.0 / 5.0.1 / 2.0.1 / 4.1.0 / 9.0.2 / 4.4.101 / ledger 9) match the verified matrix | n/a (no chain interaction; Preview and Preprod named only as testnets) | pass (14 draft PRs checked out at listed heads; app and root tests observed; compactc 0.36.1 compiles recorded where run) | pass: findings carry file/line-or-PR evidence, fixes are proposals only, browser tests, playground compile:all and workflow files labelled NOT verified | PASS |
 
-Totals: 45 surfaces audited: **33 PASS, 7 PASS (notes), 5 FAIL**. The five FAILs are the hub (D6, D7), `server-setup/README.md` (D2), the Android app screen `MainActivity.kt` (D3), `dust-registration.md` (D4, D5) and `launch-assets.md` (D1).
+| `research/blackbox-sponsor-verification.md` (GROK-37) | pass | pass | pass | pass: pins named (0.36.1 / 0.28.0 / 0.21.0 / 5.0.1 / 2.0.1 / 4.1.0 / 9.0.2 / 4.4.101 / ledger 9) match the verified matrix | n/a (no chain interaction; Preview and Preprod named only as testnets) | pass (installed typings of wallet-sdk 2.0.1 / facade 5.0.1 and Midnight.js 5.0.1 read; official docs fetched; examples tree at 953f864) | pass: each named call is VERIFIED, DIFFERENT or NOT FOUND with file/doc evidence; typings quoted; live sponsorship and testnet runs labelled NOT verified; spec wording changes are proposals only | PASS |
+
+Totals: 46 surfaces audited: **34 PASS, 7 PASS (notes), 5 FAIL**. The five FAILs are the hub (D6, D7), `server-setup/README.md` (D2), the Android app screen `MainActivity.kt` (D3), `dust-registration.md` (D4, D5) and `launch-assets.md` (D1).
 
 ## 5. Claims traced to evidence, and links
 
