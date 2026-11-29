@@ -34,7 +34,7 @@ One markdown card per outline pattern row (sections A–E, `research/compact-pat
 
 Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 
-### ✅ Done (31 cards, all compile-gated or reference-only 2026-11-28 UTC, offline --skip-zk)
+### ✅ Done (38 cards, all compile-gated or reference-only 2026-11-28 UTC, offline --skip-zk)
 
 | ID | Card file | Domains | Gate line |
 |---|---|---|---|
@@ -69,18 +69,20 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 | E8 | `e8-settlement-deposit.md` | auctions | `GATE e8-settlement-deposit exit=0 … 2026-11-28T06:17:28Z` |
 | GAP-2 | `gap2-sealed-bid-fund.md` | auctions | **invented** · `GATE gap2-sealed-bid-fund exit=0 … 2026-11-28T06:22:18Z` (2nd attempt; `bidderKey` name collision) |
 | GAP-3 | `gap3-multi-round-outbid.md` | auctions | **invented** · `GATE gap3-multi-round-outbid exit=0 … 2026-11-28T06:17:29Z` |
+| A6 | `a6-struct-nominal.md` | credentials | `GATE a6-struct-nominal exit=0 toolchain=0.36.1 (7fa3a117c 2026-11-11) 2026-11-28T23:17:43Z` + negative control `GATE a6-struct-nominal-NEGATIVE exit=255 … 23:17:46Z` (nominal type error quoted in card) |
+| A9 | `a9-bounded-execution.md` | credentials, escrow | `GATE a9-bounded-execution exit=0 … 2026-11-28T23:17:47Z` |
+| B2 | `b2-witness-callbacks.md` | credentials | `GATE b2-witness-callbacks exit=0 … 2026-11-28T23:17:48Z` |
+| B5 | `b5-transienthash.md` | credentials, escrow | `GATE b5-transienthash exit=0 … 2026-11-28T23:17:49Z` |
+| B7 | `b7-dapp-key-roles.md` | credentials | `GATE b7-dapp-key-roles exit=0 … 2026-11-28T23:17:51Z` (getDappPub* function verified in 5/13 contracts; zk-loan variant noted) |
+| E5 | `e5-attestation.md` | credentials | `GATE e5-attestation exit=0 … 2026-11-28T23:17:52Z` (earlier same-day attempt: enforcer rejected a witness-branch writing the ledger) |
+| E7 | `e7-role-rotation.md` | credentials | `GATE e7-role-rotation exit=0 … 2026-11-28T23:17:53Z` (earlier same-day attempt: bare `Bytes<32>` tuple slot parse error) |
 
 **Voting domain: complete** (16/16). **Auctions domain: 13/14 cards done** (C14 still queued below).
 
-### ⬜ Queued (23 cards)
+### ⬜ Queued (16 cards)
 
 | ID | Card file (planned) | Domains | Status / notes |
 |---|---|---|---|
-| A6 | `a6-struct-nominal.md` | credentials | queued — zk-loan |
-| A9 | `a9-bounded-execution.md` | credentials, escrow | queued — zk-loan `changePin` (5 loans/tx) |
-| B2 | `b2-witness-callbacks.md` | credentials | queued — calculator, private-party, leaderboard |
-| B5 | `b5-transienthash.md` | credentials, escrow | queued — zk-loan anti-replay |
-| B7 | `b7-dapp-key-roles.md` | credentials | queued — `getDappPubKey` in 8/12 examples |
 | B8 | `b8-ownpublickey-antipattern.md` | credentials, escrow | queued — anti-pattern card; legitimate use snippet gated |
 | B9 | `b9-identity-private-behavior-public.md` | escrow | queued — roulette source (documented) |
 | C5 | `c5-receive-shielded.md` | escrow | queued — tip-jar, token-transfers |
@@ -93,9 +95,7 @@ Status: ✅ = card written + gate exit 0 this session · ⬜ = queued.
 | C12 | `c12-evolvenonce-not-composed.md` | escrow | queued — chips source note |
 | C13 | `c13-shielded-escrow-commit.md` | escrow | queued — roulette |
 | C14 | `c14-mip0004-unshielded.md` | auctions | queued — MIP-0004 + token-transfers (docs page stale — code from examples) |
-| E5 | `e5-attestation.md` | credentials | queued — zk-loan |
 | E6 | `e6-ownership-proof.md` | credentials | queued — leaderboard |
-| E7 | `e7-role-rotation.md` | credentials | queued — zk-loan `rotateAdmin` |
 | E10 | `e10-cross-contract-identity.md` | escrow | queued — chips; C2C protocol gap documented |
 | GAP-1 | `gap1-portable-credentials.md` | credentials | **invented (gap 1)** — issue → repeated private presentation → in-circuit revocation |
 | GAP-4 | `gap4-timelock-escrow.md` | escrow | **invented (gap 4)** — timelocked/dispute-capable escrow, partial refunds |
