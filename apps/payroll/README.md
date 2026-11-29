@@ -4,7 +4,7 @@ Payroll Proof answers the questions a lender, landlord or benefits verifier actu
 
 The local simulator uses the Compact runtime against a simulated ledger. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own records. The three-role simulator UI below runs the same contract in the browser.
 
-Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation) with two attested facts in one commitment, generalising the single-attribute threshold shape of the Eligibility widget (CLAUDE-ELIG-1). GROK-25's feasibility brief for this idea is still queued; where this slice anticipates it, the choices are labelled below. Salary figures in the tests are whole currency units per year, by simulator convention only.
+Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation) with two attested facts in one commitment, generalising the single-attribute threshold shape of the Eligibility widget (CLAUDE-ELIG-1). GROK-25's feasibility brief for this idea has since merged (`research/payroll-proof-feasibility.md`, PR #160); where this slice anticipated it, the choices are labelled below. Salary figures in the tests are whole currency units per year, by simulator convention only.
 
 ## Run locally
 
@@ -43,7 +43,7 @@ npm run test:browser
 - **Holder-mediated disclosure only.** There is no passive employer feed and no viewing key: the holder must be present and answer each fresh challenge themselves. A verifier cannot query this contract about a person who is not there.
 - **The boolean is the whole answer.** The verifier learns that the threshold was met for its challenge — not the salary, not the tenure, not the employer's identity (only the issuer's key digest is on the ledger), and not whether the same holder answered another verifier's challenge.
 - **Attestation is not verification.** A proof shows the issuer *attested* the fact and that the attested value meets the threshold. It does not show the underlying payroll record was honest — whether the issuer's records are accurate is the issuer's off-chain responsibility and is not claimed here.
-- **Who can honestly issue.** An employer or payroll provider can attest facts from its own records; a bank could attest deposit regularity, which is a different fact. This slice does not pick an issuer for any real deployment — that is a product decision, flagged for GROK-25's brief.
+- **Who can honestly issue.** An employer or payroll provider can attest facts from its own records; a bank could attest deposit regularity, which is a different fact. This slice does not pick an issuer for any real deployment — that is a product decision, covered in GROK-25's brief (`research/payroll-proof-feasibility.md`).
 - **Simulated only.** No proofs are generated, no wallet connects, nothing is submitted to any network. Preview and Preprod are testnets wherever a later live slice names them.
 
 ## Evidence
