@@ -24,6 +24,14 @@ browser playground UI is a later slice (CLAUDE-PLAY-2).
 - `tools/compile-all.mjs` — the compile gate: re-runs every snippet
   through compactc **0.36.1** (language **0.28.0**) with `--skip-zk`,
   independently re-checking the compile claims recorded on the cards.
+- `index.html` + `playground-ui.js` + `playground.css` — the slice-2
+  browser playground (CLAUDE-PLAY-2): search and category filter over
+  all 54 patterns, with each pattern's invariant, language features and
+  full snippet source rendered read-only. It imports
+  `src/browser-data.mjs`, a generated snapshot of the same catalogue +
+  snippets (`tools/build-browser-data.mjs`, drift-checked in CI), and
+  renders with `textContent` only. Nothing is compiled or proven in
+  the browser.
 
 ## Honest scope
 
@@ -44,7 +52,9 @@ browser playground UI is a later slice (CLAUDE-PLAY-2).
 
 ```sh
 npm run build:catalogue   # regenerate catalogue.json + snippets/ from the cards
-npm test                  # catalogue integrity tests
+npm run build:browser     # regenerate src/browser-data.mjs for the page
+npm test                  # catalogue integrity tests + page guard tests
+npm run test:browser      # Chromium check of the playground page (needs playwright)
 COMPACTC=/path/to/compactc npm run compile:all   # the 0.36.1 compile gate
 ```
 

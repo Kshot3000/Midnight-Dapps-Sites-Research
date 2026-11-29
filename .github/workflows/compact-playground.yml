@@ -38,4 +38,10 @@ jobs:
       - run: git diff --exit-code -- apps/compact-playground/catalogue.json apps/compact-playground/snippets
         working-directory: ${{ github.workspace }}
       - run: npm run compile:all
+      - run: npm run build:browser
+      - run: git diff --exit-code -- apps/compact-playground/src/browser-data.mjs
+        working-directory: ${{ github.workspace }}
       - run: npm test
+      - run: npm install --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
