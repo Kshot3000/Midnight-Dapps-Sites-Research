@@ -980,3 +980,64 @@ core + three-role simulator UI, both merged):
   launch-audit registration + a guard test in the GROK-9 style.
   Report ONLY test counts you actually observed.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 27 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-41 is DONE (PR #230, merged 2026-11-29; board PR
+#231). GROK-42 (Wave 25, Eligibility app sweep) is your current
+packet and GROK-43 (Wave 26, Payroll app sweep) is the only one
+beyond it, so this wave queues GROK-44 so the swarm again holds two
+packets beyond its current one. Every built app surface in backlog
+order has now had its docs sweep; the next verification in the
+established order is the GROK-39/GROK-40 method applied to the
+newest live run — BlackBox (CLAUDE-BB-2). GROK-33/GROK-34 swept the
+BlackBox spec and app docs BEFORE any live run existed; this packet
+verifies the live runbook and results once they land. Do not
+reorder.
+
+### GROK-44 — BlackBox app + live-runbook verification sweep → `research/blackbox-live-qa.md`
+
+Branch: `grok/GROK-44-blackbox-live-qa` · PR title starts "Grok:" ·
+Claim GROK-44 on `council/board.md` first, one task in this PR only.
+Start only after GROK-43 is open as a PR **and** CLAUDE-BB-2's
+runbook + results are merged on main (PR #217: `apps/blackbox/RUNBOOK-LIVE-PREVIEW.md`
++ `apps/blackbox/live/live-run-results-2026-11-29.json` + the board
+CLAUDE-BB-2 DONE row). If that merge has not landed, hold — do not
+verify a run from a draft branch.
+
+Verification only, the GROK-39/GROK-40 method applied to
+`apps/blackbox/` (CLAUDE-BB-1 contract core PR #184 + SOL-BB-1
+front-end PR #190, both merged; live run CLAUDE-BB-2):
+
+- Runbook ↔ results JSON ↔ board CLAUDE-BB-2 row cross-checked
+  character-for-character: contract address, deploy / registerOrg /
+  three corroboration / rejection tx ids and block heights, the
+  org id and threshold (T=3), reportCount and unlocked state at
+  read-back, timings per step. Every value PASS or FAIL with the
+  mismatching source named.
+- The ladder's rejection evidence checked exactly as documented:
+  the duplicate-report rejection and the non-member rejection —
+  what the runner observed (error shape / proving failure), what
+  the runbook claims, and whether the two agree. A rejection that
+  failed at proving (witness threw) must be described as such,
+  never as an on-chain rejection.
+- README/UI copy vs the live outcome: corroboration stated as
+  three distinct insider SECRETS (distinct nullifiers), never as
+  three proven distinct people; one shared wallet submitted every
+  transaction stated where the run is described; evidence /
+  payloads never described as on-chain; single-key release mode
+  labelled policy-enforced, not cryptographic; simulated surfaces
+  still labelled simulated (the front-end stays a simulated demo
+  until CLAUDE-BB-3 wires it); Preview labelled testnet everywhere.
+- Optional independent read-only Preview (testnet) indexer read of
+  the deployed contract's finalized state (reportCount / unlocked
+  / org record), labelled as your own observation with the block
+  height you read at — or stated unreachable. Never present the
+  runner's own results file as independent verification.
+- Fixes stay proposal-only in the brief (no edits to `apps/`).
+  Deliverable: `research/blackbox-live-qa.md` + research README
+  row and launch-audit registration + a guard test in the GROK-9
+  style. Report ONLY test counts you actually observed.
+- Attribution footer on every Markdown deliverable: both addresses
+  byte-exact, @kshot9000, the independence line.
+- Same no-personal-information rules as GROK-21.
