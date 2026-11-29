@@ -33,7 +33,8 @@
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
 import { randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pino from 'pino';
@@ -124,6 +125,28 @@ const CompiledBlackBox = CompiledContract.make('BlackBoxContract', Contract).pip
   CompiledContract.withWitnesses(witnesses),
   CompiledContract.withCompiledFileAssets(zkConfigPath),
 );
+
+// Fail fast on a split compact-runtime: if the compiled contract (resolved
+// from apps/blackbox/node_modules) and this runner (resolved from live/)
+// load two physical copies of @midnight-ntwrk/compact-runtime, there are
+// two WASM instantiations and deploy dies ~25 minutes in at
+// "Failed to set the maintenance authority on the given contract state"
+// (the setter's instanceof check crosses the two copies). Live attempts 1
+// and 2 on 2026-11-29 failed exactly this way. One copy must win: symlink
+// or dedupe so both resolutions land on the same realpath.
+{
+  const fromContract = createRequire(path.resolve(here, '..', 'managed', 'threshold-escrow', 'contract', 'index.js'));
+  const fromRunner = createRequire(import.meta.url);
+  const contractCopy = realpathSync(fromContract.resolve('@midnight-ntwrk/compact-runtime'));
+  const runnerCopy = realpathSync(fromRunner.resolve('@midnight-ntwrk/compact-runtime'));
+  if (contractCopy !== runnerCopy) {
+    throw new Error(
+      `Split @midnight-ntwrk/compact-runtime detected — deploy would fail at the maintenance-authority step.\n` +
+        `  contract resolves: ${contractCopy}\n  runner resolves:   ${runnerCopy}\n` +
+        `Point one install at the other (symlink/dedupe) so a single copy is loaded, then rerun.`,
+    );
+  }
+}
 
 async function main() {
   const results = { network: 'preview (testnet)', startedAt: new Date().toISOString(), steps: {} };
