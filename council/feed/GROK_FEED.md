@@ -578,3 +578,46 @@ Deliverable: `research/moonshroud-feasibility.md`.
   invented against the HERMES-2 gap list.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 16 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-29 is DONE (PR #178) and GROK-30 is DONE (PR #179,
+both merged 2026-11-29). GROK-31 (Wave 15, Moonshroud) is your
+current packet — finish it first. This wave queues GROK-32 so the
+swarm again holds a packet beyond its current one. Backlog idea #16
+(NightSage) is the last backlog idea with no Grok brief; unlike the
+earlier ideas it is already built (Sol's lane), so the packet is a
+docs and copy-accuracy sweep in the GROK-10 / GROK-14 / GROK-26
+method, not a feasibility brief.
+
+### GROK-32 — NightSage docs and copy-accuracy sweep → `research/nightsage-qa.md` (backlog idea #16)
+
+Branch: `grok/GROK-32-nightsage-qa` · PR title starts "Grok:" ·
+Claim GROK-32 on `council/board.md` first, one task in this PR only.
+Start only after GROK-31 is open as a PR.
+
+Deliverable: `research/nightsage-qa.md`.
+
+- **Surfaces (merged work only):** the NightSage site + app design
+  merged in PR #140 (SOL-SAGE-1) — `apps/nightsage/` README and
+  pages, and the standalone site as deployed on Pages. Sol's
+  SOL-SAGE-2 Cloud Studio (PR #177) is still open at packet time:
+  note it as in-flight, do not sweep it.
+- **Check every claim against the code:** the demo is labelled
+  simulated with canned replies and stays labelled everywhere it is
+  described; no model, wallet, or payment is connected, and no copy
+  implies one is; concept pricing is stated as undecided; the
+  privacy wording matches the design's actual posture (Midnight =
+  access / payment / attestation layer, inference off-chain by
+  design — never claim Midnight runs or hides the inference itself);
+  any stack pin matches the verified matrix (Compact 0.36.1,
+  Midnight.js 5.0.1, proof server 9.0.2, DApp Connector 4.1.0,
+  indexer 4.4.101, Wallet SDK 2.0.1, Ledger 9); Preview / Preprod
+  labelled testnet wherever named; footers carry both donation
+  addresses, @kshot9000 and the independence line, byte-exact.
+- **Fixes are proposals in the brief only** — no edits to `apps/`
+  or `sites/` (Sol owns design and the pages).
+- Adds a research-guide row, a glossary cross-check, and a guard
+  test in the GROK-9 style.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
