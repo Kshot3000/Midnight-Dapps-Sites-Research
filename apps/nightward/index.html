@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try the NightWard consent flow with the local Compact contract simulator.">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>NightWard · Consent-gated data marketplace</title>
+  <link rel="stylesheet" href="./src/nightward.css">
+  <script type="module" src="./src/nightward.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
+        <span class="moon" aria-hidden="true"></span>
+        Midnight Dapps
+      </a>
+      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward">Source &amp; setup</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
+        <h1 id="title">NightWard</h1>
+        <p class="intro">A yes/no that a live consent covers the scope being asked about — proven in circuit, with the donor's records never revealed and never on-chain.</p>
+        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real records. All results stay in this tab. Reload to start a new session.</p>
+      </div>
+      <div class="eclipse" aria-hidden="true"></div>
+    </section>
+
+    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+    <p id="boot-status" class="boot-status" role="status" hidden></p>
+    <div class="workspace">
+      <div class="workbench">
+        <nav class="role-nav" aria-label="NightWard roles">
+          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
+          <button type="button" data-role="donor" aria-controls="donor" aria-pressed="false">Donor</button>
+          <button type="button" data-role="buyer" aria-controls="buyer" aria-pressed="false">Buyer–Auditor</button>
+        </nav>
+
+        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
+          <h2 id="issuer-title">Grant a scoped consent</h2>
+          <p class="role-intro">The issuer — the data controller — grants a scoped consent credential once: Alice consented to purpose 1 (“AI training”) / class 1 (“cohort A”) and Bob to purpose 2 (“clinical research”) / class 2 (“cohort B”) in this simulated session. Only the commitment lands on the ledger; the records and scope witnesses never do. Consent windows end at epoch 3, and advancing the epoch walks the session toward expiry. Revoking Alice removes her leaf from the active tree.</p>
+          <fieldset id="issuer-controls" disabled>
+            <div class="actions">
+              <button id="grant-alice" class="button primary" type="button">Grant Alice's consent</button>
+              <button id="grant-bob" class="button" type="button">Grant Bob's consent</button>
+              <button id="revoke-alice" class="button" type="button">Revoke Alice's consent</button>
+              <button id="advance-epoch" class="button" type="button">Advance epoch</button>
+            </div>
+          </fieldset>
+          <p id="issuer-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="donor" class="role-panel" aria-labelledby="donor-title" hidden>
+          <h2 id="donor-title">Answer a fresh challenge</h2>
+          <p class="role-intro">The donor answers the buyer–auditor's fresh challenge themselves — disclosure on Midnight is holder-mediated, so there is no silent background check. The circuit proves the committed scope equals the asked scope exactly; the records, the donor's identity and every un-asked scope field stay private. A failed answer consumes nothing: the same challenge can still be answered in scope. Try the out-of-scope present to see that rejection.</p>
+          <fieldset id="donor-controls" disabled>
+            <div class="actions">
+              <button id="present-alice" class="button primary" type="button">Present as Alice</button>
+              <button id="present-bob" class="button" type="button">Present as Bob</button>
+              <button id="present-alice-out" class="button" type="button">Present as Alice — out of scope</button>
+            </div>
+          </fieldset>
+          <p id="donor-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="buyer" class="role-panel" aria-labelledby="buyer-title" hidden>
+          <h2 id="buyer-title">Ask about a scope, record a licence, audit</h2>
+          <p class="role-intro">The buyer and the auditor share this panel and one challenge store: each check starts with a fresh challenge, so an accepted answer cannot be replayed — here or anywhere else, by any presentation type. A licence records its id, the asked scope class and a public payment amount against a live in-scope consent; the licence payment amount shown here is a public simulator stand-in and no tokens move. The auditor gets the same holder-mediated yes/no on the scope they ask about, and nothing more.</p>
+          <fieldset id="buyer-controls" disabled>
+            <div class="actions">
+              <button id="new-challenge" class="button primary" type="button">New challenge</button>
+              <button id="licence-alice" class="button" type="button">Record licence as Alice</button>
+              <button id="audit-bob" class="button" type="button">Audit presentation as Bob</button>
+            </div>
+          </fieldset>
+          <p id="buyer-status" class="feedback" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="context" aria-label="Simulation and privacy">
+        <section class="context-card" aria-labelledby="ledger-title">
+          <h2 id="ledger-title">Simulated ledger</h2>
+          <dl class="ledger">
+            <div><dt>Consents granted</dt><dd id="granted">—</dd></div>
+            <div><dt>Presentations</dt><dd id="presentations">—</dd></div>
+            <div><dt>Audit presentations</dt><dd id="audits">—</dd></div>
+            <div><dt>Licences recorded</dt><dd id="licences">—</dd></div>
+            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
+            <div><dt>Alice's consent</dt><dd id="alice-status">—</dd></div>
+            <div><dt>Bob's consent</dt><dd id="bob-status">—</dd></div>
+            <div><dt>Current challenge</dt><dd id="challenge">—</dd></div>
+          </dl>
+        </section>
+        <section class="context-card privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">What the circuit reveals</h2>
+          <dl>
+            <dt>Private throughout</dt>
+            <dd>Each donor's secret and consented scope witnesses, and the issuer's secret. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted challenges.</dd>
+            <dt>Public on a deployed contract</dt>
+            <dd>The issuer digest, the commitments, window-end epochs, recorded licences (id, asked scope class and public payment amount), and which challenges were accepted. Transaction timing and metadata can still reveal patterns.</dd>
+            <dt>Honest limits</dt>
+            <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revocation stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>
