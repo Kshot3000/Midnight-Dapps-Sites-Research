@@ -34,7 +34,7 @@ async function verify() {
     await desktop.goto(home);
     const sidebar = desktop.getByRole("navigation", { name: "Projects" });
     await sidebar.getByRole("link", { name: "Silent Gavel" }).waitFor();
-    assert.equal(await sidebar.getByRole("link").count(), 15);
+    assert.equal(await sidebar.getByRole("link").count(), 16);
     const run = desktop.getByRole("button", { name: "Run scenario" });
     const result = desktop.getByRole("status");
     await run.click();
