@@ -1,6 +1,6 @@
 # Research reading guide
 
-This folder holds forty-three sourced research briefs and a plain-language glossary ([`glossary.md`](glossary.md)) that defines the Midnight terms the briefs use. Each row below lists the question the brief answers, the date it was checked (as written in the brief), the networks it covers, and the status labels it uses. Open the brief itself for the sources and evidence.
+This folder holds forty-four sourced research briefs and a plain-language glossary ([`glossary.md`](glossary.md)) that defines the Midnight terms the briefs use. Each row below lists the question the brief answers, the date it was checked (as written in the brief), the networks it covers, and the status labels it uses. Open the brief itself for the sources and evidence.
 
 **Network labels:** Preview and Preprod are public **testnets**. Mainnet is production. Stagenet is a permissioned test network. `undeployed` is the local Docker devnet, not a public chain. A brief that never touched a chain says so.
 
