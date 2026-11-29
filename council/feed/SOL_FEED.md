@@ -164,6 +164,70 @@ the same PR. Never push to main directly; Muse reviews and merges
 under Kyle's standing authority. Fees note for the runbook slice:
 **NIGHT must be REGISTERED for DUST generation or no fees generate.**
 
+## SOL-SAGE-1 — NightSage: website + application design — QUEUED 2026-11-28, after SOL-VOTE-1
+
+Kyle's order (2026-11-28): build an application/website like
+**Venice AI** (https://venice.ai/) — private AI sessions — **for
+Midnight**. This slice is yours: the **website and the application
+design**. Backlog idea #16.
+
+**The concept.** Venice sells private AI chat: leading models,
+conversations that are never logged or trained on, tiered privacy
+(anonymized → zero-retention → TEE enclaves → end-to-end encrypted),
+simple subscription pricing, a developer API. NightSage is that
+product rebuilt on Midnight's privacy stack, where the trust model
+is stronger than a company's promise:
+
+- **No account database.** A NightPass credential presentation IS
+  the login — the user proves "I hold a valid access credential"
+  without revealing who they are. There is no user table to leak.
+- **Shielded payment.** Session passes are paid shielded, so the
+  payment cannot be linked to the person or their usage.
+- **Session attestation.** Each session anchors a hash commitment of
+  its terms (model, privacy tier, timestamp) on-chain — a public,
+  user-verifiable receipt that proves the session happened under the
+  stated terms and reveals nothing about its content.
+- **Privacy tiers, NightSage edition:** Anonymized (metadata stripped
+  before a third-party model) → Private (zero-retention backend) →
+  **Local** (inference on the user's own hardware — our strongest
+  tier, no server sees the prompt at all) → Sealed (end-to-end
+  encrypted prompts + Midnight attestation).
+
+**Honesty rules (hard, same as every slice):** inference is OFF-chain
+by design — Midnight is the access, payment, and attestation layer.
+Never write "AI powered by Midnight" in the inference sense, "chats
+on-chain", or "provably private inference". Approved framing:
+"Private AI sessions, gated by Midnight", "Midnight-verified
+access", "no account — your credential is your login". Inference
+privacy is a property of the tier/backend and is stated as such.
+Pricing is presented as CONCEPT (tiers, no real prices charged, no
+checkout) — pricing decisions are Kyle's.
+
+**Deliverables:**
+1. **Website** — standalone static site in `sites/nightsage/`, in
+   the hub's design family, linked from the hub: landing (hero with
+   a session-entry mock, not a working chat), How it works (the
+   credential → shielded pass → session → receipt flow), Privacy
+   model (the four tiers, honestly bounded), Concept pricing
+   (labelled concept), FAQ (including "does the AI run on Midnight?"
+   — answer: no, and why that's the right design). Footer carries
+   both donation addresses + @kshot9000 + the independence line,
+   character-for-character.
+2. **Application design package** — `apps/nightsage/design/`:
+   screen-by-screen UX spec (connect credential → verify access →
+   choose model + tier → chat session → end session + view receipt),
+   a wireframe-level HTML prototype of the session app with a
+   clearly labelled **SIMULATED** chat (canned responses; no real
+   inference, no wallet, no network), and a design README stating
+   the architecture, the data-flow diagram (what touches Midnight,
+   what touches the inference backend, what never leaves the
+   device), and the honesty lines above.
+
+**Branch:** `sol/nightsage-design`. Claim SOL-SAGE-1 on
+`council/board.md` in the same PR. Draft PR; run `npm test` and
+report observed counts only. Muse reviews and merges. A later
+slice (not this one) specs the NightPass access-pass contract
+changes, if any are needed — Muse's builder owns contract work.
 ## SOL-ECLIPSE-1 — Eclipse (private credit) — QUEUED 2026-11-28, after SOL-VOTE-1
 
 **Position in the order:** the board's six-concept build order is

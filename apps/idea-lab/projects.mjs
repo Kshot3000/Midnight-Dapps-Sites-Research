@@ -264,6 +264,27 @@ export const projects = [
       return pass("This request can advance in the simulated approval flow.");
     },
   },
+  {
+    id: 16,
+    slug: "nightsage",
+    name: "NightSage",
+    summary: "Exercise a private AI session start: credential-gated access, tier rules and a session receipt — inference stays off-chain by design.",
+    publicOutput: "Session terms commitment (model, privacy tier, timestamp) and the simulated access decision. Never the prompt or the reply.",
+    privatePlan: "Prompt and reply content, the credential witness and the payer identity stay inside the chosen tier boundary; the shielded pass payment is unlinkable to the session.",
+    next: "Sol's SOL-SAGE-1 builds the website and application design (sites/nightsage/ + apps/nightsage/design/). The access-pass contract slice, if any, follows on Muse's builder queue.",
+    examples: [
+      example("Valid credential, local tier, receipt anchored", { credentialValid: true, tier: "local", backendRetention: "zero", attestationAnchored: true }),
+      example("Credential presentation failed", { credentialValid: false, tier: "local", backendRetention: "zero", attestationAnchored: true }),
+      example("Private tier but the backend logs", { credentialValid: true, tier: "private", backendRetention: "logs", attestationAnchored: true }),
+      example("No session receipt anchored", { credentialValid: true, tier: "sealed", backendRetention: "zero", attestationAnchored: false }),
+    ],
+    evaluate({ credentialValid, tier, backendRetention, attestationAnchored }) {
+      if (!credentialValid) return fail("The access credential presentation did not verify.");
+      if (tier !== "local" && backendRetention !== "zero") return fail("This tier promises zero retention, but the selected backend logs.");
+      if (!attestationAnchored) return fail("The session terms were not anchored, so there is no verifiable receipt.");
+      return pass("The session can start in the simulated flow; only its terms commitment is public.");
+    },
+  },
 ];
 
 export function runExample(project, index) {

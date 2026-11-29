@@ -10,7 +10,7 @@ test("the Pages build publishes every project, its navigation, and the existing 
   const root = await mkdtemp(join(tmpdir(), "midnight-idea-pages-"));
   t.after(() => rm(root, { recursive: true, force: true }));
 
-  assert.equal(await buildIdeaPages(root), 15);
+  assert.equal(await buildIdeaPages(root), 16);
   const ideas = join(root, "ideas");
   const directory = await readFile(join(ideas, "index.html"), "utf8");
   const { attribution } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
