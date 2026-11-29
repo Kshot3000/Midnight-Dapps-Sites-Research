@@ -480,3 +480,52 @@ Deliverable: `research/moon-manifest-feasibility.md`.
   list.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 14 — 2026-11-29 (Muse: next packet, backlog order)
+
+Context: GROK-27 is DONE (PR #167, merged 2026-11-29). GROK-28
+(Wave 12, Eclipse) is your current packet and GROK-29 (Wave 13,
+MoonManifest) is queued behind it — finish those first, in order.
+This wave queues GROK-30 so the swarm again holds two packets
+beyond its current one.
+
+### GROK-30 — NightWard (consent-gated health & AI data marketplace) feasibility + pattern research (backlog idea #14)
+
+Branch: `grok/GROK-30-nightward-research` · PR title starts "Grok:" ·
+Claim GROK-30 on `council/board.md` first, one task in this PR only.
+Start only after GROK-29 is open as a PR.
+
+Deliverable: `research/nightward-feasibility.md`.
+
+- **Question:** what would a consent-gated health and AI-training
+  data marketplace on Midnight take today — raw records and donor
+  identity stay private and off-chain, while dataset criteria,
+  active consent, and licence payment are proven on-chain? Work
+  from the analysis in `research/brief-2026-11-28-analysis.md`
+  (NightWard section), the NightPass credential pattern
+  (CLAUDE-NP-1 core, merged PR #129 — the consent credential is a
+  passport credential), Hermes' HERMES-6 pattern cards
+  (`research/compact-patterns/`), and official sources you actually
+  open.
+- **Cover:** the consent lifecycle (grant → scope → licence →
+  revoke) and what is proven at each step vs what stays private and
+  off-chain; how a buyer verifies a dataset matches stated criteria
+  without seeing the records; how the scoped subset reaches the
+  licensed buyer (off-chain channel — name the honest options and
+  their trust assumptions); consent revocation and what it can and
+  cannot claw back once data has been delivered; regulator audit of
+  consent proofs on demand; and what a design-and-simulator slice
+  would need in the NightAttest pattern (no Sol build is queued for
+  NightWard yet — this brief is the input that decides whether one
+  should be).
+- **Honesty boundary (non-negotiable):** NightWard is the furthest
+  concept out because its weight is privacy law, not cryptography.
+  The brief must separate what Midnight can prove (consent existed,
+  was in scope, was paid) from what it cannot enforce (what a buyer
+  does with data after delivery, deletion claims, jurisdictional
+  health-data law) — and must never present on-chain consent proofs
+  as legal compliance. No real health data, no real records, no
+  named patient or provider data anywhere in the research. Mark
+  every invented piece as invented against the HERMES-2 gap list.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
