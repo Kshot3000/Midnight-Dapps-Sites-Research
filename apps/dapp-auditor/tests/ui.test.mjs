@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { auditContract } from "../src/auditor.mjs";
+import { CLEAN_SAMPLE, LEAKY_SAMPLE } from "../src/samples.mjs";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+const ADA = "addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v";
+const MIDNIGHT = "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q";
+const DISCLAIMER = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
+
+test("the credential sample keeps its secrets private and proves with them", () => {
+  const r = auditContract(CLEAN_SAMPLE.source, CLEAN_SAMPLE.name);
+  assert.deepEqual(r.warnings, []);
+  assert.ok(r.keepPrivate.includes("holderSecret"));
+  assert.ok(r.keepPrivate.includes("issuerSecret"));
+  assert.ok(r.prove.some((p) => p.circuit === "present"));
+});
+
+test("the leaky sample trips both warning shapes", () => {
+  const r = auditContract(LEAKY_SAMPLE.source, LEAKY_SAMPLE.name);
+  const kinds = r.warnings.map((w) => w.kind).sort();
+  assert.deepEqual(kinds, ["possible-raw-witness-to-ledger", "witness-disclosed"]);
+  assert.deepEqual(r.keepPrivate, []);
+});
+
+test("the page carries the exact attribution footer", async () => {
+  const html = await read("../index.html");
+  assert.ok(html.includes(ADA), "ADA address must be byte-exact");
+  assert.ok(html.includes(MIDNIGHT), "Midnight shielded address must be byte-exact");
+  assert.ok(html.includes("@kshot9000"));
+  assert.ok(html.includes(DISCLAIMER));
+});
+
+test("the page states the honesty boundary before any result", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /Static heuristic read — not a security proof/);
+  assert.match(html, /Runs entirely in your browser/);
+  assert.match(html, /not a security proof/i);
+});
+
+test("the UI wires the real analyser and renders with textContent only", async () => {
+  const ui = await read("../auditor-ui.js");
+  assert.match(ui, /from "\.\/src\/auditor\.mjs"/);
+  assert.match(ui, /from "\.\/src\/samples\.mjs"/);
+  assert.match(ui, /textContent/);
+  assert.doesNotMatch(ui, /innerHTML/);
+  assert.doesNotMatch(ui, /\bfetch\s*\(/);
+  assert.doesNotMatch(ui, /XMLHttpRequest|WebSocket/);
+});
+
+test("the page loads the UI as a local module with the cache-bust key", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=1"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=1"/);
+});

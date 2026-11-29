@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0b100e">
+  <title>NightSage · Cloud Studio</title>
+  <link rel="stylesheet" href="../studio/studio.css?v=1">
+  <link rel="stylesheet" href="./cloud.css?v=1">
+  <script type="module" src="./cloud.mjs?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to Cloud Studio</a>
+  <header class="top">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>NightSage</a>
+    <span class="badge">Bring your own provider</span>
+    <a class="back" href="../studio/">Session demo</a>
+  </header>
+  <div class="studio">
+    <aside class="side" aria-labelledby="boundary-title">
+      <h2 id="boundary-title">Where your prompts go</h2>
+      <p>Your browser sends prompts and recent messages directly to your provider. Its retention policy applies.</p>
+      <p>NightSage is free to use. Your provider may charge your account for inference. NightSage keeps its local copy of your key and chat in this tab until you disconnect or leave.</p>
+    </aside>
+    <main id="main" tabindex="-1">
+      <h1>Cloud Studio</h1>
+      <form id="provider-form" autocomplete="off" hidden>
+        <label for="provider-choice">Inference provider</label>
+        <select id="provider-choice">
+          <option value="openrouter">OpenRouter</option>
+          <option value="vllm">Hosted vLLM</option>
+        </select>
+        <div id="endpoint-fields" hidden>
+          <label for="endpoint">vLLM API base URL</label>
+          <input type="url" id="endpoint" placeholder="https://inference.example.com/v1" aria-describedby="endpoint-help">
+          <p class="field-help" id="endpoint-help">Use your HTTPS endpoint. It must allow requests from <code id="page-origin"></code> through CORS.</p>
+        </div>
+        <label for="cloud-model">Model ID</label>
+        <input type="text" id="cloud-model" spellcheck="false" maxlength="180" required aria-describedby="model-help">
+        <p class="field-help" id="model-help"></p>
+        <label for="provider-key">Your provider API key</label>
+        <input type="password" id="provider-key" autocomplete="off" maxlength="512" required aria-describedby="key-help">
+        <p class="field-help" id="key-help"></p>
+        <button class="button" type="submit">Start chat</button>
+      </form>
+      <section id="chat-panel" aria-label="Hosted chat" hidden>
+        <div class="actions cloud-tools">
+          <button class="button quiet" id="clear" type="button">Clear chat</button>
+          <button class="button quiet" id="disconnect" type="button">Disconnect</button>
+        </div>
+        <p class="boundary" id="provider"></p>
+        <div class="timeline" id="cloud-messages" role="log" aria-label="Cloud conversation" aria-live="polite"></div>
+        <form id="cloud-chat">
+          <label for="cloud-prompt">Message</label>
+          <textarea id="cloud-prompt" rows="4" required placeholder="Message the selected model" aria-describedby="provider"></textarea>
+          <button class="button" id="send" type="submit">Send to cloud model</button>
+        </form>
+      </section>
+      <p class="cloud-status" role="status" id="status"></p>
+      <noscript><p>Enable JavaScript to use Cloud Studio.</p></noscript>
+    </main>
+  </div>
+  <footer class="footer">
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details><summary>Tip the builder</summary>
+      <dl class="donations">
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,125 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// Eligibility-Without-KYC widget — contract core (backlog idea #5).
+// A relying site (the "widget" host) needs one boolean: does this visitor
+// meet a public threshold on an issuer-attested attribute (age >= 21,
+// licence class >= 2, residency score >= 1, ...)? The issuer attests the
+// attribute once, bound into the credential commitment; the holder later
+// answers the site's fresh challenge by proving, in circuit, that the
+// attested attribute meets the site's threshold. The attribute itself is
+// a witness: it never becomes a circuit argument and never lands on the
+// ledger — the only disclosed fact is the comparison result.
+//
+// Disclosure is holder-mediated, exactly as in NightPass/NightAttest:
+// there is no passive viewing key and no silent background check. The
+// holder must be present and answer each fresh challenge themselves.
+//
+// Expiry follows the NightPass (CLAUDE-NP-1) pattern: the expiry epoch is
+// bound into the Merkle leaf, and the epoch is a contract counter the
+// issuer advances — a simulator-verifiable stand-in for a wall clock.
+// An attested attribute is only as fresh as its credential's expiry.
+
+struct CredentialStatus {
+  slot: Uint<64>,
+  active: Boolean,
+  expiresAtEpoch: Uint<64>
+}
+
+export sealed ledger issuerDigest: Bytes<32>;
+export ledger issuedCount: Counter;
+export ledger epoch: Counter;
+export ledger credentials: Map<Bytes<32>, CredentialStatus>;
+export ledger activeCredentials: MerkleTree<10, Bytes<32>>;
+export ledger acceptedChallenges: Set<Bytes<32>>;
+export ledger acceptedCount: Counter;
+
+witness issuerSecret(): Bytes<32>;
+witness holderSecret(): Bytes<32>;
+witness holderAttribute(): Uint<64>;
+witness holderPath(leaf: Bytes<32>): MerkleTreePath<10, Bytes<32>>;
+
+constructor(digest: Bytes<32>) {
+  const publicDigest = disclose(digest);
+  assert(publicDigest != default<Bytes<32>>, "Issuer digest must be nonzero");
+  issuerDigest = publicDigest;
+}
+
+export pure circuit issuerKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "eligibility:issuer:v1"), secret]);
+}
+
+// The commitment binds the holder's secret AND the attested attribute, so
+// a holder cannot present a different (higher) attribute than the issuer
+// attested, and two holders with the same attribute still hold distinct
+// credentials.
+export pure circuit credentialCommitment(secret: Bytes<32>, attribute: Uint<64>): Bytes<32> {
+  const attributeHash = persistentHash<Uint<64>>(attribute);
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "eligibility:credential:v1"), secret, attributeHash]);
+}
+
+// The Merkle leaf binds the credential commitment to its expiry epoch, so
+// the expiry cannot be swapped or extended without the issuer re-issuing.
+export pure circuit credentialLeaf(commitment: Bytes<32>, expiresAtEpoch: Uint<64>): Bytes<32> {
+  const epochHash = persistentHash<Uint<64>>(expiresAtEpoch);
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "eligibility:leaf:v1"), commitment, epochHash]);
+}
+
+circuit requireIssuer(): [] {
+  assert(disclose(issuerKey(issuerSecret()) == issuerDigest), "Issuer authorization required");
+}
+
+export circuit issue(commitment: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
+  requireIssuer();
+  const key = disclose(commitment);
+  assert(key != default<Bytes<32>>, "Credential commitment must be nonzero");
+  assert(!credentials.member(key), "Credential commitment has already been issued");
+  const expiry = disclose(expiresAtEpoch);
+  assert(expiry > epoch.read(), "Credential expiry must be in the future");
+  const slot = issuedCount.read();
+  assert(slot < 1024, "Eligibility credential capacity reached");
+  activeCredentials.insertIndex(credentialLeaf(key, expiry), slot);
+  credentials.insert(key, CredentialStatus { slot: slot, active: true, expiresAtEpoch: expiry });
+  issuedCount.increment(1);
+}
+
+export circuit revoke(commitment: Bytes<32>): [] {
+  requireIssuer();
+  const key = disclose(commitment);
+  assert(credentials.member(key), "Credential commitment was never issued");
+  const record = credentials.lookup(key);
+  assert(record.active, "Credential is already revoked");
+  activeCredentials.insertIndexDefault(record.slot);
+  credentials.insert(key, CredentialStatus { slot: record.slot, active: false, expiresAtEpoch: record.expiresAtEpoch });
+}
+
+export circuit advanceEpoch(): [] {
+  requireIssuer();
+  epoch.increment(1);
+}
+
+// The widget's one question. The threshold is the relying site's public
+// policy, so it is a disclosed circuit argument; the holder's attribute
+// stays witness-side. A failed comparison consumes nothing — the same
+// challenge can still be answered by a holder who does meet it.
+export circuit presentEligibility(challenge: Bytes<32>, threshold: Uint<64>, expiresAtEpoch: Uint<64>): [] {
+  const nonce = disclose(challenge);
+  assert(nonce != default<Bytes<32>>, "Verifier challenge must be nonzero");
+  assert(!acceptedChallenges.member(nonce), "Verifier challenge has already been used");
+  assert(disclose(epoch.read() <= expiresAtEpoch), "Credential has expired");
+  const minimum = disclose(threshold);
+  assert(minimum > 0, "Threshold must be positive");
+
+  const attribute = holderAttribute();
+  assert(disclose(attribute >= minimum), "Attribute does not meet the threshold");
+
+  const commitment = credentialCommitment(holderSecret(), attribute);
+  const leaf = credentialLeaf(commitment, expiresAtEpoch);
+  const path = holderPath(leaf);
+  assert(disclose(path.leaf == leaf && commitment != default<Bytes<32>>), "Path does not match the credential");
+  // Revocation and expiry both depend on the current root. Historical roots would admit old paths.
+  assert(activeCredentials.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Credential is not in the current active tree");
+  acceptedChallenges.insert(nonce);
+  acceptedCount.increment(1);
+}

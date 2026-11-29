@@ -1,0 +1,1 @@
+{"devDependencies":{"playwright":"1.62.1"},"engines":{"node":">=24"},"name":"privacy-score","private":true,"scripts":{"test":"node --test tests/*.test.mjs","test:browser":"node --test tests/directory.browser.mjs"},"type":"module"}

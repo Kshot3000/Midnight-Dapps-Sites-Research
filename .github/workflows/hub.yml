@@ -11,6 +11,9 @@ on:
       - 'apps/idea-lab/**'
       - 'apps/dust-planner/**'
       - 'apps/nightsage/design/**'
+      - 'apps/blackbox/ui/**'
+      - 'apps/nightpass/**'
+      - 'apps/silent-gavel/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'
@@ -57,8 +60,17 @@ jobs:
           node-version: '24'
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
       - run: npx --no-install playwright install --with-deps --only-shell chromium
-      - run: npm run build:pages
+      - run: bash scripts/setup-compact-ci.sh
+      - run: |
+          for app in nightpass silent-gavel; do
+            npm ci --prefix "apps/$app"
+            compactc "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+            npm run build --prefix "apps/$app"
+          done
+          npm run build:pages -- --with-compiled-simulators
       - run: node tests/hub.browser.cjs "${{ runner.temp }}/hub-previews"
+        env:
+          HUB_EXPECT_COMPILED_SIMULATORS: '1'
       - run: node tests/idea-lab.browser.cjs "${{ runner.temp }}/hub-previews"
       - uses: actions/upload-artifact@v4
         with:
@@ -88,7 +100,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: npm run build:pages
+      - run: bash scripts/setup-compact-ci.sh
+      - run: |
+          for app in nightpass silent-gavel; do
+            npm ci --prefix "apps/$app"
+            compactc "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+            npm run build --prefix "apps/$app"
+          done
+          npm run build:pages -- --with-compiled-simulators
       - uses: actions/upload-pages-artifact@v4
         with:
           path: sites/hub
