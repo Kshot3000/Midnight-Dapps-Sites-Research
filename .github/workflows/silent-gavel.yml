@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'apps/silent-gavel/**'
+      - 'sites/hub/ideas/assets/obsidian-study.webp'
+      - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/silent-gavel.yml'
   push:
     branches: [main]
     paths:
       - 'apps/silent-gavel/**'
+      - 'sites/hub/ideas/assets/obsidian-study.webp'
+      - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/silent-gavel.yml'
 
 permissions:
@@ -27,9 +31,17 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8 # v1
-        with:
-          compact-version: '0.36.1'
+      - run: bash ../../scripts/setup-compact-ci.sh
       - run: npm ci
-      - run: npm run compile
+      - run: compactc contract/silent-gavel.compact managed/silent-gavel
       - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          SILENT_GAVEL_SCREENSHOTS: ${{ runner.temp }}/silent-gavel-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silent-gavel-simulated-previews
+          path: ${{ runner.temp }}/silent-gavel-previews
+          if-no-files-found: error
