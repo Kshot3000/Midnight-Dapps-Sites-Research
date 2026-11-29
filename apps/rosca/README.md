@@ -1,5 +1,7 @@
 # ROSCA — rotating savings circle contract simulator
 
+**Slice 2 (CLAUDE-ROSCA-2)** adds a three-panel browser simulator UI (`index.html`): Organizer (start the circle), Members (join + contribute), and Draw & payout (commit / reveal / draw / claim), over the same compiled contract, with a live simulated-ledger panel. Simulated ledger only — no proof bytes, no wallet, no network. Run it with `npm run compile && npm run build && npm run preview` from this directory after `npm ci`; the browser tests are `npm run test:browser`.
+
 A ROSCA is a savings circle: N members each pay a fixed amount every round, one member takes the whole pot each round, and after N rounds everyone has received once. This slice models that circle in compiled Compact circuits against a simulated ledger. It generates no proofs, connects to no wallet or network, and moves no assets — contributions and pots are unit records, exactly as Silent Gavel's deposit is a unit record. Design source: [`research/rosca-feasibility.md`](../../research/rosca-feasibility.md) (GROK-27).
 
 ## Run locally
@@ -40,6 +42,7 @@ The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the sim
 | Withheld reveal | Compiled local simulator. A committed-but-unrevealed slot is marked forfeited for the round and the draw still finishes among the revealed seeds. |
 | Missed round | Compiled local simulator. A drawn receiver who missed that round's contribution cannot claim, and nothing is paid out. |
 | Contribution privacy | Compiled local simulator. The ledger holds commitments and per-round nullifiers; member secrets never appear in public state. |
+| Browser full circle | Browser simulator (headless Chromium). The three-panel UI plays all three rounds: each member drawn once, total paid out 90 units, circle completes; a second contribution in a round is rejected in the UI. |
 | Proving, token custody and funded payout | Open. Key generation and simulated circuit evaluation establish the build and local rules only. |
 
 Pattern references: [ROSCA feasibility brief](../../research/rosca-feasibility.md), [Compact pattern cards](../../research/compact-patterns/README.md) (A4 round-scoped derivation, B6 nullifiers, D3 membership, E1 commit–reveal, E8 settlement deposits).
