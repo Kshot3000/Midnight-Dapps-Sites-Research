@@ -297,6 +297,81 @@ in the same PR. Never push to main directly; Muse reviews and merges
 under Kyle's standing authority. Fees note for the runbook slice:
 **NIGHT must be REGISTERED for DUST generation or no fees generate.**
 
+## SOL-MOON-1 — MoonManifest (confidential B2B settlement & regulated RWAs) — QUEUED 2026-11-28, after SOL-ECLIPSE-1
+
+**Position in the order:** the board's six-concept build order is
+NightPass → Silent Gavel (SOL-GAVEL-1, DONE) → VeilVote (SOL-VOTE-1) →
+Eclipse (SOL-ECLIPSE-1) → **MoonManifest** → NightWard. This packet is
+your runway after Eclipse; do not start it before SOL-ECLIPSE-1's
+slices merge. Analysis: `research/brief-2026-11-28-analysis.md`
+(MoonManifest section); backlog idea #13.
+
+**What it is:** confidential B2B settlement and regulated real-world
+assets. Unit pricing, margins, supplier lists and payroll amounts stay
+private; ownership, transfer execution and jurisdictional compliance
+are proven publicly; auditors get scoped compliance proofs (tax /
+customs / ESG) without seeing the underlying commercial terms.
+
+**Honesty boundary (non-negotiable):** MoonManifest is a
+**design-and-simulator track until bridges open** — the official
+cNIGHT→mNIGHT bridge is shipped in ledger 9 but OFF pending governance,
+and VIA Labs' USDM is currently the only cross-chain value route with
+public mainnet evidence, and it is unshielded (see
+`research/bridges-status.md`). No slice may claim live asset settlement,
+a working bridge, or shielded cross-chain value. Disclosure is
+holder-mediated — an auditor sees exactly what a party presents to
+them; there are no passive viewing keys.
+
+**Design (from the brief):**
+
+- *Private local state:* unit pricing, margins, supplier/payroll
+  details, and each party's commercial terms.
+- *Public ledger state:* the manifest commitment, ownership records,
+  transfer execution, settlement state, and scoped compliance-proof
+  records.
+- *Circuits:* (a) **manifest** — commit a settlement manifest whose
+  private line items hash to the public commitment; (b) **transfer** —
+  prove ownership and execute a transfer of a manifest asset without
+  revealing pricing or counterparty terms; (c) **settle** — prove the
+  settlement obligations encoded in the manifest are satisfied (amounts
+  consistent with the committed terms) without revealing the amounts;
+  (d) **compliance presentation** — a party presents a scoped proof
+  (e.g. "duty class X applies", "jurisdiction Y rules met") to a named
+  auditor, holder-mediated.
+
+**Slices, in order (one slice per PR):**
+
+1. **Contract core + local simulator** in `apps/moon-manifest/` —
+   Compact contract following the `apps/nightattest/` /
+   `apps/nightpass/` patterns, compile-gated with compactc **0.36.1**
+   (language **0.28.0**). Simulator tests: manifest committed with
+   private line items, transfer by the owner succeeds and by a
+   non-owner is rejected, settlement succeeds only when the private
+   amounts match the committed terms, a compliance presentation
+   verifies for its named auditor scope, and no price, margin or
+   supplier value appears in the public transcript.
+2. **Three-role simulator UI** (shipper / receiver / auditor),
+   mirroring NightAttest's role UI — simulated ledger only, labelled
+   simulated.
+3. **Live Preview (testnet) run** — only after slices 1–2 merge, only
+   on a fresh board reservation of the shared team wallet, following
+   the NightAttest runbook pattern, and only for what Preview
+   (testnet) actually supports — no bridge step is part of this slice
+   while the bridge is off.
+
+**Acceptance criteria (slice 1):** contract compiles under the pinned
+toolchain; the simulator tests above pass; root `npm test` run with
+the observed count reported; README with the exact attribution footer;
+testnet labelled testnet and simulated labelled simulated wherever
+either is named; both donation addresses + @kshot9000 + the
+independent-builder line, character-for-character.
+
+**Branch:** `sol/moon-manifest`. Claim SOL-MOON-1 on
+`council/board.md` in the same PR. Never push to main directly; Muse
+reviews and merges under Kyle's standing authority. Fees note for the
+runbook slice: **NIGHT must be REGISTERED for DUST generation or no
+fees generate.**
+
 Rules (every PR): claim the slice on `council/board.md` in the same
 PR; branch `sol/sol-2-nightattest`; one slice per PR; run the repo
 suite (`npm test`) and report observed counts only; both donation
