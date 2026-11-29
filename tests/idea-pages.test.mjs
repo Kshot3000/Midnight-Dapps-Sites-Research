@@ -14,6 +14,7 @@ test("the Pages build publishes every project, its navigation, and the existing 
   const ideas = join(root, "ideas");
   const directory = await readFile(join(ideas, "index.html"), "utf8");
   assert.ok(directory.includes("Explore " + projects.length + " Midnight projects"));
+  assert.match(directory, /href="\.\.\/blackbox\/">Open BlackBox simulator/);
   const { attribution } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.deepEqual(
     [...directory.matchAll(/class="idea-card" href="\.\/([^/]+)\/"/g)].map((match) => match[1]),
@@ -47,4 +48,8 @@ test("the Pages build publishes every project, its navigation, and the existing 
   const passport = await readFile(join(ideas, "nightpass", "index.html"), "utf8");
   assert.match(passport, /apps\/nightpass\/README\.md/);
   assert.match(passport, /NightAttest testnet evidence/);
+  for (const file of ["index.html", "blackbox.css", "blackbox.mjs", "evidence.mjs", "simulation.mjs", "assets/vault.webp"]) {
+    const published = await readFile(join(root, "blackbox", file));
+    assert.deepEqual(published, await readFile(new URL("../apps/blackbox/ui/" + file, import.meta.url)));
+  }
 });

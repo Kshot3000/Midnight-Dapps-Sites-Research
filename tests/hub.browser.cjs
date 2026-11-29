@@ -34,6 +34,108 @@ const server = http.createServer((request, response) => {
   fs.createReadStream(filename).pipe(response);
 });
 
+async function verifyBlackBox(desktop, phone, origin) {
+  const appUrl = new URL("blackbox/", origin).href;
+  async function role(page, name) {
+    const link = page.getByRole("link", { name, exact: true });
+    await link.click();
+    await link.and(page.locator('[aria-current="page"]')).waitFor();
+  }
+  const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
+
+  await desktop.goto(origin);
+  assert.equal(await desktop.getByRole("link", { name: "Explore BlackBox", exact: true }).getAttribute("href"), "./blackbox/");
+  const feature = desktop.getByRole("region", { name: "BlackBox", exact: true });
+  assert.match(await feature.innerText(), /Simulated demo · Preview testnet design/i);
+  await feature.locator("img").evaluate((image) => image.decode());
+  await feature.screenshot({ path: path.join(previews, "blackbox-hub-feature.png") });
+  await feature.getByRole("link", { name: "Open BlackBox simulator" }).click();
+  await desktop.waitForURL(appUrl);
+  await desktop.getByLabel("Sample credential").waitFor();
+  await desktop.screenshot({ path: path.join(previews, "blackbox-reporter-desktop.png"), fullPage: true });
+
+  await phone.setViewportSize({ width: 320, height: 850 });
+  await phone.goto(new URL("ideas/", origin).href);
+  const directoryDemo = phone.getByRole("region", { name: "BlackBox", exact: true });
+  assert.match(await directoryDemo.innerText(), /Simulated demo · Preview testnet design/i);
+  await directoryDemo.getByRole("link", { name: "Open BlackBox simulator" }).tap();
+  await phone.waitForURL(appUrl);
+  const credential = phone.getByLabel("Sample credential");
+  await credential.waitFor();
+  const png = Buffer.from(await phone.evaluate(async () => {
+    const { sampleImage } = await import("./evidence.mjs");
+    return Array.from(new Uint8Array(await (await sampleImage()).arrayBuffer()));
+  }));
+  const network = [];
+  const errors = [];
+  const collect = (request) => network.push(request.url());
+  const collectError = (error) => errors.push(error.message);
+  phone.on("request", collect);
+  phone.on("pageerror", collectError);
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
+  await credential.selectOption("non-member");
+  await click(phone, "Verify sample credential");
+  assert.match(await phone.locator("#credential-result").innerText(), /Non-member rejected/);
+  assert.equal(await phone.getByRole("button", { name: "Continue to incident" }).isVisible(), false);
+
+  async function submitAs(profile, upload = false) {
+    await credential.selectOption(profile);
+    await click(phone, "Verify sample credential");
+    assert.match(await phone.locator("#credential-result").innerText(), /Verified on your device — zero personal data leaves this browser/);
+    await click(phone, "Continue to incident");
+    await click(phone, "Continue to evidence");
+    if (upload) {
+      await phone.getByLabel("Choose a fictional image").setInputFiles({ name: "fictional.png", mimeType: "image/png", buffer: png });
+      await click(phone, "Scrub and encrypt image");
+      await phone.getByText("Re-encoded as PNG", { exact: true }).waitFor();
+    } else {
+      await click(phone, "Use sample image");
+    }
+    await phone.getByText("Encrypted on this device", { exact: true }).waitFor();
+    await click(phone, "Continue to submission");
+    await click(phone, "Simulate proof and submit");
+  }
+
+  await submitAs("insider-a", true);
+  assert.equal(await phone.locator("#receipt-progress").innerText(), "2 of 3 — still sealed");
+  assert.match(await phone.getByLabel("Receipt reference").inputValue(), /^BB-[A-F0-9]{16}$/);
+  await phone.screenshot({ path: path.join(previews, "blackbox-sealed-receipt-mobile.png"), fullPage: true });
+
+  await role(phone, "Investigator Portal");
+  await click(phone, "Connect demo key");
+  assert.equal(await phone.locator("#case-title").innerText(), "Locked below threshold");
+  assert.equal(await phone.getByRole("button", { name: "Decrypt sample evidence locally" }).isVisible(), false);
+
+  await role(phone, "Reporter");
+  await click(phone, "Start another simulated report");
+  await submitAs("insider-a");
+  assert.match(await phone.locator("#submit-result").innerText(), /Duplicate report rejected/);
+  await click(phone, "Restart report");
+  await submitAs("insider-b");
+  assert.equal(await phone.locator("#receipt-progress").innerText(), "3 of 3 — threshold reached");
+
+  await role(phone, "Transparency Monitor");
+  assert.equal(await phone.locator("#monitor-thresholds").innerText(), "1");
+  assert.equal(await phone.locator("#monitor img, #monitor input, #monitor select").count(), 0);
+  await phone.screenshot({ path: path.join(previews, "blackbox-monitor-mobile.png"), fullPage: true });
+
+  await role(phone, "Investigator Portal");
+  assert.match(await phone.locator(".policy").innerText(), /policy-enforced/);
+  await click(phone, "Decrypt sample evidence locally");
+  const images = phone.locator("#decrypted-images img");
+  await images.first().waitFor();
+  assert.equal(await images.count(), 3);
+  await images.first().evaluate((image) => image.decode());
+  await phone.screenshot({ path: path.join(previews, "blackbox-investigator-mobile.png"), fullPage: true });
+  await click(phone, "Disconnect key");
+  assert.equal(await images.count(), 0);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(network.filter((url) => !url.startsWith("blob:")), []);
+  phone.off("request", collect);
+  phone.off("pageerror", collectError);
+  console.log("BlackBox Pages: homepage and ideas directory launches, 320px reporter flow, both rejections, and local investigator decryption verified.");
+}
+
 async function verify() {
   const { projects } = await import("../apps/idea-lab/projects.mjs");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -306,6 +408,8 @@ async function verify() {
     page.off("request", trackSession);
     await page.screenshot({ path: path.join(previews, "nightsage-receipt.png"), fullPage: true });
     console.log("NightSage Pages: transcript clearing, local receipt integrity and no network calls during the demo verified.");
+
+    await verifyBlackBox(page, phone, origin);
 
     const rejected = await browser.newContext();
     await rejected.addInitScript(() => {

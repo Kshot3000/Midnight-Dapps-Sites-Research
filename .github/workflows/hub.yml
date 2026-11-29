@@ -11,6 +11,7 @@ on:
       - 'apps/idea-lab/**'
       - 'apps/dust-planner/**'
       - 'apps/nightsage/design/**'
+      - 'apps/blackbox/ui/**'
       - 'apps/nightpass/**'
       - 'apps/silent-gavel/**'
       - 'tests/**'
