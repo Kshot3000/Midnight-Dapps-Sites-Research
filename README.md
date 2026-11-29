@@ -8,7 +8,7 @@ I’m Kyle Cox. I build and publish open-source Midnight dApps, sites, and priva
 - **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
 - **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
 
-The [hub](sites/hub/) links to a dedicated page for each of the 15 projects in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
+The [hub](sites/hub/) links to a dedicated page for each project in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
 
 [Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
 

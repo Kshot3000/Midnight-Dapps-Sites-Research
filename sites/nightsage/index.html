@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b100e">
+  <meta name="description" content="Explore NightSage, a private AI session concept with Midnight-based access and session receipts.">
+  <title>NightSage · Private AI Sessions</title>
+  <link rel="stylesheet" href="./nightsage.css?v=1">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>NightSage</a>
+    <nav aria-label="Main navigation">
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="button outline" href="./studio/">Session demo <span aria-hidden="true">→</span></a>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Midnight app concept</p>
+        <h1 id="hero-title">A private space<br>to <em>think.</em></h1>
+        <p class="lede">Private AI sessions, gated by Midnight. Enter with a NightPass credential and choose where your prompts are processed.</p>
+        <div class="actions">
+          <a class="button" href="./studio/">Try the session demo <span aria-hidden="true">→</span></a>
+          <a href="#privacy">Compare privacy modes</a>
+        </div>
+        <p class="small">The demo runs in your browser with canned replies.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="aperture"></div></div>
+      <aside class="session-preview" aria-labelledby="preview-title">
+        <div class="preview-header"><span class="eyebrow">Session preview</span><span class="phase">Illustration</span></div>
+        <div class="preview-main">
+          <h2 id="preview-title">Start a session</h2>
+          <dl>
+            <div><dt>Access</dt><dd>NightPass credential</dd></div>
+            <div><dt>Processing</dt><dd>On your device</dd></div>
+            <div><dt>Receipt</dt><dd>Session terms only</dd></div>
+          </dl>
+          <a class="button outline" href="./studio/">Open simulated studio <span aria-hidden="true">→</span></a>
+        </div>
+      </aside>
+    </section>
+    <section id="how" class="section wrap" aria-labelledby="how-title">
+      <h2 id="how-title">From access to receipt.</h2>
+      <ol class="flow">
+        <li><span class="step">01</span><h3>Present NightPass</h3><p>Answer a fresh access challenge with a credential proof. The access service sees eligibility and session metadata.</p></li>
+        <li><span class="step">02</span><h3>Redeem a pass</h3><p>The planned shielded payment flow reduces what the ledger exposes. Timing and service metadata can still create links.</p></li>
+        <li><span class="step">03</span><h3>Choose where AI runs</h3><p>Send prompts to a configured backend or keep inference on your device, depending on the privacy mode.</p></li>
+        <li><span class="step">04</span><h3>Keep a receipt</h3><p>The planned receipt anchors a commitment to declared terms such as model, mode, and time. Conversation content stays out of the commitment.</p></li>
+      </ol>
+    </section>
+    <section id="privacy" class="section wrap" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Know who can read your prompt.</h2>
+      <p class="section-lede">Four proposed modes. Each has a different processing and trust boundary.</p>
+      <div class="modes">
+        <article class="card"><h3>Anonymized</h3><p>A relay strips configured request metadata before forwarding to a provider. The provider receives prompt text and handles it under its own policy.</p></article>
+        <article class="card"><h3>Private</h3><p>A hosted backend needs plaintext to respond. Zero retention is a planned backend policy that needs independent verification.</p></article>
+        <article class="card local"><h3>Local</h3><p>Inference runs on your hardware. The model receives prompts on-device. Access and receipt traffic remain separate when enabled.</p></article>
+        <article class="card"><h3>Sealed</h3><p>Encrypt to an approved inference endpoint. That endpoint decrypts for computation. Endpoint isolation and attestation still need implementation and review.</p></article>
+      </div>
+    </section>
+    <section id="pricing" class="section wrap" aria-labelledby="pricing-title">
+      <div class="pricing-head"><h2 id="pricing-title">Concept pricing</h2><p>Pass options for product design. Prices and availability are undecided.</p></div>
+      <div class="pricing">
+        <article><h3>Single session pass</h3><p>One access grant for a time-limited session.</p></article>
+        <article><h3>Session bundle</h3><p>A group of access passes for repeat use.</p></article>
+      </div>
+    </section>
+    <section id="faq" class="section wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <div class="questions">
+        <details><summary>Does the AI run on Midnight?</summary><p>Inference runs off-chain, either on your device or at a backend. Midnight is the planned layer for access proofs, shielded payments, and session-term commitments.</p></details>
+        <details><summary>Do I need a NightSage account?</summary><p>The proposed flow uses a NightPass credential for access without a NightSage account database. The service still needs short-lived state to manage sessions and prevent replay.</p></details>
+        <details><summary>What does a session receipt tell me?</summary><p>A receipt can let you check that supplied terms match an anchored commitment. It cannot establish that a backend followed those terms or prove that inference happened by itself.</p></details>
+        <details><summary>What can I try today?</summary><p>The <a href="./studio/">simulated studio</a> walks through a sample credential, access check, settings, a canned chat and a local receipt. No actual model, wallet, payment or on-chain receipt is connected.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="footer wrap">
+    <a href="../">Midnight Dapps project hub</a>
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details><summary>Support NightSage</summary>
+      <dl class="donations">
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>

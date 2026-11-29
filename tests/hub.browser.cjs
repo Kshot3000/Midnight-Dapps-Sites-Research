@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
@@ -33,6 +34,7 @@ const server = http.createServer((request, response) => {
 });
 
 async function verify() {
+  const { projects } = await import("../apps/idea-lab/projects.mjs");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = "http://127.0.0.1:" + server.address().port + prefix;
   const browser = await chromium.launch();
@@ -191,7 +193,7 @@ async function verify() {
     const directory = new URL("ideas/", origin).href;
     assert.equal(page.url(), directory);
     const routes = await page.locator(".idea-card").evaluateAll((links) => links.map((link) => link.href));
-    assert.equal(new Set(routes).size, 15);
+    assert.equal(new Set(routes).size, projects.length);
     await page.screenshot({ path: path.join(previews, "midnight-ideas-desktop.png"), fullPage: true });
     await phone.setViewportSize({ width: 320, height: 850 });
     await phone.goto(directory);
@@ -238,7 +240,54 @@ async function verify() {
     await phone.locator(".lot img").evaluate((image) => image.decode());
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
     await phone.screenshot({ path: path.join(previews, "silent-gavel-mobile.png"), fullPage: true });
-    console.log("Ideas Pages: all 15 routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
+    console.log("Ideas Pages: all " + projects.length + " routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
+
+    await page.goto(origin);
+    await page.getByRole("link", { name: "Explore NightSage", exact: true }).click();
+    const sage = new URL("nightsage/", origin).href;
+    assert.equal(page.url(), sage);
+    assert.equal(await page.getByRole("heading", { name: "Concept pricing" }).isVisible(), true);
+    await page.screenshot({ path: path.join(previews, "nightsage-landing-desktop.png"), fullPage: true });
+    await page.getByRole("link", { name: "Try the session demo" }).click();
+    assert.equal(page.url(), sage + "studio/");
+    const requests = [];
+    const track = (request) => requests.push(request.url());
+    page.on("request", track);
+    await page.getByRole("button", { name: "Use sample NightPass" }).click();
+    await page.getByRole("button", { name: "Simulate access and pass" }).click();
+    await page.getByLabel("Sample model profile").selectOption("Writing assistant");
+    await page.getByLabel("Proposed privacy mode").selectOption("Sealed");
+    assert.match(await page.locator("#tier-note").innerText(), /decrypts for computation/);
+    await page.getByRole("button", { name: "Start simulated chat" }).click();
+    const sample = "Sample prompt excluded from the receipt";
+    await page.getByLabel("Sample prompt", { exact: true }).fill(sample);
+    await page.getByRole("button", { name: "Send demo prompt" }).click();
+    assert.ok((await page.getByRole("log").innerText()).includes(sample));
+    await page.screenshot({ path: path.join(previews, "nightsage-studio-desktop.png"), fullPage: true });
+    await page.getByRole("button", { name: "End session" }).click();
+    assert.equal(await page.locator("#messages").textContent(), "");
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save example receipt" }).click();
+    const receipt = JSON.parse(fs.readFileSync(await (await saved).path(), "utf8"));
+    assert.equal(receipt.kind, "nightsage-local-example");
+    assert.equal(receipt.terms.mode, "Sealed");
+    assert.equal(receipt.terms.model, "Writing assistant");
+    assert.equal(receipt.digest, createHash("sha256").update(JSON.stringify(receipt.terms)).digest("hex"));
+    assert.equal(JSON.stringify(receipt).includes(sample), false);
+    assert.deepEqual(requests, []);
+    page.off("request", track);
+    await page.getByRole("button", { name: "Start a new demo" }).click();
+    assert.equal(await page.getByRole("heading", { name: "Enter with a credential" }).isVisible(), true);
+
+    await phone.goto(sage);
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
+    await phone.screenshot({ path: path.join(previews, "nightsage-landing-mobile.png"), fullPage: true });
+    await phone.getByRole("link", { name: "Try the session demo" }).tap();
+    await phone.waitForURL(sage + "studio/");
+    await phone.getByRole("heading", { name: "Enter with a credential" }).waitFor();
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
+    await phone.screenshot({ path: path.join(previews, "nightsage-studio-mobile.png"), fullPage: true });
+    console.log("NightSage: landing links, five-stage demo, local digest, transcript clearing and mobile layout verified.");
 
     const rejected = await browser.newContext();
     await rejected.addInitScript(() => {
