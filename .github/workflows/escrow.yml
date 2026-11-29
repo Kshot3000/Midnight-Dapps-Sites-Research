@@ -33,3 +33,13 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          ESCROW_SCREENSHOTS: ${{ runner.temp }}/escrow-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: escrow-simulated-previews
+          path: ${{ runner.temp }}/escrow-previews
+          if-no-files-found: error

@@ -18,6 +18,17 @@ npm test
 
 The compiler uses language **0.28.0** and the simulator pins Compact runtime **0.21.0**. The compile step generates circuit keys in the ignored `managed/escrow/` directory.
 
+## Three-role simulator UI
+
+`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Client** (create, fund, accept/release, dispute, timer paths, advance simulated time), **Freelancer** (claim delivery, dispute) and **Arbiter** (resolve a dispute to release or refund). Each circuit call carries only that role's secret, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (agreed amount 500, committed; delivery deadline 100, review deadline 200, in simulated time units) so the panels can share one escrow; the amount and its nonce stay in the tab's memory and never land on the simulated ledger. It generates no proofs, connects to no wallet or network, and moves no tokens.
+
+```sh
+cd apps/escrow
+npm run compile
+npm run build
+npm run test:browser
+```
+
 ## Escrow rules in this slice
 
 - **Create.** The constructor seals the escrow id, domain-separated role digests for client, freelancer and (optionally) arbiter, a commitment to the agreed amount, and two ordered deadlines. Role secrets never land on the ledger — only their digests do. An all-zero arbiter digest means the escrow has no arbiter.
