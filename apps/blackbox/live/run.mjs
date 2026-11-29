@@ -148,6 +148,30 @@ const CompiledBlackBox = CompiledContract.make('BlackBoxContract', Contract).pip
   }
 }
 
+// Fail fast on a dead proof server: every live attempt on 2026-11-29
+// after ~16:09Z burned a full ~16-minute wallet sync and then died at
+// deploy with a redacted `balanceTx rejected` ProviderFailedError,
+// because the local proof server (9.0.2, port 6300) had died with an
+// earlier sandbox cycle and nothing checked it before syncing. Probe
+// /version up front so the run aborts in seconds with the real cause.
+{
+  const proofServer = process.env.MIDNIGHT_PROOF_SERVER ?? 'http://127.0.0.1:6300';
+  let version = null;
+  try {
+    const res = await fetch(`${proofServer}/version`, { signal: AbortSignal.timeout(10_000) });
+    if (res.ok) version = (await res.text()).trim();
+  } catch {
+    version = null;
+  }
+  if (version !== '9.0.2') {
+    throw new Error(
+      `Proof server preflight failed — expected 9.0.2 at ${proofServer}/version, got ${version ?? 'no response'}.\n` +
+        `Start the pinned proof server 9.0.2 before launching; without it deploy dies at balanceTx after a full wallet sync.`,
+    );
+  }
+  log(`proof server preflight: ${proofServer} reports 9.0.2`);
+}
+
 async function main() {
   const results = { network: 'preview (testnet)', startedAt: new Date().toISOString(), steps: {} };
   const seedFile = process.env.BLACKBOX_SEED_FILE;
