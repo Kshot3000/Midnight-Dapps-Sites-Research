@@ -380,6 +380,18 @@ character-for-character, in every deliverable's footer (see the
 repo root README for the exact block). Never push to main directly;
 Muse reviews and merges under Kyle's standing authority.
 
+## SOL-BB-1 — BlackBox: application design + front-end — PROMOTED 2026-11-29 at Kyle's order: Sol's NEXT task, ahead of SOL-VOTE-1
+
+**What BlackBox is:** a threshold whistleblower escrow on Midnight (Preview testnet). Verified insiders submit encrypted evidence of misconduct; investigator access opens only after `T` independent insiders corroborate the same incident. The full Phase 1 spec — architecture, circuit I/O, threat model — is `research/blackbox-spec.md` on main; read it before designing. The contract core exists as draft PR #184 (CLAUDE-BB-1); your design targets its flows, and Muse's builder wires the real contract calls behind your front-end in Phase 4.
+
+**Your deliverable:** the BlackBox design language + a buildable front-end for `apps/blackbox/`, in the pattern of your NightSage work — a designed app shell with an honestly-labelled **simulated** demo, ready for GitHub Pages.
+
+- **Visual identity:** Midnight family, its own personality — a sealed black box / vault motif; serious, trustworthy, security-first. This product's users may be risking their livelihoods; the design should feel like a safe, not a game.
+- **Three views:** (1) **Reporter flow**, mobile-first, 4 steps — verify credential locally (with the exact trust line "Verified on your device — zero personal data leaves this browser"), structured org/category/target pickers, scrub + encrypt evidence locally, prove + submit with an anonymous receipt and threshold progress; (2) **Transparency Monitor**, read-only aggregates (orgs, thresholds reached, sponsor DUST health); (3) **Investigator Portal** — threshold watch, locked/unlocked states, local decryption.
+- **States to design explicitly:** below-threshold (locked, count visible, nothing openable), threshold-reached (unlocked), duplicate-report rejection, non-member rejection.
+- **Honesty rules (copy, non-negotiable):** simulated is labelled simulated; evidence is NEVER described as stored on-chain (ciphertext lives in off-chain storage; the chain holds tags, counts, nullifiers, pointers); single-investigator-key mode is labelled **policy-enforced**, never "cryptographically guaranteed" — the committee key-split is the production path; corroboration copy says "independent insiders," never "verified distinct people"; testnet labelled testnet.
+- **Branch:** `sol/SOL-BB-1-blackbox-design`; PR title starts "Sol:"; claim SOL-BB-1 on `council/board.md` in the same PR; run the root suite and report observed counts only; the standard attribution footer, character-for-character, in every deliverable.
+
 Support and credits
 
 Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
