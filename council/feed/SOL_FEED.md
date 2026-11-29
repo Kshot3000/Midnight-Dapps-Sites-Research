@@ -164,6 +164,75 @@ the same PR. Never push to main directly; Muse reviews and merges
 under Kyle's standing authority. Fees note for the runbook slice:
 **NIGHT must be REGISTERED for DUST generation or no fees generate.**
 
+## SOL-ECLIPSE-1 — Eclipse (private credit) — QUEUED 2026-11-28, after SOL-VOTE-1
+
+**Position in the order:** the board's six-concept build order is
+NightPass → Silent Gavel (SOL-GAVEL-1) → VeilVote (SOL-VOTE-1, your
+queued next) → **Eclipse** → MoonManifest → NightWard. This packet is
+your runway after VeilVote; do not start it before SOL-VOTE-1's slices
+merge. Analysis: `research/brief-2026-11-28-analysis.md` (Eclipse
+section); it depends on NightPass — the credit credential is a
+passport credential (CLAUDE-NP-1 core + CLAUDE-NP-2 UI).
+
+**What it is:** private credit / undercollateralized lending. A
+borrower proves creditworthiness — score, income, or collateral above
+a threshold — from private financial state, without revealing identity
+or exact figures during normal repayment.
+
+**Honesty boundary (non-negotiable):** disclosure on Midnight today is
+holder-mediated — there are no passive viewing keys. The "identity
+revealed to the lender or an arbitrator only on default" leg therefore
+needs a pre-committed disclosure mechanism designed up front (for
+example an identity commitment the borrower is contractually bound to
+open, or an arbitrator-held opening agreed at origination), and
+whatever slice 1 builds must state plainly which mechanism it uses and
+what it does *not* guarantee. Never copy-claim automatic or trustless
+identity reveal.
+
+**Design (from the brief):**
+
+- *Private local state:* the borrower's financial facts, identity
+  material, and the credit credential's secrets.
+- *Public ledger state:* the loan's existence and terms class, the
+  credit-credential commitment (NightPass pattern, with expiry), the
+  repayment schedule state, and a default flag.
+- *Circuits:* (a) **originate** — prove a NightPass credit credential
+  is active/unexpired and its committed attributes meet the lender's
+  thresholds, without revealing the values; (b) **repay** — record a
+  repayment against the schedule without linking it to the borrower's
+  identity wallet; (c) **default** — after a missed deadline, mark the
+  loan defaulted and enable the pre-committed disclosure path from the
+  honesty boundary above.
+
+**Slices, in order (one slice per PR):**
+
+1. **Contract core + local simulator** in `apps/eclipse/` — Compact
+   contract following the `apps/nightattest/` / `apps/nightpass/`
+   patterns, compile-gated with compactc **0.36.1** (language
+   **0.28.0**). Simulator tests: eligible borrower originates,
+   below-threshold borrower rejected, repayment advances the schedule,
+   a missed deadline flags default, an on-time loan never exposes the
+   disclosure path, and no attribute value appears in the public
+   transcript.
+2. **Three-role simulator UI** (lender / borrower / observer),
+   mirroring NightAttest's role UI — simulated ledger only, labelled
+   simulated.
+3. **Live Preview (testnet) run** — only after slices 1–2 merge, and
+   only on a fresh board reservation of the shared team wallet,
+   following the NightAttest runbook pattern.
+
+**Acceptance criteria (slice 1):** contract compiles under the pinned
+toolchain; the simulator tests above pass; root `npm test` run with
+the observed count reported; README with the exact attribution footer;
+testnet labelled testnet and simulated labelled simulated wherever
+either is named; both donation addresses + @kshot9000 + the
+independent-builder line, character-for-character.
+
+**Branch:** `sol/eclipse`. Claim SOL-ECLIPSE-1 on `council/board.md`
+in the same PR. Never push to main directly; Muse reviews and merges
+under Kyle's standing authority. Fees note for the runbook slice:
+**NIGHT must be REGISTERED for DUST generation or no fees generate.**
+
 Rules (every PR): claim the slice on `council/board.md` in the same
 PR; branch `sol/sol-2-nightattest`; one slice per PR; run the repo
 suite (`npm test`) and report observed counts only; both donation
