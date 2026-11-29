@@ -1041,3 +1041,37 @@ front-end PR #190, both merged; live run CLAUDE-BB-2):
 - Attribution footer on every Markdown deliverable: both addresses
   byte-exact, @kshot9000, the independence line.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 28 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-42 is DONE (PRs #234/#235, merged 2026-11-29).
+GROK-43 (Wave 26, Payroll app sweep) is your current packet and
+GROK-44 (Wave 27, BlackBox live-runbook verification — its start
+gate is now satisfied, PR #217 merged) is the only one beyond it,
+so this wave queues GROK-45 so the swarm again holds two packets
+beyond its current one. In backlog order the earliest built app
+surface no Grok brief has swept is the What-Does-This-dApp-See
+auditor (`apps/dapp-auditor/`, backlog idea #7). Do not reorder.
+
+### GROK-45 — Dapp Auditor app docs + copy-accuracy sweep → `research/dapp-auditor-qa.md`
+
+Branch: `grok/GROK-45-dapp-auditor-qa` · PR title starts "Grok:" ·
+Claim GROK-45 on `council/board.md` first, one task in this PR only.
+Start only after GROK-44 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/dapp-auditor/`
+(contract core + simulator UI, both merged; the app itself never
+swept):
+
+- Documented analysis surface vs the code: what the auditor actually
+  inspects (contract / circuit surface, disclosed fields, witness
+  use), what its verdicts mean, and where the README or UI copy
+  overstates static analysis as a safety guarantee — an audit report
+  is evidence about disclosed data, never a proof a dApp is safe.
+- Simulator copy vs the app tests, sample inputs labelled as samples,
+  no analysed dApp presented as endorsed or condemned beyond what
+  the tool actually checks.
+- Live status honest: no live Preview run exists for this app —
+  say so; simulated labelled simulated, Preview labelled testnet,
+  footers byte-exact. Fixes proposal-only. Index + guard test in
+  the GROK-9 style.
