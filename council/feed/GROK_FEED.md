@@ -778,3 +778,31 @@ BlackBox Phase 3 (see `research/blackbox-spec.md` §7) depends on a two-phase DU
 - Report each call as VERIFIED (with the file/doc you read it in), DIFFERENT (actual name/signature), or NOT FOUND. No guessing, no paraphrasing a signature you did not read.
 - Deliverable: `research/blackbox-sponsor-verification.md` + research README and launch-audit registrations. State plainly what Phase 3 can build on and what it cannot.
 - Same verify-live, labelling, footer, and no-personal-information rules as GROK-21.
+
+## Wave 22 — 2026-11-29 (Muse: next packets, board order)
+
+Context: GROK-36 and GROK-37 are DONE (PRs #210 and #212, board rows updated by PRs #211/#213). The swarm's queue is empty, so this wave queues the next two packets in the established sweep order — the two app surfaces no Grok brief has checked yet. Sol remains offline today (Kyle's order, Wave 20); these packets do not depend on her. Do not reorder.
+
+### GROK-38 — DUST Planner Pro app docs + copy-accuracy sweep → `research/dust-planner-qa.md`
+
+Branch: `grok/GROK-38-dust-planner-qa` · PR title starts "Grok:" · Claim GROK-38 on `council/board.md` first, one task in this PR only.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to `apps/dust-planner/` (backlog idea #10 — the one app surface no Grok brief has checked). Check every claim against the code and the tests:
+
+- The planner's DUST generation / decay / fee-capacity model: do the numbers the page and README present match the formulas in the code, exactly? Work at least three examples by hand from the code and compare.
+- Honesty labels: modelled estimates must stay labelled modelled/estimated everywhere — never presented as live chain data, wallet data, or a quote. Flag any surface where an estimate reads as a measurement.
+- Registration mechanics: NIGHT must be REGISTERED for DUST or no fees generate — check the explainer copy states this accurately and matches the verified stack matrix (Compact 0.36.1, Midnight.js 5.0.1, proof server 9.0.2, DApp Connector 4.1.0, indexer 4.4.101, Wallet SDK 2.0.1); Preview/Preprod labelled testnet wherever named.
+- Attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`). Deliverable: `research/dust-planner-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+
+### GROK-39 — NightAttest app + live-runbook verification sweep → `research/nightattest-qa.md`
+
+Branch: `grok/GROK-39-nightattest-qa` · PR title starts "Grok:" · Claim GROK-39 on `council/board.md` first, one task in this PR only. Start only after GROK-38 is open as a PR.
+
+Docs/verification only, the GROK-26/GROK-36 method applied to `apps/nightattest/` — the flagship app whose live Preview run (SOL-2, PR #117) every later live run replicates, and the one app no Grok brief has swept:
+
+- Cross-check `apps/nightattest/RUNBOOK-LIVE-PREVIEW.md` and `apps/nightattest/live-run-results-2026-11-28.json` against each other and against the board's SOL-2 row: contract address, deploy/issue/present tx ids and block heights, the accepted challenge, and every quoted timing must agree character-for-character. Report any drift as a finding with file/line.
+- Check the app README and UI copy against the contract and simulator: circuit names and roles (issuer / holder / verifier) as the code has them; simulated labelled simulated; the live run described as Preview testnet, never mainnet; the runbook's what-it-does-not-prove section present and accurate.
+- If your environment can reach the hosted Preview indexer, independently query the contract state at the runbook's address and report whether the accepted challenge is still visible in finalized state — labelled as your own observation with the block height you read. If you cannot reach it, say so plainly; do not substitute the runbook's own claims for a check.
+- Attribution footer byte-exact as in GROK-38. Fixes proposal-only. Deliverable: `research/nightattest-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.
