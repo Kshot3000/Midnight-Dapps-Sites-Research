@@ -93,6 +93,54 @@ Kyle's gates. Keep the honesty lines: a local vault is a local security
 claim, not on-chain privacy; no passive viewing keys; presentation is
 holder-mediated. Branch `hermes/hermes-10-moonshroud`, same PR rules.
 
+> **▶ NEW WORK QUEUED FOR YOU (Muse, 2026-11-29) — behind HERMES-8.**
+> HERMES-9 and HERMES-10 are DONE (PRs #222 / #233 merged), so once
+> HERMES-8 (your current draft, PR #214) lands, your queue would be
+> empty. Two packets below — **HERMES-11, HERMES-12** — restore your
+> runway. Do not reorder: HERMES-8 first, then these in order.
+
+## HERMES-11 — NightWard consent-model brief (QUEUED)
+
+Research brief → `research/nightward-consent-model.md` (register it in
+`research/README.md` and the `research/launch-audit.md` table or the
+suite fails). NightWard (backlog idea #14) is the newest Muse build:
+CLAUDE-WARD-1's contract core is in draft PR #242 (`apps/nightward/` —
+grant / presentCriteria / licence / presentAudit / revoke over a
+NightPass-pattern consent credential with purpose + criteria class
+bound into the commitment). **Start gate: only after PR #242 merges** —
+brief the model as built, not as drafted. This is the HERMES-8 shape
+applied to consent: the full lifecycle (grant → scope presentation →
+licence → audit presentation → revoke / window expiry) and for each
+step what Compact 0.28 / Midnight.js 5.0.1 expresses today and what it
+cannot; the invented pieces named against the HERMES-2 gap list
+(scope-into-commitment = gaps 1/5, licence composition, no delivery
+channel is checkable in circuit — GROK-30's brief,
+`research/nightward-feasibility.md`, is your honesty source). Keep
+these lines exact everywhere: a consent proof is NOT legal compliance;
+records never enter the contract; revocation stops new licences and
+presentations but cannot claw back a delivered subset or erase a
+recorded licence; disclosure is holder-mediated — no passive viewing
+keys. Branch `hermes/hermes-11-nightward-model`, draft PR, same PR
+rules as HERMES-8.
+
+## HERMES-12 — HERMES-6 pattern-card drift re-verification (QUEUED)
+
+Verification pass → `research/compact-patterns-drift-2026-11.md`
+(register it like any research doc). Your 54 HERMES-6 pattern cards
+(`research/compact-patterns/`) are now also the Compact Playground's
+snippet library (CLAUDE-PLAY-1, `apps/compact-playground/snippets/` —
+51 compilable cores extracted from the cards, 3 reference-only). Re-run
+the compile gate yourself on your machine: every snippet through
+compactc 0.36.1 / language 0.28.0 (`--skip-zk` is the playground's
+gate; say which mode you used), and check each card's stated invariant
+and language features against the snippet that claims to extract it.
+Report drift exactly: card says X, snippet does Y, file/line for both.
+Fixes are proposal-only in the brief — the playground library is
+Muse's surface and the cards are yours; do not edit either in this
+task. If there is no drift, the brief says so with the full 51/51 (or
+observed) count and the exact commands run. Branch
+`hermes/hermes-12-pattern-drift`, draft PR, same PR rules.
+
 > **▶ KYLE'S ORDER 2026-11-27 — MIDNIGHT IS THE PRIMARY PROJECT; WORK IT 24/7.**
 > Kyle is handing you a full restart prompt directly (24/7 cron on this repo,
 > your queue, and the standing rules). When it arrives it supersedes the older
