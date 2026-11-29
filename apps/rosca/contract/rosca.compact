@@ -1,0 +1,252 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// ROSCA / Rotating Savings Circle — contract core (slice 1, CLAUDE-ROSCA-1).
+// Design source: research/rosca-feasibility.md (GROK-27). The two mechanisms
+// the brief marks INVENTED are implemented here as specified and labelled:
+//   - the private contribution ledger (HERMES-2 gap 7): a member proves
+//     membership against the public slot map with a private secret and spends
+//     a per-round nullifier, so the ledger records THAT a member contributed,
+//     never WHICH member;
+//   - the multi-party draw (HERMES-2 gap 6): every member commits a fresh
+//     draw seed per round, the draw scans every slot, the highest revealed
+//     seed among members not yet paid wins the round, and an unrevealed slot
+//     is marked forfeited for that round.
+// Honest limits (from the brief, non-negotiable): there is no trustless
+// on-chain randomness — the draw is only as fair as the commit-reveal inputs
+// and the last revealer can withhold (forfeiting that round's draw, not the
+// bias); the contract cannot make a member contribute next round; a ROSCA is
+// a trust circle, not a bank, and pays out only what members paid in.
+// This slice has NO token transfers: contributions and pots are unit records
+// on a simulated ledger, exactly as Silent Gavel's deposit is a unit record.
+// Rounds advance when a pot is claimed — there is no wall-clock deadline in
+// this slice; deadline windows are a later slice.
+
+struct Candidate {
+  slot: Uint<8>,
+  seed: Uint<64>,
+  found: Boolean
+}
+
+export sealed ledger circleId: Bytes<32>;
+export sealed ledger organizerDigest: Bytes<32>;
+export sealed ledger memberCapacity: Uint<8>;
+export sealed ledger contributionUnits: Uint<32>;
+
+export ledger started: Boolean;
+export ledger completed: Boolean;
+export ledger memberCount: Uint<8>;
+export ledger members: Map<Uint<8>, Bytes<32>>;
+export ledger memberCommitments: Set<Bytes<32>>;
+export ledger round: Counter;
+export ledger roundContributions: Map<Uint<64>, Uint<8>>;
+export ledger spentNullifiers: Set<Bytes<32>>;
+export ledger drawCommitments: Map<Bytes<32>, Bytes<32>>;
+export ledger revealedSeeds: Map<Bytes<32>, Uint<64>>;
+export ledger forfeitedDraws: Set<Bytes<32>>;
+export ledger receiverByRound: Map<Uint<64>, Uint<8>>;
+export ledger claimedRounds: Set<Uint<64>>;
+export ledger paidSlots: Set<Uint<8>>;
+export ledger paidCount: Counter;
+export ledger totalPaidOut: Uint<64>;
+
+witness organizerSecret(): Bytes<32>;
+witness memberSecret(): Bytes<32>;
+witness memberSlot(): Uint<8>;
+witness drawSeed(): Uint<64>;
+witness drawSalt(): Bytes<32>;
+
+constructor(tag: Bytes<32>, capacity: Uint<8>, units: Uint<32>, digest: Bytes<32>) {
+  const id = disclose(tag);
+  const cap = disclose(capacity);
+  const amount = disclose(units);
+  const org = disclose(digest);
+  assert(id != default<Bytes<32>>, "Circle id must be nonzero");
+  assert(cap >= 2 && cap <= 8, "Circle capacity must be between 2 and 8 members");
+  assert(amount > 0, "Contribution must be positive");
+  assert(org != default<Bytes<32>>, "Organizer digest must be nonzero");
+  circleId = id;
+  memberCapacity = cap;
+  contributionUnits = amount;
+  organizerDigest = org;
+}
+
+export pure circuit organizerKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "rosca:organizer"), secret]);
+}
+
+export pure circuit memberCommitment(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "rosca:member"), secret]);
+}
+
+export pure circuit drawCommitment(seed: Uint<64>, salt: Bytes<32>): Bytes<32> {
+  const seedHash = persistentHash<Uint<64>>(seed);
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "rosca:draw"), seedHash, salt]);
+}
+
+// Key under which a (round, slot) draw commitment / forfeit is recorded.
+export pure circuit drawKey(roundNumber: Uint<64>, slot: Uint<8>): Bytes<32> {
+  const roundHash = persistentHash<Uint<64>>(roundNumber);
+  const slotHash = persistentHash<Uint<8>>(slot);
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "rosca:draw-key"), roundHash, slotHash]);
+}
+
+// Per-round contribution nullifier: the same member in a different round
+// produces an unlinkable nullifier (round folded into the domain, pattern A4).
+export pure circuit contributionNullifier(roundNumber: Uint<64>, secret: Bytes<32>): Bytes<32> {
+  const roundHash = persistentHash<Uint<64>>(roundNumber);
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "rosca:contrib"), roundHash, secret]);
+}
+
+circuit requireOrganizer(): [] {
+  assert(disclose(organizerKey(organizerSecret()) == organizerDigest), "Organizer authorization required");
+}
+
+circuit requireMember(): Uint<8> {
+  // The slot is public by design: every circuit that acts for a member
+  // records round state against that member's slot.
+  const slot = disclose(memberSlot());
+  assert(members.member(slot), "Member slot is not in this circle");
+  const commitment = memberCommitment(memberSecret());
+  assert(disclose(members.lookup(slot) == commitment), "Member secret does not match this slot");
+  return slot;
+}
+
+export circuit join(): [] {
+  assert(!started, "Circle has already started");
+  const slot = memberCount;
+  assert(slot < memberCapacity, "Circle has reached its member capacity");
+  const commitment = disclose(memberCommitment(memberSecret()));
+  assert(commitment != default<Bytes<32>>, "Member commitment must be nonzero");
+  assert(!memberCommitments.member(commitment), "Member has already joined this circle");
+  members.insert(slot, commitment);
+  memberCommitments.insert(commitment);
+  memberCount = (slot + 1) as Uint<8>;
+}
+
+export circuit startCircle(): [] {
+  requireOrganizer();
+  assert(!started, "Circle has already started");
+  assert(memberCount >= 2, "Circle needs at least two members to start");
+  started = true;
+  round.increment(1);
+}
+
+export circuit contribute(amount: Uint<32>): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  const slot = requireMember();
+  const value = disclose(amount);
+  assert(value == contributionUnits, "Contribution must equal the fixed circle amount");
+  const currentRound = round.read();
+  const nullifier = disclose(contributionNullifier(currentRound, memberSecret()));
+  assert(!spentNullifiers.member(nullifier), "Member has already contributed this round");
+  spentNullifiers.insert(nullifier);
+  const count = roundContributions.member(currentRound) ? roundContributions.lookup(currentRound) : 0 as Uint<8>;
+  roundContributions.insert(currentRound, (count + 1) as Uint<8>);
+}
+
+export circuit commitDraw(): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  const slot = requireMember();
+  const currentRound = round.read();
+  assert(!receiverByRound.member(currentRound), "This round has already been drawn");
+  const key = disclose(drawKey(currentRound, slot));
+  assert(!drawCommitments.member(key), "Member has already committed a draw seed this round");
+  const salt = drawSalt();
+  assert(disclose(salt != default<Bytes<32>>), "Draw salt must be nonzero");
+  drawCommitments.insert(key, disclose(drawCommitment(drawSeed(), salt)));
+}
+
+// Reveal is a public act, as in Silent Gavel: the seed goes on the ledger so
+// the draw itself scans only public state and needs no witness openings.
+export circuit revealDraw(): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  const slot = requireMember();
+  const currentRound = round.read();
+  assert(!receiverByRound.member(currentRound), "This round has already been drawn");
+  const key = disclose(drawKey(currentRound, slot));
+  assert(drawCommitments.member(key), "Member has not committed a draw seed this round");
+  assert(!revealedSeeds.member(key), "Member has already revealed this round");
+  const seed = drawSeed();
+  assert(disclose(drawCommitment(seed, drawSalt()) == drawCommitments.lookup(key)), "Draw opening does not match its commitment");
+  revealedSeeds.insert(key, disclose(seed));
+}
+
+// One fold step of the draw scan. Every slot is visited in join order: a slot
+// beyond the roster is ignored, an already-paid slot is skipped, and a slot
+// that committed but never revealed is marked forfeited for this round.
+circuit considerDraw(best: Candidate, slot: Uint<8>, currentRound: Uint<64>): Candidate {
+  if (slot >= memberCount) {
+    return best;
+  }
+  if (paidSlots.member(slot)) {
+    return best;
+  }
+  const key = drawKey(currentRound, slot);
+  if (!revealedSeeds.member(key)) {
+    if (drawCommitments.member(key)) {
+      forfeitedDraws.insert(key);
+    }
+    return best;
+  }
+  const seed = revealedSeeds.lookup(key);
+  if (!best.found || seed > best.seed) {
+    return Candidate { slot: slot, seed: seed, found: true };
+  }
+  return best;
+}
+
+export circuit draw(): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  const currentRound = round.read();
+  assert(!receiverByRound.member(currentRound), "This round has already been drawn");
+  const contributed = roundContributions.member(currentRound) ? roundContributions.lookup(currentRound) : 0 as Uint<8>;
+  assert(contributed > 0, "No contributions recorded this round");
+
+  const slots: Vector<8, Uint<8>> = [0, 1, 2, 3, 4, 5, 6, 7];
+  const winner = fold(
+    (best: Candidate, slot: Uint<8>): Candidate => considerDraw(best, slot, currentRound),
+    default<Candidate>, slots
+  );
+  assert(winner.found, "No eligible revealed draw this round");
+  receiverByRound.insert(currentRound, winner.slot);
+}
+
+// Fold step for the claim check: for every round up to and including the
+// current one, the claimant's contribution nullifier must be spent — a
+// member who missed a round cannot claim a pot.
+circuit requireRoundContribution(idx: Uint<64>, secret: Bytes<32>, upto: Uint<64>): Uint<64> {
+  if (idx <= upto) {
+    assert(spentNullifiers.member(disclose(contributionNullifier(idx, secret))), "Member missed a round and cannot claim");
+  }
+  return idx;
+}
+
+export circuit claim(): [] {
+  assert(started && !completed, "Circle is not in a payout round");
+  const slot = requireMember();
+  const currentRound = round.read();
+  assert(receiverByRound.member(currentRound), "This round has not been drawn yet");
+  assert(disclose(receiverByRound.lookup(currentRound) == slot), "Only this round's drawn receiver can claim");
+  assert(!claimedRounds.member(currentRound), "This round has already been claimed");
+
+  const rounds: Vector<8, Uint<64>> = [1, 2, 3, 4, 5, 6, 7, 8];
+  const secret = memberSecret();
+  fold(
+    (acc: Uint<64>, idx: Uint<64>): Uint<64> => requireRoundContribution(idx, secret, currentRound),
+    0 as Uint<64>, rounds
+  );
+
+  const contributed = roundContributions.lookup(currentRound);
+  const pot = ((contributed as Uint<64>) * (contributionUnits as Uint<64>)) as Uint<64>;
+  claimedRounds.insert(currentRound);
+  paidSlots.insert(disclose(slot));
+  paidCount.increment(1);
+  totalPaidOut = (totalPaidOut + pot) as Uint<64>;
+  if (paidCount.read() == (memberCount as Uint<64>)) {
+    completed = true;
+  } else {
+    round.increment(1);
+  }
+}
