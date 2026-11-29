@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101215">
+  <meta name="description" content="A simulated BlackBox threshold evidence escrow for the Midnight Preview testnet design.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>BlackBox · Threshold evidence escrow</title>
+  <link rel="stylesheet" href="./blackbox.css">
+  <script type="module" src="./blackbox.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#report"><span class="brand-mark" aria-hidden="true"></span>BlackBox</a>
+      <nav class="hub-link" aria-label="Project">
+        <a href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">Midnight Dapps</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="mode">Simulated demo <span aria-hidden="true">/</span> Preview testnet design</p>
+        <h1 id="page-title">BlackBox</h1>
+        <p class="descriptor">Threshold evidence escrow</p>
+        <p class="hero-description">Independent insiders corroborate the same incident. The portal keeps its evidence view sealed until the threshold is reached.</p>
+      </div>
+      <div class="hero-vault" aria-hidden="true"></div>
+    </section>
+
+    <div class="demo-note"><strong>Use fictional material only.</strong> This simulation keeps reports in this tab. Reload to clear the session.</div>
+    <noscript><p class="feedback">Enable JavaScript to explore the simulation.</p></noscript>
+    <p id="startup" class="feedback" role="status" hidden></p>
+
+    <div class="workspace" id="demo-interface" hidden>
+      <nav class="role-nav" aria-label="BlackBox views">
+        <a data-view="report" href="#report" aria-current="page">Reporter</a>
+        <a data-view="monitor" href="#monitor">Transparency Monitor</a>
+        <a data-view="investigate" href="#investigate">Investigator Portal</a>
+      </nav>
+
+      <section class="report-layout" id="report" aria-label="Reporter">
+        <aside class="progress-panel panel" aria-labelledby="steps-title">
+          <h2 id="steps-title">Report progress</h2>
+          <ol class="step-list">
+            <li data-step-indicator="1" aria-current="step"><span class="step-number" aria-hidden="true">1</span> Verify credential</li>
+            <li data-step-indicator="2"><span class="step-number" aria-hidden="true">2</span> Identify incident</li>
+            <li data-step-indicator="3"><span class="step-number" aria-hidden="true">3</span> Protect evidence</li>
+            <li data-step-indicator="4"><span class="step-number" aria-hidden="true">4</span> Submit report</li>
+          </ol>
+          <div class="privacy-note">
+            <strong>Where data goes</strong>
+            <p>The planned ledger holds tags, counts, nullifiers, and pointers. Encrypted evidence stays in off-chain storage.</p>
+          </div>
+        </aside>
+
+        <div class="panel report-panel">
+          <section data-step="1" aria-labelledby="verify-title">
+            <h2 id="verify-title" tabindex="-1">Verify your credential</h2>
+            <p class="section-copy">Choose a sample profile to check the simulated organization registry on this device.</p>
+            <form id="credential-form">
+              <label for="credential">Sample credential</label>
+              <select id="credential" name="credential" required></select>
+              <div class="actions"><button class="button primary" type="submit">Verify sample credential</button></div>
+            </form>
+            <div id="credential-result" class="feedback" role="status" hidden></div>
+            <div class="actions" id="credential-next" hidden>
+              <button class="button primary" type="button" id="to-incident">Continue to incident</button>
+            </div>
+          </section>
+
+          <section data-step="2" aria-labelledby="incident-title" hidden>
+            <h2 id="incident-title" tabindex="-1">Identify the incident</h2>
+            <p class="section-copy">Select the matching organization, category, and target so independent insiders can corroborate the same incident.</p>
+            <form id="incident-form">
+              <div class="fields">
+                <div><label for="organization">Organization</label><select id="organization" name="organization" required></select></div>
+                <div><label for="category">Category</label><select id="category" name="category" required></select></div>
+                <div><label for="target">Target</label><select id="target" name="target" required></select></div>
+              </div>
+              <p class="hint">Structured selections produce a public incident tag in the planned contract. People who know the available selections may be able to guess that tag.</p>
+              <div class="actions">
+                <button class="button primary" type="submit">Continue to evidence</button>
+                <button class="button quiet" type="button" data-back="1">Back</button>
+              </div>
+            </form>
+            <div id="incident-result" class="feedback" role="status" hidden></div>
+          </section>
+
+          <section data-step="3" aria-labelledby="evidence-title" hidden>
+            <h2 id="evidence-title" tabindex="-1">Protect evidence</h2>
+            <p class="section-copy">Try a sample image or choose a fictional PNG or JPEG up to 5 MB. The browser re-encodes the image and encrypts the result on this device.</p>
+            <form id="evidence-form">
+              <label for="image-file">Choose a fictional image</label>
+              <input id="image-file" name="image" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-describedby="file-note">
+              <p class="hint" id="file-note">Re-encoding strips original file metadata on a best-effort basis. Visible details may still identify someone.</p>
+              <div class="actions">
+                <button class="button secondary" id="sample" type="button">Use sample image</button>
+                <button class="button secondary" id="seal-file" type="submit" disabled>Scrub and encrypt image</button>
+              </div>
+            </form>
+            <ul class="protection" aria-label="Image protection status">
+              <li data-protection="metadata"><span>Original file metadata</span><strong>Waiting for image</strong></li>
+              <li data-protection="encryption"><span>Local AES-256-GCM encryption</span><strong>Waiting for image</strong></li>
+            </ul>
+            <div id="evidence-result" class="feedback" role="status" hidden></div>
+            <div class="actions">
+              <button class="button primary" id="to-submit" type="button" disabled>Continue to submission</button>
+              <button class="button quiet" type="button" data-back="2">Back</button>
+            </div>
+          </section>
+
+          <section data-step="4" aria-labelledby="submit-title" hidden>
+            <h2 id="submit-title" tabindex="-1">Proof and submission</h2>
+            <div id="review">
+              <p class="section-copy">Review the simulated incident and encrypted image before submitting.</p>
+              <dl class="review-list">
+                <div><dt>Organization</dt><dd id="review-org"></dd></div>
+                <div><dt>Category and target</dt><dd id="review-incident"></dd></div>
+                <div><dt>Evidence</dt><dd>Encrypted in this tab</dd></div>
+                <div><dt>Fee</dt><dd>Simulated gasless submission</dd></div>
+              </dl>
+              <p class="hint">This demo checks sample membership and per-incident duplicate reports. It creates no proof bytes and sends no transaction. In the planned flow, a sponsor pays DUST.</p>
+              <div class="actions">
+                <button class="button primary" type="button" id="submit-report">Simulate proof and submit</button>
+                <button class="button secondary" type="button" id="restart-report" hidden>Restart report</button>
+                <button class="button quiet" type="button" data-back="3">Back</button>
+              </div>
+            </div>
+            <div id="submit-result" class="feedback" role="status" hidden></div>
+            <section class="receipt" id="receipt" aria-labelledby="receipt-title" hidden>
+              <h3 id="receipt-title" tabindex="-1">Anonymous simulated receipt</h3>
+              <p class="progress-value" id="receipt-progress"></p>
+              <progress id="receipt-meter" aria-label="Simulated corroboration threshold"></progress>
+              <p class="hint">Count at submission. Independent insiders are counted by distinct issued secrets in the planned contract.</p>
+              <label for="receipt-reference">Receipt reference</label>
+              <input id="receipt-reference" type="text" readonly spellcheck="false">
+              <div class="actions">
+                <button class="button secondary" type="button" id="copy-receipt">Copy receipt</button>
+                <button class="button quiet" type="button" id="new-report">Start another simulated report</button>
+              </div>
+              <p id="copy-result" role="status"></p>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <section id="monitor" class="panel role-panel" aria-labelledby="monitor-title" hidden>
+        <h2 id="monitor-title" tabindex="-1">Transparency Monitor</h2>
+        <p class="section-copy">Read-only aggregates from this simulated session.</p>
+        <dl class="metrics">
+          <div><dt>Active organizations</dt><dd id="monitor-orgs">—</dd></div>
+          <div><dt>Thresholds reached</dt><dd id="monitor-thresholds">—</dd></div>
+          <div><dt>Sponsor DUST health</dt><dd id="monitor-sponsor">—</dd><dd class="hint">Sample status. No wallet queried.</dd></div>
+        </dl>
+        <p class="hint">The sponsor must register NIGHT for DUST generation before fees can be generated on Preview testnet.</p>
+      </section>
+
+      <section id="investigate" class="panel role-panel" aria-labelledby="investigate-title" hidden>
+        <h2 id="investigate-title" tabindex="-1">Investigator Portal</h2>
+        <p class="section-copy">Connect a sample key to watch incidents for its organization and decrypt eligible sample evidence on this device.</p>
+        <div class="policy"><strong>Single-investigator-key mode · policy-enforced</strong>
+          <p>The portal gates access at the threshold. A key holder who obtains a capsule early could decrypt it. The production path uses a committee key-split.</p>
+        </div>
+        <form id="key-form">
+          <label for="key-organization">Sample key scope</label>
+          <select id="key-organization" name="key-organization" required></select>
+          <div class="actions"><button class="button primary" type="submit">Connect demo key</button></div>
+        </form>
+        <div id="watch" hidden>
+          <div class="watch-head"><h3>Incident watch</h3><button class="button quiet" type="button" id="disconnect-key">Disconnect key</button></div>
+          <p id="key-scope" class="hint" role="status"></p>
+          <p id="watch-empty" class="feedback" hidden>No simulated reports for this organization.</p>
+          <div id="watched-case" hidden>
+            <label for="incident-watch">Simulated incident</label>
+            <select id="incident-watch"></select>
+            <section class="case-state" id="case-state" aria-labelledby="case-title">
+              <h3 id="case-title"></h3>
+              <p class="progress-value" id="case-progress"></p>
+              <progress id="case-meter" aria-label="Simulated incident threshold"></progress>
+              <p class="hint" id="case-note"></p>
+              <div class="actions" id="open-evidence" hidden><button class="button primary" type="button" id="decrypt">Decrypt sample evidence locally</button></div>
+            </section>
+            <p id="decrypt-result" class="feedback" role="status" hidden></p>
+            <div id="decrypted-images" class="evidence-gallery"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+    <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+    <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+  </footer>
+</body>
+</html>

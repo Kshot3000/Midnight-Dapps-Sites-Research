@@ -244,6 +244,7 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
       copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
+    cp(new URL("../apps/blackbox/ui/", import.meta.url), join(root, "blackbox"), { recursive: true }),
   ]);
 
   return projects.length;
