@@ -26,6 +26,17 @@ npm test
 
 The compiler uses language **0.28.0** and the simulator pins Compact runtime **0.21.0**. The compile step generates circuit keys in the ignored `managed/nightward/` directory.
 
+## Three-role simulator UI
+
+`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (the data controller: grant Alice's and Bob's consents, revoke, advance the epoch), **Donor** (present against the buyer–auditor's fresh challenge, in scope or — for Alice asking about purpose 2 — out of scope, so visitors can see the rejection that consumes nothing) and **Buyer–Auditor** (issue a fresh challenge, record a licence as Alice, present an audit as Bob; buyer and auditor share the contract's one accepted-challenges set). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice consented to purpose 1 “AI training” / class 1 “cohort A”, Bob to purpose 2 “clinical research” / class 2 “cohort B”, consent windows ending at epoch 3) so the panels can share one widget flow; the secrets and scope witnesses stay in the tab's memory and never land on the simulated ledger — only commitments, status records, licences and accepted challenges are public there. Licences recorded from the UI use a fresh random licence id and a fixed payment of 250 per call — a public simulator stand-in; no tokens move. It generates no proofs, connects to no wallet or network, delivers no data, and — as the honesty boundary above states — a consent proof is not legal compliance and revocation cannot claw back data already delivered off-chain.
+
+```sh
+cd apps/nightward
+npm run compile
+npm run build
+npm run test:browser
+```
+
 ## How the proof works in this slice
 
 - **Grant.** Issuer only. The issuer computes the consent commitment from the holder's secret plus the consented purpose code and criteria class (all stay off-ledger; only the commitment is granted) plus a window-end epoch, bound into the Merkle leaf exactly as in NightPass — the holder cannot extend it.
@@ -47,6 +58,7 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 | Records / donor privacy | Compiled local simulator. The public ledger fields carry no records, dataset, donor or scope-witness value after grant, presentation and licence; only commitments, status records, licences and accepted challenges are public. |
 | Auditor presentation | Compiled local simulator. One presentation per fresh challenge across all presentation types; the auditor cannot widen the question beyond the granted scope. |
 | Expiry and revocation | Compiled local simulator. Presentations and licences fail past the window end and after revocation; a self-extended window fails the leaf-path check; other donors are unaffected; a licence recorded before revocation stays recorded. |
+| Three-role simulator UI | Browser simulator over the same compiled contract: issuer / donor / buyer–auditor panels, in-scope presentation and replay rejection, out-of-scope rejection leaving the challenge unconsumed, licence recording and audit presentation, exact attribution footer at desktop and mobile widths. Simulated ledger only — no proofs, no wallet, no network. |
 | Delivery, proving, live run | Open. Off-chain delivery channels, real proving and a Preview testnet run are separate later work, and the legal surface is the owner's call before any real-data use. |
 
 Pattern references: [NightPass](../nightpass/) (the credential core this builds on), [Private Payroll Proof](../payroll/) (two-fact commitment sibling), [`research/nightward-feasibility.md`](../../research/nightward-feasibility.md) (GROK-30 — the design and honesty source for this slice).
