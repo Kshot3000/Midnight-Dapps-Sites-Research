@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try the Private Payroll Proof flow with the local Compact contract simulator.">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Payroll Proof · Private Payroll Proof</title>
+  <link rel="stylesheet" href="./src/payroll.css">
+  <script type="module" src="./src/payroll.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
+        <span class="moon" aria-hidden="true"></span>
+        Midnight Dapps
+      </a>
+      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll">Source &amp; setup</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
+        <h1 id="title">Payroll Proof</h1>
+        <p class="intro">Two booleans for the verifier — salary above our threshold? tenure long enough? — proven in circuit, with the exact pay, the tenure and the employer never revealed.</p>
+        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record. All results stay in this tab. Reload to start a new session.</p>
+      </div>
+      <div class="eclipse" aria-hidden="true"></div>
+    </section>
+
+    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+    <p id="boot-status" class="boot-status" role="status" hidden></p>
+    <div class="workspace">
+      <div class="workbench">
+        <nav class="role-nav" aria-label="Payroll Proof roles">
+          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
+          <button type="button" data-role="holder" aria-controls="holder" aria-pressed="false">Holder</button>
+          <button type="button" data-role="verifier" aria-controls="verifier" aria-pressed="false">Verifier</button>
+        </nav>
+
+        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
+          <h2 id="issuer-title">Attest a payroll credential</h2>
+          <p class="role-intro">The issuer — an employer or payroll provider — attests two facts once: Alice at a salary of 85000 with 30 months' tenure, Bob at 42000 with 8 months, in this simulated session. Both facts are bound into one credential commitment; only the commitment lands on the ledger, and the employer's identity never does. Credentials expire at epoch 3, and advancing the epoch walks the session toward expiry. Revoking Alice removes her leaf from the active tree — the step an issuer takes when employment ends.</p>
+          <fieldset id="issuer-controls" disabled>
+            <div class="actions">
+              <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
+              <button id="issue-bob" class="button" type="button">Issue Bob's credential</button>
+              <button id="revoke-alice" class="button" type="button">Revoke Alice's credential</button>
+              <button id="advance-epoch" class="button" type="button">Advance epoch</button>
+            </div>
+          </fieldset>
+          <p id="issuer-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="holder" class="role-panel" aria-labelledby="holder-title" hidden>
+          <h2 id="holder-title">Answer the verifier's challenge</h2>
+          <p class="role-intro">The holder answers the verifier's fresh challenge themselves — disclosure on Midnight is holder-mediated, so there is no passive employer feed. Each presentation proves one attested fact meets the verifier's threshold; both facts stay witnesses and neither is revealed, including the fact that was not asked about. A failed answer consumes nothing: the same challenge can still be answered by a holder who meets the threshold.</p>
+          <fieldset id="holder-controls" disabled>
+            <div class="actions">
+              <button id="present-comp-alice" class="button primary" type="button">Present Alice's salary proof</button>
+              <button id="present-comp-bob" class="button" type="button">Present Bob's salary proof</button>
+              <button id="present-tenure-alice" class="button" type="button">Present Alice's tenure proof</button>
+              <button id="present-tenure-bob" class="button" type="button">Present Bob's tenure proof</button>
+            </div>
+          </fieldset>
+          <p id="holder-status" class="feedback" role="status"></p>
+        </section>
+
+        <section id="verifier" class="role-panel" aria-labelledby="verifier-title" hidden>
+          <h2 id="verifier-title">Ask two booleans</h2>
+          <p class="role-intro">The verifier's public policies are a salary threshold of 50000 and a tenure threshold of 24 months. Each check starts with a fresh challenge, so an accepted answer cannot be replayed — here or anywhere else. The verifier learns the boolean for its challenge and nothing else: not the salary, not the tenure, not the employer.</p>
+          <fieldset id="verifier-controls" disabled>
+            <div class="actions">
+              <button id="new-challenge" class="button primary" type="button">New challenge</button>
+            </div>
+          </fieldset>
+          <p id="verifier-status" class="feedback" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="context" aria-label="Simulation and privacy">
+        <section class="context-card" aria-labelledby="ledger-title">
+          <h2 id="ledger-title">Simulated ledger</h2>
+          <dl class="ledger">
+            <div><dt>Credentials issued</dt><dd id="issued">—</dd></div>
+            <div><dt>Challenges accepted</dt><dd id="accepted">—</dd></div>
+            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
+            <div><dt>Alice's credential</dt><dd id="alice-status">—</dd></div>
+            <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
+            <div><dt>Current challenge</dt><dd id="challenge">—</dd></div>
+          </dl>
+        </section>
+        <section class="context-card privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">What the circuit reveals</h2>
+          <dl>
+            <dt>Private throughout</dt>
+            <dd>Each holder's secret, attested salary and tenure, and the issuer's secret. The ledger holds only credential commitments, status records and accepted challenges.</dd>
+            <dt>Public on a deployed contract</dt>
+            <dd>The issuer digest, the commitments, expiry epochs, the verifier's thresholds, and which challenges were accepted. Transaction timing and metadata can still reveal patterns.</dd>
+            <dt>Honest limits</dt>
+            <dd>This slice generates no proofs and verifies no real-world payroll record: a proof shows the issuer attested the fact — it does not show the underlying payroll record was honest. There is no passive employer feed and no viewing key.</dd>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>

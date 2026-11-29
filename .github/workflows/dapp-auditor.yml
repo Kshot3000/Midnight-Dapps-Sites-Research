@@ -1,0 +1,33 @@
+name: Dapp Auditor checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/dapp-auditor/**'
+      - '.github/workflows/dapp-auditor.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/dapp-auditor/**'
+      - '.github/workflows/dapp-auditor.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  auditor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/dapp-auditor
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: npm install --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
