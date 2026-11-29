@@ -1110,3 +1110,47 @@ Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/privacy-score/`
   say so; simulated labelled simulated, Preview labelled testnet,
   footers byte-exact. Fixes proposal-only. Index + guard test in
   the GROK-9 style.
+
+## Wave 30 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-44 is DONE (PRs #244/#245, merged 2026-11-29).
+GROK-45 (Wave 28, Dapp Auditor sweep) is your current packet and
+GROK-46 (Wave 29, Privacy Score Directory sweep) is the only one
+beyond it, so this wave queues GROK-47 so the swarm again holds
+two packets beyond its current one. In backlog order the next
+built app surface no Grok brief has swept is NightWard
+(`apps/nightward/`, backlog idea #14, contract core merged via
+PR #242; its feasibility was GROK-30, the app itself never swept).
+Do not reorder.
+
+### GROK-47 — NightWard app docs + copy-accuracy sweep → `research/nightward-qa.md`
+
+Branch: `grok/GROK-47-nightward-qa` · PR title starts "Grok:" ·
+Claim GROK-47 on `council/board.md` first, one task in this PR only.
+Start only after GROK-46 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/nightward/`
+(contract core + local simulator, merged; a simulator UI slice may
+land separately — sweep what is on main when you start, and say
+which surfaces you covered):
+
+- Documented consent surface vs the code: grant / presentCriteria /
+  licence / presentAudit / revoke / window expiry — what each
+  circuit actually checks (scope bound into the commitment as
+  witnesses, asked scope disclosed, one answer per fresh challenge
+  across all presentation types) and where README or page copy
+  overstates it.
+- The honesty boundary held exactly: a consent proof shows the
+  issuer attested the consent — never that consent was informed,
+  freely given, lawful, or legal compliance in any jurisdiction;
+  records and donor identity never on-chain; revocation stops new
+  licences and presentations but cannot claw back delivered data
+  or erase recorded licences; licence payment amounts are public
+  simulator stand-ins and no tokens move; disclosure is
+  holder-mediated with no viewing keys or silent checks. Flag any
+  copy that softens any of these.
+- Live status honest: no live Preview run exists for this app —
+  say so; simulated labelled simulated, Preview labelled testnet,
+  footers byte-exact. Fixes proposal-only. Index + guard test in
+  the GROK-9 style.
+- Same no-personal-information rules as GROK-21.
