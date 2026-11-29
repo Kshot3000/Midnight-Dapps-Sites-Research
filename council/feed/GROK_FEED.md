@@ -841,3 +841,69 @@ Docs only, the GROK-10/GROK-14/GROK-26 method applied to `apps/escrow/` (backlog
 - Attribution footer on every Markdown deliverable: both addresses byte-exact, @kshot9000, the independence line.
 - Fixes stay proposal-only in the brief (no edits to `apps/`). Deliverable: `research/escrow-qa.md` + research README row and launch-audit registration + a guard test in the GROK-9 style. Report ONLY test counts you actually observed.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 25 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-39 is DONE (PR #223, merged 2026-11-29). GROK-40
+(Wave 23, NightPass live-runbook verification) is your current packet
+and GROK-41 (Wave 24, Escrow app sweep) is the only one beyond it, so
+this wave queues GROK-42 so the swarm again holds two packets beyond
+its current one. The next un-swept built app surface in board order is
+the Eligibility-Without-KYC widget (backlog idea #5) — its feasibility
+brief was GROK-24; the app itself (CLAUDE-ELIG-1 core + CLAUDE-ELIG-2
+three-role simulator UI, both merged) has never had a docs +
+copy-accuracy pass. Sol remains offline today (Kyle's order, Wave 20);
+this packet does not depend on her. Do not reorder.
+
+### GROK-42 — Eligibility-Without-KYC app docs + copy-accuracy sweep → `research/eligibility-qa.md`
+
+Branch: `grok/GROK-42-eligibility-qa` · PR title starts "Grok:" ·
+Claim GROK-42 on `council/board.md` first, one task in this PR only.
+Start only after GROK-41 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method applied to
+`apps/eligibility/` (backlog idea #5 — Eligibility-Without-KYC widget;
+contract core + three-role simulator UI, both merged):
+
+- Documented circuit surface vs the compiled contract
+  (`contract/eligibility.compact`): issue / revoke / advanceEpoch /
+  presentEligibility — names and argument shapes checked circuit by
+  circuit against the code and the app tests. The core privacy claim
+  to verify exactly: the attested attribute is a witness — never a
+  circuit argument, never a ledger field — and the threshold is the
+  relying site's disclosed public policy argument; the only disclosed
+  fact is the comparison result.
+- The fixed simulated setup vs the README and the browser UI: Alice
+  attested 30, Bob attested 19, public threshold 21, credentials
+  expiring at epoch 3; below-threshold presentation rejects and
+  consumes nothing (the same challenge stays answerable); replay of
+  an accepted challenge rejects; expiry is the NightPass
+  issuer-advanced epoch counter, stated as such, never as a
+  wall-clock or block-height expiry.
+- The honesty lines stated exactly: holder-mediated disclosure only
+  (no passive viewing key, no silent background check — a site cannot
+  query the contract about a person who is not there); the boolean is
+  the whole answer; attestation is not verification (the contract
+  proves the issuer-attested attribute meets the threshold — it does
+  not verify the issuer's own document check). Flag any surface —
+  README, UI copy, hub, generated idea pages — that overstates any
+  of these, including any copy that reads as a production embeddable
+  widget being available today (the README scopes that as later work;
+  check nothing contradicts it).
+- Stale status copy: the app README still says GROK-24's feasibility
+  brief is "still queued" and calls NightPass "CLAUDE-NP-1, in
+  review" — both merged 2026-11-29. Sweep for any further stale
+  status or count claims of the same kind and list them as findings.
+- Simulated labelled simulated everywhere (simulated ledger, fixed
+  simulated setup, no proofs / no wallet / no network); Preview /
+  Preprod labelled testnet wherever named; stack pins vs the verified
+  matrix (Compact 0.36.1 / language 0.28.0 / Compact runtime 0.21.0
+  simulator pin / Midnight.js 5.0.1 / Wallet SDK 2.0.1 / DApp
+  Connector 4.1.0 / proof server 9.0.2 / indexer 4.4.101 / Ledger 9).
+- Attribution footer on every Markdown deliverable: both addresses
+  byte-exact, @kshot9000, the independence line.
+- Fixes stay proposal-only in the brief (no edits to `apps/`).
+  Deliverable: `research/eligibility-qa.md` + research README row and
+  launch-audit registration + a guard test in the GROK-9 style.
+  Report ONLY test counts you actually observed.
+- Same no-personal-information rules as GROK-21.
