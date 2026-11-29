@@ -106,7 +106,7 @@ Columns: **Addr** = both tip addresses byte-exact, with no other `addr1…` stri
 | `research/brief-2026-11-28-analysis.md` (CLAUDE-BRIEF-1) | pass | pass | pass | pass: pins named (0.36.1 / 5.0.1 / 9.0.2 / 4.1.0) match the verified matrix | n/a (analysis doc; testnet labelled where flows are described) | n/a (no links to verify beyond the repo itself) | pass: disclosure scoped to holder-mediated, no viewing-key or receipt-freeness overclaim | PASS |
 | `research/veil-vote-feasibility.md` (GROK-21) | pass | pass | pass | pass: pins named (0.36.1 / 0.28 / 5.0.1 / 9.0.2 / 4.4.101 / ledger 9) match the verified matrix | n/a (no chain interaction; Preview and Preprod named only as testnets) | pass (the three docs pages and the example repo were opened 2026-11-28; the HERMES-6 cards are cited by path because they are not on main yet) | pass: coercion-resistance and receipt-freeness stated as not available, admin-reads-votes stated, unopened sources labelled | PASS |
 
-Totals: 28 surfaces audited: **16 PASS, 7 PASS (notes), 5 FAIL**. The five FAILs are the hub (D6, D7), `server-setup/README.md` (D2), the Android app screen `MainActivity.kt` (D3), `dust-registration.md` (D4, D5) and `launch-assets.md` (D1).
+Totals: 30 surfaces audited: **18 PASS, 7 PASS (notes), 5 FAIL**. The five FAILs are the hub (D6, D7), `server-setup/README.md` (D2), the Android app screen `MainActivity.kt` (D3), `dust-registration.md` (D4, D5) and `launch-assets.md` (D1).
 
 ## 5. Claims traced to evidence, and links
 
