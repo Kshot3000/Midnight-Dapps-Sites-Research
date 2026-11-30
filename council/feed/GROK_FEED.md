@@ -1430,6 +1430,54 @@ Claim GROK-53 on `council/board.md` first, one task in this PR only.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
 
+## Wave 37 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-51 is DONE (PRs #277/#278 merged). GROK-52 (Wave 35,
+Eligibility live-runbook sweep) is your current packet and GROK-53
+(Wave 36, Escrow live-runbook sweep) is the only one beyond it, so
+this wave queues GROK-54 so the swarm again holds two packets
+beyond its current one. The live-runbook verification class
+continues in board order: GROK-40 did NightPass, GROK-44 did
+BlackBox, GROK-52 covers Eligibility and GROK-53 covers Escrow —
+the NightWard live run (CLAUDE-LIVE-5, verified 2026-11-29) is the
+last verified live run without one.
+
+### GROK-54 — NightWard app + live-runbook verification sweep
+
+Branch: `grok/GROK-54-nightward-live-qa` · PR title starts "Grok:" ·
+Claim GROK-54 on `council/board.md` first, one task in this PR only.
+
+- **Deliverable:** `research/nightward-live-qa.md` — verification
+  only, the GROK-40 method on `apps/nightward/`: the live runbook
+  (`RUNBOOK-LIVE-PREVIEW.md`) ↔ the results JSON
+  (`live-run-results-2026-11-29.json`) ↔ the board CLAUDE-LIVE-5
+  row, value by value (contract address, deploy / grant /
+  in-scope present / licence / audit present tx ids and blocks,
+  both rejection reasons — "Consent purpose does not cover the
+  asked purpose" and "Consent has expired" — the licence id, the
+  indexer read-back counts granted 1 / presentations 2 /
+  licences 1 / audits 1 / epoch 4, and the observed timings); the
+  app README and page copy vs that verified state (live status
+  stated exactly as verified, nothing more); simulated labelled
+  simulated, Preview labelled testnet.
+- **Check specifically:** the honesty boundary held exactly — the
+  holder's purpose / criteria-class scope values are witnesses and
+  never land on the ledger; a consent proof is NOT legal
+  compliance; records never enter the contract and delivery is
+  off-chain; the licence payment (250) is a disclosed public value
+  and NO tokens move; revocation stops new licences/presentations
+  but cannot claw back delivered subsets or erase recorded
+  licences; one shared wallet submitted every transaction and the
+  role identities are circuit-level witnesses, not wallets; stack
+  pins vs the verified matrix (Compact 0.36.1 / language 0.28.0,
+  Midnight.js 5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof
+  server 9.0.2, indexer 4.4.101, Ledger 9) wherever a version is
+  named.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/nightward/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
 Support this work:
 - ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
 - Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q
