@@ -1819,3 +1819,67 @@ Deliverable: `research/moonshroud-vault-surface-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 44 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-58 is DONE (PR #310, merged 2026-11-30). GROK-59
+(Wave 42, Moonshroud slices 5–6) is your current packet and GROK-60
+(Wave 43, slices 7–8) is the only one beyond it, so this wave queues
+GROK-61 so the swarm again holds two packets beyond its current
+one. Since GROK-60 was queued, two more Moonshroud slices landed —
+the review-core correction (CLAUDE-SHROUD-9, PR #309 merged) and the
+extension self-containment + mediator hardening slice
+(CLAUDE-SHROUD-10, PR #312 merged), both built directly from your
+GROK-57 / GROK-58 findings. GROK-61 verifies exactly those two
+slices: that the fixes do what their RESOLVED marks in your briefs
+claim. (A further slice, CLAUDE-SHROUD-11 — the opt-in persistent
+vault backend on the review page — is in draft PR #313 at queue
+time; note it as in-flight, do not sweep it.) Moonshroud still has
+NO live run and claims none.
+
+### GROK-61 — Moonshroud review-core correction + extension/mediation fixes verification sweep
+
+Branch: `grok/GROK-61-moonshroud-fixes-qa` · PR title starts "Grok:" ·
+Claim GROK-61 on `council/board.md` first, one task in this PR only.
+Start only after GROK-60 is open as a PR.
+
+Deliverable: `research/moonshroud-fixes-qa.md`.
+
+- **Question:** do the slice-9 core (`apps/moonshroud/src/review.mjs`)
+  and the slice-10 extension package + mediator
+  (`apps/moonshroud/extension/`, `apps/moonshroud/src/mediate.mjs`)
+  do and say exactly what their board rows (CLAUDE-SHROUD-9 /
+  CLAUDE-SHROUD-10), the README, and the RESOLVED marks in
+  `research/moonshroud-qa.md` (GROK-57 F1–F4) and
+  `research/moonshroud-ext-qa.md` (GROK-58 F1–F4, F6, F7) claim?
+  Method: the GROK-45 app-QA sweep — run the app suite, re-run your
+  own GROK-57/58 probes against the current tree, and read the
+  surfaces against each other and against the DApp Connector 4.1.0
+  `api.d.ts`.
+- **Check specifically (slice 9):** every reviewed method name is a
+  real 4.1.0 name or is marked invented in the review itself; the
+  three old names (`balanceTransaction`, `transferTransaction`,
+  `proveTransaction`) review as unknown and blocked;
+  `getProvingProvider`'s disclosure summary is marked invented;
+  `connect()` claims no address sharing; a method named like an
+  inherited object key reviews as blocked, never throws; a
+  `presentCredential` with no origin is reject-worthy (high) and
+  every review marks the shown origin as browser-observed sample
+  data.
+- **Check specifically (slice 10):** loaded unpacked from
+  `apps/moonshroud/extension/` exactly as the README says, the popup
+  renders its samples, mediation log and vault surface with no
+  module errors (your GROK-58 probe X1, re-run); every
+  `extension/src/` copy is byte-identical to its `src/` source and
+  the drift test actually fails on a deliberate drift (show it);
+  the mediator forwards exactly the reviewed snapshot — a decider
+  that mutates the request during its await cannot change what the
+  wallet stub receives (probe M6, re-run); a throwing decider or
+  wallet still leaves a log entry; the log handed to callers cannot
+  be appended to or rewritten from outside; the manifest is
+  unchanged (no permissions, no host access, no content scripts,
+  no background worker) and nothing intercepts `window.midnight`.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
