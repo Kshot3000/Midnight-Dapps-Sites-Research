@@ -21,7 +21,7 @@ restore on the review page (slice 13) + that backup surface in the
 extension popup (slice 15) + mediation and review fixes (slice 16) +
 persistent vault storage in the extension popup (slice 17 — the
 manifest's first permission, `storage`, taken for exactly this) +
-backup and storage-messaging fixes (slice 20).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -528,6 +528,25 @@ fixes all six:
   the GROK-60 guard's F2 predicate counts instead of merely matching,
   and the Forget assertions follow `webStorage.clear()` replacing
   `getWebStorage()?.clear()` now that the backend is probed at load.)
+
+## CI for the app suite (slice 21)
+
+Moonshroud was the only app in this repo with no CI workflow — the
+gap the Grok QA briefs kept flagging (GROK-60 F6, GROK-63 G1: the
+app test that counts the surfaces' `finally` clears is stronger
+than the root guard, "but no CI workflow runs the app suite").
+`.github/workflows/moonshroud.yml` now runs, on any change to
+`apps/moonshroud/`, the Moonshroud root guards, or the workflow
+itself: the app suite (`npm test` in `apps/moonshroud/`), the
+extension re-sync with a drift failure (`extension/src/` must stay
+byte-identical to `src/`), and the root guard suite. A root guard
+(`tests/moonshroud-ci.test.mjs`) pins the workflow's shape so it
+cannot silently lose a step. Honest limits: this closes the
+"no CI runs the app suite" half of F6 — DOM-driving surface tests
+remain an open gap, as GROK-60 stated — and a workflow only runs
+when GitHub Actions runs on the account; until then the same three
+commands are the local verification, and they are what this
+slice's PR reports.
 
 ## Next slices
 
