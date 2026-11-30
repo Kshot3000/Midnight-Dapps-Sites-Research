@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Moonshroud — request review (simulated shell)",
+  "version": "0.1.0",
+  "description": "Simulated Moonshroud review screen as a loadable extension shell. No wallet, no network, no site access: it reviews fixed sample requests only.",
+  "action": {
+    "default_title": "Moonshroud review (simulated)",
+    "default_popup": "popup.html"
+  }
+}

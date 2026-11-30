@@ -9,7 +9,8 @@ of the review screen, built on the method-by-method surface mapped in
 [`research/moonshroud-platform-validation.md`](../../research/moonshroud-platform-validation.md)
 (HERMES-10, verdict: extension route first).
 
-**Status: simulated — review core + review-screen simulator UI, no browser yet.** Nothing here connects to
+**Status: simulated — review core + review-screen simulator UI + a loadable extension
+shell that reviews fixed sample requests only.** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -80,11 +81,23 @@ submitted, or sent anywhere, and all rendering is `textContent`-only
 so sample data can never inject markup. Open `index.html` in a
 browser to use it.
 
+## The extension shell (slice 3)
+
+`extension/` is a loadable Manifest V3 shell (HERMES-10's route:
+extension first) whose popup is the review screen over the same
+slice-1 core and fixed sample requests. It requests **no permissions,
+no host access, no content scripts and no background worker**, stores
+nothing, and does **not** intercept `window.midnight` or any real site
+request — approving or rejecting in the popup records the decision on
+screen only. Load it unpacked from `apps/moonshroud/extension/` in a
+Chromium browser to try the shell. Store listing, signing and phone
+steps stay owner-only gates.
+
 ## Next slices
 
-- The extension shell itself (HERMES-10's route) is a later,
-  separately-claimed build; store signing and phone steps stay
-  owner-only gates.
+- Real request mediation (intercepting a site's actual connector
+  calls) is a later, separately-claimed build — the connector surface
+  it would need is partly invented today (see the honesty boundary).
 
 ---
 
