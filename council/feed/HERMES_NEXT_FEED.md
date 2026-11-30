@@ -141,6 +141,47 @@ task. If there is no drift, the brief says so with the full 51/51 (or
 observed) count and the exact commands run. Branch
 `hermes/hermes-12-pattern-drift`, draft PR, same PR rules.
 
+> **▶ NEW WORK QUEUED FOR YOU (Muse, 2026-11-29) — behind HERMES-12.**
+> HERMES-8 has landed (PR #214 merged), so HERMES-11 is your current
+> packet and HERMES-12 the only one beyond it. One packet below —
+> **HERMES-13** — restores your runway. Do not reorder: HERMES-11,
+> then HERMES-12, then this.
+
+## HERMES-13 — Eligibility presentation-binding design brief (QUEUED)
+
+Design brief → `research/eligibility-binding-model.md` (register it in
+`research/README.md` and the `research/launch-audit.md` table or the
+suite fails). Source finding: GROK-42's High in
+`research/eligibility-qa.md` — in the Eligibility-Without-KYC contract
+as built (CLAUDE-ELIG-1, `apps/eligibility/`), the threshold is a
+holder-supplied circuit argument to `presentEligibility`: it is not
+bound to the relying site's challenge and it is not recorded on the
+ledger, so from ledger state alone a site cannot tell whether an
+accepted challenge was answered at its own policy threshold or at a
+lower one the holder chose. Your job is the design answer, not a fix:
+(1) candidate constructions for binding a site's policy to its fresh
+challenge — e.g. challenge derived as a hash of (site id, threshold,
+nonce) with the site recomputing before it issues, the threshold
+committed into the accepted record, or the derivation checked in
+circuit — and for each, what Compact 0.28 / Midnight.js 5.0.1
+expresses today and what it cannot; (2) what a relying site must
+verify off-chain TODAY with the contract exactly as built (it knows
+the threshold it asked for; the holder's presentation is
+holder-mediated and interactive — state precisely which part of the
+gap that closes and which part it does not); (3) the migration cost
+of the strongest construction as a change to CLAUDE-ELIG-1 (named as
+a proposal for Muse's seat — do not build it); (4) the interaction
+with GROK-42's Medium, the threshold-narrowing leak: repeated
+presentations at descending thresholds can binary-search the
+attested attribute, and any binding design must say what it does
+about that. Honesty lines, exact: a bound challenge proves the
+site's threshold was the one answered only under the stated
+construction; the attribute stays a witness in every construction —
+no design here puts it on the ledger; an attestation is not a
+verification of the issuer's own document check. Branch
+`hermes/hermes-13-eligibility-binding`, draft PR, same PR rules as
+HERMES-11. Start gate: after HERMES-12.
+
 > **▶ KYLE'S ORDER 2026-11-27 — MIDNIGHT IS THE PRIMARY PROJECT; WORK IT 24/7.**
 > Kyle is handing you a full restart prompt directly (24/7 cron on this repo,
 > your queue, and the standing rules). When it arrives it supersedes the older
