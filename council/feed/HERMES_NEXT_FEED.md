@@ -147,6 +147,38 @@ observed) count and the exact commands run. Branch
 > **HERMES-13** — restores your runway. Do not reorder: HERMES-11,
 > then HERMES-12, then this.
 
+## HERMES-14 — Escrow lifecycle-model brief (QUEUED)
+
+Model brief → `research/escrow-model.md` (register it in
+`research/README.md` and the `research/launch-audit.md` table or the
+suite fails). Subject: the Confidential Freelance Escrow build exactly
+as merged (CLAUDE-ESC-1 contract core + CLAUDE-ESC-2 three-role UI,
+`apps/escrow/`) and its live Preview (testnet) evidence (CLAUDE-LIVE-4,
+`apps/escrow/RUNBOOK-LIVE-PREVIEW.md` + results JSON — if the live run
+has not verified when you start, say so in the brief and model the
+simulator evidence only; never describe an in-flight run as shipped).
+Your job, in the HERMES-8 / HERMES-11 form: (1) the full lifecycle
+table — open → funded → delivered → released / refunded / disputed →
+arbiter-resolved — with, for each transition, the circuit, the role
+secret it requires, the phase assert and deadline assert it enforces,
+and what lands on the ledger versus what stays a witness (the amount
+and its nonce never land; the work commitment does); (2) for each
+step, what Compact 0.28 / Midnight.js 5.0.1 expresses today and what
+it cannot — name the invented pieces against the HERMES-2 gap list
+(the timer paths `releaseAfterReview` / `refundIfExpired` are
+invented; there is no token movement anywhere in this build); (3) the
+deadline model stated exactly: block-time comparisons against
+constructor-sealed deadlines, what that means on Preview (testnet)
+versus the simulator's manual clock, and what a production escrow
+would still need (token custody, milestone splits, arbiter selection)
+— as gaps, not roadmap promises. Honesty lines, exact: the contract
+proves the agreed rules were followed, never that the work is
+satisfactory; a delivery claim is a claim, not a verification; the
+lock and release move no tokens in this build; disclosure is
+holder-mediated — there are no passive viewing keys. Branch
+`hermes/hermes-14-escrow-model`, draft PR, same PR rules as
+HERMES-11. Start gate: after HERMES-13.
+
 ## HERMES-13 — Eligibility presentation-binding design brief (QUEUED)
 
 Design brief → `research/eligibility-binding-model.md` (register it in
