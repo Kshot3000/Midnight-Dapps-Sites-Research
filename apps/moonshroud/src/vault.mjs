@@ -22,11 +22,11 @@
 // throws.
 //
 // Persistence goes through a storage adapter ({ read, write, clear })
-// supplied by the caller. This slice ships only an in-memory adapter
-// for tests and simulators: nothing here writes to a disk, a browser
-// storage area, or a network, and the sample entries in the tests are
-// invented. Wiring the vault into the review UI or the extension —
-// with a real storage backend — is a later, separately-claimed slice.
+// supplied by the caller. As built in slice 6 this core shipped only
+// an in-memory adapter; slices 11 and 17 have since shipped real
+// backends (`src/storage.mjs`, `src/chrome-storage.mjs`) — the core
+// itself still writes nowhere on its own, and the sample entries in
+// the tests are invented. (History note, CLAUDE-SHROUD-18 / GROK-62 F4.)
 //
 // Honesty boundaries:
 // - A local vault is a LOCAL SECURITY CLAIM, not on-chain privacy
@@ -80,16 +80,22 @@ async function encryptJson(key, value) {
 
 const PAYLOAD_BUCKET_BYTES = 4096;
 
-// Seal the payload with its JSON padded (trailing spaces, which
-// JSON.parse ignores) up to the next bucket multiple, so ciphertext
-// length cannot track entry count within a bucket (GROK-59 F2).
+// Seal the payload with its JSON padded up to the next bucket
+// multiple, so ciphertext length shows at most which bucket the
+// vault falls into (GROK-59 F2). The padding is done in BYTES
+// (CLAUDE-SHROUD-18, fixing GROK-62 F1): the JSON is encoded first
+// and the byte array is filled with ASCII spaces (which JSON.parse
+// ignores) — padding the string with padEnd counted UTF-16 code
+// units, so any non-ASCII text overshot the bucket and the sealed
+// length tracked content size again.
 async function encryptPaddedJson(key, value) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
-  let text = JSON.stringify(value);
-  const size = encoder.encode(text).length;
-  const target = Math.max(PAYLOAD_BUCKET_BYTES, Math.ceil(size / PAYLOAD_BUCKET_BYTES) * PAYLOAD_BUCKET_BYTES);
-  text = text.padEnd(target, " ");
-  const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
+  const bytes = encoder.encode(JSON.stringify(value));
+  const target = Math.max(PAYLOAD_BUCKET_BYTES, Math.ceil(bytes.length / PAYLOAD_BUCKET_BYTES) * PAYLOAD_BUCKET_BYTES);
+  const padded = new Uint8Array(target);
+  padded.set(bytes);
+  padded.fill(0x20, bytes.length);
+  const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, padded);
   return { iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
 }
 
@@ -103,7 +109,8 @@ async function decryptJson(key, sealed) {
 }
 
 // In-memory storage adapter: the sealed blob lives in a closure and
-// nowhere else. Tests and simulators only — a real backend is a later
+// nowhere else. Tests and simulators use it; the real backends live
+// in `src/storage.mjs` / `src/chrome-storage.mjs` (slices 11 / 17).
 // slice's decision, not this core's.
 export function createMemoryStorage() {
   let blob = null;

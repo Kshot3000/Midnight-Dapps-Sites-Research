@@ -23,10 +23,12 @@
 //   it, openVault on this adapter fails with "no vault", and nothing
 //   short of a backup the user made themselves can bring it back.
 //
-// The extension popup does NOT use this adapter in this slice: it
-// stays on the in-memory adapter and the manifest stays
-// permissionless (no "storage" permission). Persisting inside the
-// extension is a separate later decision.
+// As built in slice 11 the extension popup did NOT use this
+// adapter: it stayed on the in-memory adapter and the manifest
+// stayed permissionless. That is history — slice 17
+// (CLAUDE-SHROUD-17) gave the manifest its first permission
+// ("storage") and the popup its own adapter
+// (`src/chrome-storage.mjs`). (Updated CLAUDE-SHROUD-18 / GROK-62 F4.)
 
 export const VAULT_STORAGE_KEY = "moonshroud.vault.v1";
 

@@ -153,6 +153,20 @@ test("sealed payload length stays in one bucket across 0-2 small entries (F2)", 
   assert.equal(lengths[1], lengths[2]);
 });
 
+test("sealed payload length stays in the bucket for non-ASCII entries (GROK-62 F1)", async () => {
+  const lengths = [];
+  for (const secret of ["x".repeat(1000), "é".repeat(500), "é".repeat(1300), "😀".repeat(900)]) {
+    const storage = createMemoryStorage();
+    const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+    await vault.addEntry({ kind: "note", label: "n", secret });
+    lengths.push(JSON.parse(storage.read()).payload.data.length);
+  }
+  // "x"×1000 and "é"×500 are the same UTF-8 byte count; every case
+  // here fits the first 4 KiB bucket, so all four lengths are equal.
+  assert.equal(new Set(lengths).size, 1);
+  assert.equal(lengths[0], 5484);
+});
+
 test("updateEntry refuses values addEntry would refuse (F3)", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage,  ...FAST });

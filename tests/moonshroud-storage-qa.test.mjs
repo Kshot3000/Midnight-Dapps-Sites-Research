@@ -104,12 +104,14 @@ test("the vault core, the storage adapter and the bundled copies still hold the 
   assert.match(ui, /getWebStorage\(\)\?\.clear\(\);/);
 });
 
-test("F1 and F2 stay honest: they are listed exactly while the code still behaves as probed", () => {
+test("F1 and F2 are marked RESOLVED exactly while the code no longer behaves as probed", () => {
   const content = brief();
-  // F1 is open while the bucket target is measured in bytes but padded with padEnd (code units).
+  // F1 was open while the bucket target was measured in bytes but padded with padEnd (code units);
+  // CLAUDE-SHROUD-18 pads in bytes, so the row must carry its RESOLVED mark.
   const f1Open = /text = text\.padEnd\(target, " "\);/.test(code(vault));
-  assert.equal(/^\| F1 \| Medium \| `apps\/moonshroud\/src\/vault\.mjs:89-91`/m.test(content), f1Open);
-  // F2 is open while the backup buttons re-pick (and rebind) the page's storage.
+  assert.equal(/^\| F1 \| Medium \|.*RESOLVED in CLAUDE-SHROUD-18/m.test(content), !f1Open);
+  // F2 was open while the backup buttons re-picked (and rebound) the page's storage;
+  // CLAUDE-SHROUD-18 gives them backupStorage(), so the row must carry its RESOLVED mark.
   const f2Open = /exportSealedBackup\(pickStorage\(\)\)/.test(code(vaultUi));
-  assert.equal(/^\| F2 \| Low \| `apps\/moonshroud\/vault-ui\.js:138-140, 222, 238`/m.test(content), f2Open);
+  assert.equal(/^\| F2 \| Low \|.*RESOLVED in CLAUDE-SHROUD-18/m.test(content), !f2Open);
 });

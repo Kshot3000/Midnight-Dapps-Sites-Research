@@ -140,6 +140,14 @@ function pickStorage() {
   return activeStorage;
 }
 
+// The backup buttons get their OWN storage choice (CLAUDE-SHROUD-18,
+// fixing GROK-62 F2): they must not rebind activeStorage, or Lock /
+// Forget would afterwards describe — and act on — a storage the open
+// vault does not live in.
+function backupStorage() {
+  return persistCheckbox.checked ? (getWebStorage() ?? memoryStorage) : memoryStorage;
+}
+
 function storageModeText() {
   return webStorage && activeStorage === webStorage
     ? "Its sealed blob is kept on this device (this browser's local storage) so it survives a reload; the passphrase was never stored."
@@ -219,7 +227,7 @@ async function addEntry() {
 
 async function exportBackup() {
   try {
-    const text = await exportSealedBackup(pickStorage());
+    const text = await exportSealedBackup(backupStorage());
     backupText.value = text;
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const link = document.createElement("a");
@@ -235,7 +243,7 @@ async function exportBackup() {
 
 async function restoreBackup() {
   try {
-    await importSealedBackup(pickStorage(), backupText.value);
+    await importSealedBackup(backupStorage(), backupText.value);
     backupText.value = "";
     setStatus("Backup restored into the storage picked above. Nothing was unlocked — open the vault with its passphrase as usual.");
   } catch (error) {

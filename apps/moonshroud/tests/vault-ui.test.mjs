@@ -69,8 +69,10 @@ test("the vault surface wires the real core, memory by default and persistent on
   assert.match(ui, /from "\.\/src\/vault\.mjs"/);
   assert.match(ui, /from "\.\/src\/storage\.mjs"/);
   assert.match(ui, /from "\.\/src\/backup\.mjs"/);
-  assert.match(ui, /exportSealedBackup\(pickStorage\(\)\)/);
-  assert.match(ui, /importSealedBackup\(pickStorage\(\), backupText\.value\)/);
+  assert.match(ui, /function backupStorage\(\) \{\n  return persistCheckbox\.checked/);
+  assert.doesNotMatch(ui.slice(ui.indexOf("async function exportBackup"), ui.indexOf("createButton.addEventListener")), /pickStorage\(\)/);
+  assert.match(ui, /exportSealedBackup\(backupStorage\(\)\)/);
+  assert.match(ui, /importSealedBackup\(backupStorage\(\), backupText\.value\)/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createWebStorage\(\{ backend: window\.localStorage \}\)/);
   assert.match(ui, /function getWebStorage\(\)/);

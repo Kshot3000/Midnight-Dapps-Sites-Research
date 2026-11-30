@@ -297,7 +297,8 @@ GROK-59 found the vault core did not run in a browser at all: it
 encoded base64 with Node's `Buffer`, so Create threw on both shipped
 surfaces (F1, High). Slice 12 makes the core portable (`btoa`/`atob`,
 present in Node ≥24 and browsers), pads the sealed payload to a
-4 KiB bucket so ciphertext length cannot track entry count (F2),
+4 KiB bucket so ciphertext length shows at most which 4 KiB bucket
+the vault falls into, not an entry count (F2),
 and runs `updateEntry` through the same field validation as
 `addEntry`, origin type included (F3). Regression tests run the
 core with `Buffer` deleted, assert equal blob lengths across
@@ -420,6 +421,34 @@ slice-15 backup remains the user's copy outside the profile. If the
 extension storage area is unavailable, the popup falls back to the
 in-memory adapter and says so on screen — in that mode closing the
 popup still destroys the vault, exactly as slices 8–16 behaved.
+
+## Vault byte-padding + backup storage fixes (slice 18)
+
+GROK-62 swept slices 11–12 and found five defects; this slice fixes
+all five, and its brief's findings are marked RESOLVED there:
+
+- **F1 (Medium)** — the 4 KiB bucket was measured in UTF-8 bytes but
+  padded in UTF-16 code units (`padEnd`), so any non-ASCII entry
+  overshot the bucket and the sealed length tracked content size
+  again. `encryptPaddedJson` now encodes first and pads the byte
+  array with ASCII spaces to the bucket; a regression test seals
+  ASCII and non-ASCII secrets of equal byte count and asserts one
+  identical bucket length.
+- **F2** — the backup buttons re-picked the page's storage, rebinding
+  `activeStorage`, so Lock / Forget afterwards described (and Forget
+  acted on) a storage the open vault did not live in. The buttons now
+  use their own `backupStorage()` choice; `activeStorage` is set only
+  by Create / Open. (One guard assertion in `tests/vault-ui.test.mjs`
+  flipped from the `pickStorage()` shape to the `backupStorage()`
+  shape — stated here, as slice 14 stated its flip.)
+- **F3** — the slice-12 README sentence now states the bucket bound
+  exactly ("at most which 4 KiB bucket"), not "cannot track entry
+  count".
+- **F4** — stale present-tense comments in `src/vault.mjs` and
+  `src/storage.mjs` (in-memory only / manifest permissionless) are
+  marked as the slice history they are; slices 11 and 17 shipped the
+  real backends.
+- **F5** — tests for F1 and F2 above.
 
 ## Next slices
 
