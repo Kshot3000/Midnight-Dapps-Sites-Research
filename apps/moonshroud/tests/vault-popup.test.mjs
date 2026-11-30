@@ -83,9 +83,13 @@ test("the popup vault surface wires the real core over the persistent adapter, t
 });
 
 // Slice 15 (CLAUDE-SHROUD-15): the popup gains the slice-13 backup
-// surface over its in-memory storage — the only way a popup vault
-// survives the popup closing. Exercised through the real cores in
-// exactly the order popup-vault.js drives them.
+// surface. At slice 15 the popup's storage was in-memory only and a
+// copied-out backup was the only way a popup vault survived the
+// popup closing; since slice 17 (CLAUDE-SHROUD-17) the popup's
+// storage is the persistent chrome-storage cache, with the
+// in-memory adapter as its fallback, and the backup remains the
+// user's copy outside the device profile. Exercised through the
+// real cores in exactly the order popup-vault.js drives them.
 test("the popup backup flow works end to end: export, restore into fresh popup memory, open", async () => {
   const source = createMemoryStorage();
   const vault = await createVault({ passphrase: "invented popup passphrase", storage: source, iterations: 1_000 });
@@ -101,6 +105,89 @@ test("the popup backup flow works end to end: export, restore into fresh popup m
   const reopened = await openVault({ passphrase: "invented popup passphrase", storage: target });
   assert.equal(reopened.listEntries().length, 1);
   await assert.rejects(() => exportSealedBackup(createMemoryStorage()), /no vault to back up/);
+});
+
+// GROK-64 F2 (CLAUDE-SHROUD-22): the backup flow must also run
+// through the adapter the popup actually uses since slice 17 — the
+// chrome-storage cache over a fake area — not memory only.
+test("the popup backup flow works end to end through the chrome-storage cache (CLAUDE-SHROUD-22)", async () => {
+  const { createChromeStorageCache, POPUP_VAULT_KEY } = await import("../src/chrome-storage.mjs");
+  const fakeArea = () => {
+    const map = new Map();
+    return {
+      map,
+      get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+      set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+      remove: async (k) => map.delete(k),
+    };
+  };
+  const sourceArea = fakeArea();
+  const source = await createChromeStorageCache({ area: sourceArea });
+  const vault = await createVault({ passphrase: "invented popup passphrase", storage: source, iterations: 1_000 });
+  await vault.addEntry({ kind: "note", label: "Invented cached backup entry", secret: "invented cached backup secret", origin: null });
+  vault.lock();
+  await source.flush();
+  const backup = await exportSealedBackup(source);
+  assert.equal(backup, sourceArea.map.get(POPUP_VAULT_KEY), "export reads exactly the persisted blob");
+
+  const target = await createChromeStorageCache({ area: fakeArea() });
+  await importSealedBackup(target, backup);
+  await target.flush();
+  const reopened = await openVault({ passphrase: "invented popup passphrase", storage: target });
+  assert.equal(reopened.listEntries().length, 1);
+});
+
+// GROK-64 F1 (CLAUDE-SHROUD-22): a restore whose storage write fails
+// must leave no phantom vault behind — the cache rolls back on the
+// failed flush, so a retry is not refused and Open finds nothing
+// until a restore actually lands.
+test("a popup restore whose storage write fails leaves nothing behind and can be retried (CLAUDE-SHROUD-22)", async () => {
+  const { createChromeStorageCache } = await import("../src/chrome-storage.mjs");
+  const source = createMemoryStorage();
+  const vault = await createVault({ passphrase: "invented popup passphrase", storage: source, iterations: 1_000 });
+  vault.lock();
+  const backup = await exportSealedBackup(source);
+
+  const map = new Map();
+  let failing = true;
+  const area = {
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      if (failing) throw new Error("QUOTA_BYTES quota exceeded");
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const target = await createChromeStorageCache({ area });
+  await importSealedBackup(target, backup);
+  await assert.rejects(() => target.flush(), /QUOTA_BYTES/);
+  assert.equal(target.read(), null, "the failed restore's blob is rolled back out of the cache");
+  await assert.rejects(
+    () => openVault({ passphrase: "invented popup passphrase", storage: target }),
+    /no vault/,
+  );
+  failing = false;
+  await importSealedBackup(target, backup);
+  await target.flush();
+  const reopened = await openVault({ passphrase: "invented popup passphrase", storage: target });
+  assert.equal(reopened.isUnlocked(), true);
+});
+
+// GROK-64 F2 (CLAUDE-SHROUD-22): the wiring guards now pin the two
+// mutations GROK-64 showed surviving — a restore that unlocks, and
+// anything but the sealed backup reaching the backup box.
+test("the popup restore never unlocks and the backup box only ever holds the sealed backup (CLAUDE-SHROUD-22)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const restoreBody = ui.slice(ui.indexOf("async function restoreBackup()"), ui.indexOf("async function forget()"));
+  assert.doesNotMatch(restoreBody, /\bvault\s*=/, "restore must not assign the surface vault");
+  assert.doesNotMatch(restoreBody, /openVault|createVault/, "restore must not unlock anything");
+  assert.doesNotMatch(restoreBody, /passphraseInput/, "restore must not read the passphrase field");
+  const assignments = [...ui.matchAll(/backupText\.value = ([^;]+);/g)].map((m) => m[1].trim());
+  assert.deepEqual(
+    assignments.sort(),
+    ['""', "await exportSealedBackup(storage)"].sort(),
+    "the backup box is assigned only from exportSealedBackup(storage), or cleared",
+  );
 });
 
 test("the popup wires the sealed backup surface over the bundled backup core (CLAUDE-SHROUD-15)", async () => {

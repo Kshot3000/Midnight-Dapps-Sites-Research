@@ -193,12 +193,32 @@ async function exportBackup() {
 async function restoreBackup() {
   try {
     await importSealedBackup(storage, backupText.value);
-    await storage.flush?.();
-    backupText.value = "";
-    setStatus(`Backup restored into ${where()}. Nothing was unlocked — open the vault with its passphrase as usual.`);
   } catch (error) {
     setStatus(`Could not restore the backup: ${error.message}`);
+    return;
   }
+  try {
+    await storage.flush?.();
+  } catch (error) {
+    // CLAUDE-SHROUD-22 (GROK-64 F1): the write never landed, so the
+    // restore did not happen — roll the storage back explicitly
+    // (the chrome-storage adapter also rolls its cache back on a
+    // failed flush) and say so, instead of leaving a blob that
+    // blocks a retry and opens in-session while existing nowhere
+    // on disk.
+    storage.clear();
+    try {
+      await storage.flush?.();
+    } catch {
+      // The rollback remove failed too; the adapter's cache is
+      // already back at the last persisted value, which is what
+      // the next popup session will load.
+    }
+    setStatus(`Could not restore the backup: saving it failed (${error.message}). The restore did not land — nothing was kept, and you can try again.`);
+    return;
+  }
+  backupText.value = "";
+  setStatus(`Backup restored into ${where()}. Nothing was unlocked — open the vault with its passphrase as usual.`);
 }
 
 async function forget() {
