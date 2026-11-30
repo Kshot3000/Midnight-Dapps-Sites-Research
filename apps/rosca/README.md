@@ -31,7 +31,7 @@ The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the sim
 - **The draw is only as fair as the commit-reveal inputs.** There is no trustless on-chain randomness. A member who reveals last can see the outcome first and withhold their reveal; that forfeits their draw for the round but still lets them choose between two outcomes.
 - **A ROSCA is a trust circle, not a bank.** The contract cannot make a member contribute next round — a member who has already been paid can stop paying, and then later pots are smaller or the circle stalls (a drawn receiver who missed a round cannot claim, and this slice has no recovery path for that round). No yield and no interest: a ROSCA pays back what members put in, nothing more.
 - **Every action is a public transaction.** Contribution amounts are fixed and so public by design; what is hidden is which member paid, and within a circle of at most eight the anonymity set is only the circle.
-- **No deadlines in this slice.** Rounds advance when a pot is claimed; wall-clock deadline windows (pattern E9) are a later slice. No token transfers, no shielded payout, no live testnet run — those are separate, later work. Where a network is named elsewhere in this project, Preview and Preprod are **testnets**.
+- **No deadlines in this slice.** Rounds advance when a pot is claimed; wall-clock deadline windows (pattern E9) are a later slice. No token transfers and no shielded payout. The full circle ran live on Preview (testnet) on 2026-11-30 (CLAUDE-LIVE-7, verified end to end — see `RUNBOOK-LIVE-PREVIEW.md`); the browser surface in this folder remains the local simulator. Where a network is named elsewhere in this project, Preview and Preprod are **testnets**.
 
 ## Evidence
 
@@ -43,7 +43,8 @@ The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the sim
 | Missed round | Compiled local simulator. A drawn receiver who missed that round's contribution cannot claim, and nothing is paid out. |
 | Contribution privacy | Compiled local simulator. The ledger holds commitments and per-round nullifiers; member secrets never appear in public state. |
 | Browser full circle | Browser simulator (headless Chromium). The three-panel UI plays all three rounds: each member drawn once, total paid out 90 units, circle completes; a second contribution in a round is rejected in the UI. |
-| Proving, token custody and funded payout | Open. Key generation and simulated circuit evaluation establish the build and local rules only. |
+| Live full circle | Live Preview (testnet), 2026-11-30 (CLAUDE-LIVE-7). Contract `025080cd705b5a77d3bd8d0982103b6582cbfc120bde99e07d510a2b1d854eca`: three joins, three full rounds, a duplicate contribution rejected, every member paid exactly once (totalPaidOut 90 unit records), indexer read-back verified. See `RUNBOOK-LIVE-PREVIEW.md` + `live-run-results-2026-11-30.json`. |
+| Token custody and funded payout | Open. The live run moved no tokens — contributions and pots are unit records; key generation and circuit evaluation establish the rules only. |
 
 Pattern references: [ROSCA feasibility brief](../../research/rosca-feasibility.md), [Compact pattern cards](../../research/compact-patterns/README.md) (A4 round-scoped derivation, B6 nullifiers, D3 membership, E1 commit–reveal, E8 settlement deposits).
 
