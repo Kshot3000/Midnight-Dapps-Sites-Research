@@ -12,16 +12,21 @@ of the review screen, built on the method-by-method surface mapped in
 **Status: simulated — review core + review-screen simulator UI + a loadable extension
 shell that reviews fixed sample requests only + a simulated mediation layer over a
 wallet stub, now wired into both surfaces (slice 5) + the local vault core (slice 6)
-with its first surface on the review page (slice 7, in-memory adapter only).** Nothing here connects to
+with surfaces on the review page (slice 7) and in the extension popup (slice 8),
+in-memory adapter only + the review core corrected to the real DApp Connector
+4.1.0 method names (slice 9).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
 ## What the core does
 
 `src/review.mjs` reviews one request shaped like a DApp Connector
-**4.1.0** call (`connect`, balance reads, `balanceTransaction`,
-`transferTransaction`, `signData`, `proveTransaction`,
-`submitTransaction`) and returns, in plain terms:
+**4.1.0** call — the real 4.1.0 method names only (`connect`,
+`hintUsage`, connection/configuration reads, address, balance, DUST
+and history reads, `balanceUnsealedTransaction`,
+`balanceSealedTransaction`, `makeTransfer`, `makeIntent`, `signData`,
+`getProvingProvider`, `submitTransaction`), plus the one invented
+`presentCredential` — and returns, in plain terms:
 
 - **Shares** — what the site learns if the user approves
 - **Proves** — what is proven without revealing the underlying data
@@ -184,6 +189,38 @@ are invented samples the user types for the exercise — never a real
 credential: this is a model of the surface, not an audited password
 manager, and the vault remains a local security claim, not on-chain
 privacy.
+
+## The review-core correction (slice 9)
+
+GROK-57's verification sweep (`research/moonshroud-qa.md`) found the
+slice-1 core reviewed three method names that are **not** in DApp
+Connector 4.1.0 — `balanceTransaction`, `transferTransaction` and
+`proveTransaction` — without marking them invented, while the real
+4.1.0 names reviewed as unknown and blocked (F1, High). This slice
+fixes that and the sweep's two Medium findings against the core:
+
+- The reviewers now use the real 4.1.0 names:
+  `balanceUnsealedTransaction` / `balanceSealedTransaction` for
+  balancing, `makeTransfer` (and `makeIntent`) for transfers, and
+  `getProvingProvider` for proving — whose plain-language disclosure
+  summary is marked **invented**, because the wallet sees a
+  serialized preimage, not a labelled disclosure list (GROK-31).
+  Reviewers for the remaining real read methods are added
+  (`getShieldedAddresses`, `getUnshieldedAddress`, `getDustBalance`,
+  `getDustAddress`, `getTxHistory`, `getConfiguration`,
+  `getConnectionStatus`, `hintUsage`). The old names now review as
+  unknown and blocked.
+- `connect()` no longer claims to share the wallet's addresses: in
+  4.1.0 it hands over none — addresses leave only through the
+  `get*Address` calls, each reviewed on its own (F4).
+- A method named like an inherited object key (`constructor`,
+  `__proto__`, …) reviews as blocked instead of throwing (F2).
+- A `presentCredential` with no origin at all is now reject-worthy
+  (high), and every review marks the shown origin as the one the
+  browser would observe — sample data in this simulator (F3).
+
+Nothing else changes: still simulated, still no wallet, no network,
+no storage, and the default action is still always reject.
 
 ## Next slices
 
