@@ -122,3 +122,44 @@ test("the default KDF iteration count is the production value, not the test one"
   await createVault({ passphrase: PASS, storage });
   assert.equal(JSON.parse(storage.read()).iterations, 210_000);
 });
+
+// CLAUDE-SHROUD-12 regressions (GROK-59 F1/F2/F3/F7).
+test("the vault core runs with Node's Buffer absent, as in a browser (F1)", async () => {
+  const saved = globalThis.Buffer;
+  globalThis.Buffer = undefined;
+  try {
+    const storage = createMemoryStorage();
+    const vault = await createVault({ passphrase: PASS, storage,  ...FAST });
+    await vault.addEntry({ kind: "sign-in", label: "Example", secret: "invented-secret", origin: "https://example.invalid" });
+    vault.lock();
+    const reopened = await openVault({ passphrase: PASS, storage });
+    assert.equal(reopened.listEntries().length, 1);
+  } finally {
+    globalThis.Buffer = saved;
+  }
+});
+
+test("sealed payload length stays in one bucket across 0-2 small entries (F2)", async () => {
+  const lengths = [];
+  for (const count of [0, 1, 2]) {
+    const storage = createMemoryStorage();
+    const vault = await createVault({ passphrase: PASS, storage,  ...FAST });
+    for (let i = 0; i < count; i += 1) {
+      await vault.addEntry({ kind: "note", label: `n${i}`, secret: "x" });
+    }
+    lengths.push(JSON.parse(storage.read()).payload.data.length);
+  }
+  assert.equal(lengths[0], lengths[1]);
+  assert.equal(lengths[1], lengths[2]);
+});
+
+test("updateEntry refuses values addEntry would refuse (F3)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage,  ...FAST });
+  const entry = await vault.addEntry({ kind: "note", label: "n", secret: "s" });
+  await assert.rejects(() => vault.updateEntry(entry.id, { label: "" }));
+  await assert.rejects(() => vault.updateEntry(entry.id, { secret: "" }));
+  await assert.rejects(() => vault.updateEntry(entry.id, { secret: 42 }));
+  await assert.rejects(() => vault.updateEntry(entry.id, { origin: {} }));
+  await assert.rejects(() => vault.addEntry({ kind: "note", label: "n", secret: "s", origin: 42 }));
+});
