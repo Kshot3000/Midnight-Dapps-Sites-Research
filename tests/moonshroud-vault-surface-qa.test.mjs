@@ -94,8 +94,11 @@ test("the manifest and both vault surfaces still hold the boundaries the brief m
     assert.match(src, /function renderEntries\(\) \{\s*entryList\.replaceChildren\(\);\s*clearRevealed\(\);/, f);
   }
   // The popup stays on the in-memory adapter only and touches no storage area.
+  // CLAUDE-SHROUD-15 flip: backup.mjs is now allowed in the popup — slice 15
+  // wires the sealed-blob backup surface over that same in-memory adapter;
+  // it is still not a storage backend (no localStorage / storage.mjs).
   const pop = code(popup);
-  assert.doesNotMatch(pop, /localStorage|createWebStorage|storage\.mjs|backup\.mjs/);
+  assert.doesNotMatch(pop, /localStorage|createWebStorage|storage\.mjs/);
   assert.match(pop, /const storage = createMemoryStorage\(\);/);
   // The page is in-memory by default.
   assert.match(code(page), /let activeStorage = memoryStorage;/);

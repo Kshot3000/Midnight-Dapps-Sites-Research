@@ -17,7 +17,8 @@ in-memory adapter only + the review core corrected to the real DApp Connector
 4.1.0 method names (slice 9) + the extension made self-contained and the mediator
 hardened (slice 10) + an opt-in persistent storage backend for the vault on the
 review page (slice 11; the popup stays in-memory only) + sealed-blob backup and
-restore on the review page (slice 13).** Nothing here connects to
+restore on the review page (slice 13) + that backup surface in the
+extension popup (slice 15).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -346,6 +347,24 @@ F6 (the surface tests are static, so none of this was caught) is
 answered partially: slice 14 adds static regression assertions for
 each fix's shape; DOM-driving tests remain an open gap, stated
 honestly.
+
+## Sealed-blob backup in the extension popup (slice 15)
+
+Slice 13 gave the review page a backup surface; the popup vault had
+none, and its blob lives in popup memory only — closing the popup
+destroyed the vault with no way to keep it. Slice 15 brings the same
+surface to the popup (`extension/popup-vault.js` over the bundled
+`extension/src/backup.mjs`, kept byte-identical to `src/backup.mjs`
+by the sync script and the drift test): Export shows the **sealed
+blob only** in the popup's backup box for the user to copy out
+before closing the popup, and Restore writes a pasted backup back
+into popup memory. The slice-13 rules hold unchanged: a backup
+contains no passphrase and no plaintext, restore **never
+overwrites** a vault already in memory and unlocks nothing, and a
+tampered backup fails at open on the GCM verifier check. The
+manifest is unchanged — still no permissions, no storage backend,
+no network: a backup leaves the popup only as text the user copies
+themselves.
 
 ## Next slices
 
