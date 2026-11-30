@@ -95,13 +95,13 @@ test("the ROSCA surfaces still carry the honesty lines the brief cites, with byt
   assert.ok(readme.includes("**A ROSCA is a trust circle, not a bank.**"));
   assert.ok(readme.includes("No yield and no interest"));
   assert.ok(readme.includes("still lets them choose between two outcomes"));
-  assert.ok(readme.includes("no live testnet run"));
+  assert.ok(readme.includes("ran live on Preview (testnet) on 2026-11-30"));
   assert.ok(readme.includes("This private contribution ledger is **invented** (HERMES-2 gap 7)"));
   assert.ok(readme.includes("This multi-party draw is **invented** (HERMES-2 gap 6)"));
   assert.ok(page.includes("Local simulation"));
   assert.ok(page.includes("a ROSCA is a trust circle, not a bank"));
   assert.ok(page.includes("moves no assets"));
-  assert.ok(!existsSync(join(root, app + "RUNBOOK-LIVE-PREVIEW.md")), "a live runbook now exists: update the brief's live status");
+  assert.ok(existsSync(join(root, app + "RUNBOOK-LIVE-PREVIEW.md")), "the live runbook exists (CLAUDE-LIVE-7): the brief's live status was updated with it");
 });
 
 test("F1 and F2 stay honest: they are listed exactly while the slot disclosure and highest-seed rule remain", () => {
