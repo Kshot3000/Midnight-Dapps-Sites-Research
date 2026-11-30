@@ -122,3 +122,21 @@ test("samples are schematic only — no real addresses, keys or funds language",
   assert.doesNotMatch(raw, /addr1|mn_shield|seed phrase is|private key is/i);
   for (const s of SAMPLE_REQUESTS) assert.ok(["preview", "preprod", "mainnet"].includes(s.request.network));
 });
+
+test("a blank or whitespace origin is no origin at all (CLAUDE-SHROUD-16, GROK-61 F1)", () => {
+  for (const origin of ["", "   "]) {
+    const r = reviewRequest({
+      method: "presentCredential",
+      origin,
+      network: "preview",
+      params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+    });
+    assert.equal(r.origin, null, JSON.stringify(origin));
+    assert.equal(r.risk, "high", JSON.stringify(origin));
+    assert.ok(r.warnings.some((w) => w.includes("no origin at all")), JSON.stringify(origin));
+    assert.match(formatReview(r), /from \(no origin\)/);
+  }
+  const c = reviewRequest({ method: "connect", origin: "  ", network: "preview" });
+  assert.equal(c.origin, null);
+  assert.ok(c.warnings.some((w) => w.includes("no origin supplied")));
+});

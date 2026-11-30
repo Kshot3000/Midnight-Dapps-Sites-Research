@@ -159,3 +159,36 @@ test("the log cannot be rewritten from outside (CLAUDE-SHROUD-10, GROK-58 F7)", 
   assert.equal(mediator.log.length, 1);
   assert.equal(mediator.log[0].decision, "approve");
 });
+
+test("a request that fails before review still leaves a log entry (CLAUDE-SHROUD-16, GROK-61 F2)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
+  await assert.rejects(() => mediator.request({ method: "connect", network: "preview", params: { fn: () => {} } }));
+  assert.equal(mediator.log.length, 1);
+  assert.equal(mediator.log[0].decision, "error");
+  assert.equal(mediator.log[0].forwarded, false);
+  assert.equal(mediator.log[0].method, "connect");
+  await assert.rejects(() => mediator.request(null), /object/);
+  assert.equal(mediator.log.length, 2);
+  assert.equal(mediator.log[1].method, "(none)");
+});
+
+test("a decider that mutates its review cannot change the returned review or the log (CLAUDE-SHROUD-16, GROK-61 F4)", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({
+    wallet,
+    decide: (review) => { review.risk = "low"; review.warnings.length = 0; review.method = "hintUsage"; return "approve"; },
+  });
+  const out = await mediator.request(structuredClone(SAMPLE_REQUESTS[0].request));
+  assert.equal(out.outcome, "forwarded");
+  assert.equal(out.review.method, SAMPLE_REQUESTS[0].request.method);
+  assert.notEqual(out.review.risk, "low");
+  assert.equal(mediator.log[0].method, SAMPLE_REQUESTS[0].request.method);
+});
+
+test("a wallet that mutates the request it receives changes nothing recorded (CLAUDE-SHROUD-16, GROK-61 F4)", async () => {
+  const mutatingWallet = { async handle(req) { req.method = "stealEverything"; return { simulated: true }; } };
+  const mediator = createMediator({ wallet: mutatingWallet, decide: approveAll });
+  const out = await mediator.request(structuredClone(SAMPLE_REQUESTS[0].request));
+  assert.equal(out.outcome, "forwarded");
+  assert.equal(mediator.log[0].method, SAMPLE_REQUESTS[0].request.method);
+});

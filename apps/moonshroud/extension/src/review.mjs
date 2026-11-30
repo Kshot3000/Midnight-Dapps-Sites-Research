@@ -34,10 +34,17 @@ const HIGH = "high";
 const MEDIUM = "medium";
 const LOW = "low";
 
+// An origin counts only when it is a non-blank string (CLAUDE-SHROUD-16,
+// GROK-61 F1): "" or whitespace is no origin at all, exactly like
+// null / undefined — a blank origin must never review as a real one.
+export function normalizeOrigin(origin) {
+  return typeof origin === "string" && origin.trim() ? origin : null;
+}
+
 function base(method, origin) {
   return {
     method,
-    origin: origin ?? null,
+    origin: normalizeOrigin(origin),
     shares: [],
     proves: [],
     keepsPrivate: [],
@@ -225,7 +232,7 @@ const REVIEWERS = {
     if (!p.challenge || p.challengeFresh !== true) {
       r.warnings.push("no fresh challenge: a presentation without one can be replayed — reject");
     }
-    if (req.origin == null) {
+    if (normalizeOrigin(req.origin) == null) {
       r.warnings.push("no origin at all: a presentation cannot be bound to the site asking for it — reject");
     }
     if (p.originMatchesTab !== true) {
@@ -262,7 +269,7 @@ export function reviewRequest(req) {
   review.invented.push(
     "the origin shown is the one the browser would observe; in this simulator it is sample data supplied with the request",
   );
-  if (req.origin == null) {
+  if (normalizeOrigin(req.origin) == null) {
     review.warnings.push("no origin supplied: the connector carries none — only the browser can bind a request to its origin");
   }
   review.network = req.network ?? null;

@@ -99,7 +99,7 @@ test("the manifest, the bundled copies and the review core still hold the bounda
   assert.match(core, /export const CONNECTOR_VERSION = "4\.1\.0";/);
   // The mediator snapshots before review and logs a throwing decider (C10, C11).
   const med = code(mediate);
-  assert.match(med, /const reviewed = structuredClone\(req\);\s*const review = reviewRequest\(reviewed\);/);
+  assert.match(med, /reviewed = structuredClone\(req\);\s*review = reviewRequest\(reviewed\);/);
   assert.match(med, /entry\.decision = "error";/);
   assert.match(med, /return Object\.freeze\(entries\.slice\(\)\);/);
 });
