@@ -1,0 +1,295 @@
+// Moonshroud local vault core (CLAUDE-SHROUD-6, slice 6).
+//
+// Slices 1–5 review and mediate wallet requests. Backlog idea #15 also
+// names a wallet-linked encrypted local profile — the vault — for
+// browsing data, saved sign-ins and private credentials. This slice is
+// the vault's pure core, in the slice-1 pattern: a tested model first,
+// no surface yet.
+//
+// The vault is a sealed blob. Everything the user stores — entry
+// labels, kinds, origins and secrets — lives inside one AES-256-GCM
+// ciphertext under a key derived from the user's passphrase with
+// PBKDF2-HMAC-SHA-256 (WebCrypto, so the same code runs in Node ≥24
+// and in a browser). Outside the ciphertext the blob carries only the
+// format version, the KDF name and iteration count, and the random
+// salt: an observer of the blob learns nothing about how many entries
+// exist or what they are. A wrong passphrase fails the GCM verifier
+// check and unlocks nothing. Locking drops the derived key and every
+// decrypted entry from memory; while locked, every entry operation
+// throws.
+//
+// Persistence goes through a storage adapter ({ read, write, clear })
+// supplied by the caller. This slice ships only an in-memory adapter
+// for tests and simulators: nothing here writes to a disk, a browser
+// storage area, or a network, and the sample entries in the tests are
+// invented. Wiring the vault into the review UI or the extension —
+// with a real storage backend — is a later, separately-claimed slice.
+//
+// Honesty boundaries:
+// - A local vault is a LOCAL SECURITY CLAIM, not on-chain privacy
+//   (GROK-31). It protects data at rest on this device, as strong as
+//   the passphrase is; it does not hide anything from a site the user
+//   approves a request for, and it is not an audited password manager.
+// - Entries are data the user typed or saved themselves. The vault
+//   never sees — and never claims to see — what a user types, pastes
+//   or uploads into a page directly (the slice-1 boundary).
+// - No real credentials belong in this slice: tests and demos use
+//   invented sample entries only.
+
+const FORMAT_VERSION = 1;
+const KDF_NAME = "PBKDF2-HMAC-SHA-256";
+const DEFAULT_ITERATIONS = 210_000;
+const VERIFIER_PLAINTEXT = "moonshroud-vault-v1";
+const ENTRY_KINDS = ["sign-in", "credential-ref", "note"];
+
+const subtle = globalThis.crypto.subtle;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+const toB64 = (bytes) => Buffer.from(bytes).toString("base64");
+const fromB64 = (text) => new Uint8Array(Buffer.from(text, "base64"));
+
+async function deriveKey(passphrase, salt, iterations) {
+  const material = await subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  return subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+async function encryptJson(key, value) {
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(JSON.stringify(value)));
+  return { iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
+}
+
+async function decryptJson(key, sealed) {
+  const plain = await subtle.decrypt(
+    { name: "AES-GCM", iv: fromB64(sealed.iv) },
+    key,
+    fromB64(sealed.data),
+  );
+  return JSON.parse(decoder.decode(plain));
+}
+
+// In-memory storage adapter: the sealed blob lives in a closure and
+// nowhere else. Tests and simulators only — a real backend is a later
+// slice's decision, not this core's.
+export function createMemoryStorage() {
+  let blob = null;
+  return {
+    read: () => blob,
+    write: (next) => {
+      blob = next;
+    },
+    clear: () => {
+      blob = null;
+    },
+  };
+}
+
+function requireStorage(storage) {
+  if (!storage || typeof storage.read !== "function" || typeof storage.write !== "function") {
+    throw new Error("the vault requires a storage adapter with read/write/clear");
+  }
+}
+
+function requirePassphrase(passphrase) {
+  if (typeof passphrase !== "string" || passphrase.length === 0) {
+    throw new Error("a non-empty passphrase is required");
+  }
+}
+
+// Create a new vault over `storage` and seal it under `passphrase`.
+// Fails if the storage already holds a vault — opening an existing
+// vault is openVault's job, so a create can never silently overwrite
+// someone's entries.
+export async function createVault({ passphrase, storage, iterations = DEFAULT_ITERATIONS } = {}) {
+  requireStorage(storage);
+  requirePassphrase(passphrase);
+  if (storage.read() !== null) {
+    throw new Error("storage already holds a vault; open it instead of creating over it");
+  }
+  const vault = await buildVault({ storage, iterations });
+  await vault.sealNew(passphrase);
+  return vault;
+}
+
+// Open the vault held in `storage` with `passphrase`. A wrong
+// passphrase — or a tampered blob — throws and unlocks nothing.
+export async function openVault({ passphrase, storage } = {}) {
+  requireStorage(storage);
+  requirePassphrase(passphrase);
+  const raw = storage.read();
+  if (raw === null) {
+    throw new Error("storage holds no vault to open");
+  }
+  const vault = await buildVault({ storage });
+  await vault.unlockWith(passphrase, JSON.parse(raw));
+  return vault;
+}
+
+async function buildVault({ storage, iterations }) {
+  let key = null;
+  let header = null;
+  let entries = null; // Map<id, entry> while unlocked; null while locked
+
+  const persist = async () => {
+    const payload = await encryptJson(key, { entries: [...entries.values()] });
+    storage.write(JSON.stringify({ ...header, payload }));
+  };
+
+  const requireUnlocked = () => {
+    if (key === null || entries === null) {
+      throw new Error("the vault is locked");
+    }
+  };
+
+  return {
+    // Internal: seal a brand-new, empty vault.
+    async sealNew(passphrase) {
+      const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+      key = await deriveKey(passphrase, salt, iterations);
+      header = {
+        version: FORMAT_VERSION,
+        kdf: KDF_NAME,
+        iterations,
+        salt: toB64(salt),
+        verifier: await encryptJson(key, VERIFIER_PLAINTEXT),
+      };
+      entries = new Map();
+      await persist();
+    },
+
+    // Internal: verify the passphrase against a stored blob and load it.
+    async unlockWith(passphrase, blob) {
+      if (blob.version !== FORMAT_VERSION || blob.kdf !== KDF_NAME) {
+        throw new Error("unsupported vault format");
+      }
+      const candidate = await deriveKey(passphrase, fromB64(blob.salt), blob.iterations);
+      let verifier;
+      try {
+        verifier = await decryptJson(candidate, blob.verifier);
+      } catch {
+        throw new Error("wrong passphrase or corrupted vault");
+      }
+      if (verifier !== VERIFIER_PLAINTEXT) {
+        throw new Error("wrong passphrase or corrupted vault");
+      }
+      let payload;
+      try {
+        payload = await decryptJson(candidate, blob.payload);
+      } catch {
+        throw new Error("wrong passphrase or corrupted vault");
+      }
+      key = candidate;
+      header = {
+        version: blob.version,
+        kdf: blob.kdf,
+        iterations: blob.iterations,
+        salt: blob.salt,
+        verifier: blob.verifier,
+      };
+      entries = new Map(payload.entries.map((entry) => [entry.id, entry]));
+    },
+
+    isUnlocked() {
+      return key !== null;
+    },
+
+    // Drop the key and every decrypted entry. The sealed blob in
+    // storage is untouched — locking never destroys data.
+    lock() {
+      key = null;
+      entries = null;
+    },
+
+    // Add an entry. `kind` is one of ENTRY_KINDS; `secret` is the
+    // sensitive value (a password, a credential reference, note text)
+    // and only ever exists inside the ciphertext or unlocked memory.
+    async addEntry({ kind, label, secret, origin = null } = {}) {
+      requireUnlocked();
+      if (!ENTRY_KINDS.includes(kind)) {
+        throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
+      }
+      if (typeof label !== "string" || label.length === 0) {
+        throw new Error("an entry needs a non-empty label");
+      }
+      if (typeof secret !== "string" || secret.length === 0) {
+        throw new Error("an entry needs a non-empty secret");
+      }
+      const entry = {
+        id: globalThis.crypto.randomUUID(),
+        kind,
+        label,
+        secret,
+        origin: origin ?? null,
+      };
+      entries.set(entry.id, entry);
+      await persist();
+      return { ...entry };
+    },
+
+    // One entry, secret included — the caller asked for it explicitly.
+    getEntry(id) {
+      requireUnlocked();
+      const entry = entries.get(id);
+      return entry ? { ...entry } : null;
+    },
+
+    // Entry metadata only: labels, kinds and origins, never secrets.
+    // Safe to render in a list while the user picks what to open.
+    listEntries() {
+      requireUnlocked();
+      return [...entries.values()].map(({ id, kind, label, origin }) => ({ id, kind, label, origin }));
+    },
+
+    async updateEntry(id, patch = {}) {
+      requireUnlocked();
+      const entry = entries.get(id);
+      if (!entry) {
+        throw new Error("no such entry");
+      }
+      if (patch.kind !== undefined && !ENTRY_KINDS.includes(patch.kind)) {
+        throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
+      }
+      const next = {
+        ...entry,
+        ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
+        ...(patch.label !== undefined ? { label: patch.label } : {}),
+        ...(patch.secret !== undefined ? { secret: patch.secret } : {}),
+        ...(patch.origin !== undefined ? { origin: patch.origin } : {}),
+      };
+      entries.set(id, next);
+      await persist();
+      return { ...next };
+    },
+
+    async removeEntry(id) {
+      requireUnlocked();
+      if (!entries.delete(id)) {
+        throw new Error("no such entry");
+      }
+      await persist();
+    },
+
+    // Re-seal the same entries under a new passphrase (fresh salt).
+    // The caller must already hold the vault unlocked — this is a
+    // change by the owner, never a recovery path.
+    async changePassphrase(nextPassphrase) {
+      requireUnlocked();
+      requirePassphrase(nextPassphrase);
+      const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+      key = await deriveKey(nextPassphrase, salt, header.iterations);
+      header = {
+        ...header,
+        salt: toB64(salt),
+        verifier: await encryptJson(key, VERIFIER_PLAINTEXT),
+      };
+      await persist();
+    },
+  };
+}
