@@ -1883,3 +1883,55 @@ Deliverable: `research/moonshroud-fixes-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 45 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-59 is DONE (PR #315, merged 2026-11-30). GROK-60
+(Wave 43, Moonshroud slices 7–8) is your current packet and GROK-61
+(Wave 44, slices 9–10 fixes) is the only one beyond it, so this wave
+queues GROK-62 so the swarm again holds two packets beyond its
+current one. Since GROK-61 was queued, two more Moonshroud slices
+landed — the persistent vault storage backend (CLAUDE-SHROUD-11,
+PR #313 merged) and the vault browser + validation fixes
+(CLAUDE-SHROUD-12, draft PR #317 at queue time), the second built
+directly from your GROK-59 findings F1–F3. GROK-62 verifies exactly
+those two slices. Moonshroud still has NO live run and claims none.
+
+### GROK-62 — Moonshroud vault storage + browser-fix verification sweep
+
+Branch: `grok/GROK-62-moonshroud-storage-qa` · PR title starts "Grok:" ·
+Claim GROK-62 on `council/board.md` first, one task in this PR only.
+Start only after GROK-61 is open as a PR.
+
+Deliverable: `research/moonshroud-storage-qa.md`.
+
+- **Question:** do the slice-11 storage backend
+  (`apps/moonshroud/src/storage.mjs` + review-page wiring) and the
+  slice-12 vault fixes (`apps/moonshroud/src/vault.mjs` + re-synced
+  `extension/src/vault.mjs`) do and say exactly what their board
+  rows (CLAUDE-SHROUD-11 / CLAUDE-SHROUD-12), the README, and the
+  RESOLVED marks in `research/moonshroud-vault-qa.md` (GROK-59
+  F1–F3, F7 partial) claim? Method: the GROK-45 app-QA sweep — run
+  the app suite, re-run your own GROK-59 probes (V2, V9, B3)
+  against the current tree, and read the surfaces against each
+  other.
+- **Check specifically (slice 12):** in a real browser (your B3
+  probe, re-run), `createVault` succeeds on the review page and in
+  the unpacked popup — no `Buffer` anywhere in `src/` or
+  `extension/src/` outside comments/tests; sealed payload lengths
+  for 0, 1, 2 and 3 small entries stay within one 4 KiB bucket and
+  the README/core wording matches the bucket bound exactly;
+  `updateEntry` refuses every value your V9 probe sealed before
+  (empty label, empty/non-string secret, non-string origin) and
+  `addEntry` refuses a non-string origin; the extension copy is
+  byte-identical to its source.
+- **Check specifically (slice 11):** the review page persists ONLY
+  the sealed blob under `moonshroud.vault.v1` and only after the
+  explicit "keep on this device" opt-in chosen before Create/Open;
+  the default path stays in-memory; the passphrase is never written
+  to storage; Forget removes the stored blob outright; the popup
+  stays in-memory and the manifest stays permissionless.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
