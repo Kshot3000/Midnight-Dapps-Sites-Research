@@ -3,7 +3,17 @@
 // restore added by CLAUDE-SHROUD-13, slice 13; vault-surface fixes
 // from GROK-60 added by CLAUDE-SHROUD-14, slice 14; backup +
 // storage-messaging fixes from GROK-63 added by CLAUDE-SHROUD-20,
-// slice 20).
+// slice 20; change-passphrase surface added by CLAUDE-SHROUD-29,
+// slice 29).
+//
+// Slice 29: the core's changePassphrase (slice 6) gets its surface
+// here and in the popup. The new-passphrase row and button are
+// shown only while the vault is unlocked (renderEntries toggles
+// them with the Lock button), the field is cleared on every change
+// attempt, on lock and on forget, and a change re-seals the SAME
+// entries — it is never a recovery path: a locked vault cannot
+// change its passphrase, and there is no way back from a forgotten
+// new passphrase.
 //
 // The slice-6 vault core (src/vault.mjs) gets its first surface here:
 // an unlock screen and an entry list on the review page. By default
@@ -64,6 +74,9 @@ const passphraseInput = document.querySelector("#vault-passphrase");
 const createButton = document.querySelector("#vault-create");
 const openButton = document.querySelector("#vault-open");
 const lockButton = document.querySelector("#vault-lock");
+const changeRow = document.querySelector("#vault-change-row");
+const newPassphraseInput = document.querySelector("#vault-new-passphrase");
+const changePassphraseButton = document.querySelector("#vault-change-passphrase");
 const persistCheckbox = document.querySelector("#vault-persist");
 const forgetButton = document.querySelector("#vault-forget");
 const backupExportButton = document.querySelector("#vault-backup-export");
@@ -101,10 +114,14 @@ function renderEntries() {
   if (!vault || !vault.isUnlocked()) {
     entryPanel.hidden = true;
     lockButton.hidden = true;
+    changeRow.hidden = true;
+    changePassphraseButton.hidden = true;
     return;
   }
   entryPanel.hidden = false;
   lockButton.hidden = false;
+  changeRow.hidden = false;
+  changePassphraseButton.hidden = false;
   const entries = vault.listEntries();
   if (entries.length === 0) {
     const li = document.createElement("li");
@@ -201,6 +218,7 @@ async function open() {
 
 function forget() {
   passphraseInput.value = "";
+  newPassphraseInput.value = "";
   secretInput.value = "";
   if (!webStorage) {
     // No Web Storage backend exists (denied, or never available):
@@ -229,10 +247,24 @@ function forget() {
 function lock() {
   if (vault) vault.lock();
   passphraseInput.value = "";
+  newPassphraseInput.value = "";
   secretInput.value = "";
   setStatus(webStorage && activeStorage === webStorage
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays stored on this device, so you can open it again with the same passphrase — or remove it for good with the Forget button."
     : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.");
+  renderEntries();
+}
+
+async function changePassphrase() {
+  if (!vault || !vault.isUnlocked()) return;
+  try {
+    await vault.changePassphrase(newPassphraseInput.value);
+    setStatus(`Passphrase changed: the vault was re-sealed under the new passphrase with a fresh salt, and its entries are unchanged. The old passphrase no longer opens it. ${storageModeText()}`);
+  } catch (error) {
+    setStatus(`Could not change the passphrase: ${error.message}`);
+  } finally {
+    newPassphraseInput.value = "";
+  }
   renderEntries();
 }
 
@@ -298,6 +330,7 @@ forgetButton.addEventListener("click", forget);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
 addButton.addEventListener("click", addEntry);
+changePassphraseButton.addEventListener("click", changePassphrase);
 
 setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");
 renderEntries();

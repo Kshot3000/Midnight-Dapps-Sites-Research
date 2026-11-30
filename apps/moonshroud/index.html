@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=7"></script>
+  <script defer type="module" src="./vault-ui.js?v=8"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -116,8 +116,14 @@
             <button type="button" class="button button-primary" id="vault-create">Create vault (simulated)</button>
             <button type="button" class="button" id="vault-open">Open vault (simulated)</button>
             <button type="button" class="button" id="vault-lock" hidden>Lock vault</button>
+            <button type="button" class="button" id="vault-change-passphrase" hidden>Change passphrase (simulated)</button>
             <button type="button" class="button" id="vault-forget">Forget the vault stored on this device</button>
             <button type="button" class="button" id="vault-backup-export">Download a sealed backup</button>
+          </div>
+          <div class="field" id="vault-change-row" hidden>
+            <label for="vault-new-passphrase">New passphrase (invented, for this simulator only)</label>
+            <input type="password" id="vault-new-passphrase" autocomplete="off">
+            <p class="hint">Changing the passphrase re-seals the same entries under the new passphrase with a fresh salt. The old passphrase stops opening the vault; there is no recovery if you forget the new one.</p>
           </div>
           <div class="field">
             <label for="vault-backup-text">Sealed backup (ciphertext only — the passphrase is never in a backup; anyone with this file still needs the passphrase, and anyone with both has the vault, so keep the file like a secret)</label>

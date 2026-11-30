@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -782,6 +782,33 @@ fixes all five, and its brief's findings are marked RESOLVED there:
 
 No cache keys move in this slice: no surface script changed except
 `extension/popup-vault.js`, which the extension loads unversioned.
+
+## Change-passphrase surface (slice 29)
+
+The vault core has re-sealed a vault under a new passphrase since
+slice 6 (`changePassphrase`: fresh salt, same entries, old
+passphrase stops opening it), but no surface exposed it — changing
+a passphrase meant Forget + recreate + re-add every entry. Both
+surfaces now wire it:
+
+- **Review page:** a new-passphrase field and Change button appear
+  only while the vault is unlocked (they follow the Lock button's
+  visibility), and the field is cleared on every change attempt,
+  on lock and on forget.
+- **Popup:** the same controls live inside the unlocked-only entry
+  panel. After the re-seal the surface flushes like every other
+  popup mutation; if the flush fails, the change did not land —
+  the adapter has rolled its cache back to the stored blob, so the
+  surface locks its in-memory copy and says the stored vault still
+  opens with the **old** passphrase.
+
+A change is never a recovery path, and both surfaces say so next
+to the field: a locked vault cannot change its passphrase, and
+there is no way back from a forgotten new passphrase. DOM browser
+tests drive the full cycle on both surfaces (create → change →
+lock → old passphrase refused → new passphrase opens → entries
+intact), and the cache keys moved with the changed scripts
+(`vault-ui.js?v=8`, `popup-vault.js?v=6`).
 
 ## Next slices
 

@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=7"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=8"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -49,6 +49,28 @@ test("the page loads the vault surface as a local module with cache-bust keys", 
   assert.match(html, /id="vault-backup-text"/);
   assert.match(html, /id="vault-entries"/);
   assert.match(html, /id="vault-add"/);
+  assert.match(html, /id="vault-new-passphrase"/);
+  assert.match(html, /id="vault-change-passphrase"/);
+  assert.match(html, /id="vault-change-row"/);
+});
+
+test("slice 29: the page surface wires changePassphrase, unlocked-only, field cleared on every attempt", async () => {
+  const ui = await read("../vault-ui.js");
+  assert.match(ui, /document\.querySelector\("#vault-new-passphrase"\)/);
+  assert.match(ui, /document\.querySelector\("#vault-change-passphrase"\)/);
+  assert.match(ui, /await vault\.changePassphrase\(newPassphraseInput\.value\);/);
+  assert.match(ui, /changePassphraseButton\.addEventListener\("click", changePassphrase\);/);
+  // The row and button follow the Lock button's visibility: hidden
+  // while locked, shown while unlocked.
+  assert.match(ui, /changeRow\.hidden = true;\s*changePassphraseButton\.hidden = true;/);
+  assert.match(ui, /changeRow\.hidden = false;\s*changePassphraseButton\.hidden = false;/);
+  // The new-passphrase field is cleared in the change attempt's
+  // finally block, and on lock.
+  assert.match(ui, /async function changePassphrase\(\) \{\s*if \(!vault \|\| !vault\.isUnlocked\(\)\) return;[\s\S]*?\} finally \{\s*newPassphraseInput\.value = "";/);
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";\s*newPassphraseInput\.value = "";/);
+  // The page states the no-recovery honesty line next to the field.
+  const html = await read("../index.html");
+  assert.match(html, /there is no recovery if you forget the new one/);
 });
 
 test("the page states the vault surface honesty boundary in plain text", async () => {
