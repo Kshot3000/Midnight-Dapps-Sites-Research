@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { createMediator, createSimulatedWallet } from "../src/mediate.mjs";
+import { SAMPLE_REQUESTS } from "../src/samples.mjs";
+
+const byId = (id) => SAMPLE_REQUESTS.find((s) => s.id === id).request;
+const approveAll = () => "approve";
+const rejectAll = () => "reject";
+
+test("an approved request is forwarded to the wallet stub exactly once", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: approveAll });
+  const out = await mediator.request(byId("connect-workshop"));
+  assert.equal(out.outcome, "forwarded");
+  assert.equal(out.result.simulated, true);
+  assert.equal(wallet.calls.length, 1);
+  assert.equal(wallet.calls[0].method, "connect");
+  assert.equal(mediator.log[0].forwarded, true);
+  assert.equal(mediator.log[0].decision, "approve");
+});
+
+test("a rejected request never reaches the wallet stub", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: rejectAll });
+  const out = await mediator.request(byId("transfer-testnet"));
+  assert.equal(out.outcome, "rejected");
+  assert.equal(out.result, undefined);
+  assert.equal(wallet.calls.length, 0);
+  assert.equal(mediator.log[0].forwarded, false);
+});
+
+test("with no decider at all, everything is rejected — the default holds", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet });
+  for (const sample of SAMPLE_REQUESTS) {
+    const out = await mediator.request(sample.request);
+    assert.notEqual(out.outcome, "forwarded", sample.id);
+  }
+  assert.equal(wallet.calls.length, 0);
+});
+
+test("a blocked request is never forwarded, even when the decider approves everything", async () => {
+  const wallet = createSimulatedWallet();
+  let decideCalls = 0;
+  const mediator = createMediator({
+    wallet,
+    decide: () => {
+      decideCalls += 1;
+      return "approve";
+    },
+  });
+  const out = await mediator.request(byId("submit-mainnet"));
+  assert.equal(out.outcome, "blocked");
+  assert.equal(out.review.risk, "blocked");
+  assert.equal(wallet.calls.length, 0);
+  assert.equal(decideCalls, 0, "the decider is not even consulted for a blocked review");
+  assert.equal(mediator.log[0].decision, "blocked");
+});
+
+test("an unknown method is blocked and never forwarded", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: approveAll });
+  const out = await mediator.request({ method: "exportSeedPhrase", origin: "https://x.example", network: "preview" });
+  assert.equal(out.outcome, "blocked");
+  assert.equal(wallet.calls.length, 0);
+});
+
+test("the decider sees the review, including its warnings, before deciding", async () => {
+  const wallet = createSimulatedWallet();
+  const seen = [];
+  const mediator = createMediator({
+    wallet,
+    decide: (review) => {
+      seen.push(review);
+      return review.warnings.some((w) => w.endsWith("— reject")) ? "reject" : "approve";
+    },
+  });
+  const replayed = await mediator.request(byId("present-replayed-challenge"));
+  assert.equal(replayed.outcome, "rejected");
+  assert.equal(seen[0].risk, "high");
+  const clean = await mediator.request(byId("present-over21"));
+  assert.equal(clean.outcome, "forwarded");
+  assert.equal(wallet.calls.length, 1);
+  assert.equal(wallet.calls[0].method, "presentCredential");
+});
+
+test("the log records every mediated request in order with its outcome", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: approveAll });
+  await mediator.request(byId("connect-workshop"));
+  await mediator.request(byId("submit-mainnet"));
+  await mediator.request(byId("sign-data"));
+  assert.deepEqual(
+    mediator.log.map((e) => [e.method, e.decision, e.forwarded]),
+    [
+      ["connect", "approve", true],
+      ["submitTransaction", "blocked", false],
+      ["signData", "approve", true],
+    ],
+  );
+});
+
+test("a mediator cannot be created without a wallet stub", () => {
+  assert.throws(() => createMediator(), /wallet/);
+  assert.throws(() => createMediator({ wallet: {} }), /wallet/);
+});
