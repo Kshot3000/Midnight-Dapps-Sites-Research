@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault\.js\?v=5"/);
+  assert.match(html, /src="\.\/popup-vault\.js\?v=6"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -48,6 +48,29 @@ test("the popup loads the vault surface as a local module with a cache-bust key"
   assert.match(html, /id="pv-lock"/);
   assert.match(html, /id="pv-entries"/);
   assert.match(html, /id="pv-add"/);
+  assert.match(html, /id="pv-new-passphrase"/);
+  assert.match(html, /id="pv-change-passphrase"/);
+});
+
+test("slice 29: the popup surface wires changePassphrase with a flush, and a failed flush locks and keeps the old passphrase", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  assert.match(ui, /document\.querySelector\("#pv-new-passphrase"\)/);
+  assert.match(ui, /document\.querySelector\("#pv-change-passphrase"\)/);
+  assert.match(ui, /await vault\.changePassphrase\(newPassphraseInput\.value\);/);
+  assert.match(ui, /changePassphraseButton\.addEventListener\("click", changePassphrase\);/);
+  // The change lives inside the unlocked-only panel, so it cannot
+  // be reached while the vault is locked.
+  const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
+  assert.match(panel, /id="pv-new-passphrase"/);
+  assert.match(panel, /id="pv-change-passphrase"/);
+  // The field is cleared in the change attempt's finally block.
+  assert.match(ui, /async function changePassphrase\(\) \{\s*if \(!vault \|\| !vault\.isUnlocked\(\)\) return;[\s\S]*?\} finally \{\s*newPassphraseInput\.value = "";/);
+  // A flush failure after the re-seal locks this window's copy and
+  // states that the stored vault still opens with the old passphrase.
+  assert.match(ui, /The change did not land — the stored vault still opens with the old passphrase/);
+  // The popup states the no-recovery honesty line next to the field.
+  assert.match(html, /there is\s+no recovery if you forget the new one/);
 });
 
 test("the popup states the vault surface honesty boundary in plain text", async () => {

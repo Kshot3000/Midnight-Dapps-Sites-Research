@@ -62,6 +62,12 @@
       <label for="pv-entry-secret">Secret (invented sample only)</label>
       <input type="password" id="pv-entry-secret" autocomplete="off">
       <button type="button" id="pv-add">Add entry (simulated)</button>
+      <label for="pv-new-passphrase">New passphrase (invented, for this simulator only)</label>
+      <input type="password" id="pv-new-passphrase" autocomplete="off">
+      <p class="boundary">Changing the passphrase re-seals the same entries under the new
+      passphrase with a fresh salt. The old passphrase stops opening the vault; there is
+      no recovery if you forget the new one.</p>
+      <button type="button" id="pv-change-passphrase">Change passphrase (simulated)</button>
     </div>
     <h3>Sealed backup (ciphertext only)</h3>
     <p class="boundary">Export copies the vault's sealed blob — ciphertext only, the
@@ -84,6 +90,6 @@
   <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
 </footer>
 <script type="module" src="./popup.js?v=3"></script>
-<script type="module" src="./popup-vault.js?v=5"></script>
+<script type="module" src="./popup-vault.js?v=6"></script>
 </body>
 </html>

@@ -2,7 +2,15 @@
 // slice 8; vault-surface fixes from GROK-60 added by
 // CLAUDE-SHROUD-14, slice 14; sealed-blob backup + restore added by
 // CLAUDE-SHROUD-15, slice 15; persistent storage added by
-// CLAUDE-SHROUD-17, slice 17). The slice-7 vault surface (../../vault-ui.js on the review
+// CLAUDE-SHROUD-17, slice 17; change-passphrase surface added by
+// CLAUDE-SHROUD-29, slice 29 — the core's changePassphrase (slice 6)
+// re-seals the SAME entries under a new passphrase with a fresh
+// salt, from inside the unlocked-only entry panel; the field is
+// cleared on every change attempt, on lock, on forget and when
+// another window changes the vault; if the re-sealed blob's flush
+// fails, the change did not land (the adapter rolls its cache back
+// to the stored blob), so this window locks its copy and says the
+// OLD passphrase still opens the stored vault). The slice-7 vault surface (../../vault-ui.js on the review
 // page) comes to the popup: the same slice-6 core (./src/vault.mjs).
 // Since slice 17 the popup persists the vault's SEALED BLOB ONLY in
 // the extension's own storage area, through the write-through cache
@@ -57,6 +65,7 @@ try {
         if (vault) vault.lock();
         vault = null;
         passphraseInput.value = "";
+        newPassphraseInput.value = "";
         secretInput.value = "";
         setStatus("The vault was changed in another Moonshroud window, so this window's copy was locked and dropped. Open the vault again to use the one now stored.");
         renderEntries();
@@ -89,6 +98,8 @@ const kindInput = document.querySelector("#pv-entry-kind");
 const originInput = document.querySelector("#pv-entry-origin");
 const secretInput = document.querySelector("#pv-entry-secret");
 const addButton = document.querySelector("#pv-add");
+const newPassphraseInput = document.querySelector("#pv-new-passphrase");
+const changePassphraseButton = document.querySelector("#pv-change-passphrase");
 const backupExportButton = document.querySelector("#pv-backup-export");
 const backupRestoreButton = document.querySelector("#pv-backup-restore");
 const backupText = document.querySelector("#pv-backup-text");
@@ -184,6 +195,7 @@ async function open() {
 function lock() {
   if (vault) vault.lock();
   passphraseInput.value = "";
+  newPassphraseInput.value = "";
   secretInput.value = "";
   setStatus(persistent
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in the extension storage area, so you can open it again with the same passphrase after closing the popup — Forget removes it for good."
@@ -224,6 +236,34 @@ async function addEntry() {
     return;
   }
   setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
+  renderEntries();
+}
+
+async function changePassphrase() {
+  if (!vault || !vault.isUnlocked()) return;
+  try {
+    await vault.changePassphrase(newPassphraseInput.value);
+  } catch (error) {
+    setStatus(`Could not change the passphrase: ${error.message}`);
+    return;
+  } finally {
+    newPassphraseInput.value = "";
+  }
+  try {
+    await storage.flush?.();
+  } catch (error) {
+    // Same rule as addEntry's flush failure (CLAUDE-SHROUD-24,
+    // GROK-65 F2): the re-sealed blob never landed, and the adapter
+    // has rolled its cache back to the stored blob — which still
+    // opens with the OLD passphrase. This window's in-memory copy
+    // now holds the new key, so lock it rather than let it diverge
+    // from what is stored.
+    vault.lock();
+    setStatus(`Could not change the passphrase: saving the re-sealed vault failed (${error.message}). The change did not land — the stored vault still opens with the old passphrase — and this window's copy was locked, so open it again with the old passphrase.`);
+    renderEntries();
+    return;
+  }
+  setStatus("Passphrase changed: the vault was re-sealed under the new passphrase with a fresh salt, and its entries are unchanged. The old passphrase no longer opens it.");
   renderEntries();
 }
 
@@ -282,6 +322,7 @@ async function forget() {
     setStatus(`Could not remove the stored blob: ${error.message}`);
   }
   passphraseInput.value = "";
+  newPassphraseInput.value = "";
   secretInput.value = "";
   renderEntries();
 }
@@ -290,6 +331,7 @@ createButton.addEventListener("click", create);
 openButton.addEventListener("click", open);
 lockButton.addEventListener("click", lock);
 addButton.addEventListener("click", addEntry);
+changePassphraseButton.addEventListener("click", changePassphrase);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
 forgetButton.addEventListener("click", forget);
