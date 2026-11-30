@@ -96,8 +96,10 @@ extension first) whose popup is the review screen over the same
 slice-1 core and fixed sample requests. It requests **no permissions,
 no host access, no content scripts and no background worker**, stores
 nothing, and does **not** intercept `window.midnight` or any real site
-request — approving or rejecting in the popup records the decision on
-screen only. Load it unpacked from `apps/moonshroud/extension/` in a
+request. Since slice 5 the popup's decisions run through the
+simulated mediation layer (below): an approval forwards the sample
+request to the simulated wallet stub, a rejection forwards nothing.
+Load it unpacked from `apps/moonshroud/extension/` in a
 Chromium browser to try the shell. Store listing, signing and phone
 steps stay owner-only gates.
 
@@ -221,6 +223,34 @@ fixes that and the sweep's two Medium findings against the core:
 
 Nothing else changes: still simulated, still no wallet, no network,
 no storage, and the default action is still always reject.
+
+## The extension + mediation fixes (slice 10)
+
+GROK-58's verification sweep (`research/moonshroud-ext-qa.md`) found
+the shell did not actually load the way the slice-3 text said (F1,
+High): the popup imported `../src/*.mjs`, outside the extension root,
+so loaded unpacked every module 404'd and the popup rendered no
+samples, no log and a dead vault. This slice fixes that and the
+sweep's remaining findings against the mediation layer:
+
+- The extension package is now **self-contained**: byte-identical
+  copies of the app sources live under `extension/src/`, the popup
+  imports `./src/*.mjs`, and `scripts/sync-extension-src.mjs`
+  refreshes the copies. A test fails if a copy drifts from `src/` or
+  any popup import resolves outside `extension/` (F1, F6).
+- The mediator snapshots the request at review time (F2): the
+  decider and the wallet stub each work on copies of the reviewed
+  snapshot, so a mutation during the decider's await cannot change
+  what was reviewed or what gets forwarded.
+- A throwing decider or wallet stub still leaves a log entry (F3):
+  the log records every request, including failed ones, before the
+  error propagates.
+- The log is read-only from outside (F7): callers get a frozen copy
+  of frozen entries and cannot append to or rewrite the record.
+
+Nothing else changes: the manifest is still permissionless, nothing
+is intercepted, everything is still simulated, and the default
+action is still always reject.
 
 ## Next slices
 

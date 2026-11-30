@@ -61,7 +61,7 @@ test("the popup states the vault surface honesty boundary in plain text", async 
 
 test("the popup vault surface wires the real core over the in-memory adapter only, textContent only", async () => {
   const ui = await read("../extension/popup-vault.js");
-  assert.match(ui, /from "\.\.\/src\/vault\.mjs"/);
+  assert.match(ui, /from "\.\/src\/vault\.mjs"/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createVault/);
   assert.match(ui, /openVault/);

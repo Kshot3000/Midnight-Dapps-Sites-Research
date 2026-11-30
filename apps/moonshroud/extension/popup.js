@@ -1,16 +1,16 @@
 // Moonshroud extension shell popup (CLAUDE-SHROUD-3), with the
 // simulated mediation flow wired in (CLAUDE-SHROUD-5).
 // Renders the slice-1 review core over the fixed sample requests and
-// runs decisions through the slice-4 mediator (../src/mediate.mjs)
+// runs decisions through the slice-4 mediator (./src/mediate.mjs)
 // over a simulated wallet stub: an approval forwards the sample
 // request to the stub, a rejection forwards nothing, and a blocked
 // review is never forwarded. The mediation log is the mediator's own
 // log, rendered on screen only.
 // Simulated only: no wallet, no network, no site access, no storage.
 // All rendering is textContent-only so sample data can never inject markup.
-import { reviewRequest } from "../src/review.mjs";
-import { SAMPLE_REQUESTS } from "../src/samples.mjs";
-import { createMediator, createSimulatedWallet } from "../src/mediate.mjs";
+import { reviewRequest } from "./src/review.mjs";
+import { SAMPLE_REQUESTS } from "./src/samples.mjs";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs";
 
 const samplesEl = document.getElementById("samples");
 const reviewEl = document.getElementById("review");

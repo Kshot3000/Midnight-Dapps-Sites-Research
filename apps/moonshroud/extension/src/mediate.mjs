@@ -1,0 +1,111 @@
+// Moonshroud simulated request mediation (CLAUDE-SHROUD-4, slice 4).
+//
+// Slices 1–3 review requests and render the review. This slice models
+// the step after the review: a mediation layer that sits between a
+// simulated site and a simulated wallet stub. Every request the site
+// makes is reviewed by the slice-1 core FIRST; only an explicit user
+// approval forwards it to the wallet stub, and a blocked review is
+// never forwarded — not even if the decision callback approves it.
+//
+// This is a SIMULATOR. There is no real site, no real wallet, no
+// interception of `window.midnight` or of any real request, and no
+// network. The wallet stub records what it receives and answers with
+// canned simulated results, so tests can prove what did and did not
+// reach the wallet side. Real request mediation remains a later,
+// separately-claimed build (see the README's honesty boundary: part of
+// the connector surface it would need is invented today).
+
+import { reviewRequest } from "./review.mjs";
+
+// A simulated wallet stub. `calls` records every forwarded request in
+// order; each method answers with a canned simulated result. Nothing
+// here signs, proves, submits, or touches a network.
+export function createSimulatedWallet() {
+  const calls = [];
+  return {
+    calls,
+    async handle(req) {
+      calls.push({ method: req.method, origin: req.origin ?? null, network: req.network ?? null });
+      return { simulated: true, method: req.method, result: `simulated ${req.method} result — nothing was signed, proved, or submitted` };
+    },
+  };
+}
+
+// Create a mediator around a wallet (the stub above, in this slice).
+//
+//   decide(review, req) — the user's decision, called only for
+//     non-blocked reviews. Return "approve" to forward; anything else
+//     (including no callback at all) rejects. Approval is the user's
+//     act, never the mediator's: the review's default action stays
+//     reject, and a missing decider rejects everything.
+//
+// Returns { request, log }:
+//   request(req) → { outcome, review, result? }
+//     outcome "blocked"   — risk blocked; wallet never saw the request
+//     outcome "rejected"  — user (or default) declined; wallet untouched
+//     outcome "forwarded" — user approved; the stub's result is returned
+//   log — in-memory record of every mediated request, in order;
+//     read-only from outside (a frozen copy of frozen entries).
+export function createMediator({ wallet, decide } = {}) {
+  if (!wallet || typeof wallet.handle !== "function") {
+    throw new Error("createMediator requires a wallet with a handle(req) method");
+  }
+  const entries = [];
+  return {
+    // The log is read-only from outside (CLAUDE-SHROUD-10, GROK-58 F7):
+    // callers get a frozen copy of frozen entries, so no holder can
+    // append to or rewrite the mediator's own record.
+    get log() {
+      return Object.freeze(entries.slice());
+    },
+    async request(req) {
+      // Snapshot the request at review time (CLAUDE-SHROUD-10, GROK-58
+      // F2): the review, the decider and the wallet each work on copies
+      // of the snapshot, never on the caller's live object, so a
+      // mutation during the decider's await cannot change what was
+      // reviewed or what gets forwarded.
+      const reviewed = structuredClone(req);
+      const review = reviewRequest(reviewed);
+      const entry = {
+        method: review.method,
+        origin: review.origin,
+        network: review.network,
+        risk: review.risk,
+        decision: null,
+        forwarded: false,
+      };
+      const record = () => entries.push(Object.freeze({ ...entry }));
+      if (review.risk === "blocked") {
+        entry.decision = "blocked";
+        record();
+        return { outcome: "blocked", review };
+      }
+      let decision;
+      try {
+        decision = typeof decide === "function" ? await decide(review, structuredClone(reviewed)) : "reject";
+      } catch (err) {
+        // A throwing decider still leaves a log entry (GROK-58 F3):
+        // the log records every request, including failed ones.
+        entry.decision = "error";
+        entry.error = String(err?.message ?? err);
+        record();
+        throw err;
+      }
+      entry.decision = decision === "approve" ? "approve" : "reject";
+      if (entry.decision !== "approve") {
+        record();
+        return { outcome: "rejected", review };
+      }
+      entry.forwarded = true;
+      try {
+        const result = await wallet.handle(reviewed);
+        record();
+        return { outcome: "forwarded", review, result };
+      } catch (err) {
+        entry.error = String(err?.message ?? err);
+        record();
+        throw err;
+      }
+    },
+  };
+}
