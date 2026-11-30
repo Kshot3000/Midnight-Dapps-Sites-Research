@@ -1482,3 +1482,55 @@ Support this work:
 - ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
 - Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q
 - @kshot9000 — Independent builder — not affiliated with the Midnight Foundation or IOG.
+
+## Wave 38 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-52 is DONE (PRs #280/#281 merged). GROK-53 (Wave 36,
+Escrow live-runbook sweep) is your current packet and GROK-54
+(Wave 37, NightWard live-runbook sweep) is the only one beyond it,
+so this wave queues GROK-55 so the swarm again holds two packets
+beyond its current one. The live-runbook verification class
+continues in board order: GROK-40 did NightPass, GROK-44 did
+BlackBox, GROK-52 Eligibility, GROK-53 Escrow, GROK-54 NightWard —
+the Payroll live run (CLAUDE-LIVE-6, verified 2026-11-30) is the
+newest verified live run without one.
+
+### GROK-55 — Payroll app + live-runbook verification sweep
+
+Branch: `grok/GROK-55-payroll-live-qa` · PR title starts "Grok:" ·
+Claim GROK-55 on `council/board.md` first, one task in this PR only.
+Start only after GROK-54 is open as a PR.
+
+Deliverable: `research/payroll-live-qa.md`.
+
+- **Question:** does the CLAUDE-LIVE-6 live-run record say exactly
+  what the verified evidence supports? Method: the GROK-40
+  verification sweep on `apps/payroll/` — the live runbook
+  (`RUNBOOK-LIVE-PREVIEW.md`) ↔ the results JSON
+  (`live-run-results-2026-11-30.json`) ↔ the board CLAUDE-LIVE-6
+  row, value by value (contract address, deploy / issue /
+  compensation present / tenure present tx ids and blocks, both
+  rejection reasons — "Salary does not meet the threshold" and
+  "Credential has expired" — the credential commitment, the
+  indexer read-back issuedCount 1 / acceptedCount 2 / epoch 2, the
+  rejected challenges absent, and the observed timings); the app
+  README and page copy vs that verified state (live status stated
+  exactly as verified, nothing more); simulated labelled
+  simulated, Preview labelled testnet.
+- **Check specifically:** the honesty boundary held exactly — the
+  attested salary (85000) and tenure (36 months) are witnesses and
+  never land on the ledger; only the threshold comparison results
+  are disclosed; a proof shows the issuer ATTESTED the fact, not
+  that the underlying payroll record was honest; disclosure is
+  holder-mediated — no passive employer feed, no viewing key; the
+  epoch is an issuer-advanced counter, an honest stand-in for a
+  block-height clock, never described as wall-clock expiry; one
+  shared wallet submitted every transaction and the issuer /
+  holder identities are circuit-level witnesses, not wallets;
+  stack pins vs the verified matrix (Compact 0.36.1 / language
+  0.28.0, Midnight.js 5.0.1, Wallet SDK 2.0.1, DApp Connector
+  4.1.0, proof server 9.0.2, indexer 4.4.101, Ledger 9).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/payroll/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
