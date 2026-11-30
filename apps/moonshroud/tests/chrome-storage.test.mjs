@@ -96,8 +96,49 @@ test("flush surfaces a storage failure instead of claiming persistence", async (
   };
   const storage = await createChromeStorageCache({ area });
   storage.write("sealed-never-lands");
-  assert.equal(storage.read(), "sealed-never-lands", "the cache still serves the session");
+  assert.equal(storage.read(), "sealed-never-lands", "the cache serves the write until flush settles it");
   await assert.rejects(() => storage.flush(), /QUOTA_BYTES/);
+  // CLAUDE-SHROUD-22 (GROK-64 F1) flip, stated in the app README:
+  // this test used to assert the cache kept serving the failed
+  // write after flush; a failed flush now rolls the cache back to
+  // the last persisted value (here: nothing), so the cache never
+  // claims a blob the storage area does not hold.
+  assert.equal(storage.read(), null, "a failed flush rolls the cache back to the persisted value");
+});
+
+test("a failed flush rolls back to the last persisted value and a retry lands (CLAUDE-SHROUD-22)", async () => {
+  const area = fakeArea();
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-persisted");
+  await storage.flush();
+  let failing = true;
+  const realSet = area.set;
+  area.set = async (obj) => {
+    if (failing) throw new Error("QUOTA_BYTES quota exceeded");
+    return realSet(obj);
+  };
+  storage.write("sealed-never-lands");
+  await assert.rejects(() => storage.flush(), /QUOTA_BYTES/);
+  assert.equal(storage.read(), "sealed-persisted", "rollback restores the value the area actually holds");
+  failing = false;
+  storage.write("sealed-retry");
+  await storage.flush();
+  assert.equal(storage.read(), "sealed-retry");
+  assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-retry");
+});
+
+test("a failed clear rolls back too, so Forget never claims a removal that did not land (CLAUDE-SHROUD-22)", async () => {
+  const area = fakeArea();
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-persisted");
+  await storage.flush();
+  area.remove = async () => {
+    throw new Error("storage unavailable");
+  };
+  storage.clear();
+  await assert.rejects(() => storage.flush(), /storage unavailable/);
+  assert.equal(storage.read(), "sealed-persisted");
+  assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-persisted");
 });
 
 test("forgetting (clear) removes the persisted vault for good", async () => {

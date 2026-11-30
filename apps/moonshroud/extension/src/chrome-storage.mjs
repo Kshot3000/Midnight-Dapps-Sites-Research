@@ -17,6 +17,12 @@
 // queued to the storage area in order. flush() awaits the queue and
 // rethrows the last storage error, so a surface can tell the user
 // when a write did not land instead of pretending it persisted.
+// Since CLAUDE-SHROUD-22 (GROK-64 F1) a failed flush also rolls the
+// cache back to the last value the storage area actually holds: a
+// write that never landed must not keep serving from the cache —
+// before this fix a failed restore left the blob in the cache, so a
+// retry was refused as "already holds a vault" and Open unlocked a
+// vault that existed nowhere on disk.
 //
 // What is stored — and what is not:
 // - One string under one key: the vault's sealed blob (format
@@ -53,13 +59,18 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY } =
   }
   const stored = await area.get(key);
   let cache = stored && typeof stored[key] === "string" ? stored[key] : null;
+  // The last value the storage area is known to hold — the initial
+  // load, updated by every queued operation that succeeds. This is
+  // the rollback target when a later operation fails.
+  let persisted = cache;
 
   let chain = Promise.resolve();
   let lastError = null;
-  const enqueue = (op) => {
+  const enqueue = (op, landed) => {
     chain = chain.then(async () => {
       try {
         await op();
+        persisted = landed;
         lastError = null;
       } catch (error) {
         lastError = error;
@@ -71,18 +82,25 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY } =
     read: () => cache,
     write: (next) => {
       cache = next;
-      enqueue(() => area.set({ [key]: next }));
+      enqueue(() => area.set({ [key]: next }), next);
     },
     clear: () => {
       cache = null;
-      enqueue(() => area.remove(key));
+      enqueue(() => area.remove(key), null);
     },
     // Await every queued write/remove; throws the last storage error
     // if one failed, so callers never claim persistence that did not
-    // happen.
+    // happen. On failure the cache is rolled back to the last
+    // persisted value first (CLAUDE-SHROUD-22, GROK-64 F1), so the
+    // cache never keeps serving a blob the area does not hold.
     flush: async () => {
       await chain;
-      if (lastError) throw lastError;
+      if (lastError) {
+        const error = lastError;
+        lastError = null;
+        cache = persisted;
+        throw error;
+      }
     },
   };
 }

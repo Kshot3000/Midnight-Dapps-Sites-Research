@@ -21,7 +21,7 @@ restore on the review page (slice 13) + that backup surface in the
 extension popup (slice 15) + mediation and review fixes (slice 16) +
 persistent vault storage in the extension popup (slice 17 — the
 manifest's first permission, `storage`, taken for exactly this) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -355,19 +355,22 @@ honestly.
 ## Sealed-blob backup in the extension popup (slice 15)
 
 Slice 13 gave the review page a backup surface; the popup vault had
-none, and its blob lives in popup memory only — closing the popup
-destroyed the vault with no way to keep it. Slice 15 brings the same
+none, and its blob lived in popup memory only **(until slice 17)** —
+closing the popup destroyed the vault with no way to keep it. Slice 15 brings the same
 surface to the popup (`extension/popup-vault.js` over the bundled
 `extension/src/backup.mjs`, kept byte-identical to `src/backup.mjs`
 by the sync script and the drift test): Export shows the **sealed
 blob only** in the popup's backup box for the user to copy out
 before closing the popup, and Restore writes a pasted backup back
-into popup memory. The slice-13 rules hold unchanged: a backup
+into popup memory **(at slice 15; since slice 17 the popup's storage
+is the persistent extension storage area — see the slice-17
+section)**. The slice-13 rules hold unchanged: a backup
 contains no passphrase and no plaintext, restore **never
 overwrites** a vault already in memory and unlocks nothing, and a
 tampered backup fails at open on a GCM tag check (verifier or payload). The
-manifest is unchanged — still no permissions, no storage backend,
-no network: a backup leaves the popup only as text the user copies
+manifest was unchanged at slice 15 — no permissions, no storage backend,
+no network **(until slice 17, which took the `storage` permission
+for popup persistence and nothing else)**: a backup leaves the popup only as text the user copies
 themselves.
 
 ## Mediation and review fixes (slice 16)
@@ -547,6 +550,42 @@ remain an open gap, as GROK-60 stated — and a workflow only runs
 when GitHub Actions runs on the account; until then the same three
 commands are the local verification, and they are what this
 slice's PR reports.
+
+## Popup backup flush rollback + guard fixes (slice 22)
+
+GROK-64's verification sweep (`research/moonshroud-popup-backup-qa.md`)
+checked slice 15's popup backup surface as it runs on slice 17's
+persistent storage and found three Low defects (F1–F3); this slice
+fixes all three, and its brief's findings are marked RESOLVED there:
+
+- **F1** — a restore whose storage write failed reported failure
+  while the write-through cache already held the blob: a retry was
+  refused as "already holds a vault", Open unlocked it in-session,
+  and nothing had persisted. The chrome-storage adapter now tracks
+  the last value the storage area actually holds, and a failed
+  `flush()` rolls the cache back to it before rethrowing — a write
+  that never landed no longer serves from the cache, for restore,
+  create, add and Forget alike — and the popup's restore surface
+  rolls back explicitly on a flush failure and says the restore
+  did not land. (One existing adapter test flipped:
+  "flush surfaces a storage failure" used to assert the cache kept
+  serving the failed write; it now asserts the rollback — stated
+  here, as slices 14/18/19 stated their flips.)
+- **F2** — the slice-15 guards drove the cores over memory storage
+  only and matched call shapes, so GROK-64's mutations (a restore
+  that unlocks; a passphrase reaching the backup box) passed every
+  test. The backup flow now also runs end to end through
+  `createChromeStorageCache` over a fake area, a failing-area
+  restore regression pins F1's behaviour, and wiring assertions pin
+  the surface: `restoreBackup` never assigns the surface vault,
+  never calls `openVault`/`createVault` and never reads the
+  passphrase field, and the backup box is assigned only from
+  `exportSealedBackup(storage)` (or cleared). DOM-driving tests
+  remain the open GROK-60 F6 gap, stated as before.
+- **F3** — the slice-15 section above now marks its memory-only and
+  permissionless sentences "(until slice 17)", and the slice-15
+  test comment names the slice-17 persistent store and its
+  in-memory fallback.
 
 ## Next slices
 
