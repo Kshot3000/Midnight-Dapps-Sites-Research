@@ -9,7 +9,7 @@
 // can never silently diverge. Run: node scripts/sync-extension-src.mjs
 import { copyFile, mkdir } from "node:fs/promises";
 
-const MODULES = ["review.mjs", "samples.mjs", "mediate.mjs", "vault.mjs"];
+const MODULES = ["review.mjs", "samples.mjs", "mediate.mjs", "vault.mjs", "backup.mjs"];
 await mkdir(new URL("../extension/src/", import.meta.url), { recursive: true });
 for (const name of MODULES) {
   await copyFile(new URL(`../src/${name}`, import.meta.url), new URL(`../extension/src/${name}`, import.meta.url));

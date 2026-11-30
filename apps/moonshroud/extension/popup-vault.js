@@ -1,6 +1,7 @@
 // Vault surface for the Moonshroud extension popup (CLAUDE-SHROUD-8,
 // slice 8; vault-surface fixes from GROK-60 added by
-// CLAUDE-SHROUD-14, slice 14). The slice-7 vault surface (../../vault-ui.js on the review
+// CLAUDE-SHROUD-14, slice 14; sealed-blob backup + restore added by
+// CLAUDE-SHROUD-15, slice 15). The slice-7 vault surface (../../vault-ui.js on the review
 // page) comes to the popup: the same slice-6 core (./src/vault.mjs)
 // over its in-memory storage adapter only — the sealed blob lives in
 // this popup's memory and nowhere else: no disk, no browser storage
@@ -25,6 +26,7 @@
 // - Sample entries are invented by the user in this simulator — the
 //   popup says, in plain text, never to type a real credential here.
 
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs";
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
 
 const storage = createMemoryStorage();
@@ -44,6 +46,9 @@ const kindInput = document.querySelector("#pv-entry-kind");
 const originInput = document.querySelector("#pv-entry-origin");
 const secretInput = document.querySelector("#pv-entry-secret");
 const addButton = document.querySelector("#pv-add");
+const backupExportButton = document.querySelector("#pv-backup-export");
+const backupRestoreButton = document.querySelector("#pv-backup-restore");
+const backupText = document.querySelector("#pv-backup-text");
 
 function setStatus(text) {
   statusLine.textContent = text;
@@ -146,10 +151,31 @@ async function addEntry() {
   }
 }
 
+async function exportBackup() {
+  try {
+    backupText.value = await exportSealedBackup(storage);
+    setStatus("Sealed backup shown in the backup box. It is ciphertext only — the passphrase is not in it — but anyone with the text and the passphrase has the vault, so keep it like a secret. Copy it out before closing this popup: closing the popup destroys the in-memory vault, and a copied backup is the only way back in.");
+  } catch (error) {
+    setStatus(`Could not export a backup: ${error.message}`);
+  }
+}
+
+async function restoreBackup() {
+  try {
+    await importSealedBackup(storage, backupText.value);
+    backupText.value = "";
+    setStatus("Backup restored into this popup's memory. Nothing was unlocked — open the vault with its passphrase as usual. Closing the popup destroys it again unless you export a fresh backup.");
+  } catch (error) {
+    setStatus(`Could not restore the backup: ${error.message}`);
+  }
+}
+
 createButton.addEventListener("click", create);
 openButton.addEventListener("click", open);
 lockButton.addEventListener("click", lock);
 addButton.addEventListener("click", addEntry);
+backupExportButton.addEventListener("click", exportBackup);
+backupRestoreButton.addEventListener("click", restoreBackup);
 
 setStatus("No vault yet in this popup. Create one with an invented passphrase, or open the one you created earlier while this popup stays open.");
 renderEntries();

@@ -67,7 +67,7 @@ test("the extension package is self-contained: every import resolves inside exte
       await rf(target, "utf8"); // must exist inside the package
     }
   }
-  for (const name of ["review.mjs", "samples.mjs", "mediate.mjs", "vault.mjs"]) {
+  for (const name of ["review.mjs", "samples.mjs", "mediate.mjs", "vault.mjs", "backup.mjs"]) {
     const bundled = await rf(new URL("src/" + name, extRoot), "utf8");
     const source = await rf(new URL("../src/" + name, import.meta.url), "utf8");
     assert.equal(bundled, source, "extension/src/" + name + " drifted from src/" + name + " — run scripts/sync-extension-src.mjs");
