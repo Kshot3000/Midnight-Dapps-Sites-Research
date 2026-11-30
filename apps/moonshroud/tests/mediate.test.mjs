@@ -105,3 +105,27 @@ test("a mediator cannot be created without a wallet stub", () => {
   assert.throws(() => createMediator(), /wallet/);
   assert.throws(() => createMediator({ wallet: {} }), /wallet/);
 });
+
+test("a UI-style session: approve forwards once, reject and blocked never reach the stub (CLAUDE-SHROUD-5)", async () => {
+  const wallet = createSimulatedWallet();
+  let pendingDecision = "reject";
+  const mediator = createMediator({ wallet, decide: () => pendingDecision });
+
+  pendingDecision = "approve";
+  const approved = await mediator.request(byId("connect-workshop"));
+  assert.equal(approved.outcome, "forwarded");
+
+  pendingDecision = "reject";
+  const rejected = await mediator.request(byId("transfer-testnet"));
+  assert.equal(rejected.outcome, "rejected");
+
+  pendingDecision = "approve";
+  const blocked = await mediator.request(byId("submit-mainnet"));
+  assert.equal(blocked.outcome, "blocked");
+
+  assert.equal(wallet.calls.length, 1);
+  assert.deepEqual(
+    mediator.log.map((e) => [e.decision, e.forwarded]),
+    [["approve", true], ["reject", false], ["blocked", false]],
+  );
+});

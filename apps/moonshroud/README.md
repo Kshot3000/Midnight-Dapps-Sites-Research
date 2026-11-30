@@ -11,7 +11,7 @@ of the review screen, built on the method-by-method surface mapped in
 
 **Status: simulated — review core + review-screen simulator UI + a loadable extension
 shell that reviews fixed sample requests only + a simulated mediation layer over a
-wallet stub.** Nothing here connects to
+wallet stub, now wired into both surfaces (slice 5).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -107,6 +107,20 @@ canned simulated results, and the mediator keeps an in-memory log of
 every request, its risk, the decision, and whether it was forwarded.
 This is a simulator: no real site, no real wallet, no interception
 of `window.midnight` or of any real request, no network.
+
+## The mediation flow in the surfaces (slice 5)
+
+Both user surfaces now run their decisions through the slice-4
+mediator instead of only recording them: in the review-screen UI
+(`index.html`) and in the extension popup, approving a sample request
+forwards it to the simulated wallet stub and shows the stub's canned
+simulated answer; rejecting forwards nothing; and a blocked review is
+never forwarded, whichever button is pressed. Each surface renders
+the mediator's own session log — method, risk, decision, forwarded or
+not — in tab or popup memory only: stored nowhere, sent nowhere. The
+manifest is unchanged (still no permissions, no host access, no
+content scripts, no background worker) and neither surface intercepts
+`window.midnight` or any real request.
 
 ## Next slices
 

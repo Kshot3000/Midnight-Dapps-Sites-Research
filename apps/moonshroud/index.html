@@ -7,7 +7,7 @@
   <meta name="description" content="A simulated Moonshroud review screen: pick a sample site request and see, in plain terms, what it shares, what it proves, and what it keeps private — before anything is approved. No wallet, no network, no browser yet.">
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=1">
-  <script defer type="module" src="./shroud-ui.js?v=1"></script>
+  <script defer type="module" src="./shroud-ui.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -49,7 +49,7 @@
             <p>Each button delivers one fixed sample request to the review screen, exactly as the tests exercise it. The over-21 presentation is the clean case; the reused challenge and the mismatched origin are the traps.</p>
           </div>
           <div class="sample-list" id="sample-list" role="group" aria-label="Sample requests"></div>
-          <p class="hint">Approving or rejecting on this page is part of the simulation: the buttons record your decision on screen only. Nothing is signed, proved, submitted, or sent anywhere.</p>
+          <p class="hint">Approving or rejecting on this page is part of the simulation: your decision runs through the simulated mediation layer — an approval forwards the sample request to a simulated wallet stub on this page, a rejection forwards nothing, and a blocked request is never forwarded. Nothing is signed, proved, submitted, or sent anywhere.</p>
         </div>
 
         <section class="results-card" aria-labelledby="results-title" aria-live="polite">
@@ -83,6 +83,13 @@
             <p class="decision-note" id="decision-note" hidden></p>
           </div>
         </section>
+      </div>
+      <div class="wrap">
+        <div class="section-intro">
+          <h2>Mediation log (simulated)</h2>
+          <p>Every decision on this page, in order: what was asked, its risk, your decision, and whether it reached the simulated wallet stub. The log lives in this tab's memory only — it is stored nowhere and sent nowhere.</p>
+        </div>
+        <ul id="mediation-log"></ul>
       </div>
     </section>
 
