@@ -122,12 +122,38 @@ manifest is unchanged (still no permissions, no host access, no
 content scripts, no background worker) and neither surface intercepts
 `window.midnight` or any real request.
 
+## The local vault core (slice 6)
+
+Backlog idea #15 also names an encrypted local profile — the vault —
+for browsing data, saved sign-ins and private credentials. This slice
+is its pure core (`src/vault.mjs`), in the slice-1 pattern: a tested
+model first, no surface yet. Everything stored — labels, kinds,
+origins and secrets — lives inside one AES-256-GCM ciphertext under a
+key derived from the user's passphrase with PBKDF2-HMAC-SHA-256
+(WebCrypto); outside the ciphertext the sealed blob carries only the
+format version, KDF parameters and the random salt, so the blob
+reveals nothing about how many entries exist or what they are. A
+wrong passphrase unlocks nothing, a tampered blob is rejected, and
+locking drops the key and every decrypted entry from memory.
+Persistence goes through a caller-supplied storage adapter; this
+slice ships only an in-memory adapter, so nothing here writes to a
+disk, a browser storage area, or a network, and the tests use
+invented sample entries only — no real credentials.
+
+The vault is a **local security claim, not on-chain privacy**: it
+protects data at rest on this device, as strong as the passphrase is.
+It is not an audited password manager, and it never sees what a user
+types, pastes or uploads into a page directly (the slice-1 boundary).
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
   calls) is a later, separately-claimed build — the connector surface
   it would need is partly invented today (see the honesty boundary).
   Slice 4 above is its simulated precursor, not the real thing.
+- A vault surface (unlock screen + entry list over the slice-6 core,
+  still on the in-memory adapter) is a later, separately-claimed
+  build; a real storage backend is a further decision after that.
 
 ---
 
