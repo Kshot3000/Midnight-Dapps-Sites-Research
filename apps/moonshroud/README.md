@@ -1,0 +1,84 @@
+# Moonshroud — request-review core (slice 1)
+
+Backlog idea #15: a browser where the user reviews what a site is
+asking for **before** sharing a proof or submitting a transaction.
+This slice is the review brain, not the browser: a pure, tested model
+of the review screen, built on the method-by-method surface mapped in
+[`research/moonshroud-feasibility.md`](../../research/moonshroud-feasibility.md)
+(GROK-31) and the platform validation in
+[`research/moonshroud-platform-validation.md`](../../research/moonshroud-platform-validation.md)
+(HERMES-10, verdict: extension route first).
+
+**Status: simulated core, no browser yet.** Nothing here connects to
+a wallet, a network, or a real site. Every sample request is
+schematic sample data. Networks named are Preview / Preprod (testnets).
+
+## What the core does
+
+`src/review.mjs` reviews one request shaped like a DApp Connector
+**4.1.0** call (`connect`, balance reads, `balanceTransaction`,
+`transferTransaction`, `signData`, `proveTransaction`,
+`submitTransaction`) and returns, in plain terms:
+
+- **Shares** — what the site learns if the user approves
+- **Proves** — what is proven without revealing the underlying data
+- **Keeps private** — what never leaves the user's side
+- **Warnings** and a **risk level** (`low` / `medium` / `high` /
+  `blocked`)
+
+The default action is always **reject**: the review informs the
+user's decision, it never approves anything itself. A request naming
+any network other than the labelled testnets (Preview / Preprod) is
+blocked outright, as is any method outside the reviewed surface.
+
+## The honesty boundary — read this before quoting Moonshroud
+
+- **Moonshroud reviews only requests that arrive through the wallet
+  connection** (`window.midnight`). It cannot see — and never claims
+  to stop — what a user types, pastes or uploads into a page
+  directly, or what a site's own scripts read from their own page.
+- **The connector carries no origin field and has no
+  credential-presentation method.** Origin binding and the
+  `presentCredential` review are **invented** surface (marked
+  `invented` in every review that uses them), filling the leftover
+  part of HERMES-2 gap 1.
+- **A presentation hides the credential, not the contract.** The
+  NightPass contract address and the answered challenge are public
+  once presented; the review says so.
+- **`signData` signs with the unshielded key** — the signature is
+  linkable to the user's unshielded address, and the review warns
+  about exactly that.
+- **The local vault is a local security claim, not on-chain
+  privacy**, and it is not in this slice at all: no vault, no saved
+  sign-ins, no browsing data, no real credentials anywhere in this
+  app. A wallet address, signature or seed is never a vault key
+  (issue #114).
+
+## Run it
+
+```sh
+cd apps/moonshroud
+npm test   # node --test, no dependencies
+```
+
+`src/samples.mjs` holds the fixed simulated requests the tests (and
+a future review-screen UI, slice 2) exercise: a connect, a clean
+over-21 presentation, the same presentation with a replayed
+challenge and with a mismatched origin, a sample testnet transfer, a
+non-testnet submission (blocked), and a data signature.
+
+## Next slices
+
+- **CLAUDE-SHROUD-2** — the review-screen simulator UI over this
+  core, in the established three-panel style of the other apps.
+- The extension shell itself (HERMES-10's route) is a later,
+  separately-claimed build; store signing and phone steps stay
+  owner-only gates.
+
+---
+
+Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+
+Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q
+
+@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.
