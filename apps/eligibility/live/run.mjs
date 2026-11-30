@@ -26,6 +26,18 @@
 // Midnight.js 5.0.1, Wallet SDK 2.0.1, proof server 9.0.2,
 // indexer 4.4.101 (Midnight-hosted, Preview), Ledger 9.
 //
+// SETUP NOTE (learned on this run, CLAUDE-LIVE-3): the managed
+// contract imports @midnight-ntwrk/compact-runtime resolved from the
+// APP's node_modules, while midnight-js resolves its own copy from
+// this directory's node_modules. Two physical copies put the contract
+// state and the maintenance authority in two different runtime
+// instances and deploy fails with "expected instance of
+// ContractMaintenanceAuthority". Fix before running: replace the app
+// copy with a symlink to this directory's copy —
+//   cd ../node_modules/@midnight-ntwrk && rm -rf compact-runtime &&
+//   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
+// (the NightPass / Silent Gavel live worktrees carry the same symlink.)
+//
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
 import { randomBytes } from 'node:crypto';

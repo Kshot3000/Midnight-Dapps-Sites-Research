@@ -1,0 +1,150 @@
+# Eligibility-Without-KYC — live Preview (testnet) runbook (CLAUDE-LIVE-3)
+
+Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
+in this runbook touches mainnet, and no seed or signing material is in
+this repository — secrets below are placeholders.
+
+The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
+CLAUDE-LIVE-1 NightPass run: deploy the Eligibility contract from the
+shared team Preview wallet, issue one credential with an attested
+attribute and an expiry epoch, confirm an above-threshold presentation
+is rejected, present against a fresh off-chain challenge at a threshold
+the attribute meets, advance the epoch past the expiry, confirm a
+second present is rejected as expired, and read the outcome back
+through the Midnight-hosted Preview indexer.
+
+The attested attribute is a **witness**: it never appears in a circuit
+argument, a transaction, or the results file. The only disclosed fact
+is whether the threshold comparison passed for a given challenge.
+
+## Stack (project matrix)
+
+Compact 0.36.1 / language 0.28.0 · Midnight.js 5.0.1 · Wallet SDK 2.0.1 ·
+DApp Connector 4.1.0 · proof server 9.0.2 (local) · indexer 4.4.101
+(Midnight-hosted, Preview) · Ledger 9.
+
+Endpoints: indexer `https://indexer.preview.midnight.network/api/v4/graphql`,
+node `https://rpc.preview.midnight.network`, proof server
+`http://127.0.0.1:6300`.
+
+## Wallet
+
+The shared team Preview testnet wallet (created 2026-11-28; funded with
+5,000 tNIGHT from the Preview faucet; its NIGHT is registered for DUST
+generation). Its unshielded address (public, testnet only):
+`mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d`.
+
+The seed is a testnet-only credential. It lives outside this repository
+and is passed to the runner only as a file path. The seed, the per-run
+issuer/holder secrets, and all private witnesses stay in memory and in
+the local private-state store — never in git, logs, or this runbook.
+
+## Exact commands
+
+Secrets are placeholders. `<SEED_FILE>` is a JSON file **outside the
+repo** containing `{"seed": "<64 hex chars>"}`.
+
+```sh
+# 1. Compile the contract (toolchain 0.36.1 / language 0.28.0)
+cd apps/eligibility
+compact update 0.36.1
+npm ci
+npm run compile        # writes managed/eligibility/
+
+# 2. Start a local proof server 9.0.2 (separate shell)
+#    it must answer at http://127.0.0.1:6300
+
+# 3. Make the compiled contract and the runner share ONE
+#    @midnight-ntwrk/compact-runtime copy. Two copies fail deploy with
+#    "expected instance of ContractMaintenanceAuthority" — the
+#    runtime's instanceof checks reject a foreign copy. Point the
+#    app's copy at the runner's:
+rm -rf node_modules/@midnight-ntwrk/compact-runtime
+ln -s "$PWD/live/node_modules/@midnight-ntwrk/compact-runtime" \
+      node_modules/@midnight-ntwrk/compact-runtime
+
+# 4. Run the live flow
+cd live
+npm install
+ELIGIBILITY_SEED_FILE=<SEED_FILE> \
+ELIGIBILITY_RESULTS=./live-run-results.json \
+node run.mjs
+```
+
+Optional environment: `MIDNIGHT_PROOF_SERVER` (default
+`http://127.0.0.1:6300`), `ELIGIBILITY_DUST_WAIT_MS` (default 100 min —
+the wallet sync + DUST wait is the long pole; see timings).
+
+**Sandbox note (this run's environment):** where egress goes through
+an HTTP proxy (`HTTPS_PROXY` set), the `ws` package ignores the proxy
+and direct `wss://` connections die on TLS. The runner therefore
+routes its WebSocket through the proxy via `https-proxy-agent` when
+`HTTPS_PROXY` is set; with no proxy configured it uses the stock
+behaviour.
+
+What the runner does, in order:
+
+1. Rebuilds the shared team wallet from the seed file and waits for
+   sync + spendable DUST.
+2. Generates fresh per-run issuer and holder secrets (never persisted
+   outside the private-state store, never printed), derives the issuer
+   digest and the credential commitment with the contract's own pure
+   circuits. The attested attribute for this run is 30, held only as
+   a witness.
+3. Deploys the contract and calls `issue(commitment, 1)` as the issuer
+   (expiry epoch 1, ledger epoch starts at 0).
+4. Attempts a presentation at threshold 31 — above the attested
+   attribute — against a fresh challenge. The circuit's threshold
+   assert must reject it (`Attribute does not meet the threshold`).
+   The rejection happens when the circuit executes, so no transaction
+   is submitted; the runner records the rejection and its error text.
+5. Generates a fresh 32-byte challenge off-chain and calls
+   `presentEligibility(challenge, 21)` as the holder (proof generated
+   against the local proof server) — the attribute meets threshold 21,
+   so the presentation is accepted and the challenge recorded.
+6. Calls `advanceEpoch()` twice as the issuer (epoch 0 → 2, past the
+   expiry), then attempts a present against a fresh challenge again —
+   the contract's expiry assert must reject it (`Credential has
+   expired`), again at circuit execution with no tx submitted.
+7. Verifies through the hosted indexer: polls the finalized contract
+   state until the in-threshold challenge appears in the accepted
+   records (Ledger 9 state), confirms the above-threshold and expired
+   challenges are absent, `issuedCount` = 1, `acceptedCount` = 1 and
+   the epoch reads 2, then writes the results JSON (public data only).
+
+## Results — 2026-11-29 run (Preview testnet)
+
+**VERIFIED end to end on Preview (testnet), 2026-11-29**
+(run window 2026-11-30T01:35:35Z → 02:00:36Z UTC).
+
+| Step | Result | Time |
+| --- | --- | --- |
+| Wallet sync + spendable DUST wait | shared team wallet restored; 5,000 tNIGHT visible | 1,039,112 ms |
+| Deploy | contract `a426ed227129848a9e2d7e136af076281c4fe747d72cd420acfab0ae2d1d4275`, tx `00b061005fe23acae7858ef407ed3ef7201463b115d7b0effeba509ead3588d1ce`, block 330865 | 85,526 ms |
+| Issue (attested attribute 30 as witness, expiry epoch 1) | credential commitment `f1f36a076264f5809a280d261017405d785e54eee47f5ef77536df99eddd761b`, tx `00b277273de46f5a8880f74193051e9960e30e4699191db218114cecda04c59ada`, block 330871 | 67,806 ms |
+| Above-threshold present (threshold 31) | **REJECTED as required** — `failed assert: Attribute does not meet the threshold` (challenge `e64c36af354ff863f6822a14fb033600e1bc1006ed5d3adca380575cf437a086`; rejected at circuit execution, no tx submitted) | 496 ms |
+| Present (fresh challenge, threshold 21) | challenge `de8343b5260a52f5694385e4049cffd15362c1d21cc6dc120e31e82dfa84dca0`, tx `003631709872dc0fcc6fcc2212cc2ee57eec87fd6dc1d40c08568d6f1afcba40c1`, block 330882 | 39,702 ms |
+| advanceEpoch x2 (epoch 0 -> 2) | past the credential's expiry epoch 1 | 231,716 ms |
+| Expired present | **REJECTED as required** — `failed assert: Credential has expired` (fresh challenge `c3bd28151584556280ea2cceaec202e26b2da558b31775806f163ec2c6a92103`; rejected at circuit execution, no tx submitted) | 1,046 ms |
+| Indexer read-back | in-threshold challenge accepted, above-threshold and expired challenges absent, `issuedCount` = 1, `acceptedCount` = 1, epoch = 2 — **verified** | 361 ms |
+
+Timings are sandbox timings (shared CPU cloud workspace; local proof
+server 9.0.2, CPU proving) — not hardware benchmarks. The run took
+three attempts under a restart supervisor: attempt 1 wedged on
+repeated `Wallet.Sync` errors mid-DUST-sync and a later attempt failed
+at deploy submission; the verified attempt above is the one whose
+results are recorded here and in
+`apps/eligibility/live-run-results-2026-11-29.json` (public data only,
+written by the runner). The results JSON's `verifiedAtBlockHeight` is
+empty — a known runner gap carried from the earlier ladder runs; the
+read-back itself polled the finalized state until the values above
+were observed. Honesty note, unchanged from the contract slice
+(GROK-42's High finding): the threshold is a holder-supplied circuit
+argument, not bound to the relying site's challenge on the ledger —
+HERMES-13 is designing the binding; this run proves the flow as built,
+not a bound-policy claim.
+
+Support — all work in this repo carries both addresses:
+ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q
+@kshot9000 — Independent builder — not affiliated with the Midnight Foundation or IOG.
