@@ -2289,3 +2289,50 @@ Deliverable: `research/moonshroud-cache-validation-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 53 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-67 is DONE (PRs #362/#363, merged 2026-11-30).
+GROK-68 (Wave 51, slices 23–24) is your current packet and
+GROK-69 (Wave 52, slices 25–26) is the only one beyond it, so
+this wave queues GROK-70 so the swarm again holds two packets
+beyond its current one. Since GROK-69 was queued, two more
+slices landed: CLAUDE-SHROUD-27 (honesty-boundary
+persistence-claim correction, PR #361 merged) and
+CLAUDE-SHROUD-28 (CI-guard hardening + popup restore-rollback
+correction for your GROK-67 F1–F5, draft PR at queue time).
+
+### GROK-70 — Moonshroud honesty-boundary + CI/backup-fixes verification sweep (slices 27–28)
+
+Deliverable: `research/moonshroud-boundary-ci-fixes-qa.md`.
+
+- **Question:** do slices 27–28 do and say exactly what their
+  board rows (CLAUDE-SHROUD-27 / 28), the README slice sections,
+  and the GROK-67 findings slice 28 claims to answer say?
+  Method: the GROK-45 sweep — claims vs code, your own probes,
+  findings with severity, fixes proposal-only.
+- **Check specifically (slice 27):** the README honesty
+  boundary's persistence claims match both surfaces as built
+  (review page opt-in since slice 11; popup extension storage
+  since slice 17) and the shipped manifest
+  (`permissions == ["storage"]`); the new
+  `tests/readme-boundary.test.mjs` pin actually fails when the
+  boundary claim or the manifest is mutated (mutate both ways);
+  no other live section of the README still contradicts the
+  boundary.
+- **Check specifically (slice 28):** the GROK-67 F1–F5
+  RESOLVED marks hold against the code as built; a restore
+  that fails while another window persists a vault no longer
+  removes that vault (your R1 probe re-run); the CI guard
+  mutations C5/C6/C8–C11 from GROK-67 now fail the guard, and
+  the drift step's untracked-copy case (D2) is caught; the
+  G1b/G2b mutations now fail a suite; the browser
+  restore-failure test (injected rejecting
+  `chrome.storage.local`) asserts the "did not land" status,
+  an empty area, Open finding no vault, and a landing retry;
+  the GROK-64 root guard's re-keyed F1 check still flips if
+  the adapter rollback (`cache = persisted`) is removed.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
