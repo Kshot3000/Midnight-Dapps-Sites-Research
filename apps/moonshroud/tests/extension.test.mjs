@@ -7,11 +7,13 @@ const ADA = "addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4f
 const MIDNIGHT = "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q";
 const DISCLAIMER = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
 
-test("the manifest is a permissionless MV3 shell with no site or wallet access", async () => {
+test("the manifest is an MV3 shell whose only permission is storage (CLAUDE-SHROUD-17), with no site or wallet access", async () => {
   const m = JSON.parse(await read("../extension/manifest.json"));
   assert.equal(m.manifest_version, 3);
   assert.equal(m.action.default_popup, "popup.html");
-  assert.equal(m.permissions, undefined, "shell requests no permissions");
+  // Slice 17 flip: the manifest's first permission, taken deliberately
+  // for popup vault persistence — exactly ["storage"], nothing else.
+  assert.deepEqual(m.permissions, ["storage"], "shell requests storage and nothing else");
   assert.equal(m.host_permissions, undefined, "shell requests no host access");
   assert.equal(m.content_scripts, undefined, "shell injects nothing into pages");
   assert.equal(m.background, undefined, "shell runs no background worker");

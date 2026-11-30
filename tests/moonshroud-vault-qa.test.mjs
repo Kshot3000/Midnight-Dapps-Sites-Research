@@ -83,7 +83,11 @@ test("the brief is proposal-only, numbers findings and fixes, and has a NOT veri
 test("the mediator, manifest and vault still hold the boundaries the brief marks PASS", async () => {
   const manifest = JSON.parse(read("apps/moonshroud/extension/manifest.json"));
   assert.equal(manifest.manifest_version, 3);
-  for (const key of ["permissions", "host_permissions", "optional_permissions", "content_scripts", "background"]) {
+  // CLAUDE-SHROUD-17 flip: the manifest now declares exactly one
+  // permission, "storage", for popup vault persistence — the other
+  // keys stay undeclared.
+  assert.deepEqual(manifest.permissions, ["storage"], "manifest declares storage only");
+  for (const key of ["host_permissions", "optional_permissions", "content_scripts", "background"]) {
     assert.equal(manifest[key], undefined, "manifest must not declare " + key);
   }
   for (const f of ["src/vault.mjs", "src/mediate.mjs", "shroud-ui.js", "extension/popup.js"]) {

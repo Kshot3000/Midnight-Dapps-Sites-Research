@@ -1,15 +1,21 @@
 // Vault surface for the Moonshroud extension popup (CLAUDE-SHROUD-8,
 // slice 8; vault-surface fixes from GROK-60 added by
 // CLAUDE-SHROUD-14, slice 14; sealed-blob backup + restore added by
-// CLAUDE-SHROUD-15, slice 15). The slice-7 vault surface (../../vault-ui.js on the review
-// page) comes to the popup: the same slice-6 core (./src/vault.mjs)
-// over its in-memory storage adapter only — the sealed blob lives in
-// this popup's memory and nowhere else: no disk, no browser storage
-// area of any kind, no network, and closing
-// the popup destroys it. That is deliberate for this slice; a real
-// storage backend is a later, separately-claimed decision, and the
-// manifest is unchanged — still no permissions, no host access, no
-// content scripts, no background worker.
+// CLAUDE-SHROUD-15, slice 15; persistent storage added by
+// CLAUDE-SHROUD-17, slice 17). The slice-7 vault surface (../../vault-ui.js on the review
+// page) comes to the popup: the same slice-6 core (./src/vault.mjs).
+// Since slice 17 the popup persists the vault's SEALED BLOB ONLY in
+// the extension's own storage area, through the write-through cache
+// adapter (./src/chrome-storage.mjs) — that is what the manifest's
+// first and only permission, "storage", is for. Still no host
+// access, no content scripts, no background worker, and no network.
+// The blob is ciphertext only: anyone who can read this browser
+// profile's extension storage can copy it, and its only protection
+// is the passphrase. If the extension storage area is unavailable
+// (the popup opened outside an extension context), the surface
+// falls back to the in-memory adapter and says so on screen: then
+// the blob lives in this popup's memory only and closing the popup
+// destroys it.
 //
 // Honesty boundaries, held on screen as well as in code:
 // - The entry list renders metadata only (label, kind, origin) from
@@ -27,9 +33,28 @@
 //   popup says, in plain text, never to type a real credential here.
 
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs";
+import { createChromeStorageCache } from "./src/chrome-storage.mjs";
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
 
-const storage = createMemoryStorage();
+// Persistent when the extension storage area is there, in-memory
+// fallback (with the fallback stated on screen) when it is not.
+let storage = createMemoryStorage();
+let persistent = false;
+try {
+  const area = globalThis.chrome?.storage?.local;
+  if (area) {
+    storage = await createChromeStorageCache({ area });
+    persistent = true;
+  }
+} catch {
+  storage = createMemoryStorage();
+  persistent = false;
+}
+const where = () =>
+  persistent
+    ? "the extension storage area on this device (sealed blob only)"
+    : "this popup's memory only (extension storage unavailable here)";
+
 let vault = null;
 
 const statusLine = document.querySelector("#pv-status");
@@ -49,6 +74,7 @@ const addButton = document.querySelector("#pv-add");
 const backupExportButton = document.querySelector("#pv-backup-export");
 const backupRestoreButton = document.querySelector("#pv-backup-restore");
 const backupText = document.querySelector("#pv-backup-text");
+const forgetButton = document.querySelector("#pv-forget");
 
 function setStatus(text) {
   statusLine.textContent = text;
@@ -99,7 +125,8 @@ async function create() {
     const next = await createVault({ passphrase: passphraseInput.value, storage });
     if (vault) vault.lock();
     vault = next;
-    setStatus("Vault created and unlocked in this popup's memory only. Nothing was stored or sent anywhere.");
+    await storage.flush?.();
+    setStatus(`Vault created and unlocked. Its sealed blob is kept in ${where()}; nothing was sent anywhere.`);
     renderEntries();
   } catch (error) {
     setStatus(`Could not create the vault: ${error.message}`);
@@ -113,7 +140,7 @@ async function open() {
     const next = await openVault({ passphrase: passphraseInput.value, storage });
     if (vault) vault.lock();
     vault = next;
-    setStatus("Vault unlocked in this popup's memory only. A wrong passphrase would have unlocked nothing.");
+    setStatus("Vault unlocked. A wrong passphrase would have unlocked nothing.");
     renderEntries();
   } catch (error) {
     setStatus(`Could not open the vault: ${error.message}`);
@@ -126,7 +153,9 @@ function lock() {
   if (vault) vault.lock();
   passphraseInput.value = "";
   secretInput.value = "";
-  setStatus("Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this popup's memory, so you can open it again with the same passphrase while the popup stays open — closing the popup destroys it.");
+  setStatus(persistent
+    ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in the extension storage area, so you can open it again with the same passphrase after closing the popup — Forget removes it for good."
+    : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this popup's memory, so you can open it again with the same passphrase while the popup stays open — closing the popup destroys it.");
   renderEntries();
 }
 
@@ -142,6 +171,7 @@ async function addEntry() {
     labelInput.value = "";
     originInput.value = "";
     secretInput.value = "";
+    await storage.flush?.();
     setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
     renderEntries();
   } catch (error) {
@@ -154,7 +184,7 @@ async function addEntry() {
 async function exportBackup() {
   try {
     backupText.value = await exportSealedBackup(storage);
-    setStatus("Sealed backup shown in the backup box. It is ciphertext only — the passphrase is not in it — but anyone with the text and the passphrase has the vault, so keep it like a secret. Copy it out before closing this popup: closing the popup destroys the in-memory vault, and a copied backup is the only way back in.");
+    setStatus("Sealed backup shown in the backup box. It is ciphertext only — the passphrase is not in it — but anyone with the text and the passphrase has the vault, so keep it like a secret. A backup is your copy outside this device profile: if this profile is lost or you forget the vault here, a copied backup is the only way back in.");
   } catch (error) {
     setStatus(`Could not export a backup: ${error.message}`);
   }
@@ -163,11 +193,29 @@ async function exportBackup() {
 async function restoreBackup() {
   try {
     await importSealedBackup(storage, backupText.value);
+    await storage.flush?.();
     backupText.value = "";
-    setStatus("Backup restored into this popup's memory. Nothing was unlocked — open the vault with its passphrase as usual. Closing the popup destroys it again unless you export a fresh backup.");
+    setStatus(`Backup restored into ${where()}. Nothing was unlocked — open the vault with its passphrase as usual.`);
   } catch (error) {
     setStatus(`Could not restore the backup: ${error.message}`);
   }
+}
+
+async function forget() {
+  if (vault) vault.lock();
+  vault = null;
+  storage.clear();
+  try {
+    await storage.flush?.();
+    setStatus(persistent
+      ? "Forgotten: the sealed blob was removed from the extension storage area. Nothing short of a backup you made yourself can bring this vault back."
+      : "Forgotten: the sealed blob was removed from this popup's memory.");
+  } catch (error) {
+    setStatus(`Could not remove the stored blob: ${error.message}`);
+  }
+  passphraseInput.value = "";
+  secretInput.value = "";
+  renderEntries();
 }
 
 createButton.addEventListener("click", create);
@@ -176,6 +224,9 @@ lockButton.addEventListener("click", lock);
 addButton.addEventListener("click", addEntry);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
+forgetButton.addEventListener("click", forget);
 
-setStatus("No vault yet in this popup. Create one with an invented passphrase, or open the one you created earlier while this popup stays open.");
+setStatus(persistent
+  ? "The vault's sealed blob persists in the extension storage area on this device. Create a vault with an invented passphrase, or open the one stored here."
+  : "No vault yet in this popup. Create one with an invented passphrase, or open the one you created earlier while this popup stays open.");
 renderEntries();

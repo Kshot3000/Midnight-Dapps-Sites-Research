@@ -80,7 +80,11 @@ test("the brief is proposal-only, numbers findings and fixes, and has a NOT veri
 test("the manifest, the bundled copies and the review core still hold the boundaries the brief marks PASS", () => {
   const manifest = JSON.parse(read("apps/moonshroud/extension/manifest.json"));
   assert.equal(manifest.manifest_version, 3);
-  for (const key of ["permissions", "host_permissions", "optional_permissions", "content_scripts", "background"]) {
+  // CLAUDE-SHROUD-17 flip: the manifest now declares exactly one
+  // permission, "storage", for popup vault persistence — the other
+  // keys stay undeclared.
+  assert.deepEqual(manifest.permissions, ["storage"], "manifest declares storage only");
+  for (const key of ["host_permissions", "optional_permissions", "content_scripts", "background"]) {
     assert.equal(manifest[key], undefined, "manifest must not declare " + key);
   }
   // Every bundled copy is byte-identical to its src/ source (C9).
@@ -89,7 +93,11 @@ test("the manifest, the bundled copies and the review core still hold the bounda
   }
   for (const f of ["apps/moonshroud/extension/popup.js", "apps/moonshroud/extension/popup-vault.js"]) {
     const src = code(f);
-    assert.doesNotMatch(src, /window\.midnight|chrome\.|innerHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/, f);
+    // CLAUDE-SHROUD-17 flip: popup-vault.js may touch chrome.storage only.
+    const ban = f.endsWith("popup-vault.js")
+      ? /window\.midnight|innerHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/
+      : /window\.midnight|chrome\.|innerHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/;
+    assert.doesNotMatch(src, ban, f);
     assert.doesNotMatch(src, /from\s+"\.\.\//, f + " must import only inside the extension root");
   }
   const core = code(review);

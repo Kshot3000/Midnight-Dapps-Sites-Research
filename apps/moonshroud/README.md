@@ -18,7 +18,9 @@ in-memory adapter only + the review core corrected to the real DApp Connector
 hardened (slice 10) + an opt-in persistent storage backend for the vault on the
 review page (slice 11; the popup stays in-memory only) + sealed-blob backup and
 restore on the review page (slice 13) + that backup surface in the
-extension popup (slice 15).** Nothing here connects to
+extension popup (slice 15) + mediation and review fixes (slice 16) +
+persistent vault storage in the extension popup (slice 17 — the
+manifest's first permission, `storage`, taken for exactly this).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -395,16 +397,36 @@ as written:
   mutates its review, and a wallet that mutates the request it
   receives.
 
+## Persistent vault storage in the extension popup (slice 17)
+
+The decision the next-slices list carried since slice 8 is taken
+here, as its own claim: the popup vault now persists. The manifest
+requests its **first and only permission — `storage`** — and nothing
+else (still no host access, no content scripts, no background
+worker, no network). `src/chrome-storage.mjs` is a write-through
+cache adapter over the extension storage area: the sealed blob is
+loaded once at popup start, the synchronous vault core reads and
+writes the cache, every write is queued to the storage area in
+order, and `flush()` surfaces a storage failure instead of letting
+the surface claim persistence that did not land. The popup gains a
+**Forget** control that removes the stored blob for good.
+
+What persists is the **sealed blob only** — format version, KDF
+parameters, salt, AES-256-GCM ciphertext — under the same key as
+slice 11 (`moonshroud.vault.v1`). Anyone who can read this browser
+profile's extension storage can copy the blob; its only protection
+is the passphrase, exactly as strong as the passphrase is. The
+slice-15 backup remains the user's copy outside the profile. If the
+extension storage area is unavailable, the popup falls back to the
+in-memory adapter and says so on screen — in that mode closing the
+popup still destroys the vault, exactly as slices 8–16 behaved.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
   calls) is a later, separately-claimed build — the connector surface
   it would need is partly invented today (see the honesty boundary).
   Slice 4 above is its simulated precursor, not the real thing.
-- Persisting the vault inside the extension popup (it would need
-  the manifest's first permission) is a later, separately-claimed
-  decision; the popup runs on the in-memory adapter until that
-  decision is taken.
 
 ---
 

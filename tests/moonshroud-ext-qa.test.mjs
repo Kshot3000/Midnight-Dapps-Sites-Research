@@ -81,12 +81,21 @@ test("the brief is proposal-only, numbers findings and fixes, and has a NOT veri
 test("the shell and mediator still hold the boundaries the brief marks PASS", async () => {
   const manifest = JSON.parse(read("apps/moonshroud/extension/manifest.json"));
   assert.equal(manifest.manifest_version, 3);
-  for (const key of ["permissions", "host_permissions", "optional_permissions", "content_scripts", "background"]) {
+  // CLAUDE-SHROUD-17 flip: the manifest now declares exactly one
+  // permission, "storage", for popup vault persistence — the other
+  // keys stay undeclared.
+  assert.deepEqual(manifest.permissions, ["storage"], "manifest declares storage only");
+  for (const key of ["host_permissions", "optional_permissions", "content_scripts", "background"]) {
     assert.equal(manifest[key], undefined, "manifest must not declare " + key);
   }
   for (const f of ["popup.js", "popup-vault.js"]) {
     const js = read("apps/moonshroud/extension/" + f);
-    assert.doesNotMatch(js, /window\.midnight|chrome\.|innerHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB/, f);
+    // CLAUDE-SHROUD-17 flip: popup-vault.js may touch chrome.storage
+    // (its one sanctioned use); popup.js still may not.
+    const ban = f === "popup-vault.js"
+      ? /window\.midnight|innerHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB/
+      : /window\.midnight|chrome\.|innerHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB/;
+    assert.doesNotMatch(js, ban, f);
   }
   const html = read("apps/moonshroud/extension/popup.html");
   assert.ok(html.includes("does not intercept"));
