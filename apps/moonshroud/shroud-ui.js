@@ -1,14 +1,20 @@
-// Review-screen simulator UI for Moonshroud (CLAUDE-SHROUD-2).
+// Review-screen simulator UI for Moonshroud (CLAUDE-SHROUD-2), with the
+// simulated mediation flow wired in (CLAUDE-SHROUD-5).
 // Everything runs locally in the page: the reviewer is the same
 // src/review.mjs the node tests exercise, imported as an ES module,
 // and the requests are the fixed simulated samples from
-// src/samples.mjs. No fetch, no wallet, no network — and the
-// approve/reject buttons are part of the simulation: they record the
-// decision on screen only. Review items are rendered with
-// textContent only, so sample data can never inject markup.
+// src/samples.mjs. Decisions now run through the slice-4 mediator
+// (src/mediate.mjs) over a simulated wallet stub: an approval forwards
+// the sample request to the stub and shows its canned simulated
+// answer; a rejection — and every blocked review — never reaches the
+// stub. The mediation log below the review is the mediator's own log,
+// rendered on screen only. No fetch, no real wallet, no network.
+// Review items are rendered with textContent only, so sample data can
+// never inject markup.
 
 import { reviewRequest } from "./src/review.mjs";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs";
 
 const sampleList = document.querySelector("#sample-list");
 const resultsBox = document.querySelector("#results");
@@ -18,6 +24,32 @@ const reviewRisk = document.querySelector("#review-risk");
 const reviewDefault = document.querySelector("#review-default");
 const inventedBlock = document.querySelector("#invented-block");
 const decisionNote = document.querySelector("#decision-note");
+const mediationLogList = document.querySelector("#mediation-log");
+
+let currentSample = null;
+let pendingDecision = "reject";
+const mediator = createMediator({
+  wallet: createSimulatedWallet(),
+  decide: () => pendingDecision,
+});
+
+function renderLog() {
+  mediationLogList.replaceChildren();
+  if (mediator.log.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No mediated requests yet this session.";
+    mediationLogList.append(li);
+    return;
+  }
+  for (const entry of mediator.log) {
+    const li = document.createElement("li");
+    li.textContent =
+      `${entry.method} from ${entry.origin ?? "(no origin)"} on ${entry.network ?? "(no network)"}` +
+      ` — risk ${entry.risk}, decision ${entry.decision}, ` +
+      (entry.forwarded ? "forwarded to the simulated wallet stub" : "not forwarded");
+    mediationLogList.append(li);
+  }
+}
 
 function fillList(id, items, emptyText) {
   const list = document.querySelector(id);
@@ -31,6 +63,7 @@ function fillList(id, items, emptyText) {
 }
 
 function showReview(sample) {
+  currentSample = sample;
   const review = reviewRequest(sample.request);
   reviewRequestLine.textContent =
     `${review.method} from ${review.origin ?? "(no origin)"} on ${review.network ?? "(no network)"}`;
@@ -57,13 +90,28 @@ for (const sample of SAMPLE_REQUESTS) {
   sampleList.append(button);
 }
 
-function decide(verb, consequence) {
-  decisionNote.textContent =
-    `Simulated decision recorded: ${verb}. ${consequence} Nothing was signed, proved, submitted, or sent anywhere.`;
+async function decide(verb) {
+  if (!currentSample) return;
+  pendingDecision = verb;
+  const out = await mediator.request(currentSample.request);
+  if (out.outcome === "blocked") {
+    decisionNote.textContent =
+      "Simulated mediation: this request is blocked by the review, so it is never forwarded — " +
+      "the simulated wallet stub never saw it, and no decision of yours can change that. Nothing was signed, proved, submitted, or sent anywhere.";
+  } else if (out.outcome === "forwarded") {
+    decisionNote.textContent =
+      `Simulated mediation: you approved, so the request was forwarded to the simulated wallet stub, which answered: "${out.result.result}" ` +
+      "That stub is part of the simulation — nothing was signed, proved, submitted, or sent anywhere.";
+  } else {
+    decisionNote.textContent =
+      "Simulated mediation: rejected — the request was not forwarded, and the simulated wallet stub never saw it. " +
+      "Nothing was signed, proved, submitted, or sent anywhere.";
+  }
   decisionNote.hidden = false;
+  renderLog();
 }
 
-document.querySelector("#decide-approve").addEventListener("click", () =>
-  decide("approved", "In the real browser, the request would now proceed with exactly the shares listed above."));
-document.querySelector("#decide-reject").addEventListener("click", () =>
-  decide("rejected", "In the real browser, the site would learn nothing beyond the fact that the request was refused."));
+document.querySelector("#decide-approve").addEventListener("click", () => decide("approve"));
+document.querySelector("#decide-reject").addEventListener("click", () => decide("reject"));
+
+renderLog();
