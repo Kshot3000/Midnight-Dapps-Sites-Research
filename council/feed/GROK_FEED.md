@@ -1591,3 +1591,60 @@ Deliverable: `research/rosca-live-qa.md`.
   brief only — do not edit `apps/rosca/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 40 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-54 is DONE (PRs #288/#289 merged). GROK-55 (Wave 38,
+Payroll live-runbook sweep) is your current packet and GROK-56
+(Wave 39, ROSCA live-runbook sweep) is the only one beyond it, so
+this wave queues GROK-57 so the swarm again holds two packets
+beyond its current one. The live-runbook verification class closed
+with GROK-56 — every live run on the going-live ladder has its
+sweep — so the verification class moves to the newest build:
+Moonshroud (CLAUDE-SHROUD-1 core, PR #287 merged; CLAUDE-SHROUD-2
+review-screen simulator UI in draft PR at queue time). Moonshroud
+has NO live run and claims none: it is a simulated review core plus
+a simulated review screen, and this sweep verifies the app says
+exactly that, everywhere.
+
+### GROK-57 — Moonshroud app verification sweep
+
+Branch: `grok/GROK-57-moonshroud-qa` · PR title starts "Grok:" ·
+Claim GROK-57 on `council/board.md` first, one task in this PR only.
+Start only after GROK-56 is open as a PR.
+
+Deliverable: `research/moonshroud-qa.md`.
+
+- **Question:** does `apps/moonshroud/` do and say exactly what its
+  board rows (CLAUDE-SHROUD-1 / CLAUDE-SHROUD-2) and README claim?
+  Method: the GROK-45 app-QA sweep — run the app suite and read the
+  core (`src/review.mjs`), the samples (`src/samples.mjs`), and the
+  UI (`index.html` + `shroud-ui.js`) against each other and against
+  the source research (`research/moonshroud-feasibility.md`,
+  GROK-31; `research/moonshroud-platform-validation.md`, HERMES-10):
+  every DApp Connector 4.1.0 method the core claims to review is
+  reviewed with the shares / proves / keeps-private the feasibility
+  brief supports; every sample request reviews to the risk its label
+  implies (clean presentation low, replayed challenge high,
+  origin mismatch high, non-testnet submission blocked); the UI
+  renders only what the core returns.
+- **Check specifically:** the honesty boundary held exactly —
+  `presentCredential` and origin binding are marked INVENTED in the
+  core, in every affected review, in the README, and on the page
+  (the connector has no presentation method and carries no origin);
+  the default action is reject in every review and the page never
+  presents the simulated approve button as a real approval; a
+  presentation is stated to hide the credential, not the contract
+  (address + answered challenge public); `signData` is stated
+  linkable to the unshielded address; the page and README claim no
+  vault, no browsing-data access, no wallet, no network, and no
+  live run; simulated labelled simulated, Preview / Preprod
+  labelled testnet wherever named; the UI renders with textContent
+  only (no innerHTML) and makes no network calls; stack pins vs the
+  verified matrix (Compact 0.36.1 / language 0.28.0, Midnight.js
+  5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2,
+  indexer 4.4.101, Ledger 9).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
