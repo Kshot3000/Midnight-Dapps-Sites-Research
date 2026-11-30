@@ -14,7 +14,9 @@ shell that reviews fixed sample requests only + a simulated mediation layer over
 wallet stub, now wired into both surfaces (slice 5) + the local vault core (slice 6)
 with surfaces on the review page (slice 7) and in the extension popup (slice 8),
 in-memory adapter only + the review core corrected to the real DApp Connector
-4.1.0 method names (slice 9).** Nothing here connects to
+4.1.0 method names (slice 9) + the extension made self-contained and the mediator
+hardened (slice 10) + an opt-in persistent storage backend for the vault on the
+review page (slice 11; the popup stays in-memory only).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -57,11 +59,13 @@ blocked outright, as is any method outside the reviewed surface.
   linkable to the user's unshielded address, and the review warns
   about exactly that.
 - **The local vault is a local security claim, not on-chain
-  privacy.** Its surface (slice 7) runs on the in-memory adapter
-  only: no real storage backend, no saved sign-ins, no browsing
-  data, no real credentials anywhere in this app — invented sample
-  entries only. A wallet address, signature or seed is never a
-  vault key (issue #114).
+  privacy.** Its surfaces run on the in-memory adapter by default;
+  since slice 11 the review page can persist the sealed blob on
+  this device on explicit opt-in (ciphertext only — see the
+  slice-11 section), while the popup still persists nothing. No
+  saved sign-ins, no browsing data, no real credentials anywhere
+  in this app — invented sample entries only. A wallet address,
+  signature or seed is never a vault key (issue #114).
 
 ## Run it
 
@@ -252,15 +256,40 @@ Nothing else changes: the manifest is still permissionless, nothing
 is intercepted, everything is still simulated, and the default
 action is still always reject.
 
+## The persistent vault backend (slice 11)
+
+The vault's "later, separately-claimed decision" from slices 6–8 is
+taken here, scoped to the review page: `src/storage.mjs` is a
+storage adapter over a Web Storage backend (`window.localStorage`
+on the page) that persists **only the sealed blob** — format
+version, KDF parameters, salt and AES-256-GCM ciphertext — under
+one key (`moonshroud.vault.v1`), so a vault survives a tab reload
+on this device. The surface stays in-memory by default; persistence
+is an explicit opt-in (the "keep on this device" checkbox, chosen
+before Create/Open), the passphrase is never stored, and the page's
+Forget button removes the stored blob outright — after that, the
+vault is gone unless the user kept their own backup of the blob.
+
+Stated plainly, because persistence changes the threat model:
+anyone who can read this browser profile can copy the blob, and
+its only protection is the passphrase, exactly as strong as the
+passphrase is. The vault remains a **local security claim, not
+on-chain privacy**, and not an audited password manager; entries
+are still invented samples in this simulator — never type a real
+credential into it. The extension popup does **not** persist in
+this slice: it stays on the in-memory adapter and the manifest
+stays permissionless (no `storage` permission); persisting inside
+the extension is a separate later decision.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
   calls) is a later, separately-claimed build — the connector surface
   it would need is partly invented today (see the honesty boundary).
   Slice 4 above is its simulated precursor, not the real thing.
-- A real storage backend for the vault (persisting the sealed blob
-  beyond the tab or the popup) is a later, separately-claimed
-  decision; both surfaces run on the in-memory adapter until that
+- Persisting the vault inside the extension popup (it would need
+  the manifest's first permission) is a later, separately-claimed
+  decision; the popup runs on the in-memory adapter until that
   decision is taken.
 
 ---

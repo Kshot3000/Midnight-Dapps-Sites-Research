@@ -35,13 +35,15 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=1"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=2"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
   assert.match(html, /id="vault-create"/);
   assert.match(html, /id="vault-open"/);
   assert.match(html, /id="vault-lock"/);
+  assert.match(html, /id="vault-persist"/);
+  assert.match(html, /id="vault-forget"/);
   assert.match(html, /id="vault-entries"/);
   assert.match(html, /id="vault-add"/);
 });
@@ -50,16 +52,23 @@ test("the page states the vault surface honesty boundary in plain text", async (
   const html = await read("../index.html");
   assert.match(html, /Local vault \(simulated surface\)/);
   assert.match(html, /in this tab's memory only/);
+  assert.match(html, /only the sealed ciphertext is kept in this browser's local storage/);
+  assert.match(html, /the passphrase is never stored/);
+  assert.match(html, /anyone who can read this browser profile can copy the blob/);
   assert.match(html, /Never type a real credential into this simulator/);
   assert.match(html, /invented sample entries only/);
   assert.match(html, /not an audited password manager/);
   assert.match(html, /metadata only/);
 });
 
-test("the vault surface wires the real core over the in-memory adapter only, textContent only", async () => {
+test("the vault surface wires the real core, memory by default and persistent only on opt-in, textContent only", async () => {
   const ui = await read("../vault-ui.js");
   assert.match(ui, /from "\.\/src\/vault\.mjs"/);
+  assert.match(ui, /from "\.\/src\/storage\.mjs"/);
   assert.match(ui, /createMemoryStorage/);
+  assert.match(ui, /createWebStorage\(\{ backend: window\.localStorage \}\)/);
+  assert.match(ui, /persistCheckbox\.checked \? webStorage : memoryStorage/);
+  assert.match(ui, /webStorage\.clear\(\)/);
   assert.match(ui, /createVault/);
   assert.match(ui, /openVault/);
   assert.match(ui, /listEntries\(\)/);
@@ -68,6 +77,6 @@ test("the vault surface wires the real core over the in-memory adapter only, tex
   assert.match(ui, /textContent/);
   assert.doesNotMatch(ui, /innerHTML/);
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
-  assert.doesNotMatch(ui, /localStorage|sessionStorage|indexedDB/);
+  assert.doesNotMatch(ui, /sessionStorage|indexedDB/);
   assert.doesNotMatch(ui, /XMLHttpRequest|WebSocket/);
 });
