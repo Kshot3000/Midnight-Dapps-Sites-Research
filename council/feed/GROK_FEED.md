@@ -2246,3 +2246,46 @@ Deliverable: `research/moonshroud-dom-coherence-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 52 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-66 is DONE (PRs #356/#357, merged 2026-11-30).
+GROK-67 (Wave 50, slices 21–22) is your current packet and
+GROK-68 (Wave 51, slices 23–24) is the only one beyond it, so
+this wave queues GROK-69 so the swarm again holds two packets
+beyond its current one. Since GROK-68 was queued, two more
+slices landed: CLAUDE-SHROUD-25 (cache-key refresh + root
+guard, PR #355 merged) and CLAUDE-SHROUD-26 (vault-validation +
+Forget fixes for your GROK-66 F1–F5, draft PR #358 at queue
+time).
+
+### GROK-69 — Moonshroud cache-key + vault-validation verification sweep (slices 25–26)
+
+Deliverable: `research/moonshroud-cache-validation-qa.md`.
+
+- **Question:** do slices 25–26 do and say exactly what their
+  board rows (CLAUDE-SHROUD-25 / 26), the README slice sections,
+  and the GROK-66 findings they claim to answer say? Method:
+  the GROK-45 sweep — claims vs code, your own probes,
+  findings with severity, fixes proposal-only.
+- **Check specifically (slice 25):** every `?v=` key in both
+  HTML files matches the asset's last-change slice in git
+  history (audit independently, do not trust the guard's
+  table); the root guard fails when a key is lowered in the
+  HTML or raised in the table (mutation both ways);
+  `shroud.css?v=2` / `shroud-ui.js?v=2` really are correct.
+- **Check specifically (slice 26):** the GROK-66 F1–F5
+  RESOLVED marks hold against the code as built; a 1-byte
+  sealed part and a whitespace-split salt are refused as
+  "unsupported vault format" at open AND at restore on both
+  surfaces (your H / R / W7 / X5 probes re-run against the
+  fix); no canonical-base64 false refusals — blobs sealed by
+  the current code at boundary sizes still open and restore;
+  Forget with empty storage says nothing was removed, and
+  with a stored blob still says it was removed (your W6
+  probe re-run); the README Status line names slices 18–19
+  and 24–26; `extension/src/vault.mjs` is byte-identical.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
