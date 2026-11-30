@@ -29,6 +29,13 @@ jobs:
       - name: Moonshroud app suite
         run: npm test
         working-directory: apps/moonshroud
+      - run: npm ci
+        working-directory: apps/moonshroud
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+        working-directory: apps/moonshroud
+      - name: Moonshroud DOM browser tests
+        run: npm run test:browser
+        working-directory: apps/moonshroud
       - name: Extension sources stay byte-identical to src/
         run: |
           node apps/moonshroud/scripts/sync-extension-src.mjs

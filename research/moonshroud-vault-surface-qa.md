@@ -62,7 +62,7 @@ Method: the GROK-45 app-QA sweep ([`dapp-auditor-qa.md`](dapp-auditor-qa.md)): e
 | F3 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (failed add clears the revealed secret and the typed secret in both surfaces); originally `:185-187`; `extension/popup-vault.js:135-137` | A failed add does not re-render, so a revealed secret stays on screen and the typed secret stays in its field (B1, B2). "Cleared on adding another entry" holds only for a successful add. |
 | F4 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (create/open lock the previous vault before the new one takes its place, both surfaces); originally `:129, 140`; `extension/popup-vault.js:93, 104` | Create / Open assign a new vault object without calling `lock()` on the one already unlocked, so the old instance keeps its key and decrypted entries in memory until garbage collection. On the page, Open with the opt-in ticked while an in-memory vault is unlocked does exactly this (code-read). |
 | F5 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (Web Storage backend created lazily inside a try; denied storage disables the opt-in, in-memory default keeps working); originally `:47` | `window.localStorage` is read at module load for the opt-in backend. When the browser denies site storage that getter throws, the module fails and the whole vault surface is dead, including its in-memory default (B3, simulated). Introduced by slice 11; it breaks the slice-7 surface. GROK-62 overlap. |
-| F6 | Low | `apps/moonshroud/tests/vault-ui.test.mjs`, `tests/vault-popup.test.mjs` — PARTIALLY RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (static regression assertions added for F1–F5; DOM-driving tests remain an open gap) | The surface tests drive the core and grep the source; no test drives the DOM, so F2–F5 shipped with green tests. |
+| F6 | Low | `apps/moonshroud/tests/vault-ui.test.mjs`, `tests/vault-popup.test.mjs` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-23 (DOM-driving browser tests added: `apps/moonshroud/tests/surfaces.browser.mjs` drives the review page and the popup page in Chromium — mediation as rendered, vault create/add/reveal/lock, the failed-open passphrase clear asserted at DOM level, the popup's in-memory fallback stated on screen, the exported backup ciphertext-only; the Moonshroud CI workflow runs them after the app suite); PARTIALLY RESOLVED earlier by CLAUDE-SHROUD-14 (static regression assertions for F1–F5) | The surface tests drive the core and grep the source; no test drives the DOM, so F2–F5 shipped with green tests. |
 
 6 findings: 0 High, 1 Medium, 5 Low.
 
@@ -77,6 +77,24 @@ surfaces; F5 creates the Web Storage backend lazily inside a try and
 falls back to the in-memory default with the opt-in disabled. F6 is
 partially answered (static regression assertions added; DOM-driving
 tests remain an open gap).
+
+## 5c. Resolution of the F6 remainder (CLAUDE-SHROUD-23, 2026-11-30)
+
+F6 is now **RESOLVED in full**: `apps/moonshroud/tests/surfaces.browser.mjs`
+drives both surfaces in Chromium (Playwright, `npm run test:browser`) —
+the review page (samples, invented-surface marking, mediation as
+rendered, a blocked request never forwarded), the page vault
+(create / add / metadata-only list / reveal / lock, and the
+passphrase field empty after a failed open — fix-list item 6's first
+assertion, at DOM level), and the popup page (mediation, vault,
+ciphertext-only backup export, in-memory fallback stated on screen).
+The Moonshroud CI workflow runs the browser tests after the app
+suite. Stated remainder: the popup is driven as a page, not as an
+installed extension (the real unpacked-load probes in GROK-58/61/62
+stand as the extension-load evidence), and fix-list item 6's
+denied-storage load assertion remains covered by slice 14's lazy
+backend + GROK-63's simulated-denial probes rather than a new DOM
+test in this slice.
 
 ## 6. Fix list (proposals only, not applied)
 

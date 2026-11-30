@@ -29,6 +29,15 @@ test("the workflow runs the Moonshroud app suite in the app directory", () => {
   assert.match(workflow, /- name: Moonshroud app suite\n        run: npm test/);
 });
 
+test("the workflow runs the Moonshroud DOM browser tests (CLAUDE-SHROUD-23)", () => {
+  const workflow = read(workflowPath);
+  assert.match(workflow, /playwright install --with-deps --only-shell chromium/);
+  assert.match(workflow, /- name: Moonshroud DOM browser tests\n        run: npm run test:browser/);
+  const pkg = JSON.parse(read("apps/moonshroud/package.json"));
+  assert.equal(pkg.scripts["test:browser"], "node --test tests/surfaces.browser.mjs");
+  assert.ok(existsSync(join(root, "apps/moonshroud/tests/surfaces.browser.mjs")));
+});
+
 test("the workflow re-syncs the extension sources and fails on drift, and runs the root guard suite", () => {
   const workflow = read(workflowPath);
   assert.match(workflow, /node apps\/moonshroud\/scripts\/sync-extension-src\.mjs/);
