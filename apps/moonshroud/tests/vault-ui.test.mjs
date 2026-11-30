@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=6"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=7"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -125,4 +125,9 @@ test("slice 20: create/open bind storage only on success, storage probed at load
   assert.match(codeOnly, /getWebStorage\(\);\s*createButton\.addEventListener/);
   assert.match(ui, /const DENIAL_NOTE =/);
   assert.match(codeOnly, /Nothing is stored on this device to forget/);
+  // GROK-66 F2 (fixed in CLAUDE-SHROUD-26): Forget reads the stored
+  // blob before clearing and does not claim a removal when storage
+  // was empty.
+  assert.match(codeOnly, /const hadStoredBlob = webStorage\.read\(\) !== null;/);
+  assert.match(codeOnly, /Nothing was stored on this device, so nothing was removed/);
 });

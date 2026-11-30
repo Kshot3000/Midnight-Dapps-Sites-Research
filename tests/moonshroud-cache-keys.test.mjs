@@ -19,6 +19,7 @@ import { test } from "node:test";
 //               in slice 8 -> key is now 2.
 // shroud.css?v=2 and shroud-ui.js?v=2 were bumped in the same slices
 // that last changed them and are correct as they stand.
+// CLAUDE-SHROUD-26 changed vault-ui.js again (GROK-66 F2) -> key 7.
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -31,7 +32,7 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 2,
     "shroud-ui.js": 2,
-    "vault-ui.js": 6,
+    "vault-ui.js": 7,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 2,
