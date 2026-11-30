@@ -43,7 +43,7 @@ export const SAMPLE_REQUESTS = [
     id: "transfer-testnet",
     label: "A site asks to transfer a sample amount on Preview (testnet)",
     request: {
-      method: "transferTransaction",
+      method: "makeTransfer",
       origin: "https://workshop.example",
       network: "preview",
       params: { recipient: "sample-recipient-address", amount: "10 (sample units)" },

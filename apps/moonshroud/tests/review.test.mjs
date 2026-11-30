@@ -5,8 +5,14 @@ import { SAMPLE_REQUESTS } from "../src/samples.mjs";
 
 test("the reviewed surface is the DApp Connector 4.1.0 methods plus the one invented presentation", () => {
   assert.equal(CONNECTOR_VERSION, "4.1.0");
-  for (const m of ["connect", "getShieldedBalances", "getUnshieldedBalances", "balanceTransaction", "transferTransaction", "signData", "proveTransaction", "submitTransaction", "presentCredential"]) {
+  for (const m of ["connect", "hintUsage", "getConnectionStatus", "getConfiguration", "getShieldedAddresses", "getUnshieldedAddress", "getShieldedBalances", "getUnshieldedBalances", "getDustBalance", "getDustAddress", "getTxHistory", "balanceUnsealedTransaction", "balanceSealedTransaction", "makeTransfer", "makeIntent", "signData", "getProvingProvider", "submitTransaction", "presentCredential"]) {
     assert.ok(REVIEWED_METHODS.includes(m), m);
+  }
+  // GROK-57 F1: these names are NOT in DApp Connector 4.1.0 and must
+  // never be reviewed as if they were.
+  for (const m of ["balanceTransaction", "transferTransaction", "proveTransaction"]) {
+    assert.ok(!REVIEWED_METHODS.includes(m), m);
+    assert.equal(reviewRequest({ method: m, origin: "https://x.example", network: "preview" }).risk, "blocked", m);
   }
 });
 
@@ -16,11 +22,37 @@ test("every review defaults to reject — the reviewer never approves", () => {
   }
 });
 
-test("connect states the honest cost: the unshielded address is shared and linkable", () => {
+test("connect hands over no address in 4.1.0 — addresses leave through their own reviewed calls (GROK-57 F4)", () => {
   const r = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "preview" });
-  assert.ok(r.shares.some((s) => s.includes("unshielded wallet address")));
+  assert.ok(!r.shares.some((s) => s.includes("address")));
+  assert.ok(r.keepsPrivate.some((s) => s.includes("connect() hands over none")));
   assert.ok(r.keepsPrivate.some((s) => s.includes("seed phrase")));
   assert.equal(r.risk, "medium");
+  const a = reviewRequest({ method: "getUnshieldedAddress", origin: "https://workshop.example", network: "preview" });
+  assert.ok(a.shares.some((s) => s.includes("unshielded wallet address")));
+});
+
+test("prototype-key method names review as blocked instead of throwing (GROK-57 F2)", () => {
+  for (const m of ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"]) {
+    const r = reviewRequest({ method: m, origin: "https://x.example", network: "preview" });
+    assert.equal(r.risk, "blocked", m);
+    assert.ok(r.warnings.some((w) => w.includes("unknown method")), m);
+  }
+});
+
+test("a presentation with no origin at all is reject-worthy and high risk (GROK-57 F3)", () => {
+  const r = reviewRequest({
+    method: "presentCredential",
+    network: "preview",
+    params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+  });
+  assert.ok(r.warnings.some((w) => w.includes("no origin at all")));
+  assert.equal(r.risk, "high");
+});
+
+test("every review marks the shown origin as browser-observed, sample data here (GROK-57 F3)", () => {
+  const r = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "preview" });
+  assert.ok(r.invented.some((s) => s.includes("the browser would observe")));
 });
 
 test("a fresh, origin-matching presentation proves the claim and shares no attribute", () => {
@@ -69,7 +101,7 @@ test("signData warns the signature is linkable to the unshielded address", () =>
 });
 
 test("a request without an origin gets the connector-has-no-origin warning", () => {
-  const r = reviewRequest({ method: "proveTransaction", network: "preview" });
+  const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));
 });
 

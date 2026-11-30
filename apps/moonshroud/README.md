@@ -11,16 +11,22 @@ of the review screen, built on the method-by-method surface mapped in
 
 **Status: simulated — review core + review-screen simulator UI + a loadable extension
 shell that reviews fixed sample requests only + a simulated mediation layer over a
-wallet stub, now wired into both surfaces (slice 5).** Nothing here connects to
+wallet stub, now wired into both surfaces (slice 5) + the local vault core (slice 6)
+with surfaces on the review page (slice 7) and in the extension popup (slice 8),
+in-memory adapter only + the review core corrected to the real DApp Connector
+4.1.0 method names (slice 9).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
 ## What the core does
 
 `src/review.mjs` reviews one request shaped like a DApp Connector
-**4.1.0** call (`connect`, balance reads, `balanceTransaction`,
-`transferTransaction`, `signData`, `proveTransaction`,
-`submitTransaction`) and returns, in plain terms:
+**4.1.0** call — the real 4.1.0 method names only (`connect`,
+`hintUsage`, connection/configuration reads, address, balance, DUST
+and history reads, `balanceUnsealedTransaction`,
+`balanceSealedTransaction`, `makeTransfer`, `makeIntent`, `signData`,
+`getProvingProvider`, `submitTransaction`), plus the one invented
+`presentCredential` — and returns, in plain terms:
 
 - **Shares** — what the site learns if the user approves
 - **Proves** — what is proven without revealing the underlying data
@@ -51,10 +57,11 @@ blocked outright, as is any method outside the reviewed surface.
   linkable to the user's unshielded address, and the review warns
   about exactly that.
 - **The local vault is a local security claim, not on-chain
-  privacy**, and it is not in this slice at all: no vault, no saved
-  sign-ins, no browsing data, no real credentials anywhere in this
-  app. A wallet address, signature or seed is never a vault key
-  (issue #114).
+  privacy.** Its surface (slice 7) runs on the in-memory adapter
+  only: no real storage backend, no saved sign-ins, no browsing
+  data, no real credentials anywhere in this app — invented sample
+  entries only. A wallet address, signature or seed is never a
+  vault key (issue #114).
 
 ## Run it
 
@@ -122,12 +129,109 @@ manifest is unchanged (still no permissions, no host access, no
 content scripts, no background worker) and neither surface intercepts
 `window.midnight` or any real request.
 
+## The local vault core (slice 6)
+
+Backlog idea #15 also names an encrypted local profile — the vault —
+for browsing data, saved sign-ins and private credentials. This slice
+is its pure core (`src/vault.mjs`), in the slice-1 pattern: a tested
+model first, no surface yet. Everything stored — labels, kinds,
+origins and secrets — lives inside one AES-256-GCM ciphertext under a
+key derived from the user's passphrase with PBKDF2-HMAC-SHA-256
+(WebCrypto); outside the ciphertext the sealed blob carries only the
+format version, KDF parameters and the random salt, so the blob
+reveals nothing about how many entries exist or what they are. A
+wrong passphrase unlocks nothing, a tampered blob is rejected, and
+locking drops the key and every decrypted entry from memory.
+Persistence goes through a caller-supplied storage adapter; this
+slice ships only an in-memory adapter, so nothing here writes to a
+disk, a browser storage area, or a network, and the tests use
+invented sample entries only — no real credentials.
+
+The vault is a **local security claim, not on-chain privacy**: it
+protects data at rest on this device, as strong as the passphrase is.
+It is not an audited password manager, and it never sees what a user
+types, pastes or uploads into a page directly (the slice-1 boundary).
+
+## The vault surface (slice 7)
+
+The review page (`index.html`) now carries the vault's first surface
+(`vault-ui.js` over the slice-6 core): create a vault with a
+passphrase, add entries, lock it, and open it again — all over the
+core's **in-memory storage adapter only**, so the sealed blob lives
+in the tab's memory and nowhere else, and reloading the tab destroys
+it. The entry list renders metadata only (label, kind, origin, from
+`listEntries()`); a secret is rendered only after the user clicks
+that entry's Reveal button (an explicit `getEntry()` call), and it
+is cleared again on lock. The passphrase field is cleared on every
+create, open and lock. Rendering is `textContent`-only and there is
+no network call anywhere in the surface. Entries in this simulator
+are invented samples the user types for the exercise — never a real
+credential: this is a model of the surface, not an audited password
+manager, and the vault remains a local security claim, not on-chain
+privacy.
+
+## The vault surface in the extension popup (slice 8)
+
+The extension popup now carries the same vault surface
+(`extension/popup-vault.js` over the slice-6 core): create a vault
+with a passphrase, add entries, lock it, and open it again — all over
+the core's **in-memory storage adapter only**, so the sealed blob
+lives in the popup's memory and nowhere else, and closing the popup
+destroys it. The entry list renders metadata only (label, kind,
+origin, from `listEntries()`); a secret is rendered only after the
+user clicks that entry's Reveal button (an explicit `getEntry()`
+call), and it is cleared again on lock. The passphrase field is
+cleared on every create, open and lock. Rendering is
+`textContent`-only, there is no network call anywhere in the surface,
+and the manifest is unchanged (still no permissions, no host access,
+no content scripts, no background worker). Entries in this simulator
+are invented samples the user types for the exercise — never a real
+credential: this is a model of the surface, not an audited password
+manager, and the vault remains a local security claim, not on-chain
+privacy.
+
+## The review-core correction (slice 9)
+
+GROK-57's verification sweep (`research/moonshroud-qa.md`) found the
+slice-1 core reviewed three method names that are **not** in DApp
+Connector 4.1.0 — `balanceTransaction`, `transferTransaction` and
+`proveTransaction` — without marking them invented, while the real
+4.1.0 names reviewed as unknown and blocked (F1, High). This slice
+fixes that and the sweep's two Medium findings against the core:
+
+- The reviewers now use the real 4.1.0 names:
+  `balanceUnsealedTransaction` / `balanceSealedTransaction` for
+  balancing, `makeTransfer` (and `makeIntent`) for transfers, and
+  `getProvingProvider` for proving — whose plain-language disclosure
+  summary is marked **invented**, because the wallet sees a
+  serialized preimage, not a labelled disclosure list (GROK-31).
+  Reviewers for the remaining real read methods are added
+  (`getShieldedAddresses`, `getUnshieldedAddress`, `getDustBalance`,
+  `getDustAddress`, `getTxHistory`, `getConfiguration`,
+  `getConnectionStatus`, `hintUsage`). The old names now review as
+  unknown and blocked.
+- `connect()` no longer claims to share the wallet's addresses: in
+  4.1.0 it hands over none — addresses leave only through the
+  `get*Address` calls, each reviewed on its own (F4).
+- A method named like an inherited object key (`constructor`,
+  `__proto__`, …) reviews as blocked instead of throwing (F2).
+- A `presentCredential` with no origin at all is now reject-worthy
+  (high), and every review marks the shown origin as the one the
+  browser would observe — sample data in this simulator (F3).
+
+Nothing else changes: still simulated, still no wallet, no network,
+no storage, and the default action is still always reject.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
   calls) is a later, separately-claimed build — the connector surface
   it would need is partly invented today (see the honesty boundary).
   Slice 4 above is its simulated precursor, not the real thing.
+- A real storage backend for the vault (persisting the sealed blob
+  beyond the tab or the popup) is a later, separately-claimed
+  decision; both surfaces run on the in-memory adapter until that
+  decision is taken.
 
 ---
 

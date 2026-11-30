@@ -1,0 +1,146 @@
+// Vault surface for Moonshroud (CLAUDE-SHROUD-7, slice 7).
+//
+// The slice-6 vault core (src/vault.mjs) gets its first surface here:
+// an unlock screen and an entry list on the review page. The surface
+// runs the core over its in-memory storage adapter only — the sealed
+// blob lives in this tab's memory and nowhere else: no disk, no
+// browser storage area, no network, and closing or reloading the tab
+// destroys it. That is deliberate for this slice; a real storage
+// backend is a later, separately-claimed decision.
+//
+// Honesty boundaries, held on screen as well as in code:
+// - The entry list renders metadata only (label, kind, origin) from
+//   listEntries(). A secret is rendered only after the user clicks
+//   that entry's Reveal button, which calls getEntry() explicitly,
+//   and it is cleared again on lock, on adding another entry, and on
+//   revealing a different entry.
+// - Locking calls the core's lock(), which drops the key and every
+//   decrypted entry; the surface then clears its own rendered list
+//   and any revealed secret, and the passphrase field is cleared on
+//   every create / open / lock.
+// - Everything rendered is textContent-only, so entry data can never
+//   inject markup. There is no fetch anywhere in this file.
+// - Sample entries are invented by the user in this simulator — the
+//   page says, in plain text, never to type a real credential here.
+
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
+
+const storage = createMemoryStorage();
+let vault = null;
+
+const statusLine = document.querySelector("#vault-status");
+const passphraseInput = document.querySelector("#vault-passphrase");
+const createButton = document.querySelector("#vault-create");
+const openButton = document.querySelector("#vault-open");
+const lockButton = document.querySelector("#vault-lock");
+const entryPanel = document.querySelector("#vault-entry-panel");
+const entryList = document.querySelector("#vault-entries");
+const revealedBox = document.querySelector("#vault-revealed");
+const revealedText = document.querySelector("#vault-revealed-text");
+const labelInput = document.querySelector("#vault-entry-label");
+const kindInput = document.querySelector("#vault-entry-kind");
+const originInput = document.querySelector("#vault-entry-origin");
+const secretInput = document.querySelector("#vault-entry-secret");
+const addButton = document.querySelector("#vault-add");
+
+function setStatus(text) {
+  statusLine.textContent = text;
+}
+
+function clearRevealed() {
+  revealedText.textContent = "";
+  revealedBox.hidden = true;
+}
+
+function renderEntries() {
+  entryList.replaceChildren();
+  clearRevealed();
+  if (!vault || !vault.isUnlocked()) {
+    entryPanel.hidden = true;
+    lockButton.hidden = true;
+    return;
+  }
+  entryPanel.hidden = false;
+  lockButton.hidden = false;
+  const entries = vault.listEntries();
+  if (entries.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No entries yet. Add an invented sample entry below.";
+    entryList.append(li);
+    return;
+  }
+  for (const entry of entries) {
+    const li = document.createElement("li");
+    li.textContent =
+      `${entry.label} — ${entry.kind}` +
+      (entry.origin ? ` — ${entry.origin}` : " — (no origin)");
+    const reveal = document.createElement("button");
+    reveal.type = "button";
+    reveal.className = "button vault-reveal";
+    reveal.textContent = "Reveal secret (simulated)";
+    reveal.addEventListener("click", () => {
+      const full = vault.getEntry(entry.id);
+      revealedText.textContent = full ? full.secret : "";
+      revealedBox.hidden = !full;
+    });
+    li.append(" ", reveal);
+    entryList.append(li);
+  }
+}
+
+async function create() {
+  try {
+    vault = await createVault({ passphrase: passphraseInput.value, storage });
+    passphraseInput.value = "";
+    setStatus("Vault created and unlocked in this tab's memory only. Nothing was stored or sent anywhere.");
+    renderEntries();
+  } catch (error) {
+    setStatus(`Could not create the vault: ${error.message}`);
+  }
+}
+
+async function open() {
+  try {
+    vault = await openVault({ passphrase: passphraseInput.value, storage });
+    passphraseInput.value = "";
+    setStatus("Vault unlocked in this tab's memory only. A wrong passphrase would have unlocked nothing.");
+    renderEntries();
+  } catch (error) {
+    setStatus(`Could not open the vault: ${error.message}`);
+  }
+}
+
+function lock() {
+  if (vault) vault.lock();
+  passphraseInput.value = "";
+  secretInput.value = "";
+  setStatus("Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.");
+  renderEntries();
+}
+
+async function addEntry() {
+  if (!vault || !vault.isUnlocked()) return;
+  try {
+    await vault.addEntry({
+      kind: kindInput.value,
+      label: labelInput.value,
+      secret: secretInput.value,
+      origin: originInput.value || null,
+    });
+    labelInput.value = "";
+    originInput.value = "";
+    secretInput.value = "";
+    setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
+    renderEntries();
+  } catch (error) {
+    setStatus(`Could not add the entry: ${error.message}`);
+  }
+}
+
+createButton.addEventListener("click", create);
+openButton.addEventListener("click", open);
+lockButton.addEventListener("click", lock);
+addButton.addEventListener("click", addEntry);
+
+setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");
+renderEntries();

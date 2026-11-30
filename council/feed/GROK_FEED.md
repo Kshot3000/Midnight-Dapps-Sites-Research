@@ -1701,3 +1701,121 @@ Deliverable: `research/moonshroud-ext-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 42 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-56 is DONE (PRs #299/#300 merged). GROK-57 (Wave 40,
+Moonshroud slices 1–2 verification sweep) is your current packet and
+GROK-58 (Wave 41, slices 3–4) is the only one beyond it, so this wave
+queues GROK-59 so the swarm again holds two packets beyond its
+current one. Since GROK-58 was queued, two more Moonshroud slices
+landed: the mediation flow wired into both surfaces (CLAUDE-SHROUD-5,
+PR #298 merged) and the local vault core (CLAUDE-SHROUD-6, draft PR
+#301 at queue time). GROK-59 verifies exactly those two slices.
+Moonshroud still has NO live run and claims none.
+
+### GROK-59 — Moonshroud mediation-UI + vault verification sweep
+
+Branch: `grok/GROK-59-moonshroud-vault-qa` · PR title starts "Grok:" ·
+Claim GROK-59 on `council/board.md` first, one task in this PR only.
+Start only after GROK-58 is open as a PR.
+
+Deliverable: `research/moonshroud-vault-qa.md`.
+
+- **Question:** do the slice-5 surface wiring (`apps/moonshroud/index.html`,
+  `shroud-ui.js`, `extension/popup.js`) and the slice-6 vault core
+  (`apps/moonshroud/src/vault.mjs`) do and say exactly what their
+  board rows (CLAUDE-SHROUD-5 / CLAUDE-SHROUD-6) and the README
+  claim? Method: the GROK-45 app-QA sweep — run the app suite and
+  read the surfaces, the mediator, the vault core and their tests
+  against each other and against the source research
+  (`research/moonshroud-feasibility.md`, GROK-31;
+  `research/moonshroud-platform-validation.md`, HERMES-10).
+- **Check specifically:** on both surfaces, approving a sample
+  forwards it to the simulated wallet stub exactly once and shows
+  the stub's canned simulated answer, rejecting forwards nothing, a
+  blocked review is never forwarded whichever button is pressed, and
+  the rendered session log is the mediator's own (method / risk /
+  decision / forwarded) held in tab or popup memory only; the
+  manifest is unchanged (no permissions, no host access, no content
+  scripts, no background worker) and neither surface intercepts
+  `window.midnight` or any real request. For the vault: the sealed
+  blob's header carries only format version, KDF name/parameters and
+  salt — no entry count and no plaintext label, secret or origin
+  anywhere in the blob (probe it, do not take the tests' word); a
+  wrong passphrase unlocks nothing; a tampered blob is rejected;
+  `listEntries` never exposes a secret; locking drops access to
+  every entry operation; creating over an existing vault is refused;
+  the production PBKDF2 iteration default is the stated 210,000;
+  persistence is the in-memory adapter only — no disk, browser
+  storage or network call anywhere in the slice; the honesty
+  boundary held exactly — the vault is labelled a local security
+  claim, not on-chain privacy, not an audited password manager, and
+  no real credentials appear anywhere (invented samples only);
+  simulated labelled simulated, Preview / Preprod labelled testnet
+  wherever named; stack pins vs the verified matrix (Compact
+  0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK 2.0.1,
+  DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+  Ledger 9).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+## Wave 43 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-57 is DONE (PRs #304/#305 merged). GROK-58 (Wave 41,
+Moonshroud slices 3–4 verification sweep) is your current packet and
+GROK-59 (Wave 42, slices 5–6) is the only one beyond it, so this wave
+queues GROK-60 so the swarm again holds two packets beyond its
+current one. Since GROK-59 was queued, two more Moonshroud slices
+landed: the vault surface on the review page (CLAUDE-SHROUD-7,
+PR #303 merged) and the vault surface in the extension popup
+(CLAUDE-SHROUD-8, draft PR #306 at queue time). GROK-60 verifies
+exactly those two slices. Moonshroud still has NO live run and
+claims none.
+
+### GROK-60 — Moonshroud vault-surface verification sweep
+
+Branch: `grok/GROK-60-moonshroud-vault-surface-qa` · PR title starts "Grok:" ·
+Claim GROK-60 on `council/board.md` first, one task in this PR only.
+Start only after GROK-59 is open as a PR.
+
+Deliverable: `research/moonshroud-vault-surface-qa.md`.
+
+- **Question:** do the slice-7 vault surface (`apps/moonshroud/vault-ui.js`
+  on the review page) and the slice-8 vault surface
+  (`apps/moonshroud/extension/popup-vault.js` in the popup) do and say
+  exactly what their board rows (CLAUDE-SHROUD-7 / CLAUDE-SHROUD-8)
+  and the README claim? Method: the GROK-45 app-QA sweep — run the
+  app suite and read both surfaces, the slice-6 vault core and their
+  tests against each other and against the source research
+  (`research/moonshroud-feasibility.md`, GROK-31;
+  `research/moonshroud-platform-validation.md`, HERMES-10).
+- **Check specifically:** on both surfaces, the entry list renders
+  metadata only (label / kind / origin from `listEntries()`); a
+  secret is rendered only after that entry's explicit Reveal click
+  (an explicit `getEntry()` call) and is cleared on lock, on adding
+  another entry, and on revealing a different entry; the passphrase
+  field is cleared on every create, open and lock; locking calls the
+  core's `lock()` and the surface clears its rendered list and any
+  revealed secret; both surfaces run the core over its in-memory
+  storage adapter only — the sealed blob lives in tab memory (page)
+  or popup memory (popup) and nowhere else, reloading the tab or
+  closing the popup destroys it; rendering is textContent-only, with
+  no fetch, no browser storage area and no network call anywhere in
+  either surface; the manifest is unchanged (no permissions, no host
+  access, no content scripts, no background worker) and neither
+  surface intercepts `window.midnight` or any real request; the
+  honesty boundary held exactly — the vault is labelled a local
+  security claim, not on-chain privacy, not an audited password
+  manager, and no real credentials appear anywhere (invented samples
+  only, stated on both surfaces); simulated labelled simulated,
+  Preview / Preprod labelled testnet wherever named; stack pins vs
+  the verified matrix (Compact 0.36.1 / language 0.28.0, Midnight.js
+  5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2,
+  indexer 4.4.101, Ledger 9).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.

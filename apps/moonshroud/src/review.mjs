@@ -47,17 +47,54 @@ function base(method, origin) {
 }
 
 const REVIEWERS = {
-  // connect(): the site learns the wallet exists and receives the
-  // wallet's addresses for the session. The unshielded address is
-  // public and linkable across sites — that is the honest cost of
-  // connecting, stated on the review screen.
+  // connect(networkId): in 4.1.0 this hands over NO address — the site
+  // learns a wallet is connected and which network it agreed to.
+  // Addresses leave only through the get*Address calls below, each of
+  // which gets its own review (GROK-57 F4).
   connect(req) {
     const r = base("connect", req.origin);
-    r.shares.push("your unshielded wallet address (public, linkable across sites)");
-    r.shares.push("your shielded address for this session");
+    r.shares.push("that a wallet is connected, and the network it connected to");
+    r.keepsPrivate.push("your wallet addresses — connect() hands over none; each address read is reviewed separately");
     r.keepsPrivate.push("your seed phrase and private keys (never shared, ever)");
     r.keepsPrivate.push("your browsing history and saved sign-ins (vault stays local)");
     r.warnings.push("connecting identifies this wallet to the site for the whole session");
+    return r;
+  },
+
+  hintUsage(req) {
+    const r = base("hintUsage", req.origin);
+    r.shares.push("which connector methods the site says it intends to use");
+    r.keepsPrivate.push("everything else — a usage hint grants no access by itself");
+    return r;
+  },
+
+  getConnectionStatus(req) {
+    const r = base("getConnectionStatus", req.origin);
+    r.shares.push("whether the wallet is currently connected");
+    r.keepsPrivate.push("your addresses, balances and history");
+    return r;
+  },
+
+  getConfiguration(req) {
+    const r = base("getConfiguration", req.origin);
+    r.shares.push("the wallet's network configuration (which network it is set to)");
+    r.keepsPrivate.push("your addresses, balances and history");
+    return r;
+  },
+
+  getShieldedAddresses(req) {
+    const r = base("getShieldedAddresses", req.origin);
+    r.shares.push("your shielded address for this session");
+    r.keepsPrivate.push("which transactions and balances belong to that address");
+    r.warnings.push("a shielded address you hand to a site can be recognised by that site on later visits");
+    return r;
+  },
+
+  getUnshieldedAddress(req) {
+    const r = base("getUnshieldedAddress", req.origin);
+    r.shares.push("your unshielded wallet address (public, linkable across sites)");
+    r.keepsPrivate.push("your shielded addresses and private state");
+    r.warnings.push("the unshielded address is public and linkable — every site you give it to can correlate you");
     return r;
   },
 
@@ -76,21 +113,62 @@ const REVIEWERS = {
     return r;
   },
 
-  balanceTransaction(req) {
-    const r = base("balanceTransaction", req.origin);
+  getDustBalance(req) {
+    const r = base("getDustBalance", req.origin);
+    r.shares.push("your DUST balance total (fee capacity)");
+    r.keepsPrivate.push("the NIGHT that generates that DUST and its registration state");
+    return r;
+  },
+
+  getDustAddress(req) {
+    const r = base("getDustAddress", req.origin);
+    r.shares.push("your DUST address");
+    r.keepsPrivate.push("your shielded and unshielded addresses");
+    r.warnings.push("a DUST address you hand to a site can be recognised by that site on later visits");
+    return r;
+  },
+
+  getTxHistory(req) {
+    const r = base("getTxHistory", req.origin);
+    r.shares.push("your transaction history entries the wallet returns");
+    r.keepsPrivate.push("witness data and private state behind those transactions");
+    r.warnings.push("transaction history is a rich fingerprint — a site can correlate it across visits");
+    return r;
+  },
+
+  balanceUnsealedTransaction(req) {
+    const r = base("balanceUnsealedTransaction", req.origin);
     r.shares.push("the transaction's public inputs and fee (DUST) structure");
     r.proves.push("the transaction balances — inputs cover outputs plus fees");
     r.keepsPrivate.push("your private state and witness data stay in the wallet");
     return r;
   },
 
-  transferTransaction(req) {
-    const r = base("transferTransaction", req.origin);
+  balanceSealedTransaction(req) {
+    const r = base("balanceSealedTransaction", req.origin);
+    r.shares.push("the transaction's public inputs and fee (DUST) structure");
+    r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    r.keepsPrivate.push("your private state and witness data stay in the wallet");
+    return r;
+  },
+
+  makeTransfer(req) {
+    const r = base("makeTransfer", req.origin);
     const p = req.params ?? {};
     if (p.recipient) r.shares.push(`the recipient: ${p.recipient}`);
     if (p.amount !== undefined) r.shares.push(`the amount: ${p.amount}`);
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("a transfer the user approves here is final once submitted");
+    return r;
+  },
+
+  makeIntent(req) {
+    const r = base("makeIntent", req.origin);
+    const p = req.params ?? {};
+    if (p.recipient) r.shares.push(`the intended recipient: ${p.recipient}`);
+    if (p.amount !== undefined) r.shares.push(`the intended amount: ${p.amount}`);
+    r.keepsPrivate.push("your remaining balance and other holdings");
+    r.warnings.push("an intent the user approves here is final once submitted");
     return r;
   },
 
@@ -106,8 +184,15 @@ const REVIEWERS = {
     return r;
   },
 
-  proveTransaction(req) {
-    const r = base("proveTransaction", req.origin);
+  // getProvingProvider: the wallet supplies the proving provider; the
+  // wallet sees a serialized preimage, NOT a labelled disclosure list.
+  // The plain-language disclosure summary this review shows is
+  // INVENTED surface (GROK-31) and marked as such.
+  getProvingProvider(req) {
+    const r = base("getProvingProvider", req.origin);
+    r.invented.push(
+      "a plain-language disclosure summary for a proof: the wallet sees a serialized preimage, not a labelled list of what the proof discloses — this summary is Moonshroud's invented surface",
+    );
     r.shares.push("the resulting zero-knowledge proof and the transaction's public inputs");
     r.proves.push("the transaction's circuits hold, without revealing the witnesses");
     r.keepsPrivate.push("every witness value the proof was built from");
@@ -140,6 +225,9 @@ const REVIEWERS = {
     if (!p.challenge || p.challengeFresh !== true) {
       r.warnings.push("no fresh challenge: a presentation without one can be replayed — reject");
     }
+    if (req.origin == null) {
+      r.warnings.push("no origin at all: a presentation cannot be bound to the site asking for it — reject");
+    }
     if (p.originMatchesTab !== true) {
       r.warnings.push("the requesting origin does not match the active tab — reject");
     }
@@ -151,9 +239,9 @@ export const REVIEWED_METHODS = Object.keys(REVIEWERS);
 
 function riskOf(review, req) {
   if (!TESTNETS.includes(String(req.network ?? "").toLowerCase())) return BLOCKED;
-  if (!REVIEWERS[req.method]) return BLOCKED;
+  if (!Object.hasOwn(REVIEWERS, req.method)) return BLOCKED;
   if (review.warnings.some((w) => w.endsWith("— reject"))) return HIGH;
-  if (review.method === "transferTransaction" || review.method === "signData") return HIGH;
+  if (review.method === "makeTransfer" || review.method === "makeIntent" || review.method === "signData") return HIGH;
   if (review.warnings.length > 0) return MEDIUM;
   return LOW;
 }
@@ -167,10 +255,13 @@ function riskOf(review, req) {
 export function reviewRequest(req) {
   if (!req || typeof req !== "object") throw new Error("request must be an object");
   if (!req.method) throw new Error("request.method is required");
-  const reviewer = REVIEWERS[req.method];
+  const reviewer = Object.hasOwn(REVIEWERS, req.method) ? REVIEWERS[req.method] : undefined;
   const review = reviewer
     ? reviewer(req)
     : { ...base(req.method, req.origin), warnings: [`unknown method "${req.method}" — not a DApp Connector ${CONNECTOR_VERSION} call Moonshroud reviews`] };
+  review.invented.push(
+    "the origin shown is the one the browser would observe; in this simulator it is sample data supplied with the request",
+  );
   if (req.origin == null) {
     review.warnings.push("no origin supplied: the connector carries none — only the browser can bind a request to its origin");
   }
