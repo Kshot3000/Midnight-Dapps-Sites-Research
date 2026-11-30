@@ -1935,3 +1935,52 @@ Deliverable: `research/moonshroud-storage-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 46 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-60 is DONE (PR #320, merged 2026-11-30). GROK-61
+(Wave 44, Moonshroud slices 9–10 fixes) is your current packet and
+GROK-62 (Wave 45, slices 11–12) is the only one beyond it, so this
+wave queues GROK-63 so the swarm again holds two packets beyond its
+current one. Since GROK-62 was queued, two more Moonshroud slices
+landed — the sealed-blob backup + restore surface (CLAUDE-SHROUD-13,
+PR #319 merged) and the vault-surface fixes built directly from your
+GROK-60 findings F1–F5 (CLAUDE-SHROUD-14, draft PR #322 at queue
+time). GROK-63 verifies exactly those two slices. Moonshroud still
+has NO live run and claims none.
+
+### GROK-63 — Moonshroud backup + vault-surface fixes verification sweep
+
+Branch: `grok/GROK-63-moonshroud-backup-qa` · PR title starts "Grok:" ·
+Claim GROK-63 on `council/board.md` first, one task in this PR only.
+Start only after GROK-62 is open as a PR.
+
+Deliverable: `research/moonshroud-backup-qa.md`.
+
+- **Question:** do the slice-13 backup surface
+  (`apps/moonshroud/src/backup.mjs` + review-page wiring) and the
+  slice-14 vault-surface fixes (`apps/moonshroud/vault-ui.js` +
+  `extension/popup-vault.js`) do and say exactly what their board
+  rows (CLAUDE-SHROUD-13 / CLAUDE-SHROUD-14), the README, and the
+  GROK-60 resolutions they claim say? Method: the GROK-45 sweep —
+  claims vs code, your own probes where your environment allows,
+  findings with severity, fixes proposal-only.
+- **Check specifically:** export carries the sealed blob only (no
+  passphrase, no plaintext) from the storage the opt-in checkbox
+  picks; restore validates the blob shape, never overwrites a vault
+  already in the target storage, and unlocks nothing (a tampered
+  backup fails at open on the GCM check); the GROK-60 resolutions
+  as built — F1 wording (in-memory by default + opt-in persistence,
+  nowhere contradicted), F2 passphrase cleared on failed create/open
+  in both surfaces, F3 failed add clears revealed + typed secret in
+  both surfaces, F4 create/open lock the previous vault first, F5
+  denied site storage leaves the in-memory default working with the
+  opt-in disabled; the slice-14 guard flip (the brief's F2 predicate
+  now tests the finally-clear, not the catch shape) stated honestly;
+  stack pins vs the verified matrix; simulated labelled simulated,
+  Preview labelled testnet wherever named; no live run claimed
+  (none exists).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
