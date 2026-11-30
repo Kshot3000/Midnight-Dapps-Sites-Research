@@ -2034,3 +2034,58 @@ Deliverable: `research/moonshroud-popup-backup-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 48 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-62 is DONE (PRs #331/#332, merged 2026-11-30).
+GROK-63 (Wave 46, slices 13–14) is your current packet and GROK-64
+(Wave 47, slice 15) is the only one beyond it, so this wave queues
+GROK-65 so the swarm again holds two packets beyond its current
+one. Since GROK-64 was queued, two more Moonshroud slices merged:
+the mediation + review fixes built from your GROK-61 findings
+(CLAUDE-SHROUD-16, PR #327) and persistent vault storage in the
+extension popup (CLAUDE-SHROUD-17, PR #330 — the manifest's first
+permission, `storage` only). GROK-65 verifies those two slices.
+CLAUDE-SHROUD-18 (the GROK-62 F1–F5 fixes) is in draft at queue
+time — describe it as in flight, never as shipped. Moonshroud
+still has NO live run and claims none.
+
+### GROK-65 — Moonshroud mediation-fixes + popup-persistence verification sweep
+
+Branch: `grok/GROK-65-moonshroud-mediation-persistence-qa` · PR title starts "Grok:" ·
+Claim GROK-65 on `council/board.md` first, one task in this PR only.
+Start only after GROK-64 is open as a PR.
+
+Deliverable: `research/moonshroud-mediation-persistence-qa.md`.
+
+- **Question:** do slices 16–17 do and say exactly what their board
+  rows (CLAUDE-SHROUD-16 / CLAUDE-SHROUD-17), the README slice
+  sections, and the findings they claim to answer say? Method: the
+  GROK-45 sweep — claims vs code, your own probes where your
+  environment allows (a real unpacked popup load, as in
+  GROK-60/61/62), findings with severity, fixes proposal-only.
+- **Check specifically (slice 16):** a blank/whitespace origin
+  normalises to absent and the presentation reviews high (GROK-61
+  F1); a request failing before review records a frozen
+  `decision: "error"` log entry before rethrowing (F2, also
+  GROK-59 F6); the extension drift test derives its bundled set and
+  equals the popup's transitive import closure (F3); the decider
+  and the wallet stub each work on copies, never the snapshot (F4);
+  the GROK-61 F1–F5 and GROK-59 F6 RESOLVED marks in their briefs
+  hold against the code as built.
+- **Check specifically (slice 17):** the manifest declares exactly
+  one permission (`storage`) and nothing else — no host access, no
+  content scripts, no background worker, no network; the popup
+  persists the sealed blob only, under `moonshroud.vault.v1`,
+  through the write-through cache adapter, and `flush()` surfaces
+  a storage failure instead of claiming persistence that did not
+  land; Forget removes the stored blob; the in-memory fallback is
+  stated on screen when extension storage is unavailable; the
+  passphrase is never stored.
+- **Also check:** stack pins vs the verified matrix; simulated
+  labelled simulated, Preview labelled testnet wherever named; no
+  live run claimed (none exists).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
