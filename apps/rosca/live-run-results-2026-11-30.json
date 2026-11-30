@@ -1,0 +1,272 @@
+{
+  "network": "preview (testnet)",
+  "startedAt": "2026-11-30T07:16:06.792Z",
+  "steps": {
+    "syncAndDustWaitMs": 1116898,
+    "deployMs": 97409,
+    "join0Ms": 28967,
+    "join1Ms": 28356,
+    "join2Ms": 29593,
+    "startCircleMs": 29830,
+    "round1Contribute0Ms": 31149,
+    "round1Contribute1Ms": 29756,
+    "round1Contribute2Ms": 35789,
+    "duplicateContributeMs": 534,
+    "round1Commit0Ms": 42179,
+    "round1Commit1Ms": 41683,
+    "round1Commit2Ms": 35979,
+    "round1Reveal0Ms": 42427,
+    "round1Reveal1Ms": 41860,
+    "round1Reveal2Ms": 35820,
+    "round1DrawMs": 78773,
+    "round1ClaimMs": 64956,
+    "round2Contribute0Ms": 33573,
+    "round2Contribute1Ms": 30892,
+    "round2Contribute2Ms": 35893,
+    "round2Commit0Ms": 41241,
+    "round2Commit1Ms": 41693,
+    "round2Commit2Ms": 35942,
+    "round2Reveal0Ms": 42882,
+    "round2Reveal1Ms": 40938,
+    "round2Reveal2Ms": 35968,
+    "round2DrawMs": 55105,
+    "round2ClaimMs": 53271,
+    "round3Contribute0Ms": 31874,
+    "round3Contribute1Ms": 30708,
+    "round3Contribute2Ms": 29487,
+    "round3Commit0Ms": 35887,
+    "round3Commit1Ms": 36850,
+    "round3Commit2Ms": 40415,
+    "round3Reveal0Ms": 42670,
+    "round3Reveal1Ms": 41474,
+    "round3Reveal2Ms": 43384,
+    "round3DrawMs": 64840,
+    "round3ClaimMs": 54551,
+    "verifyMs": 289
+  },
+  "walletUnshieldedAddress": "mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d",
+  "circleId": "48c112eb9b96889db811dfeeda83e90ddd7b7e2fa296511027856b22a23f1c22",
+  "capacity": "3",
+  "contributionUnits": "10",
+  "memberCommitments": [
+    "95f27cf7e8ee2bee467b8eacda986626f6f601ee4f0430f80cae9d7521f8f02e",
+    "919c51e6a55d28d531ec9a95555722931ba061fa2e655b4d0defbcb8d9c39c9a",
+    "4314d3ca18f241e13c1eda88d95dc5163b32e59c20ad915fc1e1f0dce0bf8aa7"
+  ],
+  "contractAddress": "025080cd705b5a77d3bd8d0982103b6582cbfc120bde99e07d510a2b1d854eca",
+  "deployTxId": "00fbe35767dfef15aa5c99308b50e40756b15026451190c36a34a12858c0b59ee6",
+  "deployBlockHeight": "334279",
+  "joins": [
+    {
+      "member": 0,
+      "slot": 0,
+      "txId": "002bc7becf896b7f601b79127525ceaa015d8cd216c62cbea8ccc30e64e3d494f2",
+      "blockHeight": "334284"
+    },
+    {
+      "member": 1,
+      "slot": 1,
+      "txId": "008f03bc85a17e883b85b4c3aa78f64adb39e93c3e040f6bf1ac637146aecb74cb",
+      "blockHeight": "334289"
+    },
+    {
+      "member": 2,
+      "slot": 2,
+      "txId": "00c5ab0984d9ba226635799c536a138ad905de023aab33e6ad9c359b71176d2692",
+      "blockHeight": "334294"
+    }
+  ],
+  "startTxId": "009c3403d97c03fa7aaa40b59a58a5410c6734f88e5682bd9787b8f983655bf6b8",
+  "startBlockHeight": "334299",
+  "rounds": [
+    {
+      "round": 1,
+      "contributions": [
+        {
+          "member": 0,
+          "txId": "00b1fd4e58bdd13436159bacdf191ccf2368ca8ef15c26664ed17aa10e5ac9ccf2",
+          "blockHeight": "334305"
+        },
+        {
+          "member": 1,
+          "txId": "00d08264a83d441dd2837f3b52f3798be9fa439e93486a38158d7268a43e59f629",
+          "blockHeight": "334310"
+        },
+        {
+          "member": 2,
+          "txId": "002cb46124459d4eec3da01e168a191a88bc02c22b3dc24960993d79374ebc393b",
+          "blockHeight": "334316"
+        }
+      ],
+      "commits": [
+        {
+          "member": 0,
+          "txId": "00769fe07d0d5e85c73d78b834f438729cea73616baf5b04f6b59a119288d11527",
+          "blockHeight": "334323"
+        },
+        {
+          "member": 1,
+          "txId": "00f8e6cab64c17bd8d2c890a6da389e78056da13e4cf1d7b2709baf40aa3e0371d",
+          "blockHeight": "334330"
+        },
+        {
+          "member": 2,
+          "txId": "0024f396a5747dc159f2e577a3e2f0265623a1b54c3aa45a24bce51dd3dfae595a",
+          "blockHeight": "334336"
+        }
+      ],
+      "reveals": [
+        {
+          "member": 0,
+          "txId": "0076e6dec5a89722c5c52d369afe2bc888f6ee093572c3731d95e02f8e03130cb5",
+          "blockHeight": "334343"
+        },
+        {
+          "member": 1,
+          "txId": "00ae6ee26c11ffb1d979e02d171cd6adf8d213be51ca0b5fdb012dc5bfc3930b06",
+          "blockHeight": "334350"
+        },
+        {
+          "member": 2,
+          "txId": "00db04911dd3290a799119114d8b0dab87e1153bc95ff5f6e48d33180a97207654",
+          "blockHeight": "334356"
+        }
+      ],
+      "drawTxId": "009c642fb988661acd4888bb497b1354656fba5e8e6b6ccb8cce284210a2fcd5d0",
+      "drawBlockHeight": "334369",
+      "winnerSlot": 1,
+      "claimTxId": "00d0a8131a52aba99b96fb0c14d8ea499a1d7a6cc164bffe39b750a297cb69eec1",
+      "claimBlockHeight": "334380",
+      "pot": "30"
+    },
+    {
+      "round": 2,
+      "contributions": [
+        {
+          "member": 0,
+          "txId": "0055139f6533cb6729494563c0d7e4cbdf4afa4beb6a33679e78b41f2398e4268b",
+          "blockHeight": "334386"
+        },
+        {
+          "member": 1,
+          "txId": "009d42ce22d840e802ab83e0cfa2b6399808cf128d32f863ffcc6963a07edf5445",
+          "blockHeight": "334391"
+        },
+        {
+          "member": 2,
+          "txId": "0088687f2852b7ce3dcd941bedd906a63eebd2bb6f6244b8f43b379b609f6c081b",
+          "blockHeight": "334397"
+        }
+      ],
+      "commits": [
+        {
+          "member": 0,
+          "txId": "0066fefdd2308dcd0169f7873056122c1ea31b74233f5940f87d3eead0b85de94b",
+          "blockHeight": "334404"
+        },
+        {
+          "member": 1,
+          "txId": "0067cb86125ba4228eb052c07beaaa004d9e0973aab2faf7fd8b1b5dfe8cd05171",
+          "blockHeight": "334411"
+        },
+        {
+          "member": 2,
+          "txId": "0012a6883ea21df20753117d1eff8f12f77da3ca345f18651ce6591a41730aa9dc",
+          "blockHeight": "334417"
+        }
+      ],
+      "reveals": [
+        {
+          "member": 0,
+          "txId": "00a69dbf94b7f1c8fed762579774eea736d562eee7fae792ef9e8958b48ec6cc23",
+          "blockHeight": "334424"
+        },
+        {
+          "member": 1,
+          "txId": "004692652cf2be4c5815e751c69aa4e5d9c0a4216c46b2afa8923b84ac2928da8c",
+          "blockHeight": "334431"
+        },
+        {
+          "member": 2,
+          "txId": "002aa6e21235bffce0e9e4bb0dd0d644e8d18d694c919c9a162877e8f5442cc89d",
+          "blockHeight": "334437"
+        }
+      ],
+      "drawTxId": "001167a0c827064b0da2ad38bbd942c5ae2df6aa62a51787742077544dfbbcb589",
+      "drawBlockHeight": "334446",
+      "winnerSlot": 0,
+      "claimTxId": "007880e60dbdddca3083a6dfc2d0838412503883cfd3546cdc1dbe342d36ed8957",
+      "claimBlockHeight": "334455",
+      "pot": "30"
+    },
+    {
+      "round": 3,
+      "contributions": [
+        {
+          "member": 0,
+          "txId": "00ca674a4da14317d1d9984cc8f1a28e1623236c29d187165c6121ab680f439786",
+          "blockHeight": "334461"
+        },
+        {
+          "member": 1,
+          "txId": "00e0164959eb84a373b742a23cf9ae8ab5ff14b8605dbd25ce332f5be93031a5dd",
+          "blockHeight": "334466"
+        },
+        {
+          "member": 2,
+          "txId": "00821d4c2b363462c1d93677f63d203dd0f5c974a1b5f51e16890f3fcc3483a1c1",
+          "blockHeight": "334471"
+        }
+      ],
+      "commits": [
+        {
+          "member": 0,
+          "txId": "00dadcd61c5fc249ef07dd630f2bee38be40d27c990a8f9f5f5a4f1b2117ad4a0a",
+          "blockHeight": "334477"
+        },
+        {
+          "member": 1,
+          "txId": "0014fbcae6924770b6380431ad9c743d778ac7dc1095be3c610eed3066c8b7f5c5",
+          "blockHeight": "334483"
+        },
+        {
+          "member": 2,
+          "txId": "00c10e2fe128b1d4ada05a499ceca5539a85ade7c1b63e97dab421cb56df2a7ecc",
+          "blockHeight": "334490"
+        }
+      ],
+      "reveals": [
+        {
+          "member": 0,
+          "txId": "00d88a3ff992959d676f0b8f942734fb3388f192b43b1e8f7abf8314c1705b4db4",
+          "blockHeight": "334497"
+        },
+        {
+          "member": 1,
+          "txId": "00a1c39c0b500ea4a8477263770ed47d887fbec54688de030e0d24ec43b472748d",
+          "blockHeight": "334504"
+        },
+        {
+          "member": 2,
+          "txId": "002f95e65a82950924f520cc1137f1387bc31c678dbba685151167fde210b2d2df",
+          "blockHeight": "334511"
+        }
+      ],
+      "drawTxId": "004bde5193ab1de6924ba7c5c3c514ab1f6bb5d12e414d2f0d7e1634ccc00e58de",
+      "drawBlockHeight": "334522",
+      "winnerSlot": 2,
+      "claimTxId": "0065e46e2d5d8a4b788dbb62c431942d339af761985dc42b6cc3e2a5b454f5d26f",
+      "claimBlockHeight": "334531",
+      "pot": "30"
+    }
+  ],
+  "duplicateContributeRejected": true,
+  "duplicateContributeError": "failed assert: Member has already contributed this round",
+  "verifiedAtBlockHeight": "",
+  "memberCount": "3",
+  "paidCount": "3",
+  "totalPaidOut": "90",
+  "completed": true,
+  "verified": true,
+  "finishedAt": "2026-11-30T08:02:02.333Z"
+}
