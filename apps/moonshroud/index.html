@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=1"></script>
+  <script defer type="module" src="./vault-ui.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -100,16 +100,23 @@
         <div class="form-card">
           <div class="section-intro">
             <h2 id="vault-title">Local vault (simulated surface)</h2>
-            <p>The encrypted local profile from the vault core, with a surface for the first time: create a vault with a passphrase, seal invented sample entries into it, lock it, and open it again. The sealed blob lives in this tab's memory only — no disk, no browser storage, no network — and reloading the tab destroys it.</p>
+            <p>The encrypted local profile from the vault core, with a surface for the first time: create a vault with a passphrase, seal invented sample entries into it, lock it, and open it again. By default the sealed blob lives in this tab's memory only — no disk, no browser storage, no network — and reloading the tab destroys it. If you tick “keep on this device” below, only the sealed ciphertext is kept in this browser's local storage on this device so the vault survives a reload: the passphrase is never stored, anyone who can read this browser profile can copy the blob, and its only protection is the passphrase. The Forget button removes a stored vault for good.</p>
           </div>
           <div class="field">
             <label for="vault-passphrase">Passphrase (invented, for this simulator only)</label>
             <input type="password" id="vault-passphrase" autocomplete="off">
           </div>
+          <div class="field">
+            <label>
+              <input type="checkbox" id="vault-persist">
+              Keep the sealed vault on this device (this browser's local storage; ciphertext only, never the passphrase)
+            </label>
+          </div>
           <div class="form-actions">
             <button type="button" class="button button-primary" id="vault-create">Create vault (simulated)</button>
             <button type="button" class="button" id="vault-open">Open vault (simulated)</button>
             <button type="button" class="button" id="vault-lock" hidden>Lock vault</button>
+            <button type="button" class="button" id="vault-forget">Forget the vault stored on this device</button>
           </div>
           <p class="hint" id="vault-status" aria-live="polite"></p>
           <p class="hint">Never type a real credential into this simulator. Use invented sample entries only — this page is a model of the vault surface, not an audited password manager.</p>
