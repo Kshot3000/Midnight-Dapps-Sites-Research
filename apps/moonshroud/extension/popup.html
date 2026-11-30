@@ -21,6 +21,43 @@
   <section id="review" aria-live="polite"></section>
   <div id="decision"></div>
   <section id="log" aria-live="polite"></section>
+  <section id="vault" aria-labelledby="pv-title">
+    <h2 id="pv-title">Local vault (simulated surface)</h2>
+    <p class="boundary">The encrypted local profile from the vault core, with a surface in
+    this popup: create a vault with a passphrase, seal invented sample entries into it,
+    lock it, and open it again. The sealed blob lives in this popup's memory only — no
+    disk, no browser storage, no network — and closing the popup destroys it. The vault
+    is a local security claim, not on-chain privacy, and this simulator is not an audited password manager.</p>
+    <label for="pv-passphrase">Passphrase (invented, for this simulator only)</label>
+    <input type="password" id="pv-passphrase" autocomplete="off">
+    <button type="button" id="pv-create">Create vault (simulated)</button>
+    <button type="button" id="pv-open">Open vault (simulated)</button>
+    <button type="button" id="pv-lock" hidden>Lock vault</button>
+    <p class="status" id="pv-status" aria-live="polite"></p>
+    <p class="boundary">Never type a real credential into this simulator. Use invented sample entries only.</p>
+    <div id="pv-panel" hidden>
+      <h3>Vault entries (metadata only)</h3>
+      <p class="boundary">The list shows each entry's label, kind and origin — never its
+      secret. A secret appears only when you press that entry's Reveal button, and
+      locking clears it.</p>
+      <ul id="pv-entries"></ul>
+      <p id="pv-revealed" hidden>Secret (revealed by your click, in this popup only):
+      <strong id="pv-revealed-text"></strong></p>
+      <label for="pv-entry-label">Entry label (invented)</label>
+      <input type="text" id="pv-entry-label" autocomplete="off">
+      <label for="pv-entry-kind">Entry kind</label>
+      <select id="pv-entry-kind">
+        <option value="sign-in">sign-in</option>
+        <option value="credential-ref">credential-ref</option>
+        <option value="note">note</option>
+      </select>
+      <label for="pv-entry-origin">Origin (optional, invented)</label>
+      <input type="text" id="pv-entry-origin" autocomplete="off">
+      <label for="pv-entry-secret">Secret (invented sample only)</label>
+      <input type="password" id="pv-entry-secret" autocomplete="off">
+      <button type="button" id="pv-add">Add entry (simulated)</button>
+    </div>
+  </section>
 </main>
 <footer>
   <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
@@ -28,5 +65,6 @@
   <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
 </footer>
 <script type="module" src="./popup.js?v=2"></script>
+<script type="module" src="./popup-vault.js?v=1"></script>
 </body>
 </html>
