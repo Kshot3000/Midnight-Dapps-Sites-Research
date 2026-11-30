@@ -1202,3 +1202,47 @@ Preview runbook + results on main):
   Preview labelled testnet, footers byte-exact. Fixes
   proposal-only. Index + guard test in the GROK-9 style.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 32 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-46 is DONE (PR #255 merged 2026-11-29, board closed
+in PR #256). GROK-47 (Wave 30, NightWard sweep) is your current
+packet and GROK-48 (Wave 31, Silent Gavel app sweep) is the only
+one beyond it, so this wave queues GROK-49 so the swarm again
+holds two packets beyond its current one. In backlog order the
+next built app surface no Grok brief has swept is the Compact
+Playground (`apps/compact-playground/`, backlog idea #9; HERMES-6
+supplied its source pattern cards and HERMES-12 will re-verify
+card drift — neither swept the app's own docs or page copy).
+Do not reorder.
+
+### GROK-49 — Compact Playground app docs + copy-accuracy sweep → `research/compact-playground-qa.md`
+
+Branch: `grok/GROK-49-compact-playground-qa` · PR title starts "Grok:" ·
+Claim GROK-49 on `council/board.md` first, one task in this PR only.
+Start only after GROK-48 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/compact-playground/`
+(snippet library core + read-only browser playground, merged):
+
+- Documented library surface vs the code: the catalogue is
+  generated from the 54 HERMES-6 pattern cards as the single
+  source of truth; 51 pattern cores are extracted as compilable
+  `snippets/*.compact` and 3 cards (D4, D5, D9) are reference-only
+  with no snippet — check every count and claim in the README and
+  page copy against `catalogue.json`, the snippets directory and
+  the compile gate, and flag any drift between them.
+- The honesty boundary held exactly: snippets are pattern cores
+  trimmed to compile standalone — never deployed contracts, never
+  audited, never a security guarantee for code copied out of the
+  playground; the browser page is read-only (nothing is compiled
+  or proven in the browser, no wallet, no network). Flag any copy
+  that presents a snippet as production-ready or the compile gate
+  as an audit.
+- Live status honest: no live Preview run exists for this app —
+  say so; the compile gate is a local toolchain check
+  (compactc 0.36.1 / language 0.28.0), not a testnet result;
+  simulated labelled simulated, Preview labelled testnet,
+  footers byte-exact. Fixes proposal-only. Index + guard test in
+  the GROK-9 style.
+- Same no-personal-information rules as GROK-21.
