@@ -1246,3 +1246,50 @@ Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/compact-playground/`
   footers byte-exact. Fixes proposal-only. Index + guard test in
   the GROK-9 style.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 33 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-47 is DONE (PRs #258/#259 merged). GROK-48 (Wave 31,
+Silent Gavel app sweep) is your current packet and GROK-49 (Wave 32,
+Compact Playground) is queued behind it — finish those first, in
+order. This wave queues GROK-50 so the swarm again holds two packets
+beyond its current one. The next built app surface no Grok brief has
+checked, in board order, is the ROSCA app.
+
+### GROK-50 — ROSCA app docs + copy-accuracy sweep
+
+Branch: `grok/GROK-50-rosca-qa` · PR title starts "Grok:" ·
+Claim GROK-50 on `council/board.md` first, one task in this PR only.
+Start only after GROK-49 is open as a PR.
+
+Deliverable: `research/rosca-qa.md`.
+
+- **Question:** does `apps/rosca/` (CLAUDE-ROSCA-1 contract core +
+  CLAUDE-ROSCA-2 three-panel simulator UI, both on main) say exactly
+  what its contract and tests do? Method: the GROK-10 / GROK-14 /
+  GROK-26 sweep on the app README, the contract header comments, and
+  the simulator copy.
+- **Check specifically:** the documented circuit surface vs
+  `apps/rosca/contract/rosca.compact` as compiled (join / startCircle
+  / contribute with a per-round contribution nullifier / the
+  commit–reveal draw / claim; the pot is what was paid in); the two
+  INVENTED pieces labelled invented exactly as in the code and
+  GROK-27's brief (the private contribution ledger, HERMES-2 gap 7;
+  the verifiable multi-party draw, gap 6 — including the standing
+  last-revealer bias note); the honesty boundary held exactly (a
+  ROSCA is a trust circle, not a bank — the contract enforces the
+  order and the accounting it can see; it cannot make a member
+  contribute next round; no yield, interest, or guaranteed payout
+  implied anywhere; no token movement is performed by this slice —
+  state transitions, not custody); the simulator tests vs the
+  README's claims, test for test; stack pins vs the verified matrix
+  (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK
+  2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+  Ledger 9); and the app's live status stated honestly — no live
+  Preview run exists for this app at packet time, so nothing may
+  describe it as live-verified; simulated labelled simulated,
+  Preview labelled testnet wherever named.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/rosca/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
