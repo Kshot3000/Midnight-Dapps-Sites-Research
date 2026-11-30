@@ -20,7 +20,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const exact = (address) => new RegExp("(?<![\\w-])" + address + "(?![\\w-])");
 
 test("the Moonshroud app files exist", () => {
-  for (const f of ["README.md", "package.json", "src/review.mjs", "src/samples.mjs", "tests/review.test.mjs"]) {
+  for (const f of ["README.md", "package.json", "src/review.mjs", "src/samples.mjs", "tests/review.test.mjs", "index.html", "shroud-ui.js", "shroud.css", "tests/ui.test.mjs"]) {
     assert.ok(existsSync(join(root, app + f)), app + f + " is missing");
   }
 });
@@ -40,10 +40,25 @@ test("the README keeps the honesty boundary and labels testnets and the simulate
   assert.match(content, /cannot see — and never claims/);
   assert.match(content, /\*\*invented\*\*/);
   assert.match(content, /local security claim, not on-chain/);
-  assert.match(content, /simulated core, no browser yet/);
+  assert.match(content, /review-screen simulator UI, no browser yet/);
   for (const line of content.split("\n").filter((l) => /Preview|Preprod/.test(l))) {
     assert.match(line, /testnet/i, "unlabelled network: " + line.slice(0, 80));
   }
+});
+
+test("the review-screen UI page carries the byte-exact footer and wires the real core (CLAUDE-SHROUD-2)", () => {
+  const html = read(app + "index.html");
+  for (const [network, address] of Object.entries(addresses)) {
+    assert.match(html, exact(address), "the " + network + " address must be complete");
+  }
+  assert.match(html, /@kshot9000\b/);
+  assert.ok(html.includes(affiliation));
+  assert.match(html, /Simulated review screen — no wallet, no network, no browser yet/);
+  const ui = read(app + "shroud-ui.js");
+  assert.match(ui, /from "\.\/src\/review\.mjs"/);
+  assert.match(ui, /from "\.\/src\/samples\.mjs"/);
+  assert.doesNotMatch(ui, /innerHTML/);
+  assert.doesNotMatch(ui, /\bfetch\s*\(/);
 });
 
 test("the core blocks non-testnet submissions and unknown methods from the root suite too", () => {
