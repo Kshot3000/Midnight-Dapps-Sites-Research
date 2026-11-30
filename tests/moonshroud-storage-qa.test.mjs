@@ -101,7 +101,7 @@ test("the vault core, the storage adapter and the bundled copies still hold the 
   const ui = code(vaultUi);
   assert.match(ui, /let activeStorage = memoryStorage;/);
   assert.match(ui, /persistCheckbox\.checked \? \(getWebStorage\(\) \?\? memoryStorage\) : memoryStorage/);
-  assert.match(ui, /getWebStorage\(\)\?\.clear\(\);/);
+  assert.match(ui, /webStorage\.clear\(\);/);
 });
 
 test("F1 and F2 are marked RESOLVED exactly while the code no longer behaves as probed", () => {

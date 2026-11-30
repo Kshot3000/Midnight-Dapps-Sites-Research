@@ -26,11 +26,13 @@
 // - Restore does not unlock anything: it writes the sealed blob into
 //   the target storage, and the user then opens it with the
 //   passphrase exactly as usual. A tampered backup fails at open
-//   time (the GCM verifier check), never silently.
+//   time on a GCM tag check (verifier or payload), never silently.
 //
 // Storage adapters here are the vault core's { read, write, clear }
 // shape; read/write may be sync (memory, Web Storage) or async —
 // every call is awaited, so both work.
+
+import { validateBlob } from "./vault.mjs";
 
 const FORMAT_VERSION = 2;
 const KDF_NAME = "PBKDF2-HMAC-SHA-256";
@@ -82,14 +84,21 @@ export function parseSealedBackup(text) {
   if (!isSealedPart(blob.payload)) {
     throw new Error("the backup carries no payload");
   }
-  return JSON.stringify({
+  const canonical = {
     version: blob.version,
     kdf: blob.kdf,
     iterations: blob.iterations,
     salt: blob.salt,
     verifier: { iv: blob.verifier.iv, data: blob.verifier.data },
     payload: { iv: blob.payload.iv, data: blob.payload.data },
-  });
+  };
+  // CLAUDE-SHROUD-20 (GROK-63 F2): shape alone is not enough — a salt
+  // of "x" or a 3-byte IV passes the checks above but the core refuses
+  // it at open, and the restored blob then occupies the slot and blocks
+  // every later restore. Run the core's own header validation here so
+  // restore refuses everything open would refuse.
+  validateBlob(canonical);
+  return JSON.stringify(canonical);
 }
 
 // Read the sealed blob out of `storage` as backup text. Fails when

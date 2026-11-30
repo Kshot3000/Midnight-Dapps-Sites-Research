@@ -81,7 +81,9 @@ test("the brief is proposal-only, numbers findings and fixes, and has a NOT veri
 test("the backup core and both vault surfaces still hold the boundaries the brief marks PASS", () => {
   const core = code(backup);
   // Export is the sealed blob only, re-serialised field by field (C1).
-  assert.match(core, /return JSON\.stringify\(\{\s*version: blob\.version,\s*kdf: blob\.kdf,\s*iterations: blob\.iterations,\s*salt: blob\.salt,\s*verifier: \{ iv: blob\.verifier\.iv, data: blob\.verifier\.data \},\s*payload: \{ iv: blob\.payload\.iv, data: blob\.payload\.data \},\s*\}\);/);
+  // CLAUDE-SHROUD-20 flip: the canonical blob is built as an object,
+  // validated by the core's validateBlob (GROK-63 F2), then stringified.
+  assert.match(core, /const canonical = \{\s*version: blob\.version,\s*kdf: blob\.kdf,\s*iterations: blob\.iterations,\s*salt: blob\.salt,\s*verifier: \{ iv: blob\.verifier\.iv, data: blob\.verifier\.data \},\s*payload: \{ iv: blob\.payload\.iv, data: blob\.payload\.data \},\s*\};\s*validateBlob\(canonical\);\s*return JSON\.stringify\(canonical\);/);
   assert.doesNotMatch(core, /passphrase/i);
   // Restore reads before it writes and refuses an occupied storage (C4); it never opens (C5).
   assert.match(core, /const existing = await storage\.read\(\);\s*if \(existing !== null && existing !== undefined\) \{\s*throw new Error\("storage already holds a vault/);
@@ -89,7 +91,7 @@ test("the backup core and both vault surfaces still hold the boundaries the brie
   // The backup buttons use backupStorage(), not pickStorage() (C2, as built since slice 18).
   const ui = code(vaultUi);
   assert.match(ui, /exportSealedBackup\(backupStorage\(\)\)/);
-  assert.match(ui, /importSealedBackup\(backupStorage\(\), backupText\.value\)/);
+  assert.match(ui, /importSealedBackup\(target, backupText\.value\)/);
   // GROK-60 F2–F4 as built in both surfaces (C10–C12).
   for (const file of [vaultUi, popup]) {
     const src = code(file);
@@ -103,13 +105,26 @@ test("the backup core and both vault surfaces still hold the boundaries the brie
   assert.match(ui, /persistCheckbox\.disabled = true;/);
 });
 
-test("F1 and F2 are listed open exactly while the code still behaves as probed", () => {
+test("F1-F6 are marked RESOLVED exactly while the code no longer behaves as probed", () => {
   const content = brief();
-  // F1 is open while create/open pick (and rebind) the storage before the attempt succeeds.
-  const f1Open = /createVault\(\{ passphrase: passphraseInput\.value, storage: pickStorage\(\) \}\)/.test(code(vaultUi))
-    || /openVault\(\{ passphrase: passphraseInput\.value, storage: pickStorage\(\) \}\)/.test(code(vaultUi));
-  assert.equal(/^\| F1 \| Low \| `apps\/moonshroud\/vault-ui\.js:138-141, 159, 173`/m.test(content), f1Open);
-  // F2 is open while the backup parser checks salt / IVs only as non-empty strings.
-  const f2Open = !/validateBlob|salt\.length !== 16|=== 16/.test(code(backup));
-  assert.equal(/^\| F2 \| Low \| `apps\/moonshroud\/src\/backup\.mjs:39-48, 76-84`/m.test(content), f2Open);
+  const ui = code(vaultUi);
+  const resolved = (n) => new RegExp("^\\| F" + n + " \\| (High|Medium|Low) \\|.*RESOLVED 2026-11-30 by CLAUDE-SHROUD-20", "m").test(content);
+  // F1 was open while create/open picked (and rebound) the storage before the attempt succeeded.
+  const f1Open = /storage: pickStorage\(\)/.test(ui);
+  assert.equal(resolved(1), !f1Open);
+  // F2 was open while the backup parser checked salt / IVs only as non-empty strings.
+  const f2Open = !/validateBlob/.test(code(backup));
+  assert.equal(resolved(2), !f2Open);
+  // F3 was open while Forget claimed a stored removal with no backend branch.
+  const f3Open = !/Nothing is stored on this device to forget/.test(ui);
+  assert.equal(resolved(3), !f3Open);
+  // F4 was open while the wording said "GCM verifier check" only.
+  const f4Open = /GCM verifier check/.test(read("apps/moonshroud/README.md")) || /GCM verifier check/.test(code(backup));
+  assert.equal(resolved(4), !f4Open);
+  // F5 was open while the README Status line said the popup stays in-memory only.
+  const f5Open = read("apps/moonshroud/README.md").includes("the popup stays in-memory only");
+  assert.equal(resolved(5), !f5Open);
+  // F6 was open while the root vault-surface predicate accepted one finally clear per surface.
+  const f6Open = !/finallyClears/.test(read("tests/moonshroud-vault-surface-qa.test.mjs"));
+  assert.equal(resolved(6), !f6Open);
 });

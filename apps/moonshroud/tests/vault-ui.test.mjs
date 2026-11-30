@@ -72,12 +72,12 @@ test("the vault surface wires the real core, memory by default and persistent on
   assert.match(ui, /function backupStorage\(\) \{\n  return persistCheckbox\.checked/);
   assert.doesNotMatch(ui.slice(ui.indexOf("async function exportBackup"), ui.indexOf("createButton.addEventListener")), /pickStorage\(\)/);
   assert.match(ui, /exportSealedBackup\(backupStorage\(\)\)/);
-  assert.match(ui, /importSealedBackup\(backupStorage\(\), backupText\.value\)/);
+  assert.match(ui, /importSealedBackup\(target, backupText\.value\)/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createWebStorage\(\{ backend: window\.localStorage \}\)/);
   assert.match(ui, /function getWebStorage\(\)/);
   assert.match(ui, /persistCheckbox\.checked \? \(getWebStorage\(\) \?\? memoryStorage\) : memoryStorage/);
-  assert.match(ui, /getWebStorage\(\)\?\.clear\(\)/);
+  assert.match(ui, /webStorage\.clear\(\);/);
   assert.match(ui, /createVault/);
   assert.match(ui, /openVault/);
   assert.match(ui, /listEntries\(\)/);
@@ -109,4 +109,20 @@ test("slice 14: the surface clears secrets on failure and locks the old vault (G
   const html = await read("../index.html");
   assert.doesNotMatch(html, /in-memory adapter only: no real storage backend/);
   assert.match(html, /in-memory adapter by default/);
+});
+
+test("slice 20: create/open bind storage only on success, storage probed at load (GROK-63 F1/F3)", async () => {
+  const ui = await read("../vault-ui.js");
+  const codeOnly = ui.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+  // F1: no pickStorage() remains; create/open compute a candidate and
+  // assign activeStorage only after the vault call succeeds.
+  assert.doesNotMatch(codeOnly, /pickStorage/);
+  assert.match(codeOnly, /const target = backupStorage\(\);\s*const next = await createVault\(\{ passphrase: passphraseInput\.value, storage: target \}\);/);
+  assert.match(codeOnly, /const target = backupStorage\(\);\s*const next = await openVault\(\{ passphrase: passphraseInput\.value, storage: target \}\);/);
+  assert.equal((codeOnly.match(/vault = next;\s*activeStorage = target;/g) || []).length, 2);
+  // F3: storage is probed once at load; the denial note is shared and
+  // re-attached by setStatus; Forget branches on a missing backend.
+  assert.match(codeOnly, /getWebStorage\(\);\s*createButton\.addEventListener/);
+  assert.match(ui, /const DENIAL_NOTE =/);
+  assert.match(codeOnly, /Nothing is stored on this device to forget/);
 });

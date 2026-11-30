@@ -16,11 +16,12 @@ with surfaces on the review page (slice 7) and in the extension popup (slice 8),
 in-memory adapter only + the review core corrected to the real DApp Connector
 4.1.0 method names (slice 9) + the extension made self-contained and the mediator
 hardened (slice 10) + an opt-in persistent storage backend for the vault on the
-review page (slice 11; the popup stays in-memory only) + sealed-blob backup and
+review page (slice 11; the popup was in-memory only until slice 17) + sealed-blob backup and
 restore on the review page (slice 13) + that backup surface in the
 extension popup (slice 15) + mediation and review fixes (slice 16) +
 persistent vault storage in the extension popup (slice 17 — the
-manifest's first permission, `storage`, taken for exactly this).** Nothing here connects to
+manifest's first permission, `storage`, taken for exactly this) +
+backup and storage-messaging fixes (slice 20).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -321,7 +322,7 @@ overwrites**: importing into a storage that already holds a vault
 is refused (forget it first if replacement is intended), malformed
 backups are refused before anything is written, and restoring
 unlocks nothing — a tampered backup fails later at open time, on
-the GCM verifier check, never silently.
+a GCM tag check (verifier or payload), never silently.
 
 ## Vault-surface fixes (slice 14)
 
@@ -364,7 +365,7 @@ before closing the popup, and Restore writes a pasted backup back
 into popup memory. The slice-13 rules hold unchanged: a backup
 contains no passphrase and no plaintext, restore **never
 overwrites** a vault already in memory and unlocks nothing, and a
-tampered backup fails at open on the GCM verifier check. The
+tampered backup fails at open on a GCM tag check (verifier or payload). The
 manifest is unchanged — still no permissions, no storage backend,
 no network: a backup leaves the popup only as text the user copies
 themselves.
@@ -489,6 +490,44 @@ in `tests/backup.test.mjs` flipped from `version: 2` to
 refused too — stated here, as slices 14 and 18 stated their flips.)
 The storage keys (`moonshroud.vault.v1`) name where the blob lives,
 not its format, and are unchanged.
+
+## Backup + storage-messaging fixes (slice 20)
+
+GROK-63's verification sweep (`research/moonshroud-backup-qa.md`)
+checked slices 13–14 and found six Low defects (F1–F6); this slice
+fixes all six:
+
+- **F1** — Create / Open on the review page no longer rebind the
+  page's storage before the attempt: they compute the candidate with
+  `backupStorage()` and assign `activeStorage` only after the call
+  succeeds, so a failed attempt can no longer make Lock claim a
+  stored blob that does not exist or Forget drop an in-memory vault
+  while saying it was untouched. `pickStorage()` is gone.
+- **F2** — `parseSealedBackup` now runs the core's own exported
+  `validateBlob` over the canonical blob, so restore refuses
+  everything open would refuse (a 1-byte salt, a short IV, non-base64
+  fields) instead of writing a blob that occupies the slot and can
+  never open.
+- **F3** — site storage is probed once at load (a denial disables
+  the opt-in up front), the denial note is re-attached to later
+  statuses while storage is denied, and Forget / Restore say which
+  storage they actually acted on.
+- **F4** — the tamper wording is exact: a tampered backup fails at
+  open on a GCM tag check (verifier or payload) — a payload-only
+  edit passes the verifier and fails on the payload's own tag.
+- **F5** — the Status line above no longer says the popup stays
+  in-memory only; slice 17 gave the popup its own persistent
+  storage.
+- **F6** — the root GROK-60 guard predicate now counts exactly two
+  `finally` clears per surface (the root suite is what CI runs), and
+  tests cover F1–F3's shapes: no `pickStorage()` in the page surface,
+  the bind-on-success assignment, the load-time probe, and a
+  1-byte-salt restore refusal. (Guard flips in this slice, stated
+  here as slices 14/18/19 stated theirs: the GROK-63 guard's
+  canonical-blob and restore-call assertions follow the new shapes,
+  the GROK-60 guard's F2 predicate counts instead of merely matching,
+  and the Forget assertions follow `webStorage.clear()` replacing
+  `getWebStorage()?.clear()` now that the backend is probed at load.)
 
 ## Next slices
 

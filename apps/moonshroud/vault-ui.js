@@ -1,7 +1,9 @@
 // Vault surface for Moonshroud (CLAUDE-SHROUD-7, slice 7; persistent
 // backend added by CLAUDE-SHROUD-11, slice 11; sealed-blob backup +
 // restore added by CLAUDE-SHROUD-13, slice 13; vault-surface fixes
-// from GROK-60 added by CLAUDE-SHROUD-14, slice 14).
+// from GROK-60 added by CLAUDE-SHROUD-14, slice 14; backup +
+// storage-messaging fixes from GROK-63 added by CLAUDE-SHROUD-20,
+// slice 20).
 //
 // The slice-6 vault core (src/vault.mjs) gets its first surface here:
 // an unlock screen and an entry list on the review page. By default
@@ -77,8 +79,15 @@ const originInput = document.querySelector("#vault-entry-origin");
 const secretInput = document.querySelector("#vault-entry-secret");
 const addButton = document.querySelector("#vault-add");
 
+const DENIAL_NOTE = "Site storage is denied in this browser, so the \u201ckeep on this device\u201d opt-in is unavailable; the vault works in this tab's memory only.";
+
 function setStatus(text) {
-  statusLine.textContent = text;
+  // CLAUDE-SHROUD-20 (GROK-63 F3): while storage is denied, keep the
+  // denial note attached to whatever status replaces it — slice 14
+  // set the note inside getWebStorage() and the calling action's own
+  // status overwrote it in the same tick, so the user never saw it.
+  statusLine.textContent =
+    webStorageDenied && !text.includes("denied") ? `${text} ${DENIAL_NOTE}` : text;
 }
 
 function clearRevealed() {
@@ -130,15 +139,19 @@ function getWebStorage() {
     webStorageDenied = true;
     persistCheckbox.checked = false;
     persistCheckbox.disabled = true;
-    setStatus("This browser denied site storage, so the \u201ckeep on this device\u201d opt-in is unavailable. The vault still works in this tab's memory only.");
+    setStatus(DENIAL_NOTE);
   }
   return webStorage;
 }
 
-function pickStorage() {
-  activeStorage = persistCheckbox.checked ? (getWebStorage() ?? memoryStorage) : memoryStorage;
-  return activeStorage;
-}
+// CLAUDE-SHROUD-20 (GROK-63 F1): there is deliberately no
+// pickStorage() any more. Create / Open used to call it BEFORE the
+// attempt, so even a FAILED attempt rebound activeStorage — Lock then
+// claimed a stored blob that did not exist and Forget dropped an
+// in-memory vault while saying it was untouched (the GROK-62 F2 class,
+// which slice 18 fixed for the backup buttons only). Create / Open now
+// compute the candidate with backupStorage() and assign activeStorage
+// only after the call succeeds, next to `vault = next`.
 
 // The backup buttons get their OWN storage choice (CLAUDE-SHROUD-18,
 // fixing GROK-62 F2): they must not rebind activeStorage, or Lock /
@@ -156,9 +169,11 @@ function storageModeText() {
 
 async function create() {
   try {
-    const next = await createVault({ passphrase: passphraseInput.value, storage: pickStorage() });
+    const target = backupStorage();
+    const next = await createVault({ passphrase: passphraseInput.value, storage: target });
     if (vault) vault.lock();
     vault = next;
+    activeStorage = target;
     setStatus(`Vault created and unlocked. ${storageModeText()}`);
     renderEntries();
   } catch (error) {
@@ -170,9 +185,11 @@ async function create() {
 
 async function open() {
   try {
-    const next = await openVault({ passphrase: passphraseInput.value, storage: pickStorage() });
+    const target = backupStorage();
+    const next = await openVault({ passphrase: passphraseInput.value, storage: target });
     if (vault) vault.lock();
     vault = next;
+    activeStorage = target;
     setStatus(`Vault unlocked. A wrong passphrase would have unlocked nothing. ${storageModeText()}`);
     renderEntries();
   } catch (error) {
@@ -183,13 +200,22 @@ async function open() {
 }
 
 function forget() {
-  getWebStorage()?.clear();
-  if (webStorage && activeStorage === webStorage && vault) {
+  passphraseInput.value = "";
+  secretInput.value = "";
+  if (!webStorage) {
+    // No Web Storage backend exists (denied, or never available):
+    // nothing is stored on this device, so there is nothing to remove
+    // — and the in-memory vault is genuinely untouched (GROK-63 F3:
+    // this path used to claim a stored vault was removed).
+    setStatus("Nothing is stored on this device to forget: no site storage is in use, so no sealed blob was removed. A vault held only in this tab's memory is untouched.");
+    renderEntries();
+    return;
+  }
+  webStorage.clear();
+  if (activeStorage === webStorage && vault) {
     vault.lock();
     vault = null;
   }
-  passphraseInput.value = "";
-  secretInput.value = "";
   setStatus("The vault stored on this device was removed. A vault held only in this tab's memory is untouched; a stored vault is gone for good unless you kept your own backup of its sealed blob.");
   renderEntries();
 }
@@ -243,13 +269,21 @@ async function exportBackup() {
 
 async function restoreBackup() {
   try {
-    await importSealedBackup(backupStorage(), backupText.value);
+    const target = backupStorage();
+    await importSealedBackup(target, backupText.value);
     backupText.value = "";
-    setStatus("Backup restored into the storage picked above. Nothing was unlocked — open the vault with its passphrase as usual.");
+    setStatus(webStorage && target === webStorage
+      ? "Backup restored into this device's local storage (the storage picked above). Nothing was unlocked — open the vault with its passphrase as usual."
+      : "Backup restored into this tab's memory only (the storage picked above holds nothing on this device). Nothing was unlocked — open the vault with its passphrase as usual.");
   } catch (error) {
     setStatus(`Could not restore the backup: ${error.message}`);
   }
 }
+
+// CLAUDE-SHROUD-20 (GROK-63 F3): probe site storage once at load, so
+// a denial disables the opt-in up front instead of surfacing only on
+// first opt-in use (and being overwritten in the same tick).
+getWebStorage();
 
 createButton.addEventListener("click", create);
 openButton.addEventListener("click", open);

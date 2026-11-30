@@ -88,3 +88,19 @@ test("a tampered backup restores as bytes but fails at open — never silently",
     /wrong passphrase or corrupted vault/,
   );
 });
+
+test("parseSealedBackup refuses blobs the core would refuse at open (CLAUDE-SHROUD-20, GROK-63 F2)", async () => {
+  const good = JSON.parse(await exportSealedBackup(await makeVaultStorage()));
+  // A 1-byte salt and a short IV pass a shape-only check but fail the
+  // core's header validation; restore must refuse them up front, so a
+  // restored blob can never occupy the slot and block later restores.
+  const oneByteSalt = Buffer.from([7]).toString("base64");
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, salt: oneByteSalt })), /unsupported vault format/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, salt: "x" })), /unsupported vault format/);
+  const shortIv = { ...good.verifier, iv: Buffer.from([1, 2, 3]).toString("base64") };
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, verifier: shortIv })), /unsupported vault format/);
+  // And a refused restore writes nothing.
+  const target = createMemoryStorage();
+  await assert.rejects(() => importSealedBackup(target, JSON.stringify({ ...good, salt: "x" })), /unsupported vault format/);
+  assert.equal(target.read(), null);
+});
