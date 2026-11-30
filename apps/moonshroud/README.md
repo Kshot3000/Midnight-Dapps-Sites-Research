@@ -16,7 +16,8 @@ with surfaces on the review page (slice 7) and in the extension popup (slice 8),
 in-memory adapter only + the review core corrected to the real DApp Connector
 4.1.0 method names (slice 9) + the extension made self-contained and the mediator
 hardened (slice 10) + an opt-in persistent storage backend for the vault on the
-review page (slice 11; the popup stays in-memory only).** Nothing here connects to
+review page (slice 11; the popup stays in-memory only) + sealed-blob backup and
+restore on the review page (slice 13).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -294,6 +295,25 @@ and runs `updateEntry` through the same field validation as
 `addEntry`, origin type included (F3). Regression tests run the
 core with `Buffer` deleted, assert equal blob lengths across
 0–2 small entries, and refuse the invalid updates GROK-59 sealed.
+
+## Sealed-blob backup and restore (slice 13)
+
+Slice 11's Forget text promised a stored vault "is gone unless the
+user kept their own backup of the blob" — but the blob lived inside
+local storage with no way to copy it out. Slice 13 is that surface
+(`src/backup.mjs` + the review page's backup controls): Export
+downloads the **sealed blob only** from the storage the "keep on
+this device" checkbox picks (and shows it in the backup box), and
+Restore writes a pasted backup back into that storage. A backup
+contains no passphrase and no plaintext — labels, origins and
+secrets exist only inside its ciphertext — but anyone who holds
+both the file and the passphrase has the vault, so a backup is a
+secret-bearing file and must be kept like one. Restore **never
+overwrites**: importing into a storage that already holds a vault
+is refused (forget it first if replacement is intended), malformed
+backups are refused before anything is written, and restoring
+unlocks nothing — a tampered backup fails later at open time, on
+the GCM verifier check, never silently.
 
 ## Next slices
 

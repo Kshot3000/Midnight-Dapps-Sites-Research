@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=2"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=3"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -44,6 +44,9 @@ test("the page loads the vault surface as a local module with cache-bust keys", 
   assert.match(html, /id="vault-lock"/);
   assert.match(html, /id="vault-persist"/);
   assert.match(html, /id="vault-forget"/);
+  assert.match(html, /id="vault-backup-export"/);
+  assert.match(html, /id="vault-backup-restore"/);
+  assert.match(html, /id="vault-backup-text"/);
   assert.match(html, /id="vault-entries"/);
   assert.match(html, /id="vault-add"/);
 });
@@ -65,6 +68,9 @@ test("the vault surface wires the real core, memory by default and persistent on
   const ui = await read("../vault-ui.js");
   assert.match(ui, /from "\.\/src\/vault\.mjs"/);
   assert.match(ui, /from "\.\/src\/storage\.mjs"/);
+  assert.match(ui, /from "\.\/src\/backup\.mjs"/);
+  assert.match(ui, /exportSealedBackup\(pickStorage\(\)\)/);
+  assert.match(ui, /importSealedBackup\(pickStorage\(\), backupText\.value\)/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createWebStorage\(\{ backend: window\.localStorage \}\)/);
   assert.match(ui, /persistCheckbox\.checked \? webStorage : memoryStorage/);
