@@ -228,3 +228,31 @@ test("the popup forget flow removes the persisted vault for good (CLAUDE-SHROUD-
   const html = await read("../extension/popup.html");
   assert.match(html, /id="pv-forget"/);
 });
+
+// CLAUDE-SHROUD-24 (GROK-65 F1/F2/F4/F5): the popup wiring pins —
+// guarded actions re-read the area, Create flushes before the new
+// vault is adopted, a failed Add flush locks the vault, another
+// window's change locks this window's copy, and the in-memory
+// fallback is named in the load-time status, not only after Create.
+test("the popup wiring holds the cross-instance and flush rules (CLAUDE-SHROUD-24)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  assert.match(ui, /onChanged: globalThis\.chrome\?\.storage\?\.onChanged/);
+  assert.match(ui, /onExternalChange:/);
+  assert.match(ui, /changed in another Moonshroud window/);
+  const createBody = ui.slice(ui.indexOf("async function create()"), ui.indexOf("async function open()"));
+  assert.match(createBody, /await storage\.refresh\?\.\(\)/, "create re-reads the area before judging it");
+  assert.ok(
+    createBody.indexOf("await storage.flush?.()") < createBody.indexOf("vault = next"),
+    "create flushes before the new vault becomes the surface vault",
+  );
+  assert.match(createBody, /next\.lock\(\)/, "a failed create flush locks the unadopted vault");
+  const openBody = ui.slice(ui.indexOf("async function open()"), ui.indexOf("function lock()"));
+  assert.match(openBody, /await storage\.refresh\?\.\(\)/, "open re-reads the area first");
+  const addBody = ui.slice(ui.indexOf("async function addEntry()"), ui.indexOf("async function exportBackup()"));
+  assert.match(addBody, /vault\.lock\(\)/, "a failed add flush locks the vault so the unsaved entry drops with the key");
+  assert.match(addBody, /did not land/);
+  const restoreBody = ui.slice(ui.indexOf("async function restoreBackup()"), ui.indexOf("async function forget()"));
+  assert.match(restoreBody, /await storage\.refresh\?\.\(\)/, "restore re-reads the area before its never-overwrite check");
+  assert.match(ui, /Extension storage is unavailable here, so a vault in this popup lives in this popup's memory only/,
+    "the load-time fallback status names the unavailable storage (GROK-65 F4)");
+});

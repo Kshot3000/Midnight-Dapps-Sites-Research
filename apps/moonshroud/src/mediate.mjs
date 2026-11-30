@@ -73,8 +73,17 @@ export function createMediator({ wallet, decide } = {}) {
         // A request that fails before review still leaves a log entry
         // (CLAUDE-SHROUD-16, GROK-61 F2): the log records every request,
         // including ones that cannot be cloned or reviewed at all.
+        // The method label is read defensively (CLAUDE-SHROUD-24,
+        // GROK-65 F3): a request whose property access itself throws
+        // must not throw again inside this catch and escape the entry.
+        let methodLabel = "(unreadable)";
+        try {
+          methodLabel = String(req?.method ?? "(none)");
+        } catch {
+          // Keep "(unreadable)".
+        }
         entries.push(Object.freeze({
-          method: String(req?.method ?? "(none)"),
+          method: methodLabel,
           origin: null,
           network: null,
           risk: null,

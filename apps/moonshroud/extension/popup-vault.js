@@ -38,12 +38,30 @@ import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
 
 // Persistent when the extension storage area is there, in-memory
 // fallback (with the fallback stated on screen) when it is not.
+// Since CLAUDE-SHROUD-24 (GROK-65 F1) the adapter follows
+// chrome.storage.onChanged and the guarded actions re-read the area
+// first (storage.refresh), so two open popup instances cannot
+// silently diverge: when another window replaces or removes the
+// stored blob, this window locks and drops its open vault and says
+// so, instead of opening a forgotten vault or re-persisting a stale
+// one.
 let storage = createMemoryStorage();
 let persistent = false;
 try {
   const area = globalThis.chrome?.storage?.local;
   if (area) {
-    storage = await createChromeStorageCache({ area });
+    storage = await createChromeStorageCache({
+      area,
+      onChanged: globalThis.chrome?.storage?.onChanged,
+      onExternalChange: () => {
+        if (vault) vault.lock();
+        vault = null;
+        passphraseInput.value = "";
+        secretInput.value = "";
+        setStatus("The vault was changed in another Moonshroud window, so this window's copy was locked and dropped. Open the vault again to use the one now stored.");
+        renderEntries();
+      },
+    });
     persistent = true;
   }
 } catch {
@@ -122,10 +140,23 @@ function renderEntries() {
 
 async function create() {
   try {
+    // Re-read the area first (CLAUDE-SHROUD-24, GROK-65 F1): the
+    // core's "storage already holds a vault" refusal must judge the
+    // area as it is now, not this window's possibly stale cache.
+    await storage.refresh?.();
     const next = await createVault({ passphrase: passphraseInput.value, storage });
+    try {
+      // Flush BEFORE the new vault becomes this window's vault
+      // (CLAUDE-SHROUD-24, GROK-65 F2): if the write does not land,
+      // the unlocked object is locked and dropped instead of
+      // staying bound while storage holds nothing.
+      await storage.flush?.();
+    } catch (error) {
+      next.lock();
+      throw error;
+    }
     if (vault) vault.lock();
     vault = next;
-    await storage.flush?.();
     setStatus(`Vault created and unlocked. Its sealed blob is kept in ${where()}; nothing was sent anywhere.`);
     renderEntries();
   } catch (error) {
@@ -137,6 +168,7 @@ async function create() {
 
 async function open() {
   try {
+    await storage.refresh?.();
     const next = await openVault({ passphrase: passphraseInput.value, storage });
     if (vault) vault.lock();
     vault = next;
@@ -168,17 +200,31 @@ async function addEntry() {
       secret: secretInput.value,
       origin: originInput.value || null,
     });
-    labelInput.value = "";
-    originInput.value = "";
-    secretInput.value = "";
-    await storage.flush?.();
-    setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
-    renderEntries();
   } catch (error) {
     clearRevealed();
     secretInput.value = "";
     setStatus(`Could not add the entry: ${error.message}`);
+    return;
   }
+  labelInput.value = "";
+  originInput.value = "";
+  secretInput.value = "";
+  try {
+    await storage.flush?.();
+  } catch (error) {
+    // CLAUDE-SHROUD-24 (GROK-65 F2): the entry never landed in
+    // storage, so it must not linger in the open vault either —
+    // before this fix it stayed listed and the next successful
+    // write persisted it. Locking drops the key and every
+    // decrypted entry, the unsaved one included; the stored vault
+    // is exactly the one the area holds.
+    vault.lock();
+    setStatus(`Could not add the entry: saving it failed (${error.message}). The entry did not land, and the vault was locked so the unsaved entry is gone with the key — open the vault again to continue.`);
+    renderEntries();
+    return;
+  }
+  setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
+  renderEntries();
 }
 
 async function exportBackup() {
@@ -192,6 +238,10 @@ async function exportBackup() {
 
 async function restoreBackup() {
   try {
+    // Same stale-cache guard as Create (CLAUDE-SHROUD-24, GROK-65
+    // F1): Restore's "never overwrite a stored vault" check judges
+    // the area as it is now.
+    await storage.refresh?.();
     await importSealedBackup(storage, backupText.value);
   } catch (error) {
     setStatus(`Could not restore the backup: ${error.message}`);
@@ -248,5 +298,5 @@ forgetButton.addEventListener("click", forget);
 
 setStatus(persistent
   ? "The vault's sealed blob persists in the extension storage area on this device. Create a vault with an invented passphrase, or open the one stored here."
-  : "No vault yet in this popup. Create one with an invented passphrase, or open the one you created earlier while this popup stays open.");
+  : "Extension storage is unavailable here, so a vault in this popup lives in this popup's memory only and closing the popup destroys it. No vault yet in this popup. Create one with an invented passphrase, or open the one you created earlier while this popup stays open.");
 renderEntries();
