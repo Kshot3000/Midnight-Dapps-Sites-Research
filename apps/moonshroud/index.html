@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="A simulated Moonshroud review screen: pick a sample site request and see, in plain terms, what it shares, what it proves, and what it keeps private — before anything is approved. No wallet, no network, no browser yet.">
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./shroud.css?v=1">
+  <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
+  <script defer type="module" src="./vault-ui.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -19,6 +20,7 @@
       </a>
       <nav aria-label="Main navigation">
         <a class="nav-highlight" href="#review">Review screen</a>
+        <a href="#vault">Local vault</a>
         <a href="#how">What it cannot see</a>
         <a href="#support">Support</a>
       </nav>
@@ -93,6 +95,59 @@
       </div>
     </section>
 
+    <section class="section" id="vault" aria-labelledby="vault-title">
+      <div class="wrap review-layout">
+        <div class="form-card">
+          <div class="section-intro">
+            <h2 id="vault-title">Local vault (simulated surface)</h2>
+            <p>The encrypted local profile from the vault core, with a surface for the first time: create a vault with a passphrase, seal invented sample entries into it, lock it, and open it again. The sealed blob lives in this tab's memory only — no disk, no browser storage, no network — and reloading the tab destroys it.</p>
+          </div>
+          <div class="field">
+            <label for="vault-passphrase">Passphrase (invented, for this simulator only)</label>
+            <input type="password" id="vault-passphrase" autocomplete="off">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button button-primary" id="vault-create">Create vault (simulated)</button>
+            <button type="button" class="button" id="vault-open">Open vault (simulated)</button>
+            <button type="button" class="button" id="vault-lock" hidden>Lock vault</button>
+          </div>
+          <p class="hint" id="vault-status" aria-live="polite"></p>
+          <p class="hint">Never type a real credential into this simulator. Use invented sample entries only — this page is a model of the vault surface, not an audited password manager.</p>
+        </div>
+
+        <section class="results-card" id="vault-entry-panel" aria-labelledby="vault-entries-title" hidden>
+          <h2 id="vault-entries-title">Vault entries (metadata only)</h2>
+          <p class="results-empty">The list shows each entry's label, kind and origin — never its secret. A secret appears only when you press that entry's Reveal button, and locking clears it.</p>
+          <ul id="vault-entries"></ul>
+          <p class="decision-note" id="vault-revealed" hidden>Secret (revealed by your click, in this tab only): <strong id="vault-revealed-text"></strong></p>
+
+          <div class="field">
+            <label for="vault-entry-label">Entry label (invented)</label>
+            <input type="text" id="vault-entry-label" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="vault-entry-kind">Entry kind</label>
+            <select id="vault-entry-kind">
+              <option value="sign-in">sign-in</option>
+              <option value="credential-ref">credential-ref</option>
+              <option value="note">note</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vault-entry-origin">Origin (optional, invented)</label>
+            <input type="text" id="vault-entry-origin" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="vault-entry-secret">Secret (invented sample only)</label>
+            <input type="password" id="vault-entry-secret" autocomplete="off">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button button-primary" id="vault-add">Add entry (simulated)</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
     <section class="section" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <div class="section-intro">
@@ -104,7 +159,7 @@
           <li><strong>The connector carries no origin field and has no credential-presentation method.</strong> Origin binding and the <code>presentCredential</code> review are invented surface, marked as such in every review that uses them.</li>
           <li><strong>A presentation hides the credential, not the contract.</strong> The NightPass contract address and the answered challenge are public once presented; the review says so.</li>
           <li><strong><code>signData</code> signs with the unshielded key</strong> — the signature is linkable to the unshielded address, and the review warns about exactly that.</li>
-          <li><strong>The local vault is a local security claim, not on-chain privacy</strong> — and it is not in this slice at all: no vault, no saved sign-ins, no browsing data, no real credentials anywhere in this app.</li>
+          <li><strong>The local vault is a local security claim, not on-chain privacy</strong> — its surface on this page runs on an in-memory adapter only: no real storage backend, no saved sign-ins, no browsing data, and no real credentials anywhere in this app — invented sample entries only.</li>
         </ul>
         <p class="how-note">Approving here is <strong>simulated</strong>. In the real browser the decision would be yours alone, made on this same information — the reviewer itself never approves anything.</p>
       </div>
