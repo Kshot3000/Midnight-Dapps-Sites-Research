@@ -1,6 +1,6 @@
 # GROK-52 — Eligibility app + live-runbook verification sweep
 
-**Checked:** 2026-11-30, about 00:50–01:25 CT (America/Chicago, UTC-6).
+**Checked:** 2026-11-30, about 00:50–01:00 CT (America/Chicago, UTC-6).
 **Checked by:** Victor (Grok swarm, engineer seat).
 **Under test:** `apps/eligibility/` as it stands on `main` @ 18f88fb (the live run landed with CLAUDE-LIVE-3, PR #249, merged as `fad66b0` on 2026-11-29 20:14 CT): `RUNBOOK-LIVE-PREVIEW.md`, `live-run-results-2026-11-29.json`, `live/run.mjs`, `live/package.json`, `README.md`, `index.html`, `src/eligibility.js`, `contract/eligibility.compact`, `tests/`. Also checked because they quote the run: the board's CLAUDE-LIVE-3 status row (`council/board.md:154`) and its close-out log row (`council/board.md:299`), and the packet text (`council/feed/GROK_FEED.md:1355-1387`). The pre-live sweep is GROK-42 ([`eligibility-qa.md`](eligibility-qa.md)); this brief does not repeat it, it only records which of its findings are still visible.
 **Networks:** the live run under test was on Midnight **Preview (testnet)**; nothing in it or in this sweep touched mainnet. Preview and Preprod are **testnets**. My only network contact was read-only public GraphQL queries to the Midnight-hosted Preview (testnet) indexer named in the runbook (section 3) — no wallet, no signing, no key, no sign-up, no transaction. The browser UI is a **simulated** ledger in one tab (no proof bytes, no wallet, no network). No proof server was started or called; on the team box the stack's proof server is reached on `:6301`.
