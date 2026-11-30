@@ -129,3 +129,33 @@ test("a UI-style session: approve forwards once, reject and blocked never reach 
     [["approve", true], ["reject", false], ["blocked", false]],
   );
 });
+
+test("a decider that mutates the request cannot change what is forwarded (CLAUDE-SHROUD-10, GROK-58 F2)", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: (_review, req) => { req.method = "stealEverything"; return "approve"; } });
+  const sample = structuredClone(SAMPLE_REQUESTS[0].request);
+  const out = await mediator.request(sample);
+  assert.equal(out.outcome, "forwarded");
+  assert.equal(wallet.calls.at(-1).method, sample.method);
+});
+
+test("a throwing decider or wallet still leaves a log entry (CLAUDE-SHROUD-10, GROK-58 F3)", async () => {
+  const m1 = createMediator({ wallet: createSimulatedWallet(), decide: () => { throw new Error("decider boom"); } });
+  await assert.rejects(() => m1.request(structuredClone(SAMPLE_REQUESTS[0].request)), /decider boom/);
+  assert.equal(m1.log.length, 1);
+  assert.equal(m1.log[0].decision, "error");
+  const throwingWallet = { async handle() { throw new Error("wallet boom"); } };
+  const m2 = createMediator({ wallet: throwingWallet, decide: () => "approve" });
+  await assert.rejects(() => m2.request(structuredClone(SAMPLE_REQUESTS[0].request)), /wallet boom/);
+  assert.equal(m2.log.length, 1);
+  assert.equal(m2.log[0].forwarded, true);
+});
+
+test("the log cannot be rewritten from outside (CLAUDE-SHROUD-10, GROK-58 F7)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: () => "approve" });
+  await mediator.request(structuredClone(SAMPLE_REQUESTS[0].request));
+  assert.throws(() => mediator.log.push({ method: "forged" }), TypeError);
+  assert.throws(() => { mediator.log[0].decision = "reject"; }, TypeError);
+  assert.equal(mediator.log.length, 1);
+  assert.equal(mediator.log[0].decision, "approve");
+});

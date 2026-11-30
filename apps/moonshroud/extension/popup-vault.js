@@ -1,6 +1,6 @@
 // Vault surface for the Moonshroud extension popup (CLAUDE-SHROUD-8,
-// slice 8). The slice-7 vault surface (../vault-ui.js on the review
-// page) comes to the popup: the same slice-6 core (../src/vault.mjs)
+// slice 8). The slice-7 vault surface (../../vault-ui.js on the review
+// page) comes to the popup: the same slice-6 core (./src/vault.mjs)
 // over its in-memory storage adapter only — the sealed blob lives in
 // this popup's memory and nowhere else: no disk, no browser storage
 // area of any kind, no network, and closing
@@ -24,7 +24,7 @@
 // - Sample entries are invented by the user in this simulator — the
 //   popup says, in plain text, never to type a real credential here.
 
-import { createMemoryStorage, createVault, openVault } from "../src/vault.mjs";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
 
 const storage = createMemoryStorage();
 let vault = null;

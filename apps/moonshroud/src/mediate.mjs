@@ -44,16 +44,28 @@ export function createSimulatedWallet() {
 //     outcome "blocked"   — risk blocked; wallet never saw the request
 //     outcome "rejected"  — user (or default) declined; wallet untouched
 //     outcome "forwarded" — user approved; the stub's result is returned
-//   log — in-memory record of every mediated request, in order.
+//   log — in-memory record of every mediated request, in order;
+//     read-only from outside (a frozen copy of frozen entries).
 export function createMediator({ wallet, decide } = {}) {
   if (!wallet || typeof wallet.handle !== "function") {
     throw new Error("createMediator requires a wallet with a handle(req) method");
   }
-  const log = [];
+  const entries = [];
   return {
-    log,
+    // The log is read-only from outside (CLAUDE-SHROUD-10, GROK-58 F7):
+    // callers get a frozen copy of frozen entries, so no holder can
+    // append to or rewrite the mediator's own record.
+    get log() {
+      return Object.freeze(entries.slice());
+    },
     async request(req) {
-      const review = reviewRequest(req);
+      // Snapshot the request at review time (CLAUDE-SHROUD-10, GROK-58
+      // F2): the review, the decider and the wallet each work on copies
+      // of the snapshot, never on the caller's live object, so a
+      // mutation during the decider's await cannot change what was
+      // reviewed or what gets forwarded.
+      const reviewed = structuredClone(req);
+      const review = reviewRequest(reviewed);
       const entry = {
         method: review.method,
         origin: review.origin,
@@ -62,21 +74,38 @@ export function createMediator({ wallet, decide } = {}) {
         decision: null,
         forwarded: false,
       };
+      const record = () => entries.push(Object.freeze({ ...entry }));
       if (review.risk === "blocked") {
         entry.decision = "blocked";
-        log.push(entry);
+        record();
         return { outcome: "blocked", review };
       }
-      const decision = typeof decide === "function" ? await decide(review, req) : "reject";
+      let decision;
+      try {
+        decision = typeof decide === "function" ? await decide(review, structuredClone(reviewed)) : "reject";
+      } catch (err) {
+        // A throwing decider still leaves a log entry (GROK-58 F3):
+        // the log records every request, including failed ones.
+        entry.decision = "error";
+        entry.error = String(err?.message ?? err);
+        record();
+        throw err;
+      }
       entry.decision = decision === "approve" ? "approve" : "reject";
       if (entry.decision !== "approve") {
-        log.push(entry);
+        record();
         return { outcome: "rejected", review };
       }
-      const result = await wallet.handle(req);
       entry.forwarded = true;
-      log.push(entry);
-      return { outcome: "forwarded", review, result };
+      try {
+        const result = await wallet.handle(reviewed);
+        record();
+        return { outcome: "forwarded", review, result };
+      } catch (err) {
+        entry.error = String(err?.message ?? err);
+        record();
+        throw err;
+      }
     },
   };
 }

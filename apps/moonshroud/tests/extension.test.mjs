@@ -33,8 +33,8 @@ test("the popup carries the exact footer and the honest simulated labelling", as
 
 test("the popup wires the real core and samples, textContent only, no network or storage", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\.\/src\/review\.mjs"/);
-  assert.match(js, /from "\.\.\/src\/samples\.mjs"/);
+  assert.match(js, /from "\.\/src\/review\.mjs"/);
+  assert.match(js, /from "\.\/src\/samples\.mjs"/);
   assert.match(js, /textContent/);
   assert.doesNotMatch(js, /innerHTML/);
   assert.doesNotMatch(js, /\bfetch\s*\(/);
@@ -44,7 +44,7 @@ test("the popup wires the real core and samples, textContent only, no network or
 
 test("the popup runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\.\/src\/mediate\.mjs"/);
+  assert.match(js, /from "\.\/src\/mediate\.mjs"/);
   assert.match(js, /createMediator/);
   assert.match(js, /createSimulatedWallet/);
   assert.match(js, /mediator\.log/);
@@ -54,4 +54,22 @@ test("the popup runs decisions through the slice-4 mediator and renders its log 
   assert.match(html, /src="\.\/popup\.js\?v=2"/);
   assert.match(html, /id="log"/);
   assert.match(html, /simulated mediation layer/);
+});
+
+test("the extension package is self-contained: every import resolves inside extension/ and bundled sources match src/ byte for byte (CLAUDE-SHROUD-10, GROK-58 F1/F6)", async () => {
+  const { readdir, readFile: rf } = await import("node:fs/promises");
+  const extRoot = new URL("../extension/", import.meta.url);
+  for (const f of ["popup.js", "popup-vault.js"]) {
+    const js = await rf(new URL(f, extRoot), "utf8");
+    for (const m of js.matchAll(/from\s+"(\.[^"]+)"/g)) {
+      const target = new URL(m[1], new URL(f, extRoot));
+      assert.ok(target.href.startsWith(extRoot.href), f + " imports outside the extension root: " + m[1]);
+      await rf(target, "utf8"); // must exist inside the package
+    }
+  }
+  for (const name of ["review.mjs", "samples.mjs", "mediate.mjs", "vault.mjs"]) {
+    const bundled = await rf(new URL("src/" + name, extRoot), "utf8");
+    const source = await rf(new URL("../src/" + name, import.meta.url), "utf8");
+    assert.equal(bundled, source, "extension/src/" + name + " drifted from src/" + name + " — run scripts/sync-extension-src.mjs");
+  }
 });
