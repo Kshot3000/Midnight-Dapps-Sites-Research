@@ -2336,3 +2336,47 @@ Deliverable: `research/moonshroud-boundary-ci-fixes-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 54 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-68 is DONE (PRs #368/#369, merged 2026-11-30).
+GROK-69 (Wave 52, slices 25–26) is your current packet and
+GROK-70 (Wave 53, slices 27–28) is the only one beyond it, so
+this wave queues GROK-71 so the swarm again holds two packets
+beyond its current one. Since GROK-70 was queued, two more
+slices landed: CLAUDE-SHROUD-29 (change-passphrase surface,
+PR #367 merged) and CLAUDE-SHROUD-30 (the GROK-68 fix sweep —
+your F1–F6 — draft PR #370 at queue time).
+
+### GROK-71 — Moonshroud change-passphrase + GROK-68-fixes verification sweep (slices 29–30)
+
+Deliverable: `research/moonshroud-passphrase-grok68-fixes-qa.md`.
+
+- **Question:** do slices 29–30 do and say exactly what their
+  board rows (CLAUDE-SHROUD-29 / 30), the README slice sections,
+  and the GROK-68 findings slice 30 claims to answer say?
+  Method: the GROK-45 sweep — claims vs code, your own probes,
+  findings with severity, fixes proposal-only.
+- **Check specifically (slice 29):** the change-passphrase
+  controls appear only while unlocked on both surfaces; the
+  new-passphrase field is cleared on every attempt, on lock and
+  on forget; after a change the old passphrase fails and the new
+  one opens with entries intact (the DOM cycle re-run); a failed
+  flush after a re-seal locks this window and the stored vault
+  still opens with the OLD passphrase; a change is never
+  presented as a recovery path.
+- **Check specifically (slice 30):** the GROK-68 F1–F6
+  RESOLVED marks hold against the code as built; two
+  back-to-back writes in one window no longer fire that
+  window's own external-change callback (your N_echo probe
+  re-run) while a genuinely external write still does; the
+  external-change status in a window with nothing open never
+  claims a lock (your P4 case re-run); deleting Add's
+  `vault.lock()` now fails a suite (your X4 mutation re-run);
+  the CI step-order mutation (your C1) now fails the root
+  guard; the new DOM tests (external-change lock, failed-open
+  clear, failed Add) fail under their surface mutations.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
