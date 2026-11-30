@@ -56,8 +56,13 @@ export const POPUP_VAULT_KEY = "moonshroud.vault.v1";
 // the cache and the persisted marker move to the new value, and
 // `onExternalChange` fires so the surface can lock and drop an open
 // vault another window replaced or removed; a change whose value
-// equals the cache is this instance's own write echoing back and is
-// ignored. (2) `refresh()` re-reads the area on demand; the popup
+// this instance itself wrote is its own write echoing back and is
+// ignored — recognised against the multiset of this instance's
+// writes not yet echoed (CLAUDE-SHROUD-30, GROK-68 F3: comparing
+// against the cache alone missed an older write's echo when two
+// writes queued back to back, and the instance locked itself as if
+// another window had changed the vault). (2) `refresh()` re-reads
+// the area on demand; the popup
 // calls it before Create / Open / Restore, so a guarded decision is
 // never made from a cache known to be stale even if a change event
 // was missed.
@@ -96,10 +101,21 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
 
   // Follow changes made by OTHER instances (CLAUDE-SHROUD-24,
   // GROK-65 F1). chrome.storage.onChanged also reports this
-  // instance's own writes; those arrive with the value the cache
-  // already holds and are ignored. Anything else replaces what the
-  // cache serves and what a failed flush would roll back to.
+  // instance's own writes. Those echoes are recognised against the
+  // values this instance wrote and has not yet seen echoed — a
+  // multiset, because the same value can be written twice and
+  // because an older write's echo can arrive after a newer write
+  // already moved the cache (CLAUDE-SHROUD-30, GROK-68 F3).
+  // Anything not recognised as an own echo is external: it
+  // replaces what the cache serves and what a failed flush would
+  // roll back to.
+  const pendingEchoes = [];
   const applyExternal = (next) => {
+    const own = pendingEchoes.indexOf(next);
+    if (own !== -1) {
+      pendingEchoes.splice(own, 1);
+      return;
+    }
     if (next === cache) return;
     cache = next;
     persisted = next;
@@ -123,10 +139,12 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     read: () => cache,
     write: (next) => {
       cache = next;
+      pendingEchoes.push(next);
       enqueue(() => area.set({ [key]: next }), next);
     },
     clear: () => {
       cache = null;
+      pendingEchoes.push(null);
       enqueue(() => area.remove(key), null);
     },
     // Await every queued write/remove; throws the last storage error

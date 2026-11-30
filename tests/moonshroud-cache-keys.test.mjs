@@ -39,7 +39,7 @@ const EXPECTED = {
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 2,
     "popup.js": 3,
-    "popup-vault.js": 6,
+    "popup-vault.js": 7,
   },
 };
 

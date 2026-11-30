@@ -220,6 +220,30 @@ test("a Forget in one instance removes the vault for every instance (CLAUDE-SHRO
   );
 });
 
+// GROK-68 F3 (CLAUDE-SHROUD-30): own-write echoes were recognised
+// only when the echoed value still equalled the cache, so two
+// writes queued back to back made the FIRST write's echo look
+// external — the instance locked itself as if another window had
+// changed the vault. Echoes are now recognised against every write
+// this instance has not yet seen echoed.
+test("two back-to-back writes never fire the instance's own external-change callback (CLAUDE-SHROUD-30)", async () => {
+  const hub = fakeHub();
+  const external = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => external.push(v) });
+  a.write("sealed-first");
+  a.write("sealed-second");
+  await a.flush();
+  assert.equal(external.length, 0, "an older own-write echo arriving after a newer write is still an own echo");
+  assert.equal(a.read(), "sealed-second");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-second");
+  // A genuinely external write afterwards is still followed.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  b.write("sealed-elsewhere-2");
+  await b.flush();
+  assert.deepEqual(external, ["sealed-elsewhere-2"], "external changes still fire once own echoes are consumed");
+});
+
 test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
   const area = fakeArea();
   const storage = await createChromeStorageCache({ area });

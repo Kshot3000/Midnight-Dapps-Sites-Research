@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -809,6 +809,48 @@ tests drive the full cycle on both surfaces (create → change →
 lock → old passphrase refused → new passphrase opens → entries
 intact), and the cache keys moved with the changed scripts
 (`vault-ui.js?v=8`, `popup-vault.js?v=6`).
+
+## GROK-68 fix sweep (slice 30)
+
+Fixes GROK-68 F1–F6 (all Low), the verification sweep over slices
+23–24:
+
+- **F3:** the chrome-storage adapter recognised its own writes'
+  echoes only when the echoed value still equalled the cache, so
+  two writes queued back to back (two quick Add clicks) made the
+  first write's echo look external — the window locked itself and
+  claimed another window had changed the vault. Echoes are now
+  recognised against the multiset of this instance's writes not yet
+  echoed; a hub test with two back-to-back writes asserts no
+  external-change callback, and a later genuinely external write
+  still fires it. `extension/src/` re-synced byte-identical.
+- **F4:** the popup's external-change status always said "this
+  window's copy was locked and dropped", even in a window with no
+  vault open. It now branches: locked-and-dropped only when a
+  vault was open; otherwise it says the stored vault changed (or
+  was removed) in another window and that nothing was locked.
+- **F1:** a DOM browser test drives the popup's
+  lock-on-external-change end to end — the injected
+  `chrome.storage` keeps a real listener list and exposes a change
+  trigger: an external change hides the panel, clears the
+  passphrase field and names another window; a removal afterwards
+  leaves Open finding no vault.
+- **F2:** the slice-24 Add-flush wiring guard sliced `addEntry()`
+  up to `exportBackup()`, and slice 29's inserted
+  `changePassphrase()` masked it — deleting Add's `vault.lock()`
+  passed every suite. The guard now ends the slice at the next
+  top-level function (verified by mutation: the deletion fails the
+  app suite again), and a DOM test drives a failed Add: the vault
+  locks and the unsaved entry never lands.
+- **F5:** the root CI guard now pins the workflow's step order by
+  index (app suite → `npm ci` → Playwright install → browser tests
+  → drift check → root guards), not only each step's presence.
+- **F6:** a DOM browser test drives a failed open in the popup
+  itself and asserts `#pv-passphrase` is cleared — previously
+  pinned by text only.
+
+Cache key moved with the changed surface script:
+`popup-vault.js?v=7` (popup.html, the app pin and the root guard).
 
 ## Next slices
 

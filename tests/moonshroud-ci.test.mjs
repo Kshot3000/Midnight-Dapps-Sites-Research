@@ -80,6 +80,29 @@ test("the app and browser steps are pinned as blocks with their working-director
     "the browser step must run in apps/moonshroud too");
 });
 
+// GROK-68 F5 (CLAUDE-SHROUD-30): the board and README say the
+// browser tests run AFTER the app suite, but the guard pinned only
+// each step's presence — moving the app suite after the browser
+// step passed 94/94. Pin the full step order by index.
+test("the workflow steps run in the pinned order: app suite, npm ci, Playwright install, browser tests, drift, root guards (CLAUDE-SHROUD-30)", () => {
+  const workflow = read(workflowPath);
+  const steps = [
+    "- name: Moonshroud app suite",
+    "run: npm ci",
+    "playwright install --with-deps --only-shell chromium",
+    "- name: Moonshroud DOM browser tests",
+    "- name: Extension sources stay byte-identical to src/",
+    "- name: Root guard suite (includes the Moonshroud QA guards)",
+  ];
+  const indices = steps.map((step) => workflow.indexOf(step));
+  for (const [i, step] of steps.entries()) {
+    assert.notEqual(indices[i], -1, `workflow step missing: ${step}`);
+    if (i > 0) {
+      assert.ok(indices[i] > indices[i - 1], `workflow step out of order: ${step} must come after ${steps[i - 1]}`);
+    }
+  }
+});
+
 test("the drift step also fails on untracked extension copies (CLAUDE-SHROUD-28)", () => {
   const workflow = read(workflowPath);
   assert.match(workflow, /git status --porcelain -- apps\/moonshroud\/extension\/src/,

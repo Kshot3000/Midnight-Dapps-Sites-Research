@@ -337,3 +337,109 @@ test("popup: a restore whose storage write fails says it did not land, keeps not
   await statusIs(page, "#pv-status", "Vault unlocked");
   assert.match(await page.locator("#pv-entries").textContent(), /Invented restore-failure entry/);
 });
+
+// GROK-68 F1 (CLAUDE-SHROUD-30): no test drove the popup's
+// lock-on-external-change — gutting the callback while keeping its
+// status passed every suite (GROK-68 X1). This test injects a fake
+// chrome.storage whose onChanged keeps a REAL listener list and
+// exposes window.__fireChange, so the slice-24 follower runs end to
+// end: an external change locks and drops the open vault, and a
+// removal afterwards leaves Open with no vault.
+test("popup: a change fired from another window locks and drops the open vault (CLAUDE-SHROUD-30)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    const listeners = [];
+    window.__fireChange = (newValue) => {
+      if (newValue === undefined) map.delete("moonshroud.vault.v1");
+      else map.set("moonshroud.vault.v1", newValue);
+      const change = { "moonshroud.vault.v1": { newValue } };
+      for (const fn of listeners) fn(change, "local");
+    };
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+          remove: async (k) => map.delete(k),
+        },
+        onChanged: { addListener: (fn) => listeners.push(fn) },
+      },
+    };
+  });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-panel").waitFor({ state: "visible" });
+  await page.locator("#pv-passphrase").fill("leftover-passphrase-30");
+
+  await page.evaluate(() => window.__fireChange("sealed-by-another-window"));
+  await statusIs(page, "#pv-status", "locked and dropped");
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#pv-passphrase").inputValue(), "",
+    "an external change must clear the passphrase field as it locks");
+
+  await page.evaluate(() => window.__fireChange(undefined));
+  await statusIs(page, "#pv-status", "removed in another Moonshroud window");
+  assert.match(await page.locator("#pv-status").textContent(), /nothing was locked/,
+    "with no vault open, the status must not claim a lock (GROK-68 F4)");
+  await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "no vault");
+});
+
+// GROK-68 F6 (CLAUDE-SHROUD-30): the popup's failed-open passphrase
+// clear was asserted only by text pins — removing it passed the
+// browser suite 8/8 (GROK-68 D2). Drive a failed open in the popup
+// itself and read the field.
+test("popup: a failed open clears the passphrase field (CLAUDE-SHROUD-30)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-lock").click();
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.locator("#pv-passphrase").fill("wrong-passphrase-30");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Could not open the vault");
+  assert.equal(await page.locator("#pv-passphrase").inputValue(), "",
+    "the popup passphrase field must be cleared after a failed open");
+});
+
+// GROK-68 F2, DOM half (CLAUDE-SHROUD-30): an Add whose storage
+// write fails must lock the vault, and the unsaved entry must not
+// reappear after a reopen — the S4 path the wiring guard protects,
+// now driven in the DOM as well.
+test("popup: an add whose storage write fails locks the vault and the entry never lands (CLAUDE-SHROUD-30)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    window.__failSet = false;
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => {
+            if (window.__failSet) throw new Error("QUOTA_BYTES quota exceeded (simulated)");
+            for (const [k, v] of Object.entries(obj)) map.set(k, v);
+          },
+          remove: async (k) => map.delete(k),
+        },
+        onChanged: { addListener: () => {} },
+      },
+    };
+  });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.evaluate(() => { window.__failSet = true; });
+  await page.locator("#pv-entry-label").fill("Invented unsaved entry");
+  await page.locator("#pv-entry-secret").fill("invented-unsaved-secret-30");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "did not land");
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.evaluate(() => { window.__failSet = false; });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.ok(!(await page.locator("#pv-entries").textContent()).includes("Invented unsaved entry"),
+    "the entry whose write failed must not persist into the stored vault");
+});
