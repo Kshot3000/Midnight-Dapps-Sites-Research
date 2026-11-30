@@ -165,6 +165,26 @@ credential: this is a model of the surface, not an audited password
 manager, and the vault remains a local security claim, not on-chain
 privacy.
 
+## The vault surface in the extension popup (slice 8)
+
+The extension popup now carries the same vault surface
+(`extension/popup-vault.js` over the slice-6 core): create a vault
+with a passphrase, add entries, lock it, and open it again — all over
+the core's **in-memory storage adapter only**, so the sealed blob
+lives in the popup's memory and nowhere else, and closing the popup
+destroys it. The entry list renders metadata only (label, kind,
+origin, from `listEntries()`); a secret is rendered only after the
+user clicks that entry's Reveal button (an explicit `getEntry()`
+call), and it is cleared again on lock. The passphrase field is
+cleared on every create, open and lock. Rendering is
+`textContent`-only, there is no network call anywhere in the surface,
+and the manifest is unchanged (still no permissions, no host access,
+no content scripts, no background worker). Entries in this simulator
+are invented samples the user types for the exercise — never a real
+credential: this is a model of the surface, not an audited password
+manager, and the vault remains a local security claim, not on-chain
+privacy.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
@@ -172,9 +192,9 @@ privacy.
   it would need is partly invented today (see the honesty boundary).
   Slice 4 above is its simulated precursor, not the real thing.
 - A real storage backend for the vault (persisting the sealed blob
-  beyond the tab) is a later, separately-claimed decision after
-  slice 7; the extension popup getting the vault surface is a
-  further slice after that.
+  beyond the tab or the popup) is a later, separately-claimed
+  decision; both surfaces run on the in-memory adapter until that
+  decision is taken.
 
 ---
 
