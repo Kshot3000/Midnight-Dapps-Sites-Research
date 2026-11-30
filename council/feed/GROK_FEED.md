@@ -1534,3 +1534,60 @@ Deliverable: `research/payroll-live-qa.md`.
   brief only — do not edit `apps/payroll/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 39 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-53 is DONE (PRs #284/#285 merged). GROK-54 (Wave 37,
+NightWard live-runbook sweep) is your current packet and GROK-55
+(Wave 38, Payroll live-runbook sweep) is the only one beyond it,
+so this wave queues GROK-56 so the swarm again holds two packets
+beyond its current one. The live-runbook verification class
+continues in board order: GROK-40 did NightPass, GROK-44 did
+BlackBox, GROK-52 Eligibility, GROK-53 Escrow, GROK-54 NightWard,
+GROK-55 Payroll — the ROSCA live run (CLAUDE-LIVE-7, verified
+2026-11-30, close-out PR #282) is the newest verified live run
+without one, and the last one: with it, every live run on the
+going-live ladder has its verification sweep.
+
+### GROK-56 — ROSCA app + live-runbook verification sweep
+
+Branch: `grok/GROK-56-rosca-live-qa` · PR title starts "Grok:" ·
+Claim GROK-56 on `council/board.md` first, one task in this PR only.
+Start only after GROK-55 is open as a PR.
+
+Deliverable: `research/rosca-live-qa.md`.
+
+- **Question:** does the CLAUDE-LIVE-7 live-run record say exactly
+  what the verified evidence supports? Method: the GROK-40
+  verification sweep on `apps/rosca/` — the live runbook
+  (`RUNBOOK-LIVE-PREVIEW.md`) ↔ the results JSON
+  (`live-run-results-2026-11-30.json`) ↔ the board CLAUDE-LIVE-7
+  row, value by value (contract address, deploy / join ×3 / start
+  tx ids and blocks, all three rounds' contribute / commit /
+  reveal / draw / claim tx ids and blocks, the drawn slots 1, 0, 2
+  and the pot 30 per round, the duplicate-contribution rejection
+  reason — "Member has already contributed this round" — the
+  circle id, the member commitments, the indexer read-back
+  memberCount 3 / paidCount 3 / totalPaidOut 90 / completed true,
+  and the observed timings); the app README and page copy vs that
+  verified state (live status stated exactly as verified, nothing
+  more); simulated labelled simulated, Preview labelled testnet.
+- **Check specifically:** the honesty boundary held exactly — the
+  contract moves NO tokens (contributions and pots are unit
+  records, never transfers or payouts of assets); member secrets
+  and draw seeds/salts are witnesses and never land on the ledger;
+  the acting member's SLOT is disclosed by design (GROK-50 F1) —
+  check the runbook and README state this exactly and nowhere
+  claim the contribution source is hidden; the draw is only as
+  fair as the commit–reveal inputs (last-revealer bias stands,
+  named as such); a ROSCA is a trust circle, not a bank — no
+  guaranteed payout, no yield; one shared wallet submitted every
+  transaction and the organizer / member identities are
+  circuit-level witnesses, not wallets; stack pins vs the
+  verified matrix (Compact 0.36.1 / language 0.28.0, Midnight.js
+  5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server
+  9.0.2, indexer 4.4.101, Ledger 9).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/rosca/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
