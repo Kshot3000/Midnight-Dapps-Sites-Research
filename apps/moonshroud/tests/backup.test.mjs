@@ -75,6 +75,12 @@ test("parseSealedBackup refuses anything that is not a well-formed sealed blob",
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, salt: "" })), /no salt/);
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, verifier: { iv: "x" } })), /no verifier/);
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, payload: null })), /no payload/);
+  // GROK-66 F1 (fixed in CLAUDE-SHROUD-26): restore refuses what open
+  // refuses — a part too short to hold a GCM tag and a non-canonical
+  // base64 salt fail validation instead of being written into the
+  // vault slot, where they would open nothing and block later restores.
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, payload: { ...good.payload, data: "AA==" } })), /unsupported vault format/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, salt: `${good.salt.slice(0, 4)} ${good.salt.slice(4)}` })), /unsupported vault format/);
 });
 
 test("a tampered backup restores as bytes but fails at open — never silently", async () => {

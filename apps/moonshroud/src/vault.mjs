@@ -139,7 +139,6 @@ async function decryptJson(key, sealed, additionalData) {
 // In-memory storage adapter: the sealed blob lives in a closure and
 // nowhere else. Tests and simulators use it; the real backends live
 // in `src/storage.mjs` / `src/chrome-storage.mjs` (slices 11 / 17).
-// slice's decision, not this core's.
 export function createMemoryStorage() {
   let blob = null;
   return {
@@ -187,11 +186,21 @@ function decodeB64Field(text) {
   if (typeof text !== "string" || text.length === 0) {
     return null;
   }
+  let bytes;
   try {
-    return fromB64(text);
+    bytes = fromB64(text);
   } catch {
     return null;
   }
+  // Canonical base64 only (CLAUDE-SHROUD-26, fixing GROK-66 F1):
+  // atob tolerates whitespace inside the string, so a salt with a
+  // space inserted decoded to the right bytes and passed validation,
+  // then failed at open as a passphrase error. Re-encoding must
+  // reproduce the field exactly.
+  if (toB64(bytes) !== text) {
+    return null;
+  }
+  return bytes;
 }
 
 function isSealedPart(value) {
@@ -199,7 +208,14 @@ function isSealedPart(value) {
     return false;
   }
   const iv = decodeB64Field(value.iv);
-  return iv !== null && iv.length === 12 && decodeB64Field(value.data) !== null;
+  const data = decodeB64Field(value.data);
+  // A sealed part is IV + ciphertext + the 16-byte GCM tag, so its
+  // data can never be shorter than the tag itself (CLAUDE-SHROUD-26,
+  // fixing GROK-66 F1): a 1-byte part used to pass validation and
+  // fail at open as "wrong passphrase or corrupted vault", and
+  // restore would write it into the vault slot, blocking every
+  // later restore until Forget.
+  return iv !== null && iv.length === 12 && data !== null && data.length >= 16;
 }
 
 export function validateBlob(blob) {

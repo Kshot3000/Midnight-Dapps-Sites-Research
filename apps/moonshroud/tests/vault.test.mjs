@@ -212,6 +212,13 @@ test("malformed headers fail as unsupported format, never raw errors (F5)", asyn
     JSON.stringify({ ...blob, verifier: { iv: "x", data: "y" } }),
     JSON.stringify({ ...blob, payload: null }),
     JSON.stringify({ ...blob, version: 1 }),
+    // GROK-66 F1 (fixed in CLAUDE-SHROUD-26): a part too short to
+    // hold a GCM tag, and a salt in non-canonical base64 (a space
+    // atob would silently skip), are format errors too — they used
+    // to pass validation and fail at open as a passphrase error.
+    JSON.stringify({ ...blob, payload: { ...blob.payload, data: "AA==" } }),
+    JSON.stringify({ ...blob, verifier: { ...blob.verifier, data: "AA==" } }),
+    JSON.stringify({ ...blob, salt: `${blob.salt.slice(0, 4)} ${blob.salt.slice(4)}` }),
   ];
   for (const text of cases) {
     const target = createMemoryStorage();

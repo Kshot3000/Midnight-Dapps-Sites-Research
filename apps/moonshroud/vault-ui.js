@@ -211,12 +211,18 @@ function forget() {
     renderEntries();
     return;
   }
+  // Read before clearing (CLAUDE-SHROUD-26, fixing GROK-66 F2): with
+  // storage allowed but nothing ever stored, the old code still
+  // announced a removal that never happened.
+  const hadStoredBlob = webStorage.read() !== null;
   webStorage.clear();
   if (activeStorage === webStorage && vault) {
     vault.lock();
     vault = null;
   }
-  setStatus("The vault stored on this device was removed. A vault held only in this tab's memory is untouched; a stored vault is gone for good unless you kept your own backup of its sealed blob.");
+  setStatus(hadStoredBlob
+    ? "The vault stored on this device was removed. A vault held only in this tab's memory is untouched; a stored vault is gone for good unless you kept your own backup of its sealed blob."
+    : "Nothing was stored on this device, so nothing was removed. A vault held only in this tab's memory is untouched.");
   renderEntries();
 }
 

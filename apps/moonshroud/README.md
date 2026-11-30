@@ -21,7 +21,11 @@ restore on the review page (slice 13) + that backup surface in the
 extension popup (slice 15) + mediation and review fixes (slice 16) +
 persistent vault storage in the extension popup (slice 17 — the
 manifest's first permission, `storage`, taken for exactly this) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23).** Nothing here connects to
+byte-exact bucket padding (slice 18) + sealed-blob format version 2
+with part-binding and pre-derivation header validation — every v1
+vault and v1 backup is refused; migration is Forget + create
+(slice 19) +
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -694,6 +698,35 @@ reference in both HTML files: any change to one of these assets
 must bump its key in the HTML and in that guard's table in the
 same PR, or the root suite fails. No behaviour changes in this
 slice — the assets themselves are untouched.
+
+## Vault-validation and Forget-messaging fixes (slice 26)
+
+Fixes all five GROK-66 findings (all Low) from the slices 18–20
+verification sweep (`research/moonshroud-vault-fixes-qa.md`):
+
+- **F1:** `validateBlob` now refuses what open would refuse. A
+  sealed part's `data` must decode to at least 16 bytes (the GCM
+  tag it must contain), and every base64 field must be canonical
+  (`atob` silently skips whitespace, so a space-split salt used to
+  pass). Both cases now fail as "unsupported vault format" at open
+  AND at restore — restore no longer writes a blob that opens
+  nothing into the vault slot, where it blocked every later
+  restore until Forget.
+- **F2:** Forget reads the stored blob before clearing it and,
+  when storage was empty, says "Nothing was stored on this device,
+  so nothing was removed" instead of claiming a removal.
+- **F3:** the Status line at the top of this README now names
+  slices 18 and 19 — including the format-version-2 break (v1
+  vaults and backups refused; migration is Forget + create) — and
+  slices 24–26.
+- **F4:** a dangling comment fragment left by slice 18's rewrite
+  in `src/vault.mjs` is deleted.
+- **F5:** regression tests for F1 (open + `parseSealedBackup`) and
+  F2 (Forget wiring pins).
+
+`extension/src/vault.mjs` is re-synced byte-identical, and
+`vault-ui.js` changed, so its cache key moves `?v=6` → `?v=7` in
+`index.html`, the app pin and the root cache-key guard.
 
 ## Next slices
 
