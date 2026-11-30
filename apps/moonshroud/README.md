@@ -10,7 +10,8 @@ of the review screen, built on the method-by-method surface mapped in
 (HERMES-10, verdict: extension route first).
 
 **Status: simulated — review core + review-screen simulator UI + a loadable extension
-shell that reviews fixed sample requests only.** Nothing here connects to
+shell that reviews fixed sample requests only + a simulated mediation layer over a
+wallet stub.** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -93,11 +94,26 @@ screen only. Load it unpacked from `apps/moonshroud/extension/` in a
 Chromium browser to try the shell. Store listing, signing and phone
 steps stay owner-only gates.
 
+## The simulated mediation layer (slice 4)
+
+`src/mediate.mjs` models the step after the review: a mediator
+between a simulated site and a simulated wallet stub. Every request
+is reviewed by the slice-1 core first; only an explicit user approval
+forwards it to the stub, a blocked review is never forwarded — not
+even if the decision callback approves it — and with no decider at
+all everything is rejected, so the review's default-reject holds
+end to end. The stub records what it receives and answers with
+canned simulated results, and the mediator keeps an in-memory log of
+every request, its risk, the decision, and whether it was forwarded.
+This is a simulator: no real site, no real wallet, no interception
+of `window.midnight` or of any real request, no network.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
   calls) is a later, separately-claimed build — the connector surface
   it would need is partly invented today (see the honesty boundary).
+  Slice 4 above is its simulated precursor, not the real thing.
 
 ---
 
