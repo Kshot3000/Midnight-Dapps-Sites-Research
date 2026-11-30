@@ -25,14 +25,14 @@ test("the vault surface wires the core: memory by default, persistent only on ex
   const ui = read(app + "vault-ui.js");
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createWebStorage/);
-  assert.match(ui, /persistCheckbox\.checked \? webStorage : memoryStorage/);
+  assert.match(ui, /persistCheckbox\.checked \? \(getWebStorage\(\) \?\? memoryStorage\) : memoryStorage/);
   assert.match(ui, /listEntries\(\)/);
   assert.match(ui, /getEntry\(entry\.id\)/);
   assert.doesNotMatch(ui, /sessionStorage|indexedDB/);
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
   assert.doesNotMatch(ui, /innerHTML/);
   const html = read(app + "index.html");
-  assert.match(html, /vault-ui\.js\?v=3/);
+  assert.match(html, /vault-ui\.js\?v=4/);
   assert.match(html, /Local vault \(simulated surface\)/);
   assert.match(html, /id="vault-persist"/);
   assert.match(html, /id="vault-forget"/);

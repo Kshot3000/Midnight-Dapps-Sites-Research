@@ -1,6 +1,7 @@
 // Vault surface for Moonshroud (CLAUDE-SHROUD-7, slice 7; persistent
 // backend added by CLAUDE-SHROUD-11, slice 11; sealed-blob backup +
-// restore added by CLAUDE-SHROUD-13, slice 13).
+// restore added by CLAUDE-SHROUD-13, slice 13; vault-surface fixes
+// from GROK-60 added by CLAUDE-SHROUD-14, slice 14).
 //
 // The slice-6 vault core (src/vault.mjs) gets its first surface here:
 // an unlock screen and an entry list on the review page. By default
@@ -33,7 +34,10 @@
 // - Locking calls the core's lock(), which drops the key and every
 //   decrypted entry; the surface then clears its own rendered list
 //   and any revealed secret, and the passphrase field is cleared on
-//   every create / open / lock.
+//   every create / open / lock ATTEMPT, success or failure (slice
+//   14). Creating or opening while a vault is unlocked locks the old
+//   vault first, and a failed add clears any revealed secret and the
+//   typed secret field (slice 14).
 // - Everything rendered is textContent-only, so entry data can never
 //   inject markup. There is no fetch anywhere in this file.
 // - Sample entries are invented by the user in this simulator — the
@@ -44,7 +48,12 @@ import { createWebStorage } from "./src/storage.mjs";
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs";
 
 const memoryStorage = createMemoryStorage();
-const webStorage = createWebStorage({ backend: window.localStorage });
+// Slice 14 (GROK-60 F5): the Web Storage backend is created LAZILY,
+// on first opt-in use, inside a try — reading window.localStorage at
+// module load throws when the browser denies site storage, which
+// used to kill the whole surface including its in-memory default.
+let webStorage = null;
+let webStorageDenied = false;
 let activeStorage = memoryStorage;
 let vault = null;
 
@@ -113,42 +122,61 @@ function renderEntries() {
   }
 }
 
+function getWebStorage() {
+  if (webStorage || webStorageDenied) return webStorage;
+  try {
+    webStorage = createWebStorage({ backend: window.localStorage });
+  } catch {
+    webStorageDenied = true;
+    persistCheckbox.checked = false;
+    persistCheckbox.disabled = true;
+    setStatus("This browser denied site storage, so the \u201ckeep on this device\u201d opt-in is unavailable. The vault still works in this tab's memory only.");
+  }
+  return webStorage;
+}
+
 function pickStorage() {
-  activeStorage = persistCheckbox.checked ? webStorage : memoryStorage;
+  activeStorage = persistCheckbox.checked ? (getWebStorage() ?? memoryStorage) : memoryStorage;
   return activeStorage;
 }
 
 function storageModeText() {
-  return activeStorage === webStorage
+  return webStorage && activeStorage === webStorage
     ? "Its sealed blob is kept on this device (this browser's local storage) so it survives a reload; the passphrase was never stored."
     : "Nothing was stored anywhere: the sealed blob lives in this tab's memory only.";
 }
 
 async function create() {
   try {
-    vault = await createVault({ passphrase: passphraseInput.value, storage: pickStorage() });
-    passphraseInput.value = "";
+    const next = await createVault({ passphrase: passphraseInput.value, storage: pickStorage() });
+    if (vault) vault.lock();
+    vault = next;
     setStatus(`Vault created and unlocked. ${storageModeText()}`);
     renderEntries();
   } catch (error) {
     setStatus(`Could not create the vault: ${error.message}`);
+  } finally {
+    passphraseInput.value = "";
   }
 }
 
 async function open() {
   try {
-    vault = await openVault({ passphrase: passphraseInput.value, storage: pickStorage() });
-    passphraseInput.value = "";
+    const next = await openVault({ passphrase: passphraseInput.value, storage: pickStorage() });
+    if (vault) vault.lock();
+    vault = next;
     setStatus(`Vault unlocked. A wrong passphrase would have unlocked nothing. ${storageModeText()}`);
     renderEntries();
   } catch (error) {
     setStatus(`Could not open the vault: ${error.message}`);
+  } finally {
+    passphraseInput.value = "";
   }
 }
 
 function forget() {
-  webStorage.clear();
-  if (activeStorage === webStorage && vault) {
+  getWebStorage()?.clear();
+  if (webStorage && activeStorage === webStorage && vault) {
     vault.lock();
     vault = null;
   }
@@ -162,7 +190,7 @@ function lock() {
   if (vault) vault.lock();
   passphraseInput.value = "";
   secretInput.value = "";
-  setStatus(activeStorage === webStorage
+  setStatus(webStorage && activeStorage === webStorage
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays stored on this device, so you can open it again with the same passphrase — or remove it for good with the Forget button."
     : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.");
   renderEntries();
@@ -183,6 +211,8 @@ async function addEntry() {
     setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
     renderEntries();
   } catch (error) {
+    clearRevealed();
+    secretInput.value = "";
     setStatus(`Could not add the entry: ${error.message}`);
   }
 }

@@ -1,5 +1,6 @@
 // Vault surface for the Moonshroud extension popup (CLAUDE-SHROUD-8,
-// slice 8). The slice-7 vault surface (../../vault-ui.js on the review
+// slice 8; vault-surface fixes from GROK-60 added by
+// CLAUDE-SHROUD-14, slice 14). The slice-7 vault surface (../../vault-ui.js on the review
 // page) comes to the popup: the same slice-6 core (./src/vault.mjs)
 // over its in-memory storage adapter only — the sealed blob lives in
 // this popup's memory and nowhere else: no disk, no browser storage
@@ -90,23 +91,29 @@ function renderEntries() {
 
 async function create() {
   try {
-    vault = await createVault({ passphrase: passphraseInput.value, storage });
-    passphraseInput.value = "";
+    const next = await createVault({ passphrase: passphraseInput.value, storage });
+    if (vault) vault.lock();
+    vault = next;
     setStatus("Vault created and unlocked in this popup's memory only. Nothing was stored or sent anywhere.");
     renderEntries();
   } catch (error) {
     setStatus(`Could not create the vault: ${error.message}`);
+  } finally {
+    passphraseInput.value = "";
   }
 }
 
 async function open() {
   try {
-    vault = await openVault({ passphrase: passphraseInput.value, storage });
-    passphraseInput.value = "";
+    const next = await openVault({ passphrase: passphraseInput.value, storage });
+    if (vault) vault.lock();
+    vault = next;
     setStatus("Vault unlocked in this popup's memory only. A wrong passphrase would have unlocked nothing.");
     renderEntries();
   } catch (error) {
     setStatus(`Could not open the vault: ${error.message}`);
+  } finally {
+    passphraseInput.value = "";
   }
 }
 
@@ -133,6 +140,8 @@ async function addEntry() {
     setStatus("Entry sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
     renderEntries();
   } catch (error) {
+    clearRevealed();
+    secretInput.value = "";
     setStatus(`Could not add the entry: ${error.message}`);
   }
 }

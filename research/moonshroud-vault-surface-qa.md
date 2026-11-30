@@ -57,14 +57,26 @@ Method: the GROK-45 app-QA sweep ([`dapp-auditor-qa.md`](dapp-auditor-qa.md)): e
 
 | # | Severity | Where | Finding |
 |---|---|---|---|
-| F1 | Medium | `apps/moonshroud/index.html:178` (+ `README.md:164-171`) | The page's honesty list says the vault surface "runs on an in-memory adapter only: no real storage backend", but since slice 11 the same page offers an opt-in that keeps the sealed blob in `localStorage` (`index.html:103, 111-112`; `vault-ui.js:47, 116-118`). The README slice-7 section still reads as current. The page understates what it can store. |
-| F2 | Low | `apps/moonshroud/vault-ui.js:133-135, 144-146`; `extension/popup-vault.js:97-99, 108-110` | The passphrase field is cleared only when create / open succeed; after a wrong passphrase, a "no vault" open or a refused create the typed passphrase stays in the field (B1, B2). The claim "cleared on every create, open and lock" holds only on success. |
-| F3 | Low | `apps/moonshroud/vault-ui.js:185-187`; `extension/popup-vault.js:135-137` | A failed add does not re-render, so a revealed secret stays on screen and the typed secret stays in its field (B1, B2). "Cleared on adding another entry" holds only for a successful add. |
-| F4 | Low | `apps/moonshroud/vault-ui.js:129, 140`; `extension/popup-vault.js:93, 104` | Create / Open assign a new vault object without calling `lock()` on the one already unlocked, so the old instance keeps its key and decrypted entries in memory until garbage collection. On the page, Open with the opt-in ticked while an in-memory vault is unlocked does exactly this (code-read). |
-| F5 | Low | `apps/moonshroud/vault-ui.js:47` | `window.localStorage` is read at module load for the opt-in backend. When the browser denies site storage that getter throws, the module fails and the whole vault surface is dead, including its in-memory default (B3, simulated). Introduced by slice 11; it breaks the slice-7 surface. GROK-62 overlap. |
-| F6 | Low | `apps/moonshroud/tests/vault-ui.test.mjs`, `tests/vault-popup.test.mjs` | The surface tests drive the core and grep the source; no test drives the DOM, so F2–F5 shipped with green tests. |
+| F1 | Medium | `apps/moonshroud/index.html` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (honesty line reworded to in-memory by default + opt-in sealed-blob persistence; README slice-7 section annotated); originally `:178` (+ `README.md:164-171`) | The page's honesty list says the vault surface "runs on an in-memory adapter only: no real storage backend", but since slice 11 the same page offers an opt-in that keeps the sealed blob in `localStorage` (`index.html:103, 111-112`; `vault-ui.js:47, 116-118`). The README slice-7 section still reads as current. The page understates what it can store. |
+| F2 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (passphrase cleared in `finally` blocks in both surfaces); originally `:133-135, 144-146`; `extension/popup-vault.js:97-99, 108-110` | The passphrase field is cleared only when create / open succeed; after a wrong passphrase, a "no vault" open or a refused create the typed passphrase stays in the field (B1, B2). The claim "cleared on every create, open and lock" holds only on success. |
+| F3 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (failed add clears the revealed secret and the typed secret in both surfaces); originally `:185-187`; `extension/popup-vault.js:135-137` | A failed add does not re-render, so a revealed secret stays on screen and the typed secret stays in its field (B1, B2). "Cleared on adding another entry" holds only for a successful add. |
+| F4 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (create/open lock the previous vault before the new one takes its place, both surfaces); originally `:129, 140`; `extension/popup-vault.js:93, 104` | Create / Open assign a new vault object without calling `lock()` on the one already unlocked, so the old instance keeps its key and decrypted entries in memory until garbage collection. On the page, Open with the opt-in ticked while an in-memory vault is unlocked does exactly this (code-read). |
+| F5 | Low | `apps/moonshroud/vault-ui.js` — RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (Web Storage backend created lazily inside a try; denied storage disables the opt-in, in-memory default keeps working); originally `:47` | `window.localStorage` is read at module load for the opt-in backend. When the browser denies site storage that getter throws, the module fails and the whole vault surface is dead, including its in-memory default (B3, simulated). Introduced by slice 11; it breaks the slice-7 surface. GROK-62 overlap. |
+| F6 | Low | `apps/moonshroud/tests/vault-ui.test.mjs`, `tests/vault-popup.test.mjs` — PARTIALLY RESOLVED 2026-11-30 by CLAUDE-SHROUD-14 (static regression assertions added for F1–F5; DOM-driving tests remain an open gap) | The surface tests drive the core and grep the source; no test drives the DOM, so F2–F5 shipped with green tests. |
 
 6 findings: 0 High, 1 Medium, 5 Low.
+
+## 5b. Resolutions (CLAUDE-SHROUD-14, 2026-11-30)
+
+F1, F2, F3, F4 and F5 are **RESOLVED** by CLAUDE-SHROUD-14 (slice 14):
+F1 reworded on the page and in the README slice-7 section; F2 cleared
+in `finally` blocks in both surfaces; F3 clears the revealed secret
+and the typed secret on a failed add in both surfaces; F4 locks the
+previous vault before a new create/open takes its place in both
+surfaces; F5 creates the Web Storage backend lazily inside a try and
+falls back to the in-memory default with the opt-in disabled. F6 is
+partially answered (static regression assertions added; DOM-driving
+tests remain an open gap).
 
 ## 6. Fix list (proposals only, not applied)
 

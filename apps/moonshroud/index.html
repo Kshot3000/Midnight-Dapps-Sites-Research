@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=3"></script>
+  <script defer type="module" src="./vault-ui.js?v=4"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -175,7 +175,7 @@
           <li><strong>The connector carries no origin field and has no credential-presentation method.</strong> Origin binding and the <code>presentCredential</code> review are invented surface, marked as such in every review that uses them.</li>
           <li><strong>A presentation hides the credential, not the contract.</strong> The NightPass contract address and the answered challenge are public once presented; the review says so.</li>
           <li><strong><code>signData</code> signs with the unshielded key</strong> — the signature is linkable to the unshielded address, and the review warns about exactly that.</li>
-          <li><strong>The local vault is a local security claim, not on-chain privacy</strong> — its surface on this page runs on an in-memory adapter only: no real storage backend, no saved sign-ins, no browsing data, and no real credentials anywhere in this app — invented sample entries only.</li>
+          <li><strong>The local vault is a local security claim, not on-chain privacy</strong> — its surface on this page runs on an in-memory adapter by default; an explicit opt-in keeps the sealed blob (ciphertext only) in this browser's local storage — never the passphrase. No saved sign-ins, no browsing data, and no real credentials anywhere in this app — invented sample entries only.</li>
         </ul>
         <p class="how-note">Approving here is <strong>simulated</strong>. In the real browser the decision would be yours alone, made on this same information — the reviewer itself never approves anything.</p>
       </div>

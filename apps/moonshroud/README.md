@@ -163,6 +163,10 @@ types, pastes or uploads into a page directly (the slice-1 boundary).
 
 ## The vault surface (slice 7)
 
+*(Slice 7 as built; slice 11 added the opt-in persistent backend
+below, and slice 14 corrected this section's "in-memory only"
+wording — see those sections.)*
+
 The review page (`index.html`) now carries the vault's first surface
 (`vault-ui.js` over the slice-6 core): create a vault with a
 passphrase, add entries, lock it, and open it again — all over the
@@ -314,6 +318,34 @@ is refused (forget it first if replacement is intended), malformed
 backups are refused before anything is written, and restoring
 unlocks nothing — a tampered backup fails later at open time, on
 the GCM verifier check, never silently.
+
+## Vault-surface fixes (slice 14)
+
+GROK-60's verification sweep (`research/moonshroud-vault-surface-qa.md`)
+checked the slice-7/8 surfaces and found five defects (F1 Medium,
+F2–F5 Low); this slice fixes all five, in both surfaces where they
+apply:
+
+- **F1** — the page's honesty list still said the surface "runs on
+  an in-memory adapter only: no real storage backend", stale since
+  slice 11. It now says in-memory **by default**, with the explicit
+  opt-in keeping the sealed blob (ciphertext only) in local storage.
+- **F2** — the passphrase field is now cleared in a `finally` block
+  of create/open, so it clears on every attempt, not only success.
+- **F3** — a failed add now clears any revealed secret and the typed
+  secret field, matching the successful-add behaviour.
+- **F4** — create/open lock the previously unlocked vault before
+  the new one takes its place, so its key and decrypted entries do
+  not linger until garbage collection.
+- **F5** — the Web Storage backend is created lazily inside a try;
+  when the browser denies site storage the opt-in is unticked and
+  disabled with a plain-text note, and the in-memory default keeps
+  working instead of the whole surface dying at module load.
+
+F6 (the surface tests are static, so none of this was caught) is
+answered partially: slice 14 adds static regression assertions for
+each fix's shape; DOM-driving tests remain an open gap, stated
+honestly.
 
 ## Next slices
 
