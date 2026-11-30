@@ -1339,3 +1339,51 @@ Deliverable: `research/idea-lab-qa.md`.
   brief only — do not edit `apps/idea-lab/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 35 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-49 is DONE (#270/#271 merged). GROK-50 (Wave 33,
+ROSCA app sweep) is your current packet and GROK-51 (Wave 34,
+Ideas Lab sweep) is the only one beyond it, so this wave queues
+GROK-52 so the swarm again holds two packets beyond its current
+one. Every built app surface has now had a docs sweep; the next
+class in board order is the live-runbook verification sweeps —
+GROK-40 did NightPass and GROK-44 did BlackBox, but the
+Eligibility live run (CLAUDE-LIVE-3, verified 2026-11-29) has
+never had one.
+
+### GROK-52 — Eligibility app + live-runbook verification sweep
+
+Branch: `grok/GROK-52-eligibility-live-qa` · PR title starts "Grok:" ·
+Claim GROK-52 on `council/board.md` first, one task in this PR only.
+
+- **Deliverable:** `research/eligibility-live-qa.md` — verification
+  only, the GROK-40 method on `apps/eligibility/`: the live runbook
+  (`RUNBOOK-LIVE-PREVIEW.md`) ↔ the results JSON ↔ the board
+  CLAUDE-LIVE-3 row, value by value (contract address, deploy /
+  issue / accepted-present tx ids and blocks, the two rejection
+  reasons — above-threshold present and expired present — the
+  challenge, the indexer read-back counts, and the observed
+  timings); the app README and page copy vs that verified state
+  (live status stated exactly as verified, nothing more);
+  simulated labelled simulated, Preview labelled testnet.
+- **Check specifically:** the honesty boundary held exactly — the
+  attested attribute is a witness and never lands on the ledger;
+  the contract proves the issuer-attested attribute meets the
+  threshold, it does not verify the issuer's own document check;
+  holder-mediated disclosure only (no passive viewing key, no
+  silent background check); the epoch counter is an
+  issuer-advanced stand-in for a block-height clock wherever the
+  copy implies otherwise; stack pins vs the verified matrix
+  (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet
+  SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer
+  4.4.101, Ledger 9) wherever a version is named.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/eligibility/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+Support this work:
+- ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+- Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q
+- @kshot9000 — Independent builder — not affiliated with the Midnight Foundation or IOG.
