@@ -5,7 +5,20 @@
 // CLAUDE-SHROUD-17, slice 17; change-passphrase surface added by
 // CLAUDE-SHROUD-30, slice 30 — the external-change status only
 // claims a lock when this window actually had a vault open
-// (GROK-68 F4). CLAUDE-SHROUD-29, slice 29 — the core's changePassphrase (slice 6)
+// (GROK-68 F4). CLAUDE-SHROUD-31, slice 31 — the core's
+// updateEntry / removeEntry (slice 6) get their surfaces here and
+// on the review page: per-entry Edit and Remove controls inside
+// the unlocked-only panel, an edit form filled from getEntry()
+// whose secret field is cleared on save, on cancel, on lock, on
+// forget and on an external change, and a two-step Remove
+// (Remove → Confirm remove / Cancel) that is never one-click.
+// Edit and Remove flush like Add and changePassphrase: if the
+// flush fails, the change did not land (the adapter rolls its
+// cache back to the stored blob), so this window locks its copy
+// and says the stored vault is unchanged. A core validation error
+// (empty label / secret) is NOT a flush failure: it surfaces as
+// the normal error text and the vault stays unlocked, exactly as
+// Add handles it. CLAUDE-SHROUD-29, slice 29 — the core's changePassphrase (slice 6)
 // re-seals the SAME entries under a new passphrase with a fresh
 // salt, from inside the unlocked-only entry panel; the field is
 // cleared on every change attempt, on lock, on forget and when
@@ -71,6 +84,7 @@ try {
         passphraseInput.value = "";
         newPassphraseInput.value = "";
         secretInput.value = "";
+        editSecretInput.value = "";
         if (!vault) {
           setStatus(next === null
             ? "The vault stored here was removed in another Moonshroud window. Nothing was open in this window, so nothing was locked."
@@ -111,6 +125,27 @@ const kindInput = document.querySelector("#pv-entry-kind");
 const originInput = document.querySelector("#pv-entry-origin");
 const secretInput = document.querySelector("#pv-entry-secret");
 const addButton = document.querySelector("#pv-add");
+const editPanel = document.querySelector("#pv-entry-edit-panel");
+const editLabelInput = document.querySelector("#pv-entry-edit-label");
+const editKindInput = document.querySelector("#pv-entry-edit-kind");
+const editOriginInput = document.querySelector("#pv-entry-edit-origin");
+const editSecretInput = document.querySelector("#pv-entry-edit-secret");
+const editSaveButton = document.querySelector("#pv-entry-edit-save");
+const editCancelButton = document.querySelector("#pv-entry-edit-cancel");
+
+// Slice 31: which entry is being edited, and which entry's removal
+// is armed awaiting its confirm step. Both live only while the
+// vault is unlocked; renderEntries() and lock() reset them.
+let editingId = null;
+let removeConfirmId = null;
+
+function clearEditForm() {
+  editingId = null;
+  editLabelInput.value = "";
+  editOriginInput.value = "";
+  editSecretInput.value = "";
+  editPanel.hidden = true;
+}
 const newPassphraseInput = document.querySelector("#pv-new-passphrase");
 const changePassphraseButton = document.querySelector("#pv-change-passphrase");
 const backupExportButton = document.querySelector("#pv-backup-export");
@@ -133,6 +168,8 @@ function renderEntries() {
   if (!vault || !vault.isUnlocked()) {
     entryPanel.hidden = true;
     lockButton.hidden = true;
+    clearEditForm();
+    removeConfirmId = null;
     return;
   }
   entryPanel.hidden = false;
@@ -158,8 +195,119 @@ function renderEntries() {
       revealedBox.hidden = !full;
     });
     li.append(" ", reveal);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit (simulated)";
+    edit.addEventListener("click", () => {
+      const full = vault.getEntry(entry.id);
+      if (full) startEdit(full);
+    });
+    li.append(" ", edit);
+    if (removeConfirmId === entry.id) {
+      const confirmRemove = document.createElement("button");
+      confirmRemove.type = "button";
+      confirmRemove.textContent = "Confirm remove (simulated)";
+      confirmRemove.addEventListener("click", () => removeEntry(entry.id));
+      li.append(" ", confirmRemove);
+      const cancelRemove = document.createElement("button");
+      cancelRemove.type = "button";
+      cancelRemove.textContent = "Cancel remove (simulated)";
+      cancelRemove.addEventListener("click", () => {
+        removeConfirmId = null;
+        renderEntries();
+      });
+      li.append(" ", cancelRemove);
+    } else {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove (simulated)";
+      remove.addEventListener("click", () => {
+        removeConfirmId = entry.id;
+        renderEntries();
+      });
+      li.append(" ", remove);
+    }
     entryList.append(li);
   }
+}
+
+function startEdit(full) {
+  if (!vault || !vault.isUnlocked()) return;
+  editingId = full.id;
+  removeConfirmId = null;
+  editLabelInput.value = full.label;
+  editKindInput.value = full.kind;
+  editOriginInput.value = full.origin ?? "";
+  editSecretInput.value = full.secret;
+  editPanel.hidden = false;
+  clearRevealed();
+}
+
+function cancelEdit() {
+  clearEditForm();
+}
+
+async function saveEdit() {
+  if (!vault || !vault.isUnlocked() || editingId === null) return;
+  try {
+    await vault.updateEntry(editingId, {
+      kind: editKindInput.value,
+      label: editLabelInput.value,
+      secret: editSecretInput.value,
+      origin: editOriginInput.value || null,
+    });
+  } catch (error) {
+    // A core validation error is not a flush failure (mirrors
+    // addEntry): the vault stays unlocked and nothing was sealed.
+    clearRevealed();
+    editSecretInput.value = "";
+    setStatus(`Could not update the entry: ${error.message}`);
+    return;
+  }
+  clearEditForm();
+  try {
+    await storage.flush?.();
+  } catch (error) {
+    // Same rule as addEntry's flush failure (CLAUDE-SHROUD-24,
+    // GROK-65 F2): the edit never landed in storage and the adapter
+    // has rolled its cache back to the stored blob, so lock this
+    // window's copy rather than let it diverge — the stored vault
+    // is unchanged and still holds the entry as it was.
+    vault.lock();
+    setStatus(`Could not update the entry: saving it failed (${error.message}). The change did not land — the stored vault is unchanged — and the vault was locked, so open it again to continue.`);
+    renderEntries();
+    return;
+  }
+  setStatus("Entry updated and sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
+  renderEntries();
+}
+
+async function removeEntry(id) {
+  if (!vault || !vault.isUnlocked()) return;
+  removeConfirmId = null;
+  try {
+    await vault.removeEntry(id);
+  } catch (error) {
+    clearRevealed();
+    setStatus(`Could not remove the entry: ${error.message}`);
+    renderEntries();
+    return;
+  }
+  if (editingId === id) clearEditForm();
+  try {
+    await storage.flush?.();
+  } catch (error) {
+    // Same rule as saveEdit's flush failure: the removal never
+    // landed, the adapter rolled its cache back to the stored
+    // blob, and the stored vault still holds the entry — lock
+    // this window's copy so it cannot diverge from storage.
+    vault.lock();
+    setStatus(`Could not remove the entry: saving the removal failed (${error.message}). The change did not land — the stored vault is unchanged and still holds the entry — and the vault was locked, so open it again to continue.`);
+    renderEntries();
+    return;
+  }
+  setStatus("Entry removed from the vault. The removal is sealed — the entry is gone from the stored vault too.");
+  renderEntries();
 }
 
 async function create() {
@@ -210,6 +358,7 @@ function lock() {
   passphraseInput.value = "";
   newPassphraseInput.value = "";
   secretInput.value = "";
+  editSecretInput.value = "";
   setStatus(persistent
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in the extension storage area, so you can open it again with the same passphrase after closing the popup — Forget removes it for good."
     : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this popup's memory, so you can open it again with the same passphrase while the popup stays open — closing the popup destroys it.");
@@ -337,6 +486,7 @@ async function forget() {
   passphraseInput.value = "";
   newPassphraseInput.value = "";
   secretInput.value = "";
+  editSecretInput.value = "";
   renderEntries();
 }
 
@@ -344,6 +494,8 @@ createButton.addEventListener("click", create);
 openButton.addEventListener("click", open);
 lockButton.addEventListener("click", lock);
 addButton.addEventListener("click", addEntry);
+editSaveButton.addEventListener("click", saveEdit);
+editCancelButton.addEventListener("click", cancelEdit);
 changePassphraseButton.addEventListener("click", changePassphrase);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);

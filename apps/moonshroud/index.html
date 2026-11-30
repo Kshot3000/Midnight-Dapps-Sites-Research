@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=8"></script>
+  <script defer type="module" src="./vault-ui.js?v=9"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -165,6 +165,35 @@
           </div>
           <div class="form-actions">
             <button type="button" class="button button-primary" id="vault-add">Add entry (simulated)</button>
+          </div>
+
+          <div id="vault-entry-edit-panel" hidden>
+            <h3>Edit entry (simulated)</h3>
+            <p class="hint">Editing re-seals the entry with the values below. Removing an entry takes two steps — Remove, then Confirm remove — and cannot be undone.</p>
+            <div class="field">
+              <label for="vault-entry-edit-label">Entry label (invented)</label>
+              <input type="text" id="vault-entry-edit-label" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="vault-entry-edit-kind">Entry kind</label>
+              <select id="vault-entry-edit-kind">
+                <option value="sign-in">sign-in</option>
+                <option value="credential-ref">credential-ref</option>
+                <option value="note">note</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vault-entry-edit-origin">Origin (optional, invented)</label>
+              <input type="text" id="vault-entry-edit-origin" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="vault-entry-edit-secret">Secret (invented sample only)</label>
+              <input type="password" id="vault-entry-edit-secret" autocomplete="off">
+            </div>
+            <div class="form-actions">
+              <button type="button" class="button button-primary" id="vault-entry-edit-save">Save changes (simulated)</button>
+              <button type="button" class="button" id="vault-entry-edit-cancel">Cancel edit (simulated)</button>
+            </div>
           </div>
         </section>
       </div>

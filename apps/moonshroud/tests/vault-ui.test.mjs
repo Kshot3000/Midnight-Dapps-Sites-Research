@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=8"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=9"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -71,6 +71,42 @@ test("slice 29: the page surface wires changePassphrase, unlocked-only, field cl
   // The page states the no-recovery honesty line next to the field.
   const html = await read("../index.html");
   assert.match(html, /there is no recovery if you forget the new one/);
+});
+
+test("slice 31: the page surface wires updateEntry/removeEntry — edit form, two-step remove, secret cleared on lock", async () => {
+  const ui = await read("../vault-ui.js");
+  const html = await read("../index.html");
+  for (const id of ["vault-entry-edit-panel", "vault-entry-edit-label", "vault-entry-edit-kind",
+    "vault-entry-edit-origin", "vault-entry-edit-secret", "vault-entry-edit-save", "vault-entry-edit-cancel"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.match(ui, new RegExp(`document\\.querySelector\\("#${id}"\\)`));
+  }
+  assert.match(ui, /editSaveButton\.addEventListener\("click", saveEdit\);/);
+  assert.match(ui, /editCancelButton\.addEventListener\("click", cancelEdit\);/);
+  // Edit populates the form from an explicit getEntry() call made
+  // inside the Edit button's click handler, like Reveal's.
+  assert.match(ui, /edit\.addEventListener\("click", \(\) => \{\s*const full = vault\.getEntry\(entry\.id\);/);
+  assert.match(ui, /editSecretInput\.value = full\.secret;/);
+  // Save calls the core's updateEntry with the form's fields, and a
+  // successful save clears the whole edit form (secret included).
+  const saveStart = ui.indexOf("async function saveEdit()");
+  const saveBody = ui.slice(saveStart, ui.indexOf("\nasync function ", saveStart + 1));
+  assert.match(saveBody, /await vault\.updateEntry\(editingId, \{/);
+  assert.match(saveBody, /clearEditForm\(\)/);
+  // Remove is two-step: the Remove button only arms the confirm
+  // state; removeEntry is called from the Confirm button's path.
+  assert.match(ui, /removeConfirmId = entry\.id;\s*renderEntries\(\);/);
+  assert.match(ui, /Confirm remove \(simulated\)/);
+  const removeStart = ui.indexOf("async function removeEntry(id)");
+  const removeBody = ui.slice(removeStart, ui.indexOf("\nasync function ", removeStart + 1));
+  assert.match(removeBody, /await vault\.removeEntry\(id\);/);
+  // The edit secret field is cleared on lock and on forget, like
+  // the add form's secret field.
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
+  assert.match(ui, /function forget\(\) \{[\s\S]*?editSecretInput\.value = "";/);
+  // The edit controls live in the unlocked-only entry panel.
+  const panel = html.slice(html.indexOf('id="vault-entry-panel"'), html.indexOf('id="how"'));
+  assert.match(panel, /id="vault-entry-edit-panel"/);
 });
 
 test("the page states the vault surface honesty boundary in plain text", async () => {

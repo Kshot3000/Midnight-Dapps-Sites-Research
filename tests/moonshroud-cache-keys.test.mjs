@@ -22,6 +22,9 @@ import { test } from "node:test";
 // CLAUDE-SHROUD-26 changed vault-ui.js again (GROK-66 F2) -> key 7.
 // CLAUDE-SHROUD-29 changed vault-ui.js and popup-vault.js again
 // (change-passphrase surfaces) -> keys 8 and 6.
+// CLAUDE-SHROUD-30 changed popup-vault.js again -> key 7.
+// CLAUDE-SHROUD-31 changed vault-ui.js and popup-vault.js again
+// (entry edit + remove surfaces) -> keys 9 and 8.
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -34,12 +37,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 2,
     "shroud-ui.js": 2,
-    "vault-ui.js": 8,
+    "vault-ui.js": 9,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 2,
     "popup.js": 3,
-    "popup-vault.js": 7,
+    "popup-vault.js": 8,
   },
 };
 

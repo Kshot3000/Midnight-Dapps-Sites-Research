@@ -405,6 +405,194 @@ test("popup: a failed open clears the passphrase field (CLAUDE-SHROUD-30)", asyn
     "the popup passphrase field must be cleared after a failed open");
 });
 
+test("page vault: edit label and secret, lock, reopen — the edited values are what is stored (CLAUDE-SHROUD-31)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-31");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  await page.locator("#vault-entry-label").fill("Invented edit entry");
+  await page.locator("#vault-entry-secret").fill("invented-secret-before-31");
+  await page.locator("#vault-add").click();
+  await statusIs(page, "#vault-status", "Entry sealed into the vault");
+
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#vault-entry-edit-panel").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#vault-entry-edit-label").inputValue(), "Invented edit entry");
+  assert.equal(await page.locator("#vault-entry-edit-secret").inputValue(), "invented-secret-before-31");
+  await page.locator("#vault-entry-edit-label").fill("Invented edited entry");
+  await page.locator("#vault-entry-edit-secret").fill("invented-secret-after-31");
+  await page.locator("#vault-entry-edit-save").click();
+  await statusIs(page, "#vault-status", "Entry updated");
+  assert.equal(await page.locator("#vault-entry-edit-secret").inputValue(), "",
+    "the edit secret field must be cleared after a save");
+  await page.locator("#vault-entry-edit-panel").waitFor({ state: "hidden" });
+  assert.match(await page.locator("#vault-entries").textContent(), /Invented edited entry/);
+
+  await page.locator("#vault-lock").click();
+  await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
+  await page.locator("#vault-passphrase").fill("invented-passphrase-31");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Vault unlocked");
+  assert.match(await page.locator("#vault-entries").textContent(), /Invented edited entry/);
+  await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#vault-revealed-text")?.textContent === "invented-secret-after-31",
+    undefined,
+    { timeout: 20000 },
+  );
+});
+
+test("page vault: remove takes two steps, lock, reopen — the entry is gone (CLAUDE-SHROUD-31)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-31");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  await page.locator("#vault-entry-label").fill("Invented remove entry");
+  await page.locator("#vault-entry-secret").fill("invented-remove-secret-31");
+  await page.locator("#vault-add").click();
+  await statusIs(page, "#vault-status", "Entry sealed into the vault");
+
+  // One click must not remove: Remove only arms the confirm step,
+  // and Cancel disarms it with the entry still listed.
+  await page.getByRole("button", { name: "Remove (simulated)" }).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).waitFor({ state: "visible" });
+  assert.match(await page.locator("#vault-entries").textContent(), /Invented remove entry/);
+  await page.getByRole("button", { name: "Cancel remove (simulated)" }).click();
+  assert.match(await page.locator("#vault-entries").textContent(), /Invented remove entry/);
+
+  await page.getByRole("button", { name: "Remove (simulated)" }).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).click();
+  await statusIs(page, "#vault-status", "Entry removed");
+  assert.ok(!(await page.locator("#vault-entries").textContent()).includes("Invented remove entry"));
+
+  await page.locator("#vault-lock").click();
+  await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
+  await page.locator("#vault-passphrase").fill("invented-passphrase-31");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Vault unlocked");
+  assert.ok(!(await page.locator("#vault-entries").textContent()).includes("Invented remove entry"),
+    "the removed entry must stay gone after a lock and reopen");
+});
+
+test("popup: edit label and secret, lock, reopen — the edited values are what is stored (CLAUDE-SHROUD-31)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented popup edit entry");
+  await page.locator("#pv-entry-secret").fill("invented-popup-secret-before-31");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#pv-entry-edit-panel").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#pv-entry-edit-secret").inputValue(), "invented-popup-secret-before-31");
+  await page.locator("#pv-entry-edit-label").fill("Invented popup edited entry");
+  await page.locator("#pv-entry-edit-secret").fill("invented-popup-secret-after-31");
+  await page.locator("#pv-entry-edit-save").click();
+  await statusIs(page, "#pv-status", "Entry updated");
+  assert.equal(await page.locator("#pv-entry-edit-secret").inputValue(), "",
+    "the edit secret field must be cleared after a save");
+
+  await page.locator("#pv-lock").click();
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented popup edited entry/);
+  await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#pv-revealed-text")?.textContent === "invented-popup-secret-after-31",
+    undefined,
+    { timeout: 20000 },
+  );
+});
+
+test("popup: remove takes two steps, lock, reopen — the entry is gone (CLAUDE-SHROUD-31)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented popup remove entry");
+  await page.locator("#pv-entry-secret").fill("invented-popup-remove-secret-31");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+
+  await page.getByRole("button", { name: "Remove (simulated)" }).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).waitFor({ state: "visible" });
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented popup remove entry/,
+    "one click on Remove must not remove the entry");
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).click();
+  await statusIs(page, "#pv-status", "Entry removed");
+  assert.ok(!(await page.locator("#pv-entries").textContent()).includes("Invented popup remove entry"));
+
+  await page.locator("#pv-lock").click();
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.ok(!(await page.locator("#pv-entries").textContent()).includes("Invented popup remove entry"),
+    "the removed entry must stay gone after a lock and reopen");
+});
+
+// Slice 31, mirroring slice 29's failed-flush change-passphrase
+// rule: an edit or remove whose storage write fails did not land —
+// the popup locks, and the stored vault still holds the entry
+// exactly as it was before the change.
+test("popup: a failed-flush edit and a failed-flush remove lock the vault and the stored entry is unchanged (CLAUDE-SHROUD-31)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    window.__failSet = false;
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => {
+            if (window.__failSet) throw new Error("QUOTA_BYTES quota exceeded (simulated)");
+            for (const [k, v] of Object.entries(obj)) map.set(k, v);
+          },
+          remove: async (k) => map.delete(k),
+        },
+        onChanged: { addListener: () => {} },
+      },
+    };
+  });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented flush entry");
+  await page.locator("#pv-entry-secret").fill("invented-flush-secret-31");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+
+  await page.evaluate(() => { window.__failSet = true; });
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#pv-entry-edit-label").fill("Invented unlanded edit");
+  await page.locator("#pv-entry-edit-save").click();
+  await statusIs(page, "#pv-status", "stored vault is unchanged");
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.evaluate(() => { window.__failSet = false; });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  const afterEdit = await page.locator("#pv-entries").textContent();
+  assert.match(afterEdit, /Invented flush entry/);
+  assert.ok(!afterEdit.includes("Invented unlanded edit"),
+    "the edit whose flush failed must not be in the stored vault");
+
+  await page.evaluate(() => { window.__failSet = true; });
+  await page.getByRole("button", { name: "Remove (simulated)" }).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).click();
+  await statusIs(page, "#pv-status", "stored vault is unchanged");
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.evaluate(() => { window.__failSet = false; });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented flush entry/,
+    "the removal whose flush failed must not land — the stored vault still holds the entry");
+});
+
 // GROK-68 F2, DOM half (CLAUDE-SHROUD-30): an Add whose storage
 // write fails must lock the vault, and the unsaved entry must not
 // reappear after a reopen — the S4 path the wiring guard protects,
