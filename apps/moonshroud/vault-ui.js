@@ -1,5 +1,6 @@
 // Vault surface for Moonshroud (CLAUDE-SHROUD-7, slice 7; persistent
-// backend added by CLAUDE-SHROUD-11, slice 11).
+// backend added by CLAUDE-SHROUD-11, slice 11; sealed-blob backup +
+// restore added by CLAUDE-SHROUD-13, slice 13).
 //
 // The slice-6 vault core (src/vault.mjs) gets its first surface here:
 // an unlock screen and an entry list on the review page. By default
@@ -14,6 +15,14 @@
 // anyone who can read this browser profile can copy the blob, and
 // its only protection is the passphrase. The Forget button removes
 // the stored blob outright. There is still no network anywhere.
+//
+// Slice 13 adds the backup slice 11's text promised: the Export
+// button downloads the SEALED BLOB ONLY from the storage the
+// checkbox picks (and shows it in the backup box), and Restore
+// writes a pasted backup back into that storage — refusing to
+// overwrite a vault already there, and unlocking nothing. A backup
+// never contains the passphrase; anyone with the file still needs
+// it, and anyone with both has the vault.
 //
 // Honesty boundaries, held on screen as well as in code:
 // - The entry list renders metadata only (label, kind, origin) from
@@ -32,6 +41,7 @@
 
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
 import { createWebStorage } from "./src/storage.mjs";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs";
 
 const memoryStorage = createMemoryStorage();
 const webStorage = createWebStorage({ backend: window.localStorage });
@@ -45,6 +55,9 @@ const openButton = document.querySelector("#vault-open");
 const lockButton = document.querySelector("#vault-lock");
 const persistCheckbox = document.querySelector("#vault-persist");
 const forgetButton = document.querySelector("#vault-forget");
+const backupExportButton = document.querySelector("#vault-backup-export");
+const backupRestoreButton = document.querySelector("#vault-backup-restore");
+const backupText = document.querySelector("#vault-backup-text");
 const entryPanel = document.querySelector("#vault-entry-panel");
 const entryList = document.querySelector("#vault-entries");
 const revealedBox = document.querySelector("#vault-revealed");
@@ -174,10 +187,38 @@ async function addEntry() {
   }
 }
 
+async function exportBackup() {
+  try {
+    const text = await exportSealedBackup(pickStorage());
+    backupText.value = text;
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "moonshroud-vault-backup.json";
+    link.click();
+    URL.revokeObjectURL(url);
+    setStatus("Sealed backup downloaded and shown in the backup box. It is ciphertext only — the passphrase is not in it — but anyone with the file and the passphrase has the vault, so keep the file like a secret.");
+  } catch (error) {
+    setStatus(`Could not export a backup: ${error.message}`);
+  }
+}
+
+async function restoreBackup() {
+  try {
+    await importSealedBackup(pickStorage(), backupText.value);
+    backupText.value = "";
+    setStatus("Backup restored into the storage picked above. Nothing was unlocked — open the vault with its passphrase as usual.");
+  } catch (error) {
+    setStatus(`Could not restore the backup: ${error.message}`);
+  }
+}
+
 createButton.addEventListener("click", create);
 openButton.addEventListener("click", open);
 lockButton.addEventListener("click", lock);
 forgetButton.addEventListener("click", forget);
+backupExportButton.addEventListener("click", exportBackup);
+backupRestoreButton.addEventListener("click", restoreBackup);
 addButton.addEventListener("click", addEntry);
 
 setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");

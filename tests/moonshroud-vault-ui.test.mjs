@@ -32,10 +32,17 @@ test("the vault surface wires the core: memory by default, persistent only on ex
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
   assert.doesNotMatch(ui, /innerHTML/);
   const html = read(app + "index.html");
-  assert.match(html, /vault-ui\.js\?v=2/);
+  assert.match(html, /vault-ui\.js\?v=3/);
   assert.match(html, /Local vault \(simulated surface\)/);
   assert.match(html, /id="vault-persist"/);
   assert.match(html, /id="vault-forget"/);
+  // Slice 13 (CLAUDE-SHROUD-13): sealed-blob backup + restore surface.
+  assert.match(html, /id="vault-backup-export"/);
+  assert.match(html, /id="vault-backup-restore"/);
+  assert.match(html, /id="vault-backup-text"/);
+  assert.match(ui, /from ".\/src\/backup\.mjs"/);
+  assert.match(ui, /exportSealedBackup/);
+  assert.match(ui, /importSealedBackup/);
   assert.match(html, /Never type a real credential into this simulator/);
   // The extension popup is NOT part of slice 11: still in-memory only.
   const popup = read(app + "extension/popup-vault.js");

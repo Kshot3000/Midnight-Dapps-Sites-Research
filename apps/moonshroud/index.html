@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=2"></script>
+  <script defer type="module" src="./vault-ui.js?v=3"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -117,7 +117,16 @@
             <button type="button" class="button" id="vault-open">Open vault (simulated)</button>
             <button type="button" class="button" id="vault-lock" hidden>Lock vault</button>
             <button type="button" class="button" id="vault-forget">Forget the vault stored on this device</button>
+            <button type="button" class="button" id="vault-backup-export">Download a sealed backup</button>
           </div>
+          <div class="field">
+            <label for="vault-backup-text">Sealed backup (ciphertext only — the passphrase is never in a backup; anyone with this file still needs the passphrase, and anyone with both has the vault, so keep the file like a secret)</label>
+            <textarea id="vault-backup-text" rows="4" autocomplete="off" spellcheck="false"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button" id="vault-backup-restore">Restore from the backup above</button>
+          </div>
+          <p class="hint">Restore never overwrites: if the storage picked above already holds a vault, the restore is refused — forget that vault first if replacing it is intended. Restoring does not unlock anything; open the restored vault with its passphrase as usual.</p>
           <p class="hint" id="vault-status" aria-live="polite"></p>
           <p class="hint">Never type a real credential into this simulator. Use invented sample entries only — this page is a model of the vault surface, not an audited password manager.</p>
         </div>
