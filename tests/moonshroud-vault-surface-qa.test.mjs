@@ -124,7 +124,10 @@ test("F1, F2 and F5 stay honest: they are listed exactly while the code still be
   // F2 is open while a failed create or open leaves the passphrase field untouched.
   // CLAUDE-SHROUD-14 flip: the defect condition is the absence of a
   // finally-clear, not the catch shape (the catch still sets status).
-  const f2Open = [page, popup].some((f) => !/\} finally \{\s*passphraseInput\.value = "";/.test(code(f)));
+  // CLAUDE-SHROUD-20 (GROK-63 F6): the predicate now counts — a surface
+  // is open unless it carries exactly two finally clears (create + open).
+  const finallyClears = (f) => (code(f).match(/\} finally \{\s*passphraseInput\.value = "";/g) ?? []).length;
+  const f2Open = [page, popup].some((f) => finallyClears(f) !== 2);
   assert.equal(/^\| F2 \| Low \| `apps\/moonshroud\/vault-ui\.js:133-135, 144-146`/m.test(content), f2Open);
   // F5 is open while the page reads window.localStorage at module load.
   const f5Open = /^const webStorage = createWebStorage\(\{ backend: window\.localStorage \}\);$/m.test(code(page));

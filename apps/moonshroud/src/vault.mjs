@@ -202,7 +202,7 @@ function isSealedPart(value) {
   return iv !== null && iv.length === 12 && decodeB64Field(value.data) !== null;
 }
 
-function validateBlob(blob) {
+export function validateBlob(blob) {
   if (blob === null || typeof blob !== "object" || Array.isArray(blob)) {
     throw new Error("unsupported vault format");
   }
