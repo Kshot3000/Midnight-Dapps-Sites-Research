@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b15">
+  <meta name="description" content="A simulated Moonshroud review screen: pick a sample site request and see, in plain terms, what it shares, what it proves, and what it keeps private — before anything is approved. No wallet, no network, no browser yet.">
+  <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
+  <link rel="stylesheet" href="./shroud.css?v=1">
+  <script defer type="module" src="./shroud-ui.js?v=1"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#top" aria-label="Moonshroud home">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span>Moonshroud <small>Midnight Dapps, Sites &amp; Research</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-highlight" href="#review">Review screen</a>
+        <a href="#how">What it cannot see</a>
+        <a href="#support">Support</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-content">
+        <p class="eyebrow">Open-source work by kshot</p>
+        <h1 id="hero-title">Review the request<br><em>before you approve anything.</em></h1>
+        <p class="hero-intro">Moonshroud is a planned browser whose review screen stands in front of every request a site makes through the wallet connection. This page is that screen, simulated: pick a sample request and the review core sorts it into what the site <strong>shares</strong>, what it <strong>proves</strong>, and what it <strong>keeps private</strong> — with a risk level and the warnings spelled out.</p>
+        <div class="hero-flags">
+          <span class="flag">Simulated review screen — no wallet, no network, no browser yet</span>
+          <span class="flag">The default is always reject — a review never approves</span>
+          <span class="flag">Sample data only — nothing here is a real request</span>
+        </div>
+        <p class="network-note">Networks named are Preview / Preprod (testnets). A request naming any other network is blocked outright.</p>
+      </div>
+    </section>
+
+    <section class="section" id="review" aria-labelledby="review-title">
+      <div class="wrap review-layout">
+        <div class="form-card">
+          <div class="section-intro">
+            <h2 id="review-title">Incoming requests (simulated)</h2>
+            <p>Each button delivers one fixed sample request to the review screen, exactly as the tests exercise it. The over-21 presentation is the clean case; the reused challenge and the mismatched origin are the traps.</p>
+          </div>
+          <div class="sample-list" id="sample-list" role="group" aria-label="Sample requests"></div>
+          <p class="hint">Approving or rejecting on this page is part of the simulation: the buttons record your decision on screen only. Nothing is signed, proved, submitted, or sent anywhere.</p>
+        </div>
+
+        <section class="results-card" aria-labelledby="results-title" aria-live="polite">
+          <h2 id="results-title">Review</h2>
+          <p class="results-empty" id="results-empty">No request yet. Choose a sample request and its review appears here.</p>
+          <div id="results" hidden>
+            <p class="results-for">Request: <strong id="review-request"></strong></p>
+            <p class="risk-line">Risk: <span class="risk-badge" id="review-risk"></span> <span class="default-note" id="review-default"></span></p>
+
+            <h3>It SHARES <span class="bucket-note">what the site learns if you approve</span></h3>
+            <ul id="share-list"></ul>
+
+            <h3>It PROVES <span class="bucket-note">proven without revealing the data</span></h3>
+            <ul id="prove-list"></ul>
+
+            <h3>It KEEPS PRIVATE <span class="bucket-note">never leaves your side in this request</span></h3>
+            <ul id="private-list"></ul>
+
+            <h3>Warnings</h3>
+            <ul id="warning-list"></ul>
+
+            <div id="invented-block" hidden>
+              <h3>Invented surface</h3>
+              <ul id="invented-list"></ul>
+            </div>
+
+            <div class="decision-row">
+              <button type="button" class="button button-primary" id="decide-approve">Approve (simulated)</button>
+              <button type="button" class="button" id="decide-reject">Reject (simulated)</button>
+            </div>
+            <p class="decision-note" id="decision-note" hidden></p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="how-title">What it cannot see</h2>
+          <p>The review screen covers only requests that arrive through the wallet connection (<code>window.midnight</code>, DApp Connector 4.1.0). That boundary is the product's honesty line, and this simulator keeps it:</p>
+        </div>
+        <ul class="how-list">
+          <li><strong>It cannot see what you type, paste or upload into a page directly</strong> — and never claims to stop a site's own scripts reading their own page.</li>
+          <li><strong>The connector carries no origin field and has no credential-presentation method.</strong> Origin binding and the <code>presentCredential</code> review are invented surface, marked as such in every review that uses them.</li>
+          <li><strong>A presentation hides the credential, not the contract.</strong> The NightPass contract address and the answered challenge are public once presented; the review says so.</li>
+          <li><strong><code>signData</code> signs with the unshielded key</strong> — the signature is linkable to the unshielded address, and the review warns about exactly that.</li>
+          <li><strong>The local vault is a local security claim, not on-chain privacy</strong> — and it is not in this slice at all: no vault, no saved sign-ins, no browsing data, no real credentials anywhere in this app.</li>
+        </ul>
+        <p class="how-note">Approving here is <strong>simulated</strong>. In the real browser the decision would be yours alone, made on this same information — the reviewer itself never approves anything.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="support">
+    <div class="wrap">
+      <p>Support this work:</p>
+      <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+      <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+      <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+</body>
+</html>

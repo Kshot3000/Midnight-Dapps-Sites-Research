@@ -9,7 +9,7 @@ of the review screen, built on the method-by-method surface mapped in
 [`research/moonshroud-platform-validation.md`](../../research/moonshroud-platform-validation.md)
 (HERMES-10, verdict: extension route first).
 
-**Status: simulated core, no browser yet.** Nothing here connects to
+**Status: simulated — review core + review-screen simulator UI, no browser yet.** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -61,16 +61,27 @@ cd apps/moonshroud
 npm test   # node --test, no dependencies
 ```
 
-`src/samples.mjs` holds the fixed simulated requests the tests (and
-a future review-screen UI, slice 2) exercise: a connect, a clean
+`src/samples.mjs` holds the fixed simulated requests the tests and
+the review-screen UI exercise: a connect, a clean
 over-21 presentation, the same presentation with a replayed
 challenge and with a mismatched origin, a sample testnet transfer, a
 non-testnet submission (blocked), and a data signature.
 
+## The review-screen simulator UI (slice 2)
+
+`index.html` + `shroud-ui.js` + `shroud.css` render the review
+screen over the slice-1 core: one button per sample request, and the
+review — risk badge, Shares / Proves / Keeps private / Warnings, and
+the Invented surface section whenever a review uses invented
+surface — rendered from the same `src/review.mjs` the tests
+exercise. The approve / reject buttons are part of the simulation:
+they record the decision on screen only. Nothing is signed, proved,
+submitted, or sent anywhere, and all rendering is `textContent`-only
+so sample data can never inject markup. Open `index.html` in a
+browser to use it.
+
 ## Next slices
 
-- **CLAUDE-SHROUD-2** — the review-screen simulator UI over this
-  core, in the established three-panel style of the other apps.
 - The extension shell itself (HERMES-10's route) is a later,
   separately-claimed build; store signing and phone steps stay
   owner-only gates.

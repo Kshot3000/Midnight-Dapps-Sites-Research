@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { reviewRequest } from "../src/review.mjs";
+import { SAMPLE_REQUESTS } from "../src/samples.mjs";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+const ADA = "addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v";
+const MIDNIGHT = "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q";
+const DISCLAIMER = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
+
+test("every sample the UI offers reviews cleanly through the real core", () => {
+  assert.ok(SAMPLE_REQUESTS.length >= 6);
+  for (const s of SAMPLE_REQUESTS) {
+    const r = reviewRequest(s.request);
+    assert.equal(r.defaultAction, "reject", s.id);
+    assert.ok(["low", "medium", "high", "blocked"].includes(r.risk), s.id);
+  }
+});
+
+test("the page carries the exact attribution footer", async () => {
+  const html = await read("../index.html");
+  assert.ok(html.includes(ADA), "ADA address must be byte-exact");
+  assert.ok(html.includes(MIDNIGHT), "Midnight shielded address must be byte-exact");
+  assert.ok(html.includes("@kshot9000"));
+  assert.ok(html.includes(DISCLAIMER));
+});
+
+test("the page states the simulation and the honesty boundary before any result", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /Simulated review screen — no wallet, no network, no browser yet/);
+  assert.match(html, /default is always reject/);
+  assert.match(html, /cannot see what you type, paste or upload/);
+  assert.match(html, /invented surface/);
+  for (const line of html.split("\n").filter((l) => /Preview|Preprod/.test(l))) {
+    assert.match(line, /testnet/i, "unlabelled network: " + line.slice(0, 80));
+  }
+});
+
+test("the UI wires the real reviewer and samples, rendering with textContent only", async () => {
+  const ui = await read("../shroud-ui.js");
+  assert.match(ui, /from "\.\/src\/review\.mjs"/);
+  assert.match(ui, /from "\.\/src\/samples\.mjs"/);
+  assert.match(ui, /textContent/);
+  assert.doesNotMatch(ui, /innerHTML/);
+  assert.doesNotMatch(ui, /\bfetch\s*\(/);
+  assert.doesNotMatch(ui, /XMLHttpRequest|WebSocket/);
+});
+
+test("the page loads the UI as a local module with the cache-bust key", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=1"/);
+  assert.match(html, /href="\.\/shroud\.css\?v=1"/);
+});
