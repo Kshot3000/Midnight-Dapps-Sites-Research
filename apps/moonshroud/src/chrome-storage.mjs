@@ -45,7 +45,23 @@ export const POPUP_VAULT_KEY = "moonshroud.vault.v1";
 // is injected so tests drive it with a fake; the popup passes
 // chrome.storage.local. The factory is async because the existing
 // blob must be loaded into the cache before the core can read it.
-export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY } = {}) {
+//
+// Cross-instance coherence (CLAUDE-SHROUD-24, GROK-65 F1): slice 17
+// loaded the blob once per popup instance and never refreshed, so
+// two open instances diverged — one created over the other's stored
+// vault, and one opened before a Forget still opened the forgotten
+// vault. Two defences now hold the stated rules across instances:
+// (1) when the caller passes chrome.storage.onChanged as
+// `onChanged`, the adapter follows external changes to its key —
+// the cache and the persisted marker move to the new value, and
+// `onExternalChange` fires so the surface can lock and drop an open
+// vault another window replaced or removed; a change whose value
+// equals the cache is this instance's own write echoing back and is
+// ignored. (2) `refresh()` re-reads the area on demand; the popup
+// calls it before Create / Open / Restore, so a guarded decision is
+// never made from a cache known to be stale even if a change event
+// was missed.
+export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, onChanged, onExternalChange } = {}) {
   if (
     !area ||
     typeof area.get !== "function" ||
@@ -78,6 +94,31 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY } =
     });
   };
 
+  // Follow changes made by OTHER instances (CLAUDE-SHROUD-24,
+  // GROK-65 F1). chrome.storage.onChanged also reports this
+  // instance's own writes; those arrive with the value the cache
+  // already holds and are ignored. Anything else replaces what the
+  // cache serves and what a failed flush would roll back to.
+  const applyExternal = (next) => {
+    if (next === cache) return;
+    cache = next;
+    persisted = next;
+    if (typeof onExternalChange === "function") {
+      try {
+        onExternalChange(next);
+      } catch {
+        // A surface callback must never break the adapter.
+      }
+    }
+  };
+  if (onChanged && typeof onChanged.addListener === "function") {
+    onChanged.addListener((changes) => {
+      if (!changes || !(key in changes)) return;
+      const next = changes[key].newValue;
+      applyExternal(typeof next === "string" ? next : null);
+    });
+  }
+
   return {
     read: () => cache,
     write: (next) => {
@@ -101,6 +142,26 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY } =
         cache = persisted;
         throw error;
       }
+    },
+    // Re-read the storage area and adopt whatever it actually
+    // holds (CLAUDE-SHROUD-24, GROK-65 F1). Queued writes settle
+    // first (a failed one rolls back and throws, exactly like
+    // flush), so the re-read never races this instance's own
+    // writes. Returns true when the cached value changed.
+    refresh: async () => {
+      await chain;
+      if (lastError) {
+        const error = lastError;
+        lastError = null;
+        cache = persisted;
+        throw error;
+      }
+      const storedNow = await area.get(key);
+      const next = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
+      const changed = next !== cache;
+      cache = next;
+      persisted = next;
+      return changed;
     },
   };
 }
