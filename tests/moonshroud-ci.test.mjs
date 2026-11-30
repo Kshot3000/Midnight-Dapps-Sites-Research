@@ -44,3 +44,44 @@ test("the workflow re-syncs the extension sources and fails on drift, and runs t
   assert.match(workflow, /git diff --exit-code -- apps\/moonshroud\/extension\/src/);
   assert.match(workflow, /- name: Root guard suite \(includes the Moonshroud QA guards\)\n        run: npm test/);
 });
+
+// GROK-67 F2 (CLAUDE-SHROUD-28): the slice-21 guard matched text, not
+// structure — a dropped path filter, a step that lost its
+// working-directory, `|| true`, `if: false` or a deleted push trigger
+// all passed it. These guards pin the triggers separately, the steps
+// as blocks, and forbid the semantic weakenings outright.
+test("each trigger carries its own full paths block and the push trigger survives (CLAUDE-SHROUD-28)", () => {
+  const workflow = read(workflowPath);
+  const onBlock = workflow.slice(workflow.indexOf("\non:\n"), workflow.indexOf("\npermissions:"));
+  const triggers = onBlock.split(/\n  (?=pull_request:|push:)/).filter((b) => /pull_request:|push:/.test(b));
+  assert.equal(triggers.length, 2, "both pull_request and push triggers must be present");
+  for (const trigger of triggers) {
+    assert.match(trigger, /- 'apps\/moonshroud\/\*\*'/, "every trigger keeps the app path filter");
+    assert.match(trigger, /- 'tests\/moonshroud-\*\.test\.mjs'/, "every trigger keeps the guard path filter");
+    assert.match(trigger, /- '\.github\/workflows\/moonshroud\.yml'/, "every trigger keeps the workflow path filter");
+  }
+  const push = triggers.find((b) => b.includes("push:"));
+  assert.match(push, /branches: \[main\]/, "the push trigger stays scoped to main");
+});
+
+test("the workflow contains no semantic weakening: no continue-on-error, no || true, no job-level if (CLAUDE-SHROUD-28)", () => {
+  const workflow = read(workflowPath);
+  assert.doesNotMatch(workflow, /continue-on-error/, "a failing step must fail the job");
+  assert.doesNotMatch(workflow, /\|\|\s*true/, "no step may swallow its own failure");
+  const jobBlock = workflow.slice(workflow.indexOf("\njobs:"));
+  assert.doesNotMatch(jobBlock, /\n    if:/, "the job must not be conditionally skipped");
+});
+
+test("the app and browser steps are pinned as blocks with their working-directory (CLAUDE-SHROUD-28)", () => {
+  const workflow = read(workflowPath);
+  assert.match(workflow, /- name: Moonshroud app suite\n        run: npm test\n        working-directory: apps\/moonshroud/,
+    "the app suite step must run npm test IN apps/moonshroud (without it, it silently runs the root suite)");
+  assert.match(workflow, /- name: Moonshroud DOM browser tests\n        run: npm run test:browser\n        working-directory: apps\/moonshroud/,
+    "the browser step must run in apps/moonshroud too");
+});
+
+test("the drift step also fails on untracked extension copies (CLAUDE-SHROUD-28)", () => {
+  const workflow = read(workflowPath);
+  assert.match(workflow, /git status --porcelain -- apps\/moonshroud\/extension\/src/,
+    "git diff ignores untracked files, so the drift step must also check git status");
+});

@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -356,8 +356,8 @@ apply:
 
 F6 (the surface tests are static, so none of this was caught) is
 answered partially: slice 14 adds static regression assertions for
-each fix's shape; DOM-driving tests remain an open gap, stated
-honestly.
+each fix's shape; DOM-driving tests remain an open gap **(until
+slice 23)**, stated honestly.
 
 ## Sealed-blob backup in the extension popup (slice 15)
 
@@ -548,12 +548,14 @@ than the root guard, "but no CI workflow runs the app suite").
 `.github/workflows/moonshroud.yml` now runs, on any change to
 `apps/moonshroud/`, the Moonshroud root guards, or the workflow
 itself: the app suite (`npm test` in `apps/moonshroud/`), the
-extension re-sync with a drift failure (`extension/src/` must stay
-byte-identical to `src/`), and the root guard suite. A root guard
+extension re-sync with a drift failure (the six bundled modules in
+`extension/src/` must stay byte-identical to their `src/` sources —
+`src/storage.mjs` is page-only and deliberately not bundled), and
+the root guard suite. A root guard
 (`tests/moonshroud-ci.test.mjs`) pins the workflow's shape so it
 cannot silently lose a step. Honest limits: this closes the
 "no CI runs the app suite" half of F6 — DOM-driving surface tests
-remain an open gap, as GROK-60 stated — and a workflow only runs
+remain an open gap **(until slice 23)**, as GROK-60 stated — and a workflow only runs
 when GitHub Actions runs on the account; until then the same three
 commands are the local verification, and they are what this
 slice's PR reports.
@@ -588,7 +590,7 @@ fixes all three, and its brief's findings are marked RESOLVED there:
   never calls `openVault`/`createVault` and never reads the
   passphrase field, and the backup box is assigned only from
   `exportSealedBackup(storage)` (or cleared). DOM-driving tests
-  remain the open GROK-60 F6 gap, stated as before.
+  remain the open GROK-60 F6 gap **(until slice 23)**, stated as before.
 - **F3** — the slice-15 section above now marks its memory-only and
   permissionless sentences "(until slice 17)", and the slice-15
   test comment names the slice-17 persistent store and its
@@ -744,6 +746,42 @@ each already carrying its "(until slice 17)" marker. A regression
 test (`tests/readme-boundary.test.mjs`) pins the boundary claim
 against the shipped manifest, so the claim cannot silently go
 stale again when a later slice changes storage behaviour.
+
+## CI-guard hardening + popup restore-rollback correction (slice 28)
+
+GROK-67's verification sweep (`research/moonshroud-ci-backup-fixes-qa.md`)
+checked slices 21–22 and found five Low defects (F1–F5); this slice
+fixes all five, and its brief's findings are marked RESOLVED there:
+
+- **F1:** the popup's restore catch also called `storage.clear()` +
+  a second flush after a failed restore flush — redundant with the
+  adapter's rollback, and since slice 24 the persisted value can be
+  another window's vault, so the unconditional clear could remove
+  THAT vault. The catch now relies on the adapter's rollback alone
+  and keeps the "did not land" status.
+- **F2:** the CI shape guard matched text, not structure. It now
+  pins each trigger's `paths` block separately, pins the app and
+  browser steps as blocks with their `working-directory`, and
+  forbids `continue-on-error`, `|| true` and a job-level `if:`; the
+  workflow's drift step also fails on untracked extension copies
+  (`git status --porcelain`), which `git diff` cannot see.
+- **F3:** the popup wiring guards now also forbid `open(`/`create(`
+  calls inside `restoreBackup` and any `backupText.value +=`
+  (GROK-67's G1b/G2b mutations), and the browser popup test re-fills
+  the passphrase field before Export so the "passphrase is never in
+  a backup" check can actually fail.
+- **F4:** the slice-14, slice-21 and slice-22 sections above now
+  mark their DOM-test gap sentences "(until slice 23)", and the
+  slice-21 section states the drift check covers the six bundled
+  modules (`src/storage.mjs` is page-only).
+- **F5:** a new DOM browser test drives the popup's restore-failure
+  branch itself, over an injected `chrome.storage.local` whose
+  `set` rejects (a simulated quota error): the restore says it did
+  not land, the storage area stays empty, Open finds no vault, and
+  a retry lands and opens.
+
+No cache keys move in this slice: no surface script changed except
+`extension/popup-vault.js`, which the extension loads unversioned.
 
 ## Next slices
 

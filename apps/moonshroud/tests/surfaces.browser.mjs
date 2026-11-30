@@ -57,8 +57,9 @@ after(async () => {
   extServer?.close();
 });
 
-async function openPage(t, url) {
+async function openPage(t, url, initScript) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  if (initScript) await page.addInitScript(initScript);
   const errors = [];
   const requests = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -186,6 +187,10 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
   assert.ok(!(await page.locator("body").textContent()).includes("invented-popup-secret-23"),
     "the secret must not render anywhere before Reveal");
 
+  // GROK-67 F3 (CLAUDE-SHROUD-28): re-fill the passphrase field
+  // before Export — create cleared it, so the "passphrase is never
+  // in a backup" assertions below could not fail while it sat empty.
+  await page.locator("#pv-passphrase").fill("invented-passphrase-23");
   await page.locator("#pv-backup-export").click();
   await statusIs(page, "#pv-status", "Sealed backup shown in the backup box");
   const backup = await page.locator("#pv-backup-text").inputValue();
@@ -203,4 +208,65 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
   await page.locator("#pv-lock").click();
   await page.locator("#pv-panel").waitFor({ state: "hidden" });
   assert.equal(await page.locator("#pv-revealed-text").textContent(), "");
+});
+
+// GROK-67 F5 (CLAUDE-SHROUD-28): no test drove the popup's
+// restore-failure branch — deleting restoreBackup's whole flush /
+// rollback block passed both suites (GROK-67 M1). This test injects
+// a fake chrome.storage.local whose set() rejects (a simulated
+// quota error) before the popup loads, so the surface runs on the
+// real chrome-storage adapter, and drives restoreBackup itself:
+// the failed restore must say it did not land, leave the area
+// empty, Open must find no vault, and a retry must land and open.
+test("popup: a restore whose storage write fails says it did not land, keeps nothing, and a retry lands (CLAUDE-SHROUD-28)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    window.__vaultArea = map;
+    window.__failSet = false;
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => {
+            if (window.__failSet) throw new Error("QUOTA_BYTES quota exceeded (simulated)");
+            for (const [k, v] of Object.entries(obj)) map.set(k, v);
+          },
+          remove: async (k) => map.delete(k),
+        },
+        onChanged: { addListener: () => {} },
+      },
+    };
+  });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-23");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented restore-failure entry");
+  await page.locator("#pv-entry-secret").fill("invented-restore-secret-28");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  await page.locator("#pv-backup-export").click();
+  await statusIs(page, "#pv-status", "Sealed backup shown in the backup box");
+  const backup = await page.locator("#pv-backup-text").inputValue();
+  await page.locator("#pv-forget").click();
+  await statusIs(page, "#pv-status", "Forgotten");
+  assert.equal(await page.evaluate(() => window.__vaultArea.size), 0, "Forget empties the injected area");
+
+  await page.evaluate(() => { window.__failSet = true; });
+  await page.locator("#pv-backup-text").fill(backup);
+  await page.locator("#pv-backup-restore").click();
+  await statusIs(page, "#pv-status", "The restore did not land");
+  assert.equal(await page.evaluate(() => window.__vaultArea.size), 0,
+    "a restore whose write fails must leave the storage area empty (GROK-67 F1/F5)");
+  await page.locator("#pv-passphrase").fill("invented-passphrase-23");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "no vault");
+
+  await page.evaluate(() => { window.__failSet = false; });
+  await page.locator("#pv-backup-text").fill(backup);
+  await page.locator("#pv-backup-restore").click();
+  await statusIs(page, "#pv-status", "Backup restored");
+  await page.locator("#pv-passphrase").fill("invented-passphrase-23");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented restore-failure entry/);
 });

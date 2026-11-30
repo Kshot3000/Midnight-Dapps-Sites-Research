@@ -103,7 +103,16 @@ test("F1-F3 are marked RESOLVED exactly while the code no longer behaves as prob
   const restore = ui.slice(ui.indexOf("async function restoreBackup"), ui.indexOf("async function forget"));
   const resolved = (n) => new RegExp("^\\| F" + n + " \\| (High|Medium|Low) \\|.*RESOLVED", "m").test(content);
   // F1 was open while a failed flush after import left the blob in the cache without rollback or a matching status.
-  const f1Open = !/storage\.clear\(\)|memory only/.test(restore.slice(restore.indexOf("catch")));
+  // CLAUDE-SHROUD-28 (GROK-67 F1): the popup's explicit storage.clear()
+  // was itself the defect once slice 24 let another window's vault be
+  // the persisted value — F1 now rests on the ADAPTER's rollback
+  // (cache = persisted in src/chrome-storage.mjs) plus the surface's
+  // "did not land" status, and the restore catch must NOT clear.
+  const adapter = read("apps/moonshroud/src/chrome-storage.mjs");
+  const restoreCatch = restore.slice(restore.indexOf("await storage.flush"));
+  const f1Open = !/cache = persisted/.test(adapter)
+    || !/did not land/.test(restoreCatch)
+    || /storage\.clear\(\)/.test(restoreCatch);
   assert.equal(resolved(1), !f1Open);
   // F2 was open while the popup backup tests never ran through the chrome-storage cache.
   const appTest = read("apps/moonshroud/tests/vault-popup.test.mjs");

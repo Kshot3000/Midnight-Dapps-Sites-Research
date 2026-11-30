@@ -182,6 +182,11 @@ test("the popup restore never unlocks and the backup box only ever holds the sea
   assert.doesNotMatch(restoreBody, /\bvault\s*=/, "restore must not assign the surface vault");
   assert.doesNotMatch(restoreBody, /openVault|createVault/, "restore must not unlock anything");
   assert.doesNotMatch(restoreBody, /passphraseInput/, "restore must not read the passphrase field");
+  // GROK-67 F3 (CLAUDE-SHROUD-28): GROK-64's G1b/G2b mutations passed
+  // every suite — a restore that calls the surface's own open() after
+  // restoring, and a backupText.value += that appends the passphrase.
+  assert.doesNotMatch(restoreBody, /\b(?:open|create)\s*\(/, "restore must not call the surface's open()/create() either (GROK-67 G1b)");
+  assert.doesNotMatch(ui, /backupText\.value\s*\+=/, "the backup box must never be appended to (GROK-67 G2b)");
   const assignments = [...ui.matchAll(/backupText\.value = ([^;]+);/g)].map((m) => m[1].trim());
   assert.deepEqual(
     assignments.sort(),

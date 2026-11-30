@@ -40,5 +40,6 @@ jobs:
         run: |
           node apps/moonshroud/scripts/sync-extension-src.mjs
           git diff --exit-code -- apps/moonshroud/extension/src
+          test -z "$(git status --porcelain -- apps/moonshroud/extension/src)"
       - name: Root guard suite (includes the Moonshroud QA guards)
         run: npm test

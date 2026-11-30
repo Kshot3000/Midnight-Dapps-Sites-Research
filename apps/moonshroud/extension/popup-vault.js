@@ -251,19 +251,17 @@ async function restoreBackup() {
     await storage.flush?.();
   } catch (error) {
     // CLAUDE-SHROUD-22 (GROK-64 F1): the write never landed, so the
-    // restore did not happen — roll the storage back explicitly
-    // (the chrome-storage adapter also rolls its cache back on a
-    // failed flush) and say so, instead of leaving a blob that
-    // blocks a retry and opens in-session while existing nowhere
-    // on disk.
-    storage.clear();
-    try {
-      await storage.flush?.();
-    } catch {
-      // The rollback remove failed too; the adapter's cache is
-      // already back at the last persisted value, which is what
-      // the next popup session will load.
-    }
+    // restore did not happen — say so, instead of leaving a blob
+    // that blocks a retry and opens in-session while existing
+    // nowhere on disk. CLAUDE-SHROUD-28 (GROK-67 F1): there is NO
+    // explicit clear here any more. The chrome-storage adapter
+    // already rolls its cache back to the last persisted value on
+    // a failed flush, and since slice 24 that value can be another
+    // window's vault (the onChanged follower adopts it) — an
+    // unconditional clear + flush would remove THAT vault from
+    // the storage area. The adapter's rollback alone is correct:
+    // this restore's blob is gone, whatever the area actually
+    // holds is kept.
     setStatus(`Could not restore the backup: saving it failed (${error.message}). The restore did not land — nothing was kept, and you can try again.`);
     return;
   }
