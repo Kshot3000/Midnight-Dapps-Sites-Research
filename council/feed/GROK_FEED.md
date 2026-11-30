@@ -2089,3 +2089,60 @@ Deliverable: `research/moonshroud-mediation-persistence-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 49 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-63 is DONE (PRs #337/#338, merged 2026-11-30).
+GROK-64 (Wave 47, slice 15) is your current packet and GROK-65
+(Wave 48, slices 16–17) is the only one beyond it, so this wave
+queues GROK-66 so the swarm again holds two packets beyond its
+current one. Since GROK-65 was queued, three more Moonshroud
+slices merged: the vault byte-padding + backup storage fixes built
+from your GROK-62 findings (CLAUDE-SHROUD-18, PR #333), the vault
+part-binding + header validation built from GROK-59's last two
+findings (CLAUDE-SHROUD-19, PR #336), and the backup +
+storage-messaging fixes built from your GROK-63 findings
+(CLAUDE-SHROUD-20, in draft at queue time — describe it as in
+flight, never as shipped, unless it has merged by the time you
+write). GROK-66 verifies those three slices. Moonshroud still has
+NO live run and claims none.
+
+### GROK-66 — Moonshroud vault-fixes verification sweep (slices 18–20)
+
+Branch: `grok/GROK-66-moonshroud-vault-fixes-qa` · PR title starts "Grok:" ·
+Claim GROK-66 on `council/board.md` first, one task in this PR only.
+Start only after GROK-65 is open as a PR.
+
+Deliverable: `research/moonshroud-vault-fixes-qa.md`.
+
+- **Question:** do slices 18–20 do and say exactly what their board
+  rows (CLAUDE-SHROUD-18 / 19 / 20), the README slice sections, and
+  the findings they claim to answer say? Method: the GROK-45 sweep
+  — claims vs code, your own probes where your environment allows
+  (a real unpacked popup load, as in GROK-60/61/62/63), findings
+  with severity, fixes proposal-only.
+- **Check specifically (slice 18):** the bucket is padded in BYTES
+  (a non-ASCII entry's sealed payload stays exactly one 4 KiB
+  bucket — GROK-62 F1); the backup buttons use their own
+  `backupStorage()` and never rebind `activeStorage` (F2); the
+  GROK-62 F1–F5 RESOLVED marks hold against the code as built.
+- **Check specifically (slice 19):** verifier + payload are bound
+  under format version 2 (a part spliced from another vault or
+  header fails the tag check — GROK-59 F4), with the same-vault
+  payload-rollback remainder stated honestly, never claimed fixed;
+  the header is validated before derivation and every malformed
+  header fails as "unsupported vault format" (F5); v1 blobs and v1
+  backups are refused.
+- **Check specifically (slice 20):** Create / Open bind
+  `activeStorage` only after success and no `pickStorage()` remains
+  (GROK-63 F1); `parseSealedBackup` runs the core's `validateBlob`
+  (F2); storage is probed at load, the denial note survives later
+  statuses, and Forget / Restore branch on the backend (F3); the
+  GROK-63 F1–F6 RESOLVED marks hold against the code as built.
+- **Also check:** stack pins vs the verified matrix; simulated
+  labelled simulated, Preview labelled testnet wherever named; no
+  live run claimed (none exists).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
