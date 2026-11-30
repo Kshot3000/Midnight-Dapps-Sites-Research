@@ -192,3 +192,17 @@ test("a wallet that mutates the request it receives changes nothing recorded (CL
   assert.equal(out.outcome, "forwarded");
   assert.equal(mediator.log[0].method, SAMPLE_REQUESTS[0].request.method);
 });
+
+test("a request whose property access throws still leaves a log entry (CLAUDE-SHROUD-24, GROK-65 F3)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
+  const hostile = new Proxy({}, {
+    get() { throw new Error("getter exploded"); },
+    ownKeys() { return []; },
+    getOwnPropertyDescriptor() { return { configurable: true, enumerable: true }; },
+  });
+  await assert.rejects(() => mediator.request(hostile));
+  assert.equal(mediator.log.length, 1, "the throwing-getter request is recorded, not lost");
+  assert.equal(mediator.log[0].decision, "error");
+  assert.equal(mediator.log[0].forwarded, false);
+  assert.equal(mediator.log[0].method, "(unreadable)");
+});

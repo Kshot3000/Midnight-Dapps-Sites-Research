@@ -163,6 +163,10 @@ test("page vault: a failed open clears the passphrase field (GROK-60 F2, at DOM 
 
 test("popup: samples mediate, the vault seals and reveals, and the exported backup is ciphertext only", async (t) => {
   const page = await openPage(t, popupUrl);
+  // CLAUDE-SHROUD-24 (GROK-65 F4): the in-memory fallback is named
+  // in the load-time status, before any action is taken.
+  assert.match(await page.locator("#pv-status").textContent(), /Extension storage is unavailable here/,
+    "the load-time status must name the unavailable extension storage");
   assert.equal(await page.locator("#samples button").count(), 7);
   await sampleButton(page, "A workshop site asks to connect").click();
   await page.getByRole("button", { name: "Approve (simulated)" }).click();

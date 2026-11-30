@@ -624,6 +624,53 @@ remain the extension-load evidence — and a workflow only runs when
 GitHub Actions runs on the account; until then `npm run test:browser`
 locally is the verification, and it is what this slice's PR reports.
 
+## Cross-instance vault coherence + flush fixes (slice 24)
+
+GROK-65 swept slices 16–17 and found the persistence rules held per
+popup instance but not across two of them (F1, Medium): the
+write-through cache loaded the storage area once and never
+refreshed, so a second open instance could create over the first
+one's stored vault, and an instance opened before a Forget still
+opened the forgotten vault. This slice fixes all five findings:
+
+- **F1 — instances follow each other.** The chrome-storage adapter
+  subscribes to `chrome.storage.onChanged` when the caller passes
+  it: an external change to the vault key moves the cache and the
+  rollback target to the new value, and the popup locks and drops
+  its open vault with a status saying the vault was changed in
+  another window. A change carrying the value the cache already
+  holds is this instance's own write echoing back and is ignored.
+  As a second defence, Create / Open / Restore call the adapter's
+  new `refresh()` first, so their never-create-over /
+  never-overwrite checks judge the area as it is now even if a
+  change event was missed. Still no new permission — `onChanged`
+  rides on the existing `storage` permission.
+- **F2 — a failed flush leaves no vault ahead of storage.** Create
+  flushes before the new vault becomes the popup's vault; if the
+  write does not land, the unlocked object is locked and dropped.
+  A failed Add flush locks the vault, so the unsaved entry drops
+  with the key instead of being persisted by the next write.
+- **F3 — the mediator's pre-review log entry is built defensively:**
+  a request whose property access itself throws is recorded with
+  method `"(unreadable)"` instead of throwing inside the catch and
+  escaping the log.
+- **F4 — the in-memory fallback is named at load:** the popup's
+  load-time status now says extension storage is unavailable and
+  the vault would live in popup memory only, before any action.
+- **F5 — tests:** two-instance coherence and missed-event refresh
+  in `chrome-storage.test.mjs`, the throwing-getter log entry in
+  `mediate.test.mjs`, popup wiring pins in `vault-popup.test.mjs`,
+  and the load-time fallback asserted at DOM level in
+  `tests/surfaces.browser.mjs`.
+
+Honest limits: two instances are still separate in-memory vault
+objects — coherence here means the stored blob's stated rules
+(never create or restore over a stored vault; Forget removes it
+for every instance) now hold across instances, not that open
+instances share a live session. The multi-instance behaviour is
+verified in Node over a fake storage hub; a real two-popup
+unpacked-load probe remains Grok-lane evidence (GROK-68).
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector

@@ -154,3 +154,83 @@ test("forgetting (clear) removes the persisted vault for good", async () => {
     /no vault/,
   );
 });
+
+// CLAUDE-SHROUD-24 (GROK-65 F1/F5): two popup instances over one
+// storage area must not diverge. The fake hub below shares one Map
+// and one onChanged emitter; set/remove fire the emitter the way
+// chrome.storage.onChanged reports every write, including the
+// writer's own (which the writer's adapter must ignore as an echo).
+function fakeHub() {
+  const map = new Map();
+  const listeners = [];
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  return {
+    map,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    area: {
+      get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+      set: async (obj) => {
+        for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
+      },
+      remove: async (k) => { map.delete(k); fire(k); },
+    },
+  };
+}
+
+test("a second instance follows the first instance's writes and cannot create over its vault (CLAUDE-SHROUD-24)", async () => {
+  const hub = fakeHub();
+  const aExternal = [];
+  const bExternal = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => aExternal.push(v) });
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  await createVault({ passphrase: "invented hub passphrase", storage: a, iterations: 1_000 });
+  await a.flush();
+  assert.equal(aExternal.length, 0, "an instance's own writes never fire its external-change callback");
+  assert.equal(bExternal.length, 1, "the other instance is told its stored vault changed");
+  assert.equal(b.read(), hub.map.get(POPUP_VAULT_KEY), "the second instance's cache follows the write");
+  await assert.rejects(
+    () => createVault({ passphrase: "invented other passphrase", storage: b, iterations: 1_000 }),
+    /already holds a vault/,
+    "create-over from a second instance is refused once it follows the first instance's write",
+  );
+  const opened = await openVault({ passphrase: "invented hub passphrase", storage: b });
+  assert.equal(opened.isUnlocked(), true);
+});
+
+test("a Forget in one instance removes the vault for every instance (CLAUDE-SHROUD-24)", async () => {
+  const hub = fakeHub();
+  const bExternal = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  await createVault({ passphrase: "invented hub passphrase", storage: a, iterations: 1_000 });
+  await a.flush();
+  assert.notEqual(b.read(), null);
+  a.clear();
+  await a.flush();
+  assert.equal(b.read(), null, "the forgotten vault is gone from the second instance's cache too");
+  assert.equal(bExternal.length, 2, "external changes reported the write, then the removal");
+  assert.equal(typeof bExternal[0], "string");
+  assert.equal(bExternal[1], null);
+  await assert.rejects(
+    () => openVault({ passphrase: "invented hub passphrase", storage: b }),
+    /no vault/,
+  );
+});
+
+test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
+  const area = fakeArea();
+  const storage = await createChromeStorageCache({ area });
+  assert.equal(storage.read(), null);
+  // Another instance writes straight to the area; no event reaches us.
+  area.map.set(POPUP_VAULT_KEY, "sealed-from-elsewhere");
+  assert.equal(storage.read(), null, "the cache is stale until refreshed");
+  assert.equal(await storage.refresh(), true);
+  assert.equal(storage.read(), "sealed-from-elsewhere");
+  assert.equal(await storage.refresh(), false, "a second refresh finds nothing new");
+  area.map.delete(POPUP_VAULT_KEY);
+  assert.equal(await storage.refresh(), true);
+  assert.equal(storage.read(), null);
+});
