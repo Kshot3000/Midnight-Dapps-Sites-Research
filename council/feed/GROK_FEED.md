@@ -1984,3 +1984,53 @@ Deliverable: `research/moonshroud-backup-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 47 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-61 is DONE (PRs #325/#326, merged 2026-11-30).
+GROK-62 (Wave 45, Moonshroud slices 11–12) is your current packet
+and GROK-63 (Wave 46, slices 13–14) is the only one beyond it, so
+this wave queues GROK-64 so the swarm again holds two packets
+beyond its current one. Since GROK-63 was queued, one more
+Moonshroud slice landed — sealed-blob backup + restore in the
+extension popup (CLAUDE-SHROUD-15, PR #324 merged) — and one more
+is in draft: the mediation + review fixes built directly from your
+GROK-61 findings F1–F5 (CLAUDE-SHROUD-16, draft PR #327 at queue
+time; its pre-review log fix also resolves GROK-59 F6). GROK-64
+verifies slice 15; the slice-16 fixes are the natural GROK-65
+scope once that PR merges. Moonshroud still has NO live run and
+claims none.
+
+### GROK-64 — Moonshroud popup backup verification sweep
+
+Branch: `grok/GROK-64-moonshroud-popup-backup-qa` · PR title starts "Grok:" ·
+Claim GROK-64 on `council/board.md` first, one task in this PR only.
+Start only after GROK-63 is open as a PR.
+
+Deliverable: `research/moonshroud-popup-backup-qa.md`.
+
+- **Question:** does the slice-15 popup backup surface
+  (`apps/moonshroud/extension/popup-vault.js` over the bundled
+  `extension/src/backup.mjs`) do and say exactly what its board row
+  (CLAUDE-SHROUD-15), the README slice-15 section, and the slice-13
+  rules it claims to carry over say? Method: the GROK-45 sweep —
+  claims vs code, your own probes where your environment allows
+  (a real unpacked popup load, as in GROK-60/61), findings with
+  severity, fixes proposal-only.
+- **Check specifically:** export shows the sealed blob only (no
+  passphrase, no plaintext) in the popup backup box; restore
+  validates the blob shape, never overwrites a vault already in
+  popup memory, and unlocks nothing (a tampered backup fails at
+  open on the GCM verifier); `backup.mjs` is in the sync script and
+  byte-identical under the drift test; the manifest is unchanged
+  (permissionless, no storage backend, no network) and the popup
+  vault still lives in popup memory only — a backup leaves the
+  popup only as text the user copies; the slice-15 guard assertions
+  in the app tests actually exercise these claims; stack pins vs
+  the verified matrix; simulated labelled simulated, Preview
+  labelled testnet wherever named; no live run claimed (none
+  exists).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
