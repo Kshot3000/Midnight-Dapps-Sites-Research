@@ -1293,3 +1293,49 @@ Deliverable: `research/rosca-qa.md`.
   brief only — do not edit `apps/rosca/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 34 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-48 is DONE (#265/#266 merged). GROK-49 (Wave 32,
+Compact Playground app sweep) is your current packet and GROK-50
+(Wave 33, ROSCA app sweep) is the only one beyond it, so this wave
+queues GROK-51 so the swarm again holds two packets beyond its
+current one. The last built app surface no Grok brief has checked,
+in board order, is the Ideas Lab.
+
+### GROK-51 — Ideas Lab app docs + copy-accuracy sweep
+
+Branch: `grok/GROK-51-idea-lab-qa` · PR title starts "Grok:" ·
+Claim GROK-51 on `council/board.md` first, one task in this PR only.
+Start only after GROK-50 is open as a PR.
+
+Deliverable: `research/idea-lab-qa.md`.
+
+- **Question:** does `apps/idea-lab/` (the local workbench over the
+  ideas backlog: `projects.mjs` scenarios + `index.html` copy) say
+  exactly what the repo's true state is? Method: the GROK-10 /
+  GROK-14 / GROK-26 sweep on the app README, the build-order table,
+  and the per-project scenario copy.
+- **Check specifically:** every per-project status claim vs the
+  board — the build-order table calls a Silent Gavel Preview
+  (testnet) proof run "the next evidence", but CLAUDE-LIVE-2
+  VERIFIED that run on 2026-11-29, and Eligibility (CLAUDE-LIVE-3)
+  and Escrow (CLAUDE-LIVE-4) are likewise live-verified while the
+  lab's copy predates them; hunt the same staleness class for every
+  row (NightPass, NightSage, VeilVote, ROSCA, Payroll, Eclipse,
+  Auditor, Directory, Playground, DUST Planner, MoonManifest,
+  NightWard, Moonshroud); the deterministic-scenario honesty lines
+  held exactly (scenarios run application rules in the browser —
+  they generate no proofs, store no credentials, handle no actual
+  funds and make no network requests during evaluation; proposed
+  public outputs and private data are design targets for each
+  project, not shipped behaviour); every project link resolves to a
+  real app directory or research brief; stack pins vs the verified
+  matrix (Compact 0.36.1 / language 0.28.0, Midnight.js 5.0.1,
+  Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2,
+  indexer 4.4.101, Ledger 9) wherever a version is named; simulated
+  labelled simulated, Preview labelled testnet wherever named.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/idea-lab/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
