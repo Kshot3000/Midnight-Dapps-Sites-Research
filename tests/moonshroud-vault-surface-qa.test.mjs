@@ -80,12 +80,22 @@ test("the brief is proposal-only, numbers findings and fixes, and has a NOT veri
 test("the manifest and both vault surfaces still hold the boundaries the brief marks PASS", () => {
   const manifest = JSON.parse(read("apps/moonshroud/extension/manifest.json"));
   assert.equal(manifest.manifest_version, 3);
-  for (const key of ["permissions", "host_permissions", "optional_permissions", "content_scripts", "background"]) {
+  // CLAUDE-SHROUD-17 flip: the manifest now declares exactly one
+  // permission, "storage", for popup vault persistence — the other
+  // keys stay undeclared.
+  assert.deepEqual(manifest.permissions, ["storage"], "manifest declares storage only");
+  for (const key of ["host_permissions", "optional_permissions", "content_scripts", "background"]) {
     assert.equal(manifest[key], undefined, "manifest must not declare " + key);
   }
   for (const f of [page, popup]) {
     const src = code(f);
-    assert.doesNotMatch(src, /window\.midnight|chrome\.|innerHTML|outerHTML|insertAdjacentHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|sessionStorage|indexedDB/, f);
+    // CLAUDE-SHROUD-17 flip: the popup may touch chrome.storage (its
+    // one sanctioned use, via the bundled cache adapter); the page
+    // still may not touch any chrome.* surface.
+    const ban = f === popup
+      ? /window\.midnight|innerHTML|outerHTML|insertAdjacentHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|sessionStorage|indexedDB/
+      : /window\.midnight|chrome\.|innerHTML|outerHTML|insertAdjacentHTML|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|sessionStorage|indexedDB/;
+    assert.doesNotMatch(src, ban, f);
     // List from listEntries() only; a secret only via getEntry() inside a click handler; lock() on lock.
     assert.match(src, /const entries = vault\.listEntries\(\);/, f);
     assert.equal([...src.matchAll(/vault\.getEntry\(/g)].length, 1, f);
@@ -93,13 +103,15 @@ test("the manifest and both vault surfaces still hold the boundaries the brief m
     assert.match(src, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";/, f);
     assert.match(src, /function renderEntries\(\) \{\s*entryList\.replaceChildren\(\);\s*clearRevealed\(\);/, f);
   }
-  // The popup stays on the in-memory adapter only and touches no storage area.
-  // CLAUDE-SHROUD-15 flip: backup.mjs is now allowed in the popup — slice 15
-  // wires the sealed-blob backup surface over that same in-memory adapter;
-  // it is still not a storage backend (no localStorage / storage.mjs).
+  // CLAUDE-SHROUD-17 flip: the popup now persists through the
+  // chrome-storage cache adapter (sealed blob only), with the
+  // in-memory adapter kept as the stated fallback — the separately
+  // claimed decision the earlier slices named. Still no Web Storage
+  // backend in the popup.
   const pop = code(popup);
-  assert.doesNotMatch(pop, /localStorage|createWebStorage|storage\.mjs/);
-  assert.match(pop, /const storage = createMemoryStorage\(\);/);
+  assert.doesNotMatch(pop, /localStorage|createWebStorage|"\.\/src\/storage\.mjs"/);
+  assert.match(pop, /createChromeStorageCache/);
+  assert.match(pop, /let storage = createMemoryStorage\(\);/);
   // The page is in-memory by default.
   assert.match(code(page), /let activeStorage = memoryStorage;/);
 });

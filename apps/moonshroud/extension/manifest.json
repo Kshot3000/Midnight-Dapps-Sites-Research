@@ -1,10 +1,1 @@
-{
-  "manifest_version": 3,
-  "name": "Moonshroud — request review (simulated shell)",
-  "version": "0.1.0",
-  "description": "Simulated Moonshroud review screen as a loadable extension shell. No wallet, no network, no site access: it reviews fixed sample requests only.",
-  "action": {
-    "default_title": "Moonshroud review (simulated)",
-    "default_popup": "popup.html"
-  }
-}
+{"action":{"default_popup":"popup.html","default_title":"Moonshroud review (simulated)"},"description":"Simulated Moonshroud review screen as a loadable extension shell. No wallet, no network, no site access: it reviews fixed sample requests only. The one permission, storage, persists the local vault's sealed blob (ciphertext only) in the extension storage area.","manifest_version":3,"name":"Moonshroud — request review (simulated shell)","permissions":["storage"],"version":"0.2.0"}

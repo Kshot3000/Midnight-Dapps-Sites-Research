@@ -56,7 +56,7 @@ test("the review-screen UI page carries the byte-exact footer and wires the real
   assert.match(html, /Simulated review screen — no wallet, no network, no browser yet/);
   const manifest = JSON.parse(read(app + "extension/manifest.json"));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.permissions, undefined);
+  assert.deepEqual(manifest.permissions, ["storage"]); // CLAUDE-SHROUD-17: storage only, for popup vault persistence
   const ui = read(app + "shroud-ui.js");
   assert.match(ui, /from "\.\/src\/review\.mjs"/);
   assert.match(ui, /from "\.\/src\/samples\.mjs"/);
