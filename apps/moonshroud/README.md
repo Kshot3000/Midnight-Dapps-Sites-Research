@@ -450,6 +450,46 @@ all five, and its brief's findings are marked RESOLVED there:
   real backends.
 - **F5** — tests for F1 and F2 above.
 
+## Vault part-binding + header validation (slice 19)
+
+GROK-59's two remaining vault findings — left open by every slice
+since, and named as still open in GROK-62's brief — are fixed here,
+under a new sealed-blob **format version 2**:
+
+- **F4** — the verifier and payload were separate GCM ciphertexts
+  bound to nothing, so parts could be spliced. The verifier is now
+  sealed with the canonical header fields (version, KDF, iterations,
+  salt) as AES-GCM additional data, and the payload with those
+  fields plus the exact verifier ciphertext — a verifier or payload
+  from another vault, or from under a different header, fails the
+  tag check and opens nothing. Honest remainder: replacing the
+  payload with an older payload from the SAME vault (same header,
+  same verifier) still opens, because that is a rollback to an
+  earlier genuine state — stopping it needs a backend-side counter
+  no sealed blob can keep for itself, and no claim here says
+  otherwise.
+- **F5** — the header is validated before any key is derived:
+  non-JSON storage, a string or zero or absurd iteration count, a
+  salt that is not 16 bytes of base64, and malformed verifier /
+  payload parts all fail as the vault's own "unsupported vault
+  format" — never a raw `SyntaxError` / `DOMException`, never a
+  silently accepted field. The iteration check is a ceiling
+  (10,000,000) against a crafted blob stalling the unlock; no
+  minimum is enforced on open, and the create default stays
+  210,000.
+
+Format version 1 blobs are **not** opened by this slice — they fail
+as "unsupported vault format", and a v1 backup is refused at import
+the same way. The vault holds only entries the user typed into a
+simulator demo, so the migration is Forget + create again; no
+silent fallback decryption of unbound v1 parts is offered, because
+that fallback would keep the F4 splice open. (One guard assertion
+in `tests/backup.test.mjs` flipped from `version: 2` to
+`version: 3` as the refused future version, with v1 now asserted
+refused too — stated here, as slices 14 and 18 stated their flips.)
+The storage keys (`moonshroud.vault.v1`) name where the blob lives,
+not its format, and are unchanged.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector

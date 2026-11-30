@@ -32,8 +32,9 @@
 // shape; read/write may be sync (memory, Web Storage) or async —
 // every call is awaited, so both work.
 
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 const KDF_NAME = "PBKDF2-HMAC-SHA-256";
+const MAX_ITERATIONS = 10_000_000;
 
 function isSealedPart(value) {
   return (
@@ -69,7 +70,7 @@ export function parseSealedBackup(text) {
   if (blob.kdf !== KDF_NAME) {
     throw new Error("unsupported KDF in the backup");
   }
-  if (!Number.isInteger(blob.iterations) || blob.iterations <= 0) {
+  if (!Number.isInteger(blob.iterations) || blob.iterations <= 0 || blob.iterations > MAX_ITERATIONS) {
     throw new Error("the backup carries no valid iteration count");
   }
   if (typeof blob.salt !== "string" || blob.salt.length === 0) {

@@ -67,7 +67,9 @@ test("parseSealedBackup refuses anything that is not a well-formed sealed blob",
   assert.throws(() => parseSealedBackup(""), /sealed-blob text/);
   assert.throws(() => parseSealedBackup("not json"), /not valid JSON/);
   assert.throws(() => parseSealedBackup("[]"), /not a sealed vault blob/);
-  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, version: 2 })), /unsupported vault format/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, version: 3 })), /unsupported vault format/);
+  // Format version 1 (pre-CLAUDE-SHROUD-19, unbound parts) is refused too.
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, version: 1 })), /unsupported vault format/);
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, kdf: "argon2" })), /unsupported KDF/);
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, iterations: 0 })), /iteration count/);
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, salt: "" })), /no salt/);

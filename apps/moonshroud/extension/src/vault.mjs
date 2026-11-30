@@ -1,5 +1,6 @@
 // Moonshroud local vault core (CLAUDE-SHROUD-6, slice 6;
-// CLAUDE-SHROUD-12 browser/validation fixes).
+// CLAUDE-SHROUD-12 browser/validation fixes; CLAUDE-SHROUD-19
+// part-binding + header validation, format version 2).
 //
 // Slices 1–5 review and mediate wallet requests. Backlog idea #15 also
 // names a wallet-linked encrypted local profile — the vault — for
@@ -39,10 +40,11 @@
 // - No real credentials belong in this slice: tests and demos use
 //   invented sample entries only.
 
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 const KDF_NAME = "PBKDF2-HMAC-SHA-256";
 const DEFAULT_ITERATIONS = 210_000;
-const VERIFIER_PLAINTEXT = "moonshroud-vault-v1";
+const MAX_ITERATIONS = 10_000_000;
+const VERIFIER_PLAINTEXT = "moonshroud-vault-v2";
 const ENTRY_KINDS = ["sign-in", "credential-ref", "note"];
 
 const subtle = globalThis.crypto.subtle;
@@ -72,9 +74,35 @@ async function deriveKey(passphrase, salt, iterations) {
   );
 }
 
-async function encryptJson(key, value) {
+// Part binding (CLAUDE-SHROUD-19, fixing GROK-59 F4): the verifier
+// is sealed with the canonical header fields (version, KDF,
+// iterations, salt) as AES-GCM additional data, and the payload is
+// sealed with those fields PLUS the exact verifier ciphertext as
+// additional data. A verifier or payload spliced in from another
+// vault — or from under a different header — therefore fails the
+// GCM tag check instead of opening. What this does NOT stop,
+// honestly: replacing the payload with an older payload from the
+// SAME vault (same header, same verifier) — that is a rollback of
+// one part to an earlier genuine state, and stopping it needs a
+// backend-side counter no sealed blob can keep for itself
+// (GROK-59's own note). Whole-blob rollback is the same case.
+function headerAad({ version, kdf, iterations, salt }) {
+  return encoder.encode(JSON.stringify({ version, kdf, iterations, salt }));
+}
+
+function payloadAad(header) {
+  return encoder.encode(JSON.stringify({
+    version: header.version,
+    kdf: header.kdf,
+    iterations: header.iterations,
+    salt: header.salt,
+    verifier: header.verifier,
+  }));
+}
+
+async function encryptJson(key, value, additionalData) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(JSON.stringify(value)));
+  const cipher = await subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, encoder.encode(JSON.stringify(value)));
   return { iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
 }
 
@@ -88,20 +116,20 @@ const PAYLOAD_BUCKET_BYTES = 4096;
 // ignores) — padding the string with padEnd counted UTF-16 code
 // units, so any non-ASCII text overshot the bucket and the sealed
 // length tracked content size again.
-async function encryptPaddedJson(key, value) {
+async function encryptPaddedJson(key, value, additionalData) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
   const bytes = encoder.encode(JSON.stringify(value));
   const target = Math.max(PAYLOAD_BUCKET_BYTES, Math.ceil(bytes.length / PAYLOAD_BUCKET_BYTES) * PAYLOAD_BUCKET_BYTES);
   const padded = new Uint8Array(target);
   padded.set(bytes);
   padded.fill(0x20, bytes.length);
-  const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, padded);
+  const cipher = await subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, padded);
   return { iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
 }
 
-async function decryptJson(key, sealed) {
+async function decryptJson(key, sealed, additionalData) {
   const plain = await subtle.decrypt(
-    { name: "AES-GCM", iv: fromB64(sealed.iv) },
+    { name: "AES-GCM", iv: fromB64(sealed.iv), additionalData },
     key,
     fromB64(sealed.data),
   );
@@ -146,6 +174,53 @@ function validateEntryFields({ kind, label, secret, origin }) {
   }
 }
 
+// Header validation (CLAUDE-SHROUD-19, fixing GROK-59 F5): every
+// field the unlock path trusts is checked BEFORE any key is
+// derived, and every failure is the vault's own "unsupported vault
+// format" — never a raw SyntaxError from JSON.parse, a raw
+// DOMException from PBKDF2, or a silently accepted string iteration
+// count. The iteration bound is a ceiling against a crafted blob
+// stalling openVault; no minimum is enforced on open (test and
+// development vaults legitimately seal below the production
+// default — createVault's default stays 210,000).
+function decodeB64Field(text) {
+  if (typeof text !== "string" || text.length === 0) {
+    return null;
+  }
+  try {
+    return fromB64(text);
+  } catch {
+    return null;
+  }
+}
+
+function isSealedPart(value) {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const iv = decodeB64Field(value.iv);
+  return iv !== null && iv.length === 12 && decodeB64Field(value.data) !== null;
+}
+
+function validateBlob(blob) {
+  if (blob === null || typeof blob !== "object" || Array.isArray(blob)) {
+    throw new Error("unsupported vault format");
+  }
+  if (blob.version !== FORMAT_VERSION || blob.kdf !== KDF_NAME) {
+    throw new Error("unsupported vault format");
+  }
+  if (!Number.isInteger(blob.iterations) || blob.iterations <= 0 || blob.iterations > MAX_ITERATIONS) {
+    throw new Error("unsupported vault format");
+  }
+  const salt = decodeB64Field(blob.salt);
+  if (salt === null || salt.length !== 16) {
+    throw new Error("unsupported vault format");
+  }
+  if (!isSealedPart(blob.verifier) || !isSealedPart(blob.payload)) {
+    throw new Error("unsupported vault format");
+  }
+}
+
 function requirePassphrase(passphrase) {
   if (typeof passphrase !== "string" || passphrase.length === 0) {
     throw new Error("a non-empty passphrase is required");
@@ -159,6 +234,9 @@ function requirePassphrase(passphrase) {
 export async function createVault({ passphrase, storage, iterations = DEFAULT_ITERATIONS } = {}) {
   requireStorage(storage);
   requirePassphrase(passphrase);
+  if (!Number.isInteger(iterations) || iterations <= 0 || iterations > MAX_ITERATIONS) {
+    throw new Error("unsupported vault format");
+  }
   if (storage.read() !== null) {
     throw new Error("storage already holds a vault; open it instead of creating over it");
   }
@@ -176,8 +254,14 @@ export async function openVault({ passphrase, storage } = {}) {
   if (raw === null) {
     throw new Error("storage holds no vault to open");
   }
+  let blob;
+  try {
+    blob = JSON.parse(raw);
+  } catch {
+    throw new Error("unsupported vault format");
+  }
   const vault = await buildVault({ storage });
-  await vault.unlockWith(passphrase, JSON.parse(raw));
+  await vault.unlockWith(passphrase, blob);
   return vault;
 }
 
@@ -187,7 +271,7 @@ async function buildVault({ storage, iterations }) {
   let entries = null; // Map<id, entry> while unlocked; null while locked
 
   const persist = async () => {
-    const payload = await encryptPaddedJson(key, { entries: [...entries.values()] });
+    const payload = await encryptPaddedJson(key, { entries: [...entries.values()] }, payloadAad(header));
     storage.write(JSON.stringify({ ...header, payload }));
   };
 
@@ -202,12 +286,15 @@ async function buildVault({ storage, iterations }) {
     async sealNew(passphrase) {
       const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
       key = await deriveKey(passphrase, salt, iterations);
-      header = {
+      const fields = {
         version: FORMAT_VERSION,
         kdf: KDF_NAME,
         iterations,
         salt: toB64(salt),
-        verifier: await encryptJson(key, VERIFIER_PLAINTEXT),
+      };
+      header = {
+        ...fields,
+        verifier: await encryptJson(key, VERIFIER_PLAINTEXT, headerAad(fields)),
       };
       entries = new Map();
       await persist();
@@ -215,13 +302,11 @@ async function buildVault({ storage, iterations }) {
 
     // Internal: verify the passphrase against a stored blob and load it.
     async unlockWith(passphrase, blob) {
-      if (blob.version !== FORMAT_VERSION || blob.kdf !== KDF_NAME) {
-        throw new Error("unsupported vault format");
-      }
+      validateBlob(blob);
       const candidate = await deriveKey(passphrase, fromB64(blob.salt), blob.iterations);
       let verifier;
       try {
-        verifier = await decryptJson(candidate, blob.verifier);
+        verifier = await decryptJson(candidate, blob.verifier, headerAad(blob));
       } catch {
         throw new Error("wrong passphrase or corrupted vault");
       }
@@ -230,7 +315,7 @@ async function buildVault({ storage, iterations }) {
       }
       let payload;
       try {
-        payload = await decryptJson(candidate, blob.payload);
+        payload = await decryptJson(candidate, blob.payload, payloadAad(blob));
       } catch {
         throw new Error("wrong passphrase or corrupted vault");
       }
@@ -330,10 +415,15 @@ async function buildVault({ storage, iterations }) {
       requirePassphrase(nextPassphrase);
       const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
       key = await deriveKey(nextPassphrase, salt, header.iterations);
-      header = {
-        ...header,
+      const fields = {
+        version: header.version,
+        kdf: header.kdf,
+        iterations: header.iterations,
         salt: toB64(salt),
-        verifier: await encryptJson(key, VERIFIER_PLAINTEXT),
+      };
+      header = {
+        ...fields,
+        verifier: await encryptJson(key, VERIFIER_PLAINTEXT, headerAad(fields)),
       };
       await persist();
     },
