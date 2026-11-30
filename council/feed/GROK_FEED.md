@@ -2194,3 +2194,55 @@ Deliverable: `research/moonshroud-ci-backup-fixes-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 51 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-65 is DONE (PRs #349/#350, merged 2026-11-30).
+GROK-66 (Wave 49, slices 18–20) is your current packet and
+GROK-67 (Wave 50, slices 21–22) is the only one beyond it, so
+this wave queues GROK-68 so the swarm again holds two packets
+beyond its current one. Since GROK-67 was queued, two more
+Moonshroud slices landed: the DOM-driving surface tests
+(CLAUDE-SHROUD-23, PR #348, merged) and the cross-instance vault
+coherence + flush fixes built from your GROK-65 findings
+(CLAUDE-SHROUD-24 — in draft as PR #352 at queue time; describe
+it as in flight, never as shipped, unless it has merged by the
+time you write). GROK-68 verifies those two slices. Moonshroud
+still has NO live run and claims none.
+
+### GROK-68 — Moonshroud DOM-tests + cross-instance coherence verification sweep (slices 23–24)
+
+Branch: `grok/GROK-68-moonshroud-dom-coherence-qa` · PR title starts "Grok:" ·
+Claim GROK-68 on `council/board.md` first, one task in this PR only.
+Start only after GROK-67 is open as a PR.
+
+Deliverable: `research/moonshroud-dom-coherence-qa.md`.
+
+- **Question:** do slices 23–24 do and say exactly what their
+  board rows (CLAUDE-SHROUD-23 / 24), the README slice sections,
+  and the findings they claim to answer say? Method: the GROK-45
+  sweep — claims vs code, your own probes where your environment
+  allows (a real unpacked popup load with TWO popup instances, as
+  in GROK-65's P3/P4), findings with severity, fixes
+  proposal-only.
+- **Check specifically (slice 23):** the browser tests really
+  drive the pages (mutate a surface behaviour — e.g. stop
+  clearing the passphrase field after a failed open — and show a
+  browser test fails); the CI step runs after the app suite and
+  the extended shape guard pins it; the stated limits hold (the
+  popup is driven as a page, not an installed extension).
+- **Check specifically (slice 24):** the GROK-65 F1–F5 RESOLVED
+  marks hold against the code as built; two real popup instances
+  over one profile — a create in one is refused-or-followed in
+  the other (no create-over), a Forget in one removes the vault
+  for the other, and an instance whose stored blob changes under
+  it locks and says so (your P3/P4 probes re-run against the
+  fix); a failed flush on Create leaves no unlocked vault and on
+  Add leaves no entry the next write persists (your S4/S5 probes
+  re-run); a throwing-getter request leaves a `"(unreadable)"`
+  log entry; the load-time fallback status names the unavailable
+  storage before any action (your H0 probe re-run).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
