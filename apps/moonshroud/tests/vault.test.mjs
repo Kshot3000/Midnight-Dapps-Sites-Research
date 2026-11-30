@@ -167,6 +167,59 @@ test("sealed payload length stays in the bucket for non-ASCII entries (GROK-62 F
   assert.equal(lengths[0], 5484);
 });
 
+// CLAUDE-SHROUD-19 regressions (GROK-59 F4/F5).
+test("a payload spliced from another vault under this header is rejected (F4)", async () => {
+  const mine = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage: mine, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const other = createMemoryStorage();
+  const otherVault = await createVault({ passphrase: PASS, storage: other, ...FAST });
+  await otherVault.addEntry({ kind: "note", label: "Other vault entry", secret: "other invented secret" });
+
+  const spliced = JSON.parse(mine.read());
+  spliced.payload = JSON.parse(other.read()).payload;
+  const target = createMemoryStorage();
+  target.write(JSON.stringify(spliced));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage: target }), /wrong passphrase or corrupted/);
+});
+
+test("a verifier spliced from another vault under this header is rejected (F4)", async () => {
+  const mine = createMemoryStorage();
+  await createVault({ passphrase: PASS, storage: mine, ...FAST });
+  const other = createMemoryStorage();
+  await createVault({ passphrase: PASS, storage: other, ...FAST });
+
+  const spliced = JSON.parse(mine.read());
+  spliced.verifier = JSON.parse(other.read()).verifier;
+  const target = createMemoryStorage();
+  target.write(JSON.stringify(spliced));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage: target }), /wrong passphrase or corrupted/);
+});
+
+test("malformed headers fail as unsupported format, never raw errors (F5)", async () => {
+  const good = createMemoryStorage();
+  await createVault({ passphrase: PASS, storage: good, ...FAST });
+  const blob = JSON.parse(good.read());
+
+  const cases = [
+    "not json at all",
+    "[]",
+    JSON.stringify({ ...blob, iterations: 0 }),
+    JSON.stringify({ ...blob, iterations: "1000" }),
+    JSON.stringify({ ...blob, iterations: 99_000_000 }),
+    JSON.stringify({ ...blob, salt: "not base64!!" }),
+    JSON.stringify({ ...blob, salt: Buffer.from("short").toString("base64") }),
+    JSON.stringify({ ...blob, verifier: { iv: "x", data: "y" } }),
+    JSON.stringify({ ...blob, payload: null }),
+    JSON.stringify({ ...blob, version: 1 }),
+  ];
+  for (const text of cases) {
+    const target = createMemoryStorage();
+    target.write(text);
+    await assert.rejects(() => openVault({ passphrase: PASS, storage: target }), /unsupported vault format/, `case: ${text.slice(0, 40)}`);
+  }
+});
+
 test("updateEntry refuses values addEntry would refuse (F3)", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage,  ...FAST });
