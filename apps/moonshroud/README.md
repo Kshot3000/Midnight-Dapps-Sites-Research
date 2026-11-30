@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -71,7 +71,10 @@ blocked outright, as is any method outside the reviewed surface.
   privacy.** Its surfaces run on the in-memory adapter by default;
   since slice 11 the review page can persist the sealed blob on
   this device on explicit opt-in (ciphertext only — see the
-  slice-11 section), while the popup still persists nothing. No
+  slice-11 section), and since slice 17 the popup does the same in
+  the extension's own storage area under the manifest's single
+  `storage` permission (ciphertext only — see the slice-17
+  section). No
   saved sign-ins, no browsing data, no real credentials anywhere
   in this app — invented sample entries only. A wallet address,
   signature or seed is never a vault key (issue #114).
@@ -727,6 +730,20 @@ verification sweep (`research/moonshroud-vault-fixes-qa.md`):
 `extension/src/vault.mjs` is re-synced byte-identical, and
 `vault-ui.js` changed, so its cache key moves `?v=6` → `?v=7` in
 `index.html`, the app pin and the root cache-key guard.
+
+## Honesty-boundary persistence-claim correction (slice 27)
+
+The honesty boundary at the top of this README still said the
+popup "still persists nothing" — true until slice 16, false since
+slice 17 gave the popup persistent vault storage in the extension's
+own storage area. The boundary now states both surfaces' current
+behaviour (sealed blob only, ciphertext only, explicit opt-in on
+the review page; the manifest's single `storage` permission in the
+popup). Historical slice sections keep their as-built wording,
+each already carrying its "(until slice 17)" marker. A regression
+test (`tests/readme-boundary.test.mjs`) pins the boundary claim
+against the shipped manifest, so the claim cannot silently go
+stale again when a later slice changes storage behaviour.
 
 ## Next slices
 
