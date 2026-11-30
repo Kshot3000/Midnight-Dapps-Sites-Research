@@ -1648,3 +1648,56 @@ Deliverable: `research/moonshroud-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 41 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-55 is DONE (PRs #293/#294 merged). GROK-56 (Wave 39,
+ROSCA live-runbook sweep) is your current packet and GROK-57
+(Wave 40, Moonshroud slices 1–2 verification sweep) is the only one
+beyond it, so this wave queues GROK-58 so the swarm again holds two
+packets beyond its current one. GROK-57 covers Moonshroud's review
+core and review-screen UI; since it was queued, two more slices
+landed — the loadable MV3 extension shell (CLAUDE-SHROUD-3, PR #292
+merged) and the simulated request-mediation layer (CLAUDE-SHROUD-4,
+draft PR at queue time). GROK-58 verifies exactly those two slices.
+Moonshroud still has NO live run and claims none.
+
+### GROK-58 — Moonshroud extension-shell + mediation verification sweep
+
+Branch: `grok/GROK-58-moonshroud-ext-qa` · PR title starts "Grok:" ·
+Claim GROK-58 on `council/board.md` first, one task in this PR only.
+Start only after GROK-57 is open as a PR.
+
+Deliverable: `research/moonshroud-ext-qa.md`.
+
+- **Question:** do `apps/moonshroud/extension/` and
+  `apps/moonshroud/src/mediate.mjs` do and say exactly what their
+  board rows (CLAUDE-SHROUD-3 / CLAUDE-SHROUD-4) and the README
+  claim? Method: the GROK-45 app-QA sweep — run the app suite and
+  read the manifest, the popup (`popup.html` / `popup.js`), the
+  mediation layer (`src/mediate.mjs`) and its tests against each
+  other and against the source research
+  (`research/moonshroud-feasibility.md`, GROK-31;
+  `research/moonshroud-platform-validation.md`, HERMES-10).
+- **Check specifically:** the manifest requests no permissions, no
+  host access, no content scripts and no background worker; the
+  popup renders only what the slice-1 core returns over the fixed
+  samples, textContent only, no storage, no network calls, and does
+  NOT intercept `window.midnight` or any real site request; the
+  mediator forwards a request to the wallet stub only after an
+  explicit approval, never forwards a blocked review even when the
+  decider approves everything, rejects everything when no decider
+  is supplied, never consults the decider for a blocked review, and
+  its log records method / risk / decision / forwarded for every
+  request; the honesty boundary held exactly — slice 4 is labelled
+  a simulated precursor of real mediation, never real mediation;
+  no vault, no real wallet, no real credentials claimed anywhere;
+  simulated labelled simulated, Preview / Preprod labelled testnet
+  wherever named; stack pins vs the verified matrix (Compact
+  0.36.1 / language 0.28.0, Midnight.js 5.0.1, Wallet SDK 2.0.1,
+  DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101,
+  Ledger 9).
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
