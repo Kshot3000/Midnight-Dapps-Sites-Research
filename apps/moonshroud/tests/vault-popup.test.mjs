@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault\.js\?v=6"/);
+  assert.match(html, /src="\.\/popup-vault\.js\?v=7"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -276,11 +276,33 @@ test("the popup wiring holds the cross-instance and flush rules (CLAUDE-SHROUD-2
   assert.match(createBody, /next\.lock\(\)/, "a failed create flush locks the unadopted vault");
   const openBody = ui.slice(ui.indexOf("async function open()"), ui.indexOf("function lock()"));
   assert.match(openBody, /await storage\.refresh\?\.\(\)/, "open re-reads the area first");
-  const addBody = ui.slice(ui.indexOf("async function addEntry()"), ui.indexOf("async function exportBackup()"));
+  // GROK-68 F2 (CLAUDE-SHROUD-30): this slice used to end at
+  // exportBackup(), but slice 29 inserted changePassphrase()
+  // between addEntry() and exportBackup() — its own vault.lock()
+  // and "did not land" then satisfied both assertions below, so
+  // deleting Add's lock passed every suite. End the slice at the
+  // NEXT top-level function, whatever it is.
+  const addStart = ui.indexOf("async function addEntry()");
+  const addBody = ui.slice(addStart, ui.indexOf("\nasync function ", addStart + 1));
   assert.match(addBody, /vault\.lock\(\)/, "a failed add flush locks the vault so the unsaved entry drops with the key");
   assert.match(addBody, /did not land/);
   const restoreBody = ui.slice(ui.indexOf("async function restoreBackup()"), ui.indexOf("async function forget()"));
   assert.match(restoreBody, /await storage\.refresh\?\.\(\)/, "restore re-reads the area before its never-overwrite check");
   assert.match(ui, /Extension storage is unavailable here, so a vault in this popup lives in this popup's memory only/,
     "the load-time fallback status names the unavailable storage (GROK-65 F4)");
+});
+
+// GROK-68 F4 (CLAUDE-SHROUD-30): the external-change status used to
+// claim "this window's copy was locked and dropped" even in a
+// window that had no vault open. The handler must branch on whether
+// a vault was open, and the nothing-open wording must never claim
+// a lock.
+test("the popup's external-change status only claims a lock when a vault was open (CLAUDE-SHROUD-30)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const handler = ui.slice(ui.indexOf("onExternalChange:"), ui.indexOf("persistent = true"));
+  assert.match(handler, /if \(!vault\) \{/, "the handler branches on no vault being open before any lock is claimed");
+  assert.ok(handler.indexOf("if (!vault)") < handler.indexOf("vault.lock()"),
+    "the nothing-open branch returns before the lock runs");
+  assert.match(handler, /Nothing was open in this window, so nothing was locked/,
+    "the nothing-open wording states plainly that nothing was locked");
 });

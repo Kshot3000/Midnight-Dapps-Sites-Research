@@ -3,7 +3,9 @@
 // CLAUDE-SHROUD-14, slice 14; sealed-blob backup + restore added by
 // CLAUDE-SHROUD-15, slice 15; persistent storage added by
 // CLAUDE-SHROUD-17, slice 17; change-passphrase surface added by
-// CLAUDE-SHROUD-29, slice 29 — the core's changePassphrase (slice 6)
+// CLAUDE-SHROUD-30, slice 30 — the external-change status only
+// claims a lock when this window actually had a vault open
+// (GROK-68 F4). CLAUDE-SHROUD-29, slice 29 — the core's changePassphrase (slice 6)
 // re-seals the SAME entries under a new passphrase with a fresh
 // salt, from inside the unlocked-only entry panel; the field is
 // cleared on every change attempt, on lock, on forget and when
@@ -61,12 +63,23 @@ try {
     storage = await createChromeStorageCache({
       area,
       onChanged: globalThis.chrome?.storage?.onChanged,
-      onExternalChange: () => {
-        if (vault) vault.lock();
-        vault = null;
+      onExternalChange: (next) => {
+        // CLAUDE-SHROUD-30 (GROK-68 F4): the status must not claim
+        // a lock that never happened — a window with no vault open
+        // had nothing to lock or drop, so it says only that the
+        // stored vault changed (or was removed) elsewhere.
         passphraseInput.value = "";
         newPassphraseInput.value = "";
         secretInput.value = "";
+        if (!vault) {
+          setStatus(next === null
+            ? "The vault stored here was removed in another Moonshroud window. Nothing was open in this window, so nothing was locked."
+            : "The vault stored here was changed in another Moonshroud window. Nothing was open in this window, so nothing was locked — open the vault to use the one now stored.");
+          renderEntries();
+          return;
+        }
+        vault.lock();
+        vault = null;
         setStatus("The vault was changed in another Moonshroud window, so this window's copy was locked and dropped. Open the vault again to use the one now stored.");
         renderEntries();
       },
