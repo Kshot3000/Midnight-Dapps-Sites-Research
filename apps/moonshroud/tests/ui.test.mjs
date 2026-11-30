@@ -51,7 +51,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
   assert.match(html, /src="\.\/shroud-ui\.js\?v=2"/);
-  assert.match(html, /href="\.\/shroud\.css\?v=1"/);
+  assert.match(html, /href="\.\/shroud\.css\?v=2"/);
 });
 
 test("the UI runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {

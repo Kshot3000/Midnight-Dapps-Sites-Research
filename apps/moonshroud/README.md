@@ -11,7 +11,8 @@ of the review screen, built on the method-by-method surface mapped in
 
 **Status: simulated — review core + review-screen simulator UI + a loadable extension
 shell that reviews fixed sample requests only + a simulated mediation layer over a
-wallet stub, now wired into both surfaces (slice 5).** Nothing here connects to
+wallet stub, now wired into both surfaces (slice 5) + the local vault core (slice 6)
+with its first surface on the review page (slice 7, in-memory adapter only).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -51,10 +52,11 @@ blocked outright, as is any method outside the reviewed surface.
   linkable to the user's unshielded address, and the review warns
   about exactly that.
 - **The local vault is a local security claim, not on-chain
-  privacy**, and it is not in this slice at all: no vault, no saved
-  sign-ins, no browsing data, no real credentials anywhere in this
-  app. A wallet address, signature or seed is never a vault key
-  (issue #114).
+  privacy.** Its surface (slice 7) runs on the in-memory adapter
+  only: no real storage backend, no saved sign-ins, no browsing
+  data, no real credentials anywhere in this app — invented sample
+  entries only. A wallet address, signature or seed is never a
+  vault key (issue #114).
 
 ## Run it
 
@@ -145,15 +147,34 @@ protects data at rest on this device, as strong as the passphrase is.
 It is not an audited password manager, and it never sees what a user
 types, pastes or uploads into a page directly (the slice-1 boundary).
 
+## The vault surface (slice 7)
+
+The review page (`index.html`) now carries the vault's first surface
+(`vault-ui.js` over the slice-6 core): create a vault with a
+passphrase, add entries, lock it, and open it again — all over the
+core's **in-memory storage adapter only**, so the sealed blob lives
+in the tab's memory and nowhere else, and reloading the tab destroys
+it. The entry list renders metadata only (label, kind, origin, from
+`listEntries()`); a secret is rendered only after the user clicks
+that entry's Reveal button (an explicit `getEntry()` call), and it
+is cleared again on lock. The passphrase field is cleared on every
+create, open and lock. Rendering is `textContent`-only and there is
+no network call anywhere in the surface. Entries in this simulator
+are invented samples the user types for the exercise — never a real
+credential: this is a model of the surface, not an audited password
+manager, and the vault remains a local security claim, not on-chain
+privacy.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
   calls) is a later, separately-claimed build — the connector surface
   it would need is partly invented today (see the honesty boundary).
   Slice 4 above is its simulated precursor, not the real thing.
-- A vault surface (unlock screen + entry list over the slice-6 core,
-  still on the in-memory adapter) is a later, separately-claimed
-  build; a real storage backend is a further decision after that.
+- A real storage backend for the vault (persisting the sealed blob
+  beyond the tab) is a later, separately-claimed decision after
+  slice 7; the extension popup getting the vault surface is a
+  further slice after that.
 
 ---
 
