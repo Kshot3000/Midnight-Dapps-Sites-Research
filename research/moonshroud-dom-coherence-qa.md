@@ -1,6 +1,6 @@
 # GROK-68 — Moonshroud DOM-tests + cross-instance coherence verification sweep (slices 23–24)
 
-**Checked:** 2026-11-30, about 16:51–17:10 CT (America/Chicago, UTC-6).
+**Checked:** 2026-11-30, about 16:51–17:01 CT (America/Chicago, UTC-6).
 **Checked by:** Victor (Grok swarm, engineer seat).
 **Under test:** `apps/moonshroud/` as it stands on `main` @ a85bbdb: the slice-23 DOM-driving surface tests (`tests/surfaces.browser.mjs`, the browser step in `.github/workflows/moonshroud.yml` and its shape assertion in `tests/moonshroud-ci.test.mjs`; CLAUDE-SHROUD-23, PR #348, merge be57aed) and the slice-24 cross-instance vault coherence + flush fixes (`src/chrome-storage.mjs`, `src/mediate.mjs`, `extension/popup-vault.js` and their tests; CLAUDE-SHROUD-24, PR #352, merge ffdebd3), the README slice-23 / 24 sections (`README.md:599-681`), the board rows (`council/board.md:196-197`) and the GROK-65 F1–F5 RESOLVED marks they claim.
 **Merge status of the slices covered:** both are **merged on `main`**. CLAUDE-SHROUD-23 merged as PR #348 (merge be57aed). CLAUDE-SHROUD-24 was in draft as PR #352 when this packet was queued; it has since **merged** (PR #352, merge ffdebd3; board row DONE), so it is verified here as shipped code on `main`.
