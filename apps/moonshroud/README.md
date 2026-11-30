@@ -21,7 +21,7 @@ restore on the review page (slice 13) + that backup surface in the
 extension popup (slice 15) + mediation and review fixes (slice 16) +
 persistent vault storage in the extension popup (slice 17 — the
 manifest's first permission, `storage`, taken for exactly this) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -586,6 +586,43 @@ fixes all three, and its brief's findings are marked RESOLVED there:
   permissionless sentences "(until slice 17)", and the slice-15
   test comment names the slice-17 persistent store and its
   in-memory fallback.
+
+## DOM-driving surface tests (slice 23)
+
+GROK-60's F6 named the gap every later sweep repeated: the surface
+tests drove the cores in Node and grep'd the surface source, so no
+test drove the DOM — the F2–F5 defects (passphrase left in its field
+after a failed open, a revealed secret surviving a failed add, the
+surface dying when storage is denied) all shipped behind green
+tests. Slice 14 added static regression assertions and stated the
+remainder honestly; this slice closes it. `tests/surfaces.browser.mjs`
+(Playwright, `npm run test:browser`) serves the real pages with a
+plain node http server — the app has no build step — and drives them
+in Chromium:
+
+- **Review page:** all seven samples render; the clean over-21
+  presentation review shows its invented-surface block; an approval
+  is forwarded through the mediator and the rendered log records it;
+  the non-testnet submission is never forwarded, even on Approve.
+- **Page vault:** create clears the passphrase field; add lists
+  metadata only (the secret renders nowhere before Reveal); Reveal
+  shows the secret; Lock hides the panel and clears the revealed
+  secret; a failed open leaves the passphrase field empty — F2
+  asserted at DOM level.
+- **Extension popup** (served as a page; extension storage is absent
+  there, so the in-memory fallback must be — and is — stated on
+  screen): samples mediate, the vault seals / reveals / locks the
+  same way, and the exported backup parses as a format-version-2
+  sealed blob containing neither the passphrase nor the secret.
+
+Every driven page is also asserted to throw nothing and to make no
+request outside its own origin. The Moonshroud CI workflow now runs
+these tests after the app suite (slice 21's shape guard extended to
+pin the step). Honest limits: the popup is driven as a page, not as
+an installed extension — GROK-58/61/62's real unpacked-load probes
+remain the extension-load evidence — and a workflow only runs when
+GitHub Actions runs on the account; until then `npm run test:browser`
+locally is the verification, and it is what this slice's PR reports.
 
 ## Next slices
 

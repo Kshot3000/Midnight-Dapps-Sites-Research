@@ -1,1 +1,15 @@
-{"engines":{"node":">=24"},"name":"moonshroud","private":true,"scripts":{"test":"node --test tests/*.test.mjs"},"type":"module"}
+{
+  "engines": {
+    "node": ">=24"
+  },
+  "name": "moonshroud",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node --test tests/surfaces.browser.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
