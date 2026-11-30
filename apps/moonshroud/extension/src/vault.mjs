@@ -1,4 +1,5 @@
-// Moonshroud local vault core (CLAUDE-SHROUD-6, slice 6).
+// Moonshroud local vault core (CLAUDE-SHROUD-6, slice 6;
+// CLAUDE-SHROUD-12 browser/validation fixes).
 //
 // Slices 1–5 review and mediate wallet requests. Backlog idea #15 also
 // names a wallet-linked encrypted local profile — the vault — for
@@ -12,8 +13,10 @@
 // PBKDF2-HMAC-SHA-256 (WebCrypto, so the same code runs in Node ≥24
 // and in a browser). Outside the ciphertext the blob carries only the
 // format version, the KDF name and iteration count, and the random
-// salt: an observer of the blob learns nothing about how many entries
-// exist or what they are. A wrong passphrase fails the GCM verifier
+// salt: the payload is padded to a fixed size bucket before sealing
+// (CLAUDE-SHROUD-12, fixing GROK-59 F2), so an observer learns at
+// most which bucket the vault's total size falls into — never an
+// entry count or what the entries are. A wrong passphrase fails the GCM verifier
 // check and unlocks nothing. Locking drops the derived key and every
 // decrypted entry from memory; while locked, every entry operation
 // throws.
@@ -46,8 +49,17 @@ const subtle = globalThis.crypto.subtle;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const toB64 = (bytes) => Buffer.from(bytes).toString("base64");
-const fromB64 = (text) => new Uint8Array(Buffer.from(text, "base64"));
+// Portable base64 (CLAUDE-SHROUD-12, fixing GROK-59 F1): btoa/atob
+// exist in Node >=24 and in browsers; Node's Buffer does not exist in
+// a browser, and the slice-6 core claimed to run in both.
+const toB64 = (bytes) => {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+};
+const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 async function deriveKey(passphrase, salt, iterations) {
   const material = await subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
@@ -63,6 +75,21 @@ async function deriveKey(passphrase, salt, iterations) {
 async function encryptJson(key, value) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
   const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(JSON.stringify(value)));
+  return { iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
+}
+
+const PAYLOAD_BUCKET_BYTES = 4096;
+
+// Seal the payload with its JSON padded (trailing spaces, which
+// JSON.parse ignores) up to the next bucket multiple, so ciphertext
+// length cannot track entry count within a bucket (GROK-59 F2).
+async function encryptPaddedJson(key, value) {
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  let text = JSON.stringify(value);
+  const size = encoder.encode(text).length;
+  const target = Math.max(PAYLOAD_BUCKET_BYTES, Math.ceil(size / PAYLOAD_BUCKET_BYTES) * PAYLOAD_BUCKET_BYTES);
+  text = text.padEnd(target, " ");
+  const cipher = await subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
   return { iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
 }
 
@@ -94,6 +121,21 @@ export function createMemoryStorage() {
 function requireStorage(storage) {
   if (!storage || typeof storage.read !== "function" || typeof storage.write !== "function") {
     throw new Error("the vault requires a storage adapter with read/write/clear");
+  }
+}
+
+function validateEntryFields({ kind, label, secret, origin }) {
+  if (!ENTRY_KINDS.includes(kind)) {
+    throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
+  }
+  if (typeof label !== "string" || label.length === 0) {
+    throw new Error("an entry needs a non-empty label");
+  }
+  if (typeof secret !== "string" || secret.length === 0) {
+    throw new Error("an entry needs a non-empty secret");
+  }
+  if (origin !== null && origin !== undefined && typeof origin !== "string") {
+    throw new Error("an entry origin must be a string or null");
   }
 }
 
@@ -138,7 +180,7 @@ async function buildVault({ storage, iterations }) {
   let entries = null; // Map<id, entry> while unlocked; null while locked
 
   const persist = async () => {
-    const payload = await encryptJson(key, { entries: [...entries.values()] });
+    const payload = await encryptPaddedJson(key, { entries: [...entries.values()] });
     storage.write(JSON.stringify({ ...header, payload }));
   };
 
@@ -212,15 +254,7 @@ async function buildVault({ storage, iterations }) {
     // and only ever exists inside the ciphertext or unlocked memory.
     async addEntry({ kind, label, secret, origin = null } = {}) {
       requireUnlocked();
-      if (!ENTRY_KINDS.includes(kind)) {
-        throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
-      }
-      if (typeof label !== "string" || label.length === 0) {
-        throw new Error("an entry needs a non-empty label");
-      }
-      if (typeof secret !== "string" || secret.length === 0) {
-        throw new Error("an entry needs a non-empty secret");
-      }
+      validateEntryFields({ kind, label, secret, origin });
       const entry = {
         id: globalThis.crypto.randomUUID(),
         kind,
@@ -253,9 +287,14 @@ async function buildVault({ storage, iterations }) {
       if (!entry) {
         throw new Error("no such entry");
       }
-      if (patch.kind !== undefined && !ENTRY_KINDS.includes(patch.kind)) {
-        throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
-      }
+      // Same validation as addEntry (CLAUDE-SHROUD-12, fixing
+      // GROK-59 F3): an update may not seal values an add would refuse.
+      validateEntryFields({
+        kind: patch.kind !== undefined ? patch.kind : entry.kind,
+        label: patch.label !== undefined ? patch.label : entry.label,
+        secret: patch.secret !== undefined ? patch.secret : entry.secret,
+        origin: patch.origin !== undefined ? patch.origin : entry.origin,
+      });
       const next = {
         ...entry,
         ...(patch.kind !== undefined ? { kind: patch.kind } : {}),

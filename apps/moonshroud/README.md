@@ -145,7 +145,9 @@ origins and secrets — lives inside one AES-256-GCM ciphertext under a
 key derived from the user's passphrase with PBKDF2-HMAC-SHA-256
 (WebCrypto); outside the ciphertext the sealed blob carries only the
 format version, KDF parameters and the random salt, so the blob
-reveals nothing about how many entries exist or what they are. A
+reveals no entry count or content: since slice 12 the payload is
+padded to a fixed 4 KiB size bucket before sealing, so the blob's
+length shows at most which size bucket the vault falls into. A
 wrong passphrase unlocks nothing, a tampered blob is rejected, and
 locking drops the key and every decrypted entry from memory.
 Persistence goes through a caller-supplied storage adapter; this
@@ -280,6 +282,18 @@ credential into it. The extension popup does **not** persist in
 this slice: it stays on the in-memory adapter and the manifest
 stays permissionless (no `storage` permission); persisting inside
 the extension is a separate later decision.
+
+## Vault browser + validation fixes (slice 12)
+
+GROK-59 found the vault core did not run in a browser at all: it
+encoded base64 with Node's `Buffer`, so Create threw on both shipped
+surfaces (F1, High). Slice 12 makes the core portable (`btoa`/`atob`,
+present in Node ≥24 and browsers), pads the sealed payload to a
+4 KiB bucket so ciphertext length cannot track entry count (F2),
+and runs `updateEntry` through the same field validation as
+`addEntry`, origin type included (F3). Regression tests run the
+core with `Buffer` deleted, assert equal blob lengths across
+0–2 small entries, and refuse the invalid updates GROK-59 sealed.
 
 ## Next slices
 
