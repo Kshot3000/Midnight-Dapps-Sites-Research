@@ -64,8 +64,26 @@ export function createMediator({ wallet, decide } = {}) {
       // of the snapshot, never on the caller's live object, so a
       // mutation during the decider's await cannot change what was
       // reviewed or what gets forwarded.
-      const reviewed = structuredClone(req);
-      const review = reviewRequest(reviewed);
+      let reviewed;
+      let review;
+      try {
+        reviewed = structuredClone(req);
+        review = reviewRequest(reviewed);
+      } catch (err) {
+        // A request that fails before review still leaves a log entry
+        // (CLAUDE-SHROUD-16, GROK-61 F2): the log records every request,
+        // including ones that cannot be cloned or reviewed at all.
+        entries.push(Object.freeze({
+          method: String(req?.method ?? "(none)"),
+          origin: null,
+          network: null,
+          risk: null,
+          decision: "error",
+          forwarded: false,
+          error: String(err?.message ?? err),
+        }));
+        throw err;
+      }
       const entry = {
         method: review.method,
         origin: review.origin,
@@ -82,7 +100,10 @@ export function createMediator({ wallet, decide } = {}) {
       }
       let decision;
       try {
-        decision = typeof decide === "function" ? await decide(review, structuredClone(reviewed)) : "reject";
+        // The decider works on a COPY of the review (CLAUDE-SHROUD-16,
+        // GROK-61 F4): what it rewrites can never change the review the
+        // caller gets back or the entry the log records.
+        decision = typeof decide === "function" ? await decide(structuredClone(review), structuredClone(reviewed)) : "reject";
       } catch (err) {
         // A throwing decider still leaves a log entry (GROK-58 F3):
         // the log records every request, including failed ones.
@@ -98,7 +119,7 @@ export function createMediator({ wallet, decide } = {}) {
       }
       entry.forwarded = true;
       try {
-        const result = await wallet.handle(reviewed);
+        const result = await wallet.handle(structuredClone(reviewed));
         record();
         return { outcome: "forwarded", review, result };
       } catch (err) {

@@ -366,6 +366,35 @@ manifest is unchanged — still no permissions, no storage backend,
 no network: a backup leaves the popup only as text the user copies
 themselves.
 
+## Mediation and review fixes (slice 16)
+
+GROK-61's verification sweep (`research/moonshroud-fixes-qa.md`)
+left five Low findings on slices 9–10; slice 16 applies its fix list
+as written:
+
+- **F1** — a blank or whitespace origin is no origin at all:
+  `normalizeOrigin` treats a non-string or blank origin as absent in
+  the review core, so an empty-origin `presentCredential` reviews
+  **high** with the reject warnings instead of low with none.
+- **F2** — a request that fails before review (uncloneable,
+  non-object, method-less) now records a frozen `decision: "error"`
+  entry in the mediator's log before the error is rethrown, so the
+  log really does record every request, including failed ones. (This
+  also resolves GROK-59's F6, the same defect seen from the vault
+  sweep.)
+- **F3** — the extension drift test derives the bundled set with
+  `readdir` and asserts it equals the transitive closure of the
+  modules the popup imports; a new or stale bundled file fails the
+  test instead of passing unguarded.
+- **F4** — the decider receives a copy of the review and the wallet
+  a copy of the reviewed snapshot, so neither can rewrite what the
+  caller gets back or what was forwarded — the "each work on copies"
+  wording is now literally true.
+- **F5** — tests cover all of the above: the blank-origin
+  presentation, the pre-review failure log entry, a decider that
+  mutates its review, and a wallet that mutates the request it
+  receives.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector

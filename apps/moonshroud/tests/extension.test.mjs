@@ -67,7 +67,28 @@ test("the extension package is self-contained: every import resolves inside exte
       await rf(target, "utf8"); // must exist inside the package
     }
   }
-  for (const name of ["review.mjs", "samples.mjs", "mediate.mjs", "vault.mjs", "backup.mjs"]) {
+  // The bundled set is derived, never hard-coded (CLAUDE-SHROUD-16,
+  // GROK-61 F3): every file actually present under extension/src/ is
+  // byte-compared with its src/ source (a stale extra with no source
+  // fails the read), and the set must equal the transitive closure of
+  // the src/ modules the popup entry points import — so a newly
+  // bundled module is drift-guarded the moment it lands.
+  const bundledNames = (await readdir(new URL("src/", extRoot))).filter((n) => n.endsWith(".mjs")).sort();
+  const needed = new Set();
+  const queue = [];
+  for (const f of ["popup.js", "popup-vault.js"]) {
+    const js = await rf(new URL(f, extRoot), "utf8");
+    for (const m of js.matchAll(/from\s+"\.\/src\/([^"]+)"/g)) queue.push(m[1]);
+  }
+  while (queue.length > 0) {
+    const name = queue.pop();
+    if (needed.has(name)) continue;
+    needed.add(name);
+    const src = await rf(new URL("../src/" + name, import.meta.url), "utf8");
+    for (const m of src.matchAll(/from\s+"\.\/([^"]+)"/g)) queue.push(m[1]);
+  }
+  assert.deepEqual(bundledNames, [...needed].sort(), "extension/src/ must bundle exactly the modules the popup imports (directly or transitively)");
+  for (const name of bundledNames) {
     const bundled = await rf(new URL("src/" + name, extRoot), "utf8");
     const source = await rf(new URL("../src/" + name, import.meta.url), "utf8");
     assert.equal(bundled, source, "extension/src/" + name + " drifted from src/" + name + " — run scripts/sync-extension-src.mjs");
