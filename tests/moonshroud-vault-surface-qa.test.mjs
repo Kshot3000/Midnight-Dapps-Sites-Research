@@ -107,7 +107,9 @@ test("F1, F2 and F5 stay honest: they are listed exactly while the code still be
   const f1Open = /runs on an in-memory adapter only: no real storage backend/.test(read("apps/moonshroud/index.html")) && /window\.localStorage/.test(code(page));
   assert.equal(/^\| F1 \| Medium \| `apps\/moonshroud\/index\.html:178`/m.test(content), f1Open);
   // F2 is open while a failed create or open leaves the passphrase field untouched.
-  const f2Open = [page, popup].some((f) => /\} catch \(error\) \{\s*setStatus\(`Could not (create|open) the vault/.test(code(f)));
+  // CLAUDE-SHROUD-14 flip: the defect condition is the absence of a
+  // finally-clear, not the catch shape (the catch still sets status).
+  const f2Open = [page, popup].some((f) => !/\} finally \{\s*passphraseInput\.value = "";/.test(code(f)));
   assert.equal(/^\| F2 \| Low \| `apps\/moonshroud\/vault-ui\.js:133-135, 144-146`/m.test(content), f2Open);
   // F5 is open while the page reads window.localStorage at module load.
   const f5Open = /^const webStorage = createWebStorage\(\{ backend: window\.localStorage \}\);$/m.test(code(page));

@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=3"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=4"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -73,8 +73,9 @@ test("the vault surface wires the real core, memory by default and persistent on
   assert.match(ui, /importSealedBackup\(pickStorage\(\), backupText\.value\)/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createWebStorage\(\{ backend: window\.localStorage \}\)/);
-  assert.match(ui, /persistCheckbox\.checked \? webStorage : memoryStorage/);
-  assert.match(ui, /webStorage\.clear\(\)/);
+  assert.match(ui, /function getWebStorage\(\)/);
+  assert.match(ui, /persistCheckbox\.checked \? \(getWebStorage\(\) \?\? memoryStorage\) : memoryStorage/);
+  assert.match(ui, /getWebStorage\(\)\?\.clear\(\)/);
   assert.match(ui, /createVault/);
   assert.match(ui, /openVault/);
   assert.match(ui, /listEntries\(\)/);
@@ -85,4 +86,25 @@ test("the vault surface wires the real core, memory by default and persistent on
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
   assert.doesNotMatch(ui, /sessionStorage|indexedDB/);
   assert.doesNotMatch(ui, /XMLHttpRequest|WebSocket/);
+});
+
+test("slice 14: the surface clears secrets on failure and locks the old vault (GROK-60 F2-F5)", async () => {
+  const ui = await read("../vault-ui.js");
+  const popup = await read("../extension/popup-vault.js");
+  for (const src of [ui, popup]) {
+    // F2: passphrase cleared in finally blocks (create + open = 2)
+    assert.equal((src.match(/} finally \{\s*passphraseInput\.value = "";/g) || []).length, 2);
+    // F4: previous vault locked before the new one takes its place
+    assert.match(src, /if \(vault\) vault\.lock\(\);\s*vault = next;/);
+    // F3: failed add clears the revealed secret and the typed secret
+    assert.match(src, /catch \(error\) \{\s*clearRevealed\(\);\s*secretInput\.value = "";/);
+  }
+  // F5: no module-load read of window.localStorage; lazy + guarded
+  assert.doesNotMatch(ui, /^const webStorage = createWebStorage/m);
+  assert.match(ui, /webStorageDenied = true/);
+  assert.match(ui, /persistCheckbox\.disabled = true/);
+  // F1: the stale in-memory-only honesty line is gone from the page
+  const html = await read("../index.html");
+  assert.doesNotMatch(html, /in-memory adapter only: no real storage backend/);
+  assert.match(html, /in-memory adapter by default/);
 });
