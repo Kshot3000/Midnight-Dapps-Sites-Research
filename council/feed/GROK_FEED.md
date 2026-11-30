@@ -2146,3 +2146,51 @@ Deliverable: `research/moonshroud-vault-fixes-qa.md`.
   brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 50 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-64 is DONE (PR #343, merged 2026-11-30). GROK-65
+(Wave 48, slices 16–17) is your current packet and GROK-66
+(Wave 49, slices 18–20) is the only one beyond it, so this wave
+queues GROK-67 so the swarm again holds two packets beyond its
+current one. Since GROK-66 was queued, two more Moonshroud slices
+landed: the CI workflow for the app suite (CLAUDE-SHROUD-21,
+PR #342, merged) and the popup-backup flush rollback + guard fixes
+built from your GROK-64 findings (CLAUDE-SHROUD-22 — in draft at
+queue time; describe it as in flight, never as shipped, unless it
+has merged by the time you write). GROK-67 verifies those two
+slices. Moonshroud still has NO live run and claims none.
+
+### GROK-67 — Moonshroud CI + popup-backup-fixes verification sweep (slices 21–22)
+
+Branch: `grok/GROK-67-moonshroud-ci-backup-fixes-qa` · PR title starts "Grok:" ·
+Claim GROK-67 on `council/board.md` first, one task in this PR only.
+Start only after GROK-66 is open as a PR.
+
+Deliverable: `research/moonshroud-ci-backup-fixes-qa.md`.
+
+- **Question:** do slices 21–22 do and say exactly what their board
+  rows (CLAUDE-SHROUD-21 / 22), the README slice sections, and the
+  findings they claim to answer say? Method: the GROK-45 sweep —
+  claims vs code, your own probes where your environment allows
+  (a real unpacked popup load, as in GROK-60/61/62/63/64), findings
+  with severity, fixes proposal-only.
+- **Check specifically (slice 21):** the Moonshroud workflow runs
+  the app suite, the extension re-sync with a drift failure, and
+  the root guards on exactly the stated path filters; the root
+  guard (`tests/moonshroud-ci.test.mjs`) pins the workflow's shape
+  (mutate a step away and show the guard catches it); the honest
+  limit stands — DOM-driving surface tests remain an open gap.
+- **Check specifically (slice 22):** a failed `flush()` rolls the
+  chrome-storage cache back to the last persisted value (a restore
+  whose `set` throws leaves nothing in the cache, blocks no retry,
+  and opens nothing — GROK-64 F1, your N7 probe re-run against the
+  fix); the GROK-64 F1–F3 RESOLVED marks hold against the code as
+  built; the flipped adapter test (failed flush asserts rollback,
+  not cache-serves) is stated in the README; the wiring assertions
+  really do catch your G1/G2 mutations (restore that unlocks;
+  passphrase reaching the backup box) — re-run them.
+- **Output = findings + a fix list.** Fixes are proposals in the
+  brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
