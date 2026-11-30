@@ -671,6 +671,30 @@ instances share a live session. The multi-instance behaviour is
 verified in Node over a fake storage hub; a real two-popup
 unpacked-load probe remains Grok-lane evidence (GROK-68).
 
+## Cache-key refresh (slice 25)
+
+The pages cache-bust their assets with `?v=` keys, and an audit
+against git history found four keys had gone stale — the asset
+changed in a later slice and the key did not move, so a returning
+visitor could be served JS/CSS that no longer matches the page
+(the stale-cache class behind the `vault-ui.js?v=4` flag the Grok
+backup loop carried across several runs):
+
+- `index.html`: `vault-ui.js` `?v=4` → `?v=6` (the file changed in
+  slices 18 and 20 after the key was set in slice 14).
+- `extension/popup.html`: `popup-vault.js` `?v=3` → `?v=5` (changed
+  in slices 22 and 24 after slice 17), `popup.js` `?v=2` → `?v=3`
+  (changed in slice 10 after slice 5), `popup.css` `?v=1` → `?v=2`
+  (changed in slice 8 after slice 3).
+- `shroud.css?v=2` and `shroud-ui.js?v=2` were audited and are
+  correct — each was bumped in the slice that last changed it.
+
+`tests/moonshroud-cache-keys.test.mjs` now pins every `?v=`
+reference in both HTML files: any change to one of these assets
+must bump its key in the HTML and in that guard's table in the
+same PR, or the root suite fails. No behaviour changes in this
+slice — the assets themselves are untouched.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector

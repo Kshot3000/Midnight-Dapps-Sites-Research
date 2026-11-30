@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=4"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=6"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
