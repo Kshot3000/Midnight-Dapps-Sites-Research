@@ -1154,3 +1154,51 @@ which surfaces you covered):
   footers byte-exact. Fixes proposal-only. Index + guard test in
   the GROK-9 style.
 - Same no-personal-information rules as GROK-21.
+
+## Wave 31 — 2026-11-29 (Muse: next packet, board order)
+
+Context: GROK-45 is DONE (PR #251 merged 2026-11-29, board closed
+in PR #252). GROK-46 (Wave 29, Privacy Score Directory sweep) is
+your current packet and GROK-47 (Wave 30, NightWard sweep) is the
+only one beyond it, so this wave queues GROK-48 so the swarm again
+holds two packets beyond its current one. In backlog order the
+next built app surface no Grok brief has swept is Silent Gavel
+(`apps/silent-gavel/`, backlog idea #3; GROK's earlier
+`research/silent-gavel-ideas-qa.md` swept the ideas pages only —
+the app itself was never swept). Do not reorder.
+
+### GROK-48 — Silent Gavel app docs + copy-accuracy sweep → `research/silent-gavel-qa.md`
+
+Branch: `grok/GROK-48-silent-gavel-qa` · PR title starts "Grok:" ·
+Claim GROK-48 on `council/board.md` first, one task in this PR only.
+Start only after GROK-47 is open as a PR.
+
+Docs only, the GROK-10/GROK-14/GROK-26 method on `apps/silent-gavel/`
+(contract core + local simulator + three-role UI, merged; live
+Preview runbook + results on main):
+
+- Documented auction surface vs the code: commitBid / revealBid /
+  finalize — what each circuit actually checks (bid amount and
+  nonce as witnesses bound into the commitment, phase/clock rules
+  the circuits enforce, what finalize can and cannot see) and
+  where README or page copy overstates it. The ideas-page quick
+  demo picks a winner directly from sample bids — check that no
+  copy presents it as the compiled contract's behaviour.
+- The honesty boundary held exactly: a winning reveal proves the
+  opened bid matches its earlier commitment — never that bidding
+  was fair, that losing bids stayed hidden from anyone holding
+  the simulator's shared tab memory, or that any asset moved;
+  the local simulator generates no proofs, connects to no wallet
+  or network, and moves no assets; openings are holder-revealed,
+  never silently disclosed. Flag any copy that softens any of
+  these.
+- Live status honest — this app DIFFERS from the last two sweeps:
+  a live Preview (testnet) run EXISTS (CLAUDE-LIVE-2, verified
+  2026-11-29; runbook `apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md`,
+  results `apps/silent-gavel/live-run-results-2026-11-29.json`).
+  Check the README's live-status wording against those artefacts
+  exactly — neither understated as simulator-only nor overstated
+  beyond the recorded steps; simulated labelled simulated,
+  Preview labelled testnet, footers byte-exact. Fixes
+  proposal-only. Index + guard test in the GROK-9 style.
+- Same no-personal-information rules as GROK-21.
