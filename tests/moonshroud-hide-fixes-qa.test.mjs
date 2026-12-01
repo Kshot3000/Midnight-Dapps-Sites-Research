@@ -109,7 +109,7 @@ test("slices 34 and 35 still hold the boundaries the brief marks PASS", () => {
   for (const f of [core, "apps/moonshroud/extension/src/vault.mjs"]) {
     const src = code(f);
     const change = src.slice(src.indexOf("async changePassphrase(nextPassphrase)"));
-    const write = change.indexOf("await persist(nextKey, nextHeader);");
+    const write = change.indexOf("await persist(nextKey, nextHeader, entriesAtStart, epochAtStart);");
     assert.ok(write > 0 && write < change.indexOf("key = nextKey;") && write < change.indexOf("header = nextHeader;"), f + " C6");
   }
   // C7: no echo is queued for a clear of an absent value; a failed op drops its entry.
