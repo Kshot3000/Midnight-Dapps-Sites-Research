@@ -1285,3 +1285,86 @@ test("concurrent mutations are refused, not last-writer-wins (CLAUDE-SHROUD-55, 
   assert.equal(pair.filter((r) => r.status === "fulfilled").length, 1);
   assert.match(pair.find((r) => r.status === "rejected").reason.message, /still being sealed/);
 });
+
+// CLAUDE-SHROUD-73: the slice-63 baseline check is a single
+// awaited read, and its snapshot can predate a replacement that
+// lands while the read is resolving — persist then checked a
+// storage that no longer existed and its write sealed over the
+// replacement: a Forget + restore that completed during the
+// baseline read's resolution was silently destroyed. These tests
+// snapshot-gate the baseline read (the first read of the
+// mutation's persist), land the replacement during its
+// resolution, and require the slice-63 refusal, no in-memory
+// commit, and the replacement left exactly as it landed.
+function baselineReadGatedStorage(inner) {
+  let readGate = null;
+  const mkGate = () => {
+    let release;
+    let entered;
+    const promise = new Promise((resolve) => { release = resolve; });
+    const enteredPromise = new Promise((resolve) => { entered = resolve; });
+    return { promise, release, entered, enteredPromise };
+  };
+  return {
+    storage: {
+      read: () => {
+        const snapshot = inner.read();
+        if (readGate) {
+          const armed = readGate;
+          readGate = null;
+          armed.entered();
+          return armed.promise.then(() => snapshot);
+        }
+        return snapshot;
+      },
+      write: (next) => inner.write(next),
+      clear: () => inner.clear(),
+    },
+    armRead() {
+      readGate = mkGate();
+      return readGate;
+    },
+  };
+}
+
+test("a replacement that lands during persist's baseline read stops an add (CLAUDE-SHROUD-73)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armRead } = baselineReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const replacement = await replacementBlob();
+  const read = armRead();
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while replaced", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the stored vault changed since this vault was opened/);
+  await read.enteredPromise;
+  inner.clear();
+  inner.write(replacement);
+  read.release();
+  await rejection;
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed");
+  assert.deepEqual(vault.listEntries().map((entry) => entry.label), [SAMPLE.label], "the refused add was not committed in memory");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+});
+
+test("a replacement that lands during persist's baseline read stops a passphrase change (CLAUDE-SHROUD-73)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armRead } = baselineReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const replacement = await replacementBlob();
+  const read = armRead();
+  const inFlight = vault.changePassphrase("a brand-new invented passphrase");
+  const rejection = assert.rejects(inFlight, /the stored vault changed since this vault was opened/);
+  await read.enteredPromise;
+  inner.clear();
+  inner.write(replacement);
+  read.release();
+  await rejection;
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed");
+  await assert.rejects(
+    () => openVault({ passphrase: "a brand-new invented passphrase", storage }),
+    /wrong passphrase or corrupted vault/,
+    "the refused re-seal never became the stored vault",
+  );
+});
