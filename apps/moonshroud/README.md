@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + passphrase confirmation on both surfaces (slice 33) + a Hide secret control inside the revealed box on both surfaces (slice 34) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a revealed-secret auto-hide 30 seconds after Reveal (slice 36) + an idle auto-lock after 1 minute without activity on either surface (slice 37) + the GROK-72 fix sweep: atomic entry edit and remove against a throwing write, a stale armed Remove cleared by Edit, and the edit-secret clears guarded on cancel and failed save (slice 38) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41) + an unshown-claim warning in the review core (slice 42) + unshown-transaction warnings for the balance and submit reviews (slice 43) + blank-detail warnings: a blank amount or a blank presentation challenge warns at reject level (slice 44) + an unshown-detail shares correction: a non-scalar amount and an unshown challenge no longer list anything as shown (slice 45) + an unshown-transaction proof warning for the proving-provider review (slice 46) + the GROK-74 fix sweep: the chrome-storage adapter decides expected echoes against the value the area will hold once its queued operations run, the popup's Forget ignores a click while one is in flight, and the honesty-boundary pin forbids reworded popup contradictions (slice 47).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -1423,6 +1423,62 @@ Preview (testnet) run exists or is claimed.
 Cache keys moved with the changed surface scripts:
 `vault-ui.js?v=15` and `popup-vault.js?v=15` (both HTML files,
 the app pins and the root guard).
+
+## GROK-74 fix sweep (slice 47)
+
+Fixes four findings from GROK-74's hide-secret + GROK-70/71-fixes
+verification sweep (`research/moonshroud-hide-fixes-qa.md`,
+1 Medium + 8 Low): F1, F5, F8 and F9. F2, F3, F4, F6 and F7 stay
+open for a later slice, exactly as marked in the brief.
+Everything here is still **simulated**: the vault is a
+local-vault surface over invented sample entries, storage
+failures in the tests are simulated, and no live
+Preview (testnet) run exists or is claimed for these surfaces.
+
+- **Queued-echo leak (GROK-74 F1, Medium):** the chrome-storage
+  adapter decided whether to expect an `onChanged` echo by
+  comparing against `persisted` — the last value that had
+  landed — so a second `clear()` queued while the first remove
+  was still pending pushed a second expected `null` echo that
+  Chrome never fires (only the one real removal echoes). The
+  stale `null` then swallowed another window's genuine Forget:
+  this window kept the forgotten blob in its cache, stayed
+  unlocked with no status, and its next write could persist the
+  forgotten vault again. The adapter now tracks `queued` — the
+  value the area will hold once its queued operations run,
+  updated on every write/clear and on every followed external
+  change, and reset to `persisted` when an operation fails —
+  and pushes an expected echo only when the next value differs
+  from `queued`. The popup's `forget()` also ignores a click
+  while a forget is already in flight, so a double-click cannot
+  start the sequence twice. A hub test queues two `clear()`
+  calls before `flush` and then has another instance write and
+  remove, and asserts this instance still follows both.
+  `extension/src/` re-synced byte-identical.
+- **Write-side echo rule tested (GROK-74 F5):** a hub test has
+  instance B write the value already persisted (a no-op set that
+  never echoes), then instance A move the area away and back to
+  that value, and asserts B still follows the return — the
+  slice-35 write half of the no-push rule is now behaviour-
+  tested, not just its clear half.
+- **Boundary pin vs rewording (GROK-74 F8):**
+  `tests/readme-boundary.test.mjs` now also forbids "destroys",
+  "asks before" and "opt-in" wording next to "popup" inside the
+  honesty boundary (sentence-bounded, so the page's own opt-in
+  wording cannot false-positive), closing GROK-74's B5b/B8
+  reworded-contradiction mutations.
+- **Status line completed (GROK-74 F9):** the Status line at
+  the top of this README now names the slices it had skipped —
+  passphrase confirmation (slice 33), the Hide control
+  (slice 34), auto-hide (slice 36), idle auto-lock (slice 37),
+  the GROK-72 fix sweep (slice 38) and the review-core warning
+  slices 42–46 — alongside this sweep (slice 47).
+
+Cache key moved with the changed surface script:
+`popup-vault.js?v=16` (popup.html, the app pin and the root
+guard). `vault-ui.js` is unchanged in this slice; the adapter
+fix is in `src/chrome-storage.mjs`, which the surfaces import
+without a cache key (GROK-74 F7, still open).
 
 ## Live Preview (testnet) mediation run (CLAUDE-LIVE-8)
 

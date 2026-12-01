@@ -319,6 +319,71 @@ test("a failed clear in instance B does not swallow instance A's later real remo
   assert.equal(b.read(), null);
 });
 
+// CLAUDE-SHROUD-47 (GROK-74 F1, Medium): slice 35 compared each
+// clear against `persisted`, the last value that had LANDED, so a
+// second clear() queued while the first remove was still pending
+// pushed a second expected null echo. Chrome fires one onChanged
+// for the one real removal and none for the no-op, so the stale
+// null stayed in pendingEchoes and swallowed another instance's
+// later genuine removal — that instance kept serving (and could
+// re-persist) a forgotten vault. Echo decisions now compare
+// against `queued`, the value the area will hold after the queued
+// operations run.
+test("two clears queued before flush do not swallow another instance's later write and removal (CLAUDE-SHROUD-47, GROK-74 F1)", async () => {
+  const hub = fakeChromeHub();
+  const bExternal = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  a.write("sealed-from-a");
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a"]);
+  // B forgets twice inside one storage round-trip: both clear()
+  // calls land before flush drains the queue.
+  b.clear();
+  b.clear();
+  await b.flush();
+  assert.equal(b.read(), null);
+  assert.equal(hub.map.size, 0);
+  // A writes again, then forgets for real: B must follow BOTH —
+  // the stale second null must not swallow A's genuine removal.
+  a.write("sealed-back-again");
+  await a.flush();
+  assert.equal(b.read(), "sealed-back-again");
+  a.clear();
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a", "sealed-back-again", null],
+    "A's genuine removal still fires B's external-change callback after B's double clear");
+  assert.equal(b.read(), null, "the forgotten vault is gone from B's cache");
+});
+
+// CLAUDE-SHROUD-47 (GROK-74 F5): the write half of the slice-35
+// no-push rule had no test — making write() always push passed
+// every suite. B writes the value already persisted (a no-op set:
+// Chrome fires no onChanged), then A moves the area away and back
+// to that same value; the return is a real change and B must
+// follow it, not consume its echo as B's own stale entry.
+test("a write of the value already persisted leaves no stale echo: instance B still follows instance A's later return to it (CLAUDE-SHROUD-47, GROK-74 F5)", async () => {
+  const hub = fakeChromeHub();
+  const bExternal = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  a.write("sealed-shared");
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-shared"]);
+  // B re-writes the value already persisted: no echo ever arrives.
+  b.write("sealed-shared");
+  await b.flush();
+  // A writes a different value, then writes the shared value back.
+  a.write("sealed-elsewhere");
+  await a.flush();
+  assert.equal(b.read(), "sealed-elsewhere");
+  a.write("sealed-shared");
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-shared", "sealed-elsewhere", "sealed-shared"],
+    "A's genuine return to the already-persisted value still fires B's callback");
+  assert.equal(b.read(), "sealed-shared", "B's cache follows A's return to the shared value");
+});
+
 test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
   const area = fakeArea();
   const storage = await createChromeStorageCache({ area });
