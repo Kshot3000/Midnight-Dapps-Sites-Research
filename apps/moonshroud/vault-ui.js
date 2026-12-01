@@ -84,7 +84,7 @@
 // - Sample entries are invented by the user in this simulator — the
 //   page says, in plain text, never to type a real credential here.
 
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=1";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=2";
 import { createWebStorage } from "./src/storage.mjs?v=1";
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=1";
 
