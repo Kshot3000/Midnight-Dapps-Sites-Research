@@ -162,8 +162,14 @@ const REVIEWERS = {
   makeTransfer(req) {
     const r = base("makeTransfer", req.origin);
     const p = req.params ?? {};
-    if (p.recipient) r.shares.push(`the recipient: ${p.recipient}`);
-    if (p.amount !== undefined) r.shares.push(`the amount: ${p.amount}`);
+    // A transfer whose destination or size is not shown cannot be
+    // judged (CLAUDE-SHROUD-40): a blank recipient is no recipient,
+    // exactly like a blank origin (slice 16), and a missing amount
+    // hides how much would move. Both are reject-level warnings.
+    if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the recipient: ${p.recipient}`);
+    else r.warnings.push("no recipient is shown: you cannot see where this transfer would go — reject");
+    if (p.amount !== undefined && p.amount !== null && p.amount !== "") r.shares.push(`the amount: ${p.amount}`);
+    else r.warnings.push("no amount is shown: you cannot see how much this transfer would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("a transfer the user approves here is final once submitted");
     return r;
@@ -172,8 +178,10 @@ const REVIEWERS = {
   makeIntent(req) {
     const r = base("makeIntent", req.origin);
     const p = req.params ?? {};
-    if (p.recipient) r.shares.push(`the intended recipient: ${p.recipient}`);
-    if (p.amount !== undefined) r.shares.push(`the intended amount: ${p.amount}`);
+    if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the intended recipient: ${p.recipient}`);
+    else r.warnings.push("no intended recipient is shown: you cannot see where this intent would send value — reject");
+    if (p.amount !== undefined && p.amount !== null && p.amount !== "") r.shares.push(`the intended amount: ${p.amount}`);
+    else r.warnings.push("no intended amount is shown: you cannot see how much this intent would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("an intent the user approves here is final once submitted");
     return r;
@@ -183,7 +191,14 @@ const REVIEWERS = {
   // linkable to the user's unshielded address (GROK-31, issue #114).
   signData(req) {
     const r = base("signData", req.origin);
+    const p = req.params ?? {};
     r.shares.push("a signature over the site's message");
+    // The message itself is part of what the user is judging
+    // (CLAUDE-SHROUD-40): show it when the request carries one, and
+    // treat its absence as reject-level — never sign what you
+    // cannot read.
+    if (typeof p.message === "string" && p.message.trim()) r.shares.push(`the message being signed: ${p.message}`);
+    else r.warnings.push("the message you would be signing is not shown: never sign what you cannot read — reject");
     r.warnings.push(
       "the signature is made with your unshielded key and is linkable to your unshielded address",
     );
