@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=10"></script>
+  <script defer type="module" src="./vault-ui.js?v=11"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -107,6 +107,10 @@
             <input type="password" id="vault-passphrase" autocomplete="off">
           </div>
           <div class="field">
+            <label for="vault-passphrase-confirm">Passphrase again (only used when creating a vault — Create refuses unless both fields match, so a typo cannot seal the vault under a passphrase you did not mean)</label>
+            <input type="password" id="vault-passphrase-confirm" autocomplete="off">
+          </div>
+          <div class="field">
             <label>
               <input type="checkbox" id="vault-persist">
               Keep the sealed vault on this device (this browser's local storage; ciphertext only, never the passphrase)
@@ -123,6 +127,8 @@
           <div class="field" id="vault-change-row" hidden>
             <label for="vault-new-passphrase">New passphrase (invented, for this simulator only)</label>
             <input type="password" id="vault-new-passphrase" autocomplete="off">
+            <label for="vault-new-passphrase-confirm">New passphrase again (Change refuses unless both fields match)</label>
+            <input type="password" id="vault-new-passphrase-confirm" autocomplete="off">
             <p class="hint">Changing the passphrase re-seals the same entries under the new passphrase with a fresh salt. The old passphrase stops opening the vault; there is no recovery if you forget the new one.</p>
           </div>
           <div class="field">

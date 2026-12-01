@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=10"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=11"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -223,4 +223,48 @@ test("slice 20: create/open bind storage only on success, storage probed at load
   // was empty.
   assert.match(codeOnly, /const hadStoredBlob = webStorage\.read\(\) !== null;/);
   assert.match(codeOnly, /Nothing was stored on this device, so nothing was removed/);
+});
+
+test("slice 33: the page surface confirms the passphrase on create and on change — a mismatch calls no core function", async () => {
+  const ui = await read("../vault-ui.js");
+  const html = await read("../index.html");
+  for (const id of ["vault-passphrase-confirm", "vault-new-passphrase-confirm"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.match(ui, new RegExp(`document\\.querySelector\\("#${id}"\\)`));
+  }
+  // Create compares the pair BEFORE createVault is reached, and the
+  // mismatch branch creates nothing and clears both fields.
+  const cStart = ui.indexOf("async function create()");
+  const cBody = ui.slice(cStart, ui.indexOf("\nasync function ", cStart + 1));
+  assert.ok(cBody.indexOf("passphraseConfirmInput.value !== passphraseInput.value") >= 0,
+    "create must compare the confirmation field");
+  assert.ok(cBody.indexOf("passphraseConfirmInput.value !== passphraseInput.value") < cBody.indexOf("createVault("),
+    "create compares the confirmation before calling the core");
+  assert.match(cBody, /do not match, so nothing was created/);
+  assert.match(cBody, /passphraseConfirmInput\.value = "";/);
+  // Change compares the pair BEFORE the core's changePassphrase.
+  const chStart = ui.indexOf("async function changePassphrase()");
+  const chBody = ui.slice(chStart, ui.indexOf("\nasync function ", chStart + 1));
+  assert.ok(chBody.indexOf("newPassphraseConfirmInput.value !== newPassphraseInput.value") >= 0,
+    "change must compare the confirmation field");
+  assert.ok(chBody.indexOf("newPassphraseConfirmInput.value !== newPassphraseInput.value") < chBody.indexOf("await vault.changePassphrase("),
+    "change compares the confirmation before calling the core");
+  assert.match(chBody, /do not match, so nothing was changed/);
+  assert.match(chBody, /\} finally \{\s*newPassphraseInput\.value = "";\s*newPassphraseConfirmInput\.value = "";/);
+  // Open never reads a confirmation field — opening proves the
+  // passphrase against the sealed blob itself.
+  const oStart = ui.indexOf("async function open()");
+  const oBody = ui.slice(oStart, ui.indexOf("\nfunction ", oStart + 1));
+  assert.ok(!oBody.includes("ConfirmInput.value !=="), "open must not gate on the confirmation fields");
+  // Both confirmation fields are cleared on lock and on forget,
+  // exactly where the fields they confirm are cleared.
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?newPassphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function forget\(\) \{[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function forget\(\) \{[\s\S]*?newPassphraseConfirmInput\.value = "";/);
+  // The create confirmation sits with the passphrase field; the
+  // change confirmation inside the unlocked-only change row.
+  assert.match(html, /Create refuses unless both fields match/);
+  const row = html.slice(html.indexOf('id="vault-change-row"'), html.indexOf('id="vault-backup-text"'));
+  assert.match(row, /id="vault-new-passphrase-confirm"/);
 });

@@ -932,6 +932,39 @@ moved with the changed surface scripts: `vault-ui.js?v=10` and
 `popup-vault.js?v=9` (both HTML files, the app pins and the
 root guard).
 
+## Passphrase confirmation (slice 33)
+
+Creating a vault and changing its passphrase used to take the
+passphrase from a single field. The vault core has no recovery by
+design, so one typo at create time sealed the vault under a
+passphrase nobody knew — indistinguishable from success until the
+first failed open — and a typo in the new passphrase at change
+time locked the owner out the same way. Both surfaces now carry a
+confirmation field beside each passphrase field:
+
+- **Compared before the core runs:** Create and Change check the
+  pair first. On a mismatch they create and change nothing, clear
+  both fields, and say exactly that — the vault keeps its current
+  passphrase (for Change) or does not exist (for Create). The DOM
+  tests prove the aftermath on both surfaces: after a mismatched
+  Create, opening with the intended passphrase fails because
+  nothing was ever sealed; after a mismatched Change, the current
+  passphrase still opens the vault.
+- **Open never reads the confirmation fields:** opening proves
+  the passphrase against the sealed blob itself, so there is
+  nothing to confirm — the fields exist only where a NEW
+  passphrase is chosen.
+- The confirmation fields are cleared everywhere the fields they
+  confirm are cleared: on every create / open / change attempt,
+  on lock, on forget, and (in the popup) when another window
+  changes the stored vault.
+
+Wiring guards pin the compare-before-core order on both surfaces,
+so moving the check after the core call fails a suite. Cache keys
+moved with the changed surface scripts: `vault-ui.js?v=11` and
+`popup-vault.js?v=10` (both HTML files, the app pins and the root
+guard).
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector

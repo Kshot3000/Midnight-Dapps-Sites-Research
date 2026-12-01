@@ -10,7 +10,14 @@
 // on the review page: per-entry Edit and Remove controls inside
 // the unlocked-only panel, an edit form filled from getEntry()
 // whose secret field is cleared on save, on cancel, on lock, on
-// forget and on an external change, and a two-step Remove
+// forget and on an external change, and a two-step Remove.
+// CLAUDE-SHROUD-33, slice 33 — passphrase confirmation: Create and
+// Change compare a confirmation field against the passphrase field
+// BEFORE the core is called; a mismatch creates and changes
+// nothing and says so (the core has no recovery, so a typo used to
+// seal the vault under an unknown passphrase). Open never reads
+// the confirmation fields. Both are cleared everywhere the fields
+// they confirm are cleared, the external-change handler included.
 // (Remove → Confirm remove / Cancel) that is never one-click.
 // Edit and Remove flush like Add and changePassphrase: if the
 // flush fails, the change did not land (the adapter rolls its
@@ -83,6 +90,8 @@ try {
         // stored vault changed (or was removed) elsewhere.
         passphraseInput.value = "";
         newPassphraseInput.value = "";
+        passphraseConfirmInput.value = "";
+        newPassphraseConfirmInput.value = "";
         secretInput.value = "";
         editSecretInput.value = "";
         if (!vault) {
@@ -113,6 +122,7 @@ let vault = null;
 
 const statusLine = document.querySelector("#pv-status");
 const passphraseInput = document.querySelector("#pv-passphrase");
+const passphraseConfirmInput = document.querySelector("#pv-passphrase-confirm");
 const createButton = document.querySelector("#pv-create");
 const openButton = document.querySelector("#pv-open");
 const lockButton = document.querySelector("#pv-lock");
@@ -149,6 +159,7 @@ function clearEditForm() {
   editPanel.hidden = true;
 }
 const newPassphraseInput = document.querySelector("#pv-new-passphrase");
+const newPassphraseConfirmInput = document.querySelector("#pv-new-passphrase-confirm");
 const changePassphraseButton = document.querySelector("#pv-change-passphrase");
 const backupExportButton = document.querySelector("#pv-backup-export");
 const backupRestoreButton = document.querySelector("#pv-backup-restore");
@@ -341,6 +352,15 @@ async function removeEntry(id) {
 }
 
 async function create() {
+  // Slice 33: the confirmation is compared BEFORE the core runs —
+  // a mismatch creates nothing, so no vault is ever sealed under a
+  // mistyped passphrase.
+  if (passphraseConfirmInput.value !== passphraseInput.value) {
+    passphraseInput.value = "";
+    passphraseConfirmInput.value = "";
+    setStatus("Could not create the vault: the passphrase and its confirmation do not match, so nothing was created. Type the same invented passphrase in both fields.");
+    return;
+  }
   try {
     // Re-read the area first (CLAUDE-SHROUD-24, GROK-65 F1): the
     // core's "storage already holds a vault" refusal must judge the
@@ -365,6 +385,7 @@ async function create() {
     setStatus(`Could not create the vault: ${error.message}`);
   } finally {
     passphraseInput.value = "";
+    passphraseConfirmInput.value = "";
   }
 }
 
@@ -380,6 +401,7 @@ async function open() {
     setStatus(`Could not open the vault: ${error.message}`);
   } finally {
     passphraseInput.value = "";
+    passphraseConfirmInput.value = "";
   }
 }
 
@@ -387,6 +409,8 @@ function lock() {
   if (vault) vault.lock();
   passphraseInput.value = "";
   newPassphraseInput.value = "";
+  passphraseConfirmInput.value = "";
+  newPassphraseConfirmInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
   filterInput.value = "";
@@ -434,6 +458,15 @@ async function addEntry() {
 
 async function changePassphrase() {
   if (!vault || !vault.isUnlocked()) return;
+  // Slice 33: same confirmation rule as Create — a mismatch
+  // changes nothing, and the vault keeps its current passphrase.
+  if (newPassphraseConfirmInput.value !== newPassphraseInput.value) {
+    newPassphraseInput.value = "";
+    newPassphraseConfirmInput.value = "";
+    setStatus("Could not change the passphrase: the new passphrase and its confirmation do not match, so nothing was changed — the vault still opens with its current passphrase. Type the same new passphrase in both fields.");
+    renderEntries();
+    return;
+  }
   try {
     await vault.changePassphrase(newPassphraseInput.value);
   } catch (error) {
@@ -441,6 +474,7 @@ async function changePassphrase() {
     return;
   } finally {
     newPassphraseInput.value = "";
+    newPassphraseConfirmInput.value = "";
   }
   try {
     await storage.flush?.();
@@ -516,6 +550,8 @@ async function forget() {
   }
   passphraseInput.value = "";
   newPassphraseInput.value = "";
+  passphraseConfirmInput.value = "";
+  newPassphraseConfirmInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
   filterInput.value = "";

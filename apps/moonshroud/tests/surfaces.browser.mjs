@@ -121,6 +121,7 @@ test("review page: an approval is forwarded through the mediator and logged; a b
 test("page vault: create, add, metadata-only list, reveal on click, lock clears the secret and hides the panel", async (t) => {
   const page = await openPage(t, appUrl);
   await page.locator("#vault-passphrase").fill("invented-passphrase-23");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-23");
   await page.locator("#vault-create").click();
   await statusIs(page, "#vault-status", "Vault created and unlocked");
   assert.equal(await page.locator("#vault-passphrase").inputValue(), "");
@@ -153,6 +154,7 @@ test("page vault: change passphrase re-seals — the old passphrase fails, the n
   assert.equal(await page.locator("#vault-change-row").isHidden(), true);
   assert.equal(await page.locator("#vault-change-passphrase").isHidden(), true);
   await page.locator("#vault-passphrase").fill("invented-passphrase-29");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-29");
   await page.locator("#vault-create").click();
   await statusIs(page, "#vault-status", "Vault created and unlocked");
   await page.locator("#vault-entry-label").fill("Invented change entry");
@@ -167,6 +169,7 @@ test("page vault: change passphrase re-seals — the old passphrase fails, the n
   assert.equal(await page.locator("#vault-entry-panel").isVisible(), true);
 
   await page.locator("#vault-new-passphrase").fill("invented-new-passphrase-29");
+  await page.locator("#vault-new-passphrase-confirm").fill("invented-new-passphrase-29");
   await page.locator("#vault-change-passphrase").click();
   await statusIs(page, "#vault-status", "Passphrase changed");
   assert.equal(await page.locator("#vault-new-passphrase").inputValue(), "",
@@ -187,6 +190,7 @@ test("page vault: change passphrase re-seals — the old passphrase fails, the n
 test("page vault: a failed open clears the passphrase field (GROK-60 F2, at DOM level)", async (t) => {
   const page = await openPage(t, appUrl);
   await page.locator("#vault-passphrase").fill("invented-passphrase-23");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-23");
   await page.locator("#vault-create").click();
   await statusIs(page, "#vault-status", "Vault created and unlocked");
   await page.locator("#vault-lock").click();
@@ -211,6 +215,7 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
   await statusIs(page, "#decision", "forwarded to the simulated wallet stub");
 
   await page.locator("#pv-passphrase").fill("invented-passphrase-23");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-23");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   assert.match(await page.locator("#pv-status").textContent(), /memory only/,
@@ -252,6 +257,7 @@ test("popup: change passphrase re-seals — the old passphrase fails, the new on
   // The change controls live inside the panel, hidden until unlocked.
   assert.equal(await page.locator("#pv-change-passphrase").isHidden(), true);
   await page.locator("#pv-passphrase").fill("invented-passphrase-29");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-29");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-entry-label").fill("Invented popup change entry");
@@ -261,6 +267,7 @@ test("popup: change passphrase re-seals — the old passphrase fails, the new on
   assert.equal(await page.locator("#pv-change-passphrase").isVisible(), true);
 
   await page.locator("#pv-new-passphrase").fill("invented-new-passphrase-29");
+  await page.locator("#pv-new-passphrase-confirm").fill("invented-new-passphrase-29");
   await page.locator("#pv-change-passphrase").click();
   await statusIs(page, "#pv-status", "Passphrase changed");
   assert.equal(await page.locator("#pv-new-passphrase").inputValue(), "",
@@ -305,6 +312,7 @@ test("popup: a restore whose storage write fails says it did not land, keeps not
     };
   });
   await page.locator("#pv-passphrase").fill("invented-passphrase-23");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-23");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-entry-label").fill("Invented restore-failure entry");
@@ -367,6 +375,7 @@ test("popup: a change fired from another window locks and drops the open vault (
     };
   });
   await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-30");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-panel").waitFor({ state: "visible" });
@@ -394,6 +403,7 @@ test("popup: a change fired from another window locks and drops the open vault (
 test("popup: a failed open clears the passphrase field (CLAUDE-SHROUD-30)", async (t) => {
   const page = await openPage(t, popupUrl);
   await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-30");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-lock").click();
@@ -408,6 +418,7 @@ test("popup: a failed open clears the passphrase field (CLAUDE-SHROUD-30)", asyn
 test("page vault: edit label and secret, lock, reopen — the edited values are what is stored (CLAUDE-SHROUD-31)", async (t) => {
   const page = await openPage(t, appUrl);
   await page.locator("#vault-passphrase").fill("invented-passphrase-31");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-31");
   await page.locator("#vault-create").click();
   await statusIs(page, "#vault-status", "Vault created and unlocked");
   await page.locator("#vault-entry-label").fill("Invented edit entry");
@@ -445,6 +456,7 @@ test("page vault: edit label and secret, lock, reopen — the edited values are 
 test("page vault: remove takes two steps, lock, reopen — the entry is gone (CLAUDE-SHROUD-31)", async (t) => {
   const page = await openPage(t, appUrl);
   await page.locator("#vault-passphrase").fill("invented-passphrase-31");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-31");
   await page.locator("#vault-create").click();
   await statusIs(page, "#vault-status", "Vault created and unlocked");
   await page.locator("#vault-entry-label").fill("Invented remove entry");
@@ -477,6 +489,7 @@ test("page vault: remove takes two steps, lock, reopen — the entry is gone (CL
 test("popup: edit label and secret, lock, reopen — the edited values are what is stored (CLAUDE-SHROUD-31)", async (t) => {
   const page = await openPage(t, popupUrl);
   await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-31");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-entry-label").fill("Invented popup edit entry");
@@ -511,6 +524,7 @@ test("popup: edit label and secret, lock, reopen — the edited values are what 
 test("popup: remove takes two steps, lock, reopen — the entry is gone (CLAUDE-SHROUD-31)", async (t) => {
   const page = await openPage(t, popupUrl);
   await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-31");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-entry-label").fill("Invented popup remove entry");
@@ -558,6 +572,7 @@ test("popup: a failed-flush edit and a failed-flush remove lock the vault and th
     };
   });
   await page.locator("#pv-passphrase").fill("invented-passphrase-31");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-31");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.locator("#pv-entry-label").fill("Invented flush entry");
@@ -616,6 +631,7 @@ test("popup: an add whose storage write fails locks the vault and the entry neve
     };
   });
   await page.locator("#pv-passphrase").fill("invented-passphrase-30");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-30");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   await page.evaluate(() => { window.__failSet = true; });
@@ -635,6 +651,7 @@ test("popup: an add whose storage write fails locks the vault and the entry neve
 test("page vault: the filter narrows by label, kind and origin, never matches a secret, and lock clears it (CLAUDE-SHROUD-32)", async (t) => {
   const page = await openPage(t, appUrl);
   await page.locator("#vault-passphrase").fill("invented-passphrase-32");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-32");
   await page.locator("#vault-create").click();
   await statusIs(page, "#vault-status", "Vault created and unlocked");
   const add = async (label, kind, origin, secret) => {
@@ -682,6 +699,7 @@ test("page vault: the filter narrows by label, kind and origin, never matches a 
 test("popup: the filter narrows by metadata only and lock clears it (CLAUDE-SHROUD-32)", async (t) => {
   const page = await openPage(t, popupUrl);
   await page.locator("#pv-passphrase").fill("invented-passphrase-32");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-32");
   await page.locator("#pv-create").click();
   await statusIs(page, "#pv-status", "Vault created and unlocked");
   const add = async (label, kind, origin, secret) => {
@@ -707,4 +725,70 @@ test("popup: the filter narrows by metadata only and lock clears it (CLAUDE-SHRO
   await statusIs(page, "#pv-status", "Vault unlocked");
   assert.equal(await page.locator("#pv-entry-filter").inputValue(), "");
   assert.equal(await page.locator("#pv-entries li").count(), 2);
+});
+
+test("page vault: a mismatched confirmation creates nothing and changes nothing (CLAUDE-SHROUD-33)", async (t) => {
+  const page = await openPage(t, appUrl);
+  // Create with a mismatched confirmation: refused before the core
+  // runs — no vault exists afterwards, and both fields are cleared.
+  await page.locator("#vault-passphrase").fill("invented-passphrase-33");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-33-TYPO");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "do not match, so nothing was created");
+  assert.equal(await page.locator("#vault-entry-panel").isHidden(), true);
+  assert.equal(await page.locator("#vault-passphrase").inputValue(), "");
+  assert.equal(await page.locator("#vault-passphrase-confirm").inputValue(), "");
+  // Nothing was sealed: opening with the intended passphrase fails.
+  await page.locator("#vault-passphrase").fill("invented-passphrase-33");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Could not open the vault");
+  // A matching pair creates the vault.
+  await page.locator("#vault-passphrase").fill("invented-passphrase-33");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-33");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  assert.equal(await page.locator("#vault-passphrase-confirm").inputValue(), "");
+  // Change with a mismatched confirmation: refused, nothing changes.
+  await page.locator("#vault-new-passphrase").fill("invented-new-passphrase-33");
+  await page.locator("#vault-new-passphrase-confirm").fill("invented-new-passphrase-33-TYPO");
+  await page.locator("#vault-change-passphrase").click();
+  await statusIs(page, "#vault-status", "do not match, so nothing was changed");
+  assert.equal(await page.locator("#vault-entry-panel").isVisible(), true);
+  assert.equal(await page.locator("#vault-new-passphrase").inputValue(), "");
+  assert.equal(await page.locator("#vault-new-passphrase-confirm").inputValue(), "");
+  // The current passphrase still opens the vault after a lock.
+  await page.locator("#vault-lock").click();
+  await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
+  await page.locator("#vault-passphrase").fill("invented-passphrase-33");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Vault unlocked");
+});
+
+test("popup: a mismatched confirmation creates nothing and changes nothing (CLAUDE-SHROUD-33)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-33");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-33-TYPO");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "do not match, so nothing was created");
+  assert.equal(await page.locator("#pv-panel").isHidden(), true);
+  assert.equal(await page.locator("#pv-passphrase").inputValue(), "");
+  assert.equal(await page.locator("#pv-passphrase-confirm").inputValue(), "");
+  await page.locator("#pv-passphrase").fill("invented-passphrase-33");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Could not open the vault");
+  await page.locator("#pv-passphrase").fill("invented-passphrase-33");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-33");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-new-passphrase").fill("invented-new-passphrase-33");
+  await page.locator("#pv-new-passphrase-confirm").fill("invented-new-passphrase-33-TYPO");
+  await page.locator("#pv-change-passphrase").click();
+  await statusIs(page, "#pv-status", "do not match, so nothing was changed");
+  assert.equal(await page.locator("#pv-panel").isVisible(), true);
+  assert.equal(await page.locator("#pv-new-passphrase-confirm").inputValue(), "");
+  await page.locator("#pv-lock").click();
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-33");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
 });

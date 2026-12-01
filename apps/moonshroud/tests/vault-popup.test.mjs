@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=9"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=10"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -374,4 +374,41 @@ test("the popup's external-change status only claims a lock when a vault was ope
     "the nothing-open branch returns before the lock runs");
   assert.match(handler, /Nothing was open in this window, so nothing was locked/,
     "the nothing-open wording states plainly that nothing was locked");
+});
+
+test("slice 33: the popup surface confirms the passphrase on create and on change — a mismatch calls no core function", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  for (const id of ["pv-passphrase-confirm", "pv-new-passphrase-confirm"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.match(ui, new RegExp(`document\\.querySelector\\("#${id}"\\)`));
+  }
+  const cStart = ui.indexOf("async function create()");
+  const cBody = ui.slice(cStart, ui.indexOf("\nasync function ", cStart + 1));
+  assert.ok(cBody.indexOf("passphraseConfirmInput.value !== passphraseInput.value") >= 0,
+    "create must compare the confirmation field");
+  assert.ok(cBody.indexOf("passphraseConfirmInput.value !== passphraseInput.value") < cBody.indexOf("createVault("),
+    "create compares the confirmation before calling the core");
+  assert.match(cBody, /do not match, so nothing was created/);
+  assert.match(cBody, /passphraseConfirmInput\.value = "";/);
+  const chStart = ui.indexOf("async function changePassphrase()");
+  const chBody = ui.slice(chStart, ui.indexOf("\nasync function ", chStart + 1));
+  assert.ok(chBody.indexOf("newPassphraseConfirmInput.value !== newPassphraseInput.value") >= 0,
+    "change must compare the confirmation field");
+  assert.ok(chBody.indexOf("newPassphraseConfirmInput.value !== newPassphraseInput.value") < chBody.indexOf("await vault.changePassphrase("),
+    "change compares the confirmation before calling the core");
+  assert.match(chBody, /do not match, so nothing was changed/);
+  assert.match(chBody, /\} finally \{\s*newPassphraseInput\.value = "";\s*newPassphraseConfirmInput\.value = "";/);
+  const oStart = ui.indexOf("async function open()");
+  const oBody = ui.slice(oStart, ui.indexOf("\nfunction ", oStart + 1));
+  assert.ok(!oBody.includes("ConfirmInput.value !=="), "open must not gate on the confirmation fields");
+  // Cleared on lock, on forget, and by the external-change handler,
+  // exactly where the fields they confirm are cleared.
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function forget\(\) \{[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /onExternalChange: \(next\) => \{[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /onExternalChange: \(next\) => \{[\s\S]*?newPassphraseConfirmInput\.value = "";/);
+  assert.match(html, /Create refuses unless both fields match/);
+  const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
+  assert.match(panel, /id="pv-new-passphrase-confirm"/);
 });
