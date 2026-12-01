@@ -285,9 +285,22 @@ async function buildVault({ storage, iterations }) {
   let key = null;
   let header = null;
   let entries = null; // Map<id, entry> while unlocked; null while locked
+  // CLAUDE-SHROUD-50 (GROK-76 F1): a lock epoch. lock() bumps it;
+  // every mutating method captures it before persist() and persist
+  // refuses to write when it has moved — a lock that lands while a
+  // write is in flight (inside the sealing await) must stop the
+  // write, not be overwritten by it. Before this fix an in-flight
+  // update resolved and sealed into storage after lock() had
+  // dropped the key, and the commit-after-persist re-installed the
+  // decrypted entry map into the locked object; an in-flight
+  // passphrase change died on a raw TypeError from the nulled map.
+  let lockEpoch = 0;
 
-  const persist = async (useKey = key, useHeader = header, useEntries = entries) => {
+  const persist = async (useKey = key, useHeader = header, useEntries = entries, epochAtStart = null) => {
     const payload = await encryptPaddedJson(useKey, { entries: [...useEntries.values()] }, payloadAad(useHeader));
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
     storage.write(JSON.stringify({ ...useHeader, payload }));
   };
 
@@ -353,6 +366,7 @@ async function buildVault({ storage, iterations }) {
     // Drop the key and every decrypted entry. The sealed blob in
     // storage is untouched — locking never destroys data.
     lock() {
+      lockEpoch++;
       key = null;
       entries = null;
     },
@@ -363,6 +377,7 @@ async function buildVault({ storage, iterations }) {
     async addEntry({ kind, label, secret, origin = null } = {}) {
       requireUnlocked();
       validateEntryFields({ kind, label, secret, origin });
+      const epochAtStart = lockEpoch;
       const entry = {
         id: globalThis.crypto.randomUUID(),
         kind,
@@ -380,7 +395,7 @@ async function buildVault({ storage, iterations }) {
       // ordinary write sealed it into the stored vault.
       const nextEntries = new Map(entries);
       nextEntries.set(entry.id, entry);
-      await persist(key, header, nextEntries);
+      await persist(key, header, nextEntries, epochAtStart);
       entries = nextEntries;
       return { ...entry };
     },
@@ -405,6 +420,7 @@ async function buildVault({ storage, iterations }) {
       if (!entry) {
         throw new Error("no such entry");
       }
+      const epochAtStart = lockEpoch;
       // Same validation as addEntry (CLAUDE-SHROUD-12, fixing
       // GROK-59 F3): an update may not seal values an add would refuse.
       validateEntryFields({
@@ -429,7 +445,7 @@ async function buildVault({ storage, iterations }) {
       // next ordinary write sealed the "failed" change.
       const nextEntries = new Map(entries);
       nextEntries.set(id, next);
-      await persist(key, header, nextEntries);
+      await persist(key, header, nextEntries, epochAtStart);
       entries = nextEntries;
       return { ...next };
     },
@@ -439,12 +455,13 @@ async function buildVault({ storage, iterations }) {
       if (!entries.has(id)) {
         throw new Error("no such entry");
       }
+      const epochAtStart = lockEpoch;
       // CLAUDE-SHROUD-38 (GROK-72 F1): same persist-first pattern
       // as updateEntry above — a throwing write must leave the
       // in-memory entries exactly as they were.
       const nextEntries = new Map(entries);
       nextEntries.delete(id);
-      await persist(key, header, nextEntries);
+      await persist(key, header, nextEntries, epochAtStart);
       entries = nextEntries;
     },
 
@@ -454,6 +471,12 @@ async function buildVault({ storage, iterations }) {
     async changePassphrase(nextPassphrase) {
       requireUnlocked();
       requirePassphrase(nextPassphrase);
+      // Capture the entry map alongside the epoch (CLAUDE-SHROUD-50):
+      // lock() nulls the closure's map, so reading it after the
+      // derive awaits below would hand persist() null instead of
+      // the entries this change was sealing.
+      const epochAtStart = lockEpoch;
+      const entriesAtStart = entries;
       // CLAUDE-SHROUD-35 (GROK-71 F1): derive the new key and header
       // into LOCALS and persist with them; assign key/header only
       // after the write succeeds. The old code swapped key/header
@@ -473,7 +496,7 @@ async function buildVault({ storage, iterations }) {
         ...fields,
         verifier: await encryptJson(nextKey, VERIFIER_PLAINTEXT, headerAad(fields)),
       };
-      await persist(nextKey, nextHeader);
+      await persist(nextKey, nextHeader, entriesAtStart, epochAtStart);
       key = nextKey;
       header = nextHeader;
     },

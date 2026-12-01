@@ -218,6 +218,60 @@ test("an addEntry whose write throws leaves the in-memory and stored entries unc
   );
 });
 
+test("a lock that lands while an update is being sealed stops the write (CLAUDE-SHROUD-50, GROK-76 F1)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const added = await vault.addEntry(SAMPLE);
+  const sealedBefore = storage.read();
+  // Start the update, then lock in the same task: the lock lands
+  // inside persist()'s sealing await, before the write.
+  const inFlight = vault.updateEntry(added.id, { label: "Edited after lock", secret: "edited invented secret" });
+  vault.lock();
+  await assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked");
+  assert.equal(storage.read(), sealedBefore, "the stored blob is byte-identical — nothing was written after the lock");
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(reopened.getEntry(added.id), added, "the stored vault still holds the entry as it was");
+});
+
+test("a lock that lands while an add or a remove is being sealed stops the write (CLAUDE-SHROUD-50, GROK-76 F1)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const added = await vault.addEntry(SAMPLE);
+  const sealedBefore = storage.read();
+  const inFlightAdd = vault.addEntry({ kind: "note", label: "Added after lock", secret: "invented after-lock secret" });
+  vault.lock();
+  await assert.rejects(inFlightAdd, /the vault was locked while the change was being sealed/);
+  assert.equal(storage.read(), sealedBefore, "the failed-after-lock add sealed nothing");
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(reopened.listEntries().map((entry) => entry.label), [SAMPLE.label], "only the original entry is stored");
+  const inFlightRemove = reopened.removeEntry(added.id);
+  reopened.lock();
+  await assert.rejects(inFlightRemove, /the vault was locked while the change was being sealed/);
+  assert.equal(storage.read(), sealedBefore, "the failed-after-lock remove sealed nothing");
+  const again = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(again.getEntry(added.id), added, "the entry the locked remove targeted is still stored");
+});
+
+test("a lock that lands while a passphrase change is being sealed stops the re-seal (CLAUDE-SHROUD-50, GROK-76 F1)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const sealedBefore = storage.read();
+  const inFlight = vault.changePassphrase("a brand-new invented passphrase");
+  vault.lock();
+  await assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked");
+  assert.equal(storage.read(), sealedBefore, "the stored blob is byte-identical — no re-seal landed");
+  await assert.rejects(
+    () => openVault({ passphrase: "a brand-new invented passphrase", storage }),
+    /wrong passphrase or corrupted vault/,
+    "the new passphrase does not open the stored vault",
+  );
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.equal(reopened.listEntries().length, 1, "the old passphrase still opens the stored vault, entries intact");
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

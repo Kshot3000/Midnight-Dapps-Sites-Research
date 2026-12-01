@@ -125,7 +125,7 @@ test("slices 36, 37 and 38 still hold the boundaries the brief marks PASS", () =
     const src = code(f);
     for (const decl of ["async updateEntry(id, patch = {})", "async removeEntry(id)"]) {
       const body = src.slice(src.indexOf(decl), src.indexOf("\n    },\n", src.indexOf(decl)));
-      const write = body.indexOf("await persist(key, header, nextEntries);");
+      const write = body.indexOf("await persist(key, header, nextEntries, epochAtStart);");
       assert.ok(write > 0 && write < body.indexOf("entries = nextEntries;"), f + " C11 " + decl);
     }
   }
