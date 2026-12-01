@@ -1205,6 +1205,31 @@ Cache keys moved with the changed surface scripts:
 `vault-ui.js?v=15` and `popup-vault.js?v=15` (both HTML files,
 the app pins and the root guard).
 
+## Live Preview (testnet) mediation run (CLAUDE-LIVE-8)
+
+The slices above are simulated, and the page and popup still are —
+they hold no seed and make no network calls. The RUNNER path is now
+live on Preview (testnet), per the owner's order of 2026-11-30: the
+slice-1 review core judged real requests from the shared team
+wallet, and its decision was load-bearing. A `makeTransfer` request
+(10 tNIGHT self-transfer) reviewed **high** with default action
+**reject**; carrying the user's explicit approval for that exact
+testnet transfer, the runner submitted it through the local proof
+server 9.0.2 — transaction identifier
+`00b4259de7e0d44a931c133d898ae51ae472b0add7c03fcdd2617afc4327a0f2b2` —
+and the settled self-transfer was read back in the wallet state
+synced from the hosted Preview (testnet) indexer (full balance restored, new
+coin visible). A second request, `submitTransaction` naming
+mainnet, reviewed **blocked**; nothing was submitted for it and the
+balance was unchanged afterwards. Runbook:
+`RUNBOOK-LIVE-PREVIEW.md`; results:
+`live-run-results-2026-11-30.json`; the in-repo runner record is
+`live/run.mjs`. This supersedes the "no live Preview (testnet) run
+exists" wording in the slice sections above for the runner path
+only — the page, the popup, credential presentations and origin
+binding remain simulated / invented surface, exactly as the honesty
+boundary states.
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
