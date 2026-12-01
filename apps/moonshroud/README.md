@@ -1241,6 +1241,32 @@ Wiring guards pin the panel, the parse → review path, and the
 clear-the-buttons-before-the-note order. Cache key moved with
 the changed surface script: `popup.js?v=4` (the HTML, the app
 pins and the root guard).
+## Unshown-claim warning (slice 42)
+
+Slice 40 taught the review core to say so when a transfer, intent
+or signature hides the details being judged. The invented
+`presentCredential` review had the same hole: with no claim in the
+request it listed no proof and said nothing, so a user could be
+asked to present a credential without ever seeing what the
+presentation would prove about them.
+
+- **No claim shown warns at reject level.** A `presentCredential`
+  request whose claim is missing, blank (blank counts as none,
+  exactly like a blank origin since slice 16), or not a string now
+  warns "no claim is shown: you cannot see what this presentation
+  would prove about you — reject", and lists nothing under Proves.
+- **A shown claim is unchanged.** A request carrying a claim
+  still lists exactly that claim under Proves, with the existing
+  fresh-challenge, origin and tab-match warnings untouched.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic, and `presentCredential` remains invented surface (the
+DApp Connector 4.1.0 API has no such method), marked as such in
+every review.
+
 ## GROK-72 fix sweep (slice 38)
 
 Fixes the findings from GROK-72's entry edit + remove
