@@ -130,6 +130,7 @@ const entryPanel = document.querySelector("#pv-panel");
 const entryList = document.querySelector("#pv-entries");
 const revealedBox = document.querySelector("#pv-revealed");
 const revealedText = document.querySelector("#pv-revealed-text");
+const revealedHideButton = document.querySelector("#pv-revealed-hide");
 const labelInput = document.querySelector("#pv-entry-label");
 const kindInput = document.querySelector("#pv-entry-kind");
 const originInput = document.querySelector("#pv-entry-origin");
@@ -569,6 +570,10 @@ backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
 forgetButton.addEventListener("click", forget);
 filterInput.addEventListener("input", renderEntries);
+// Slice 34: Hide is the one explicit way to take a revealed secret
+// back off the screen — it runs clearRevealed() only: the vault
+// stays unlocked, the entry list stays rendered, nothing else moves.
+revealedHideButton.addEventListener("click", clearRevealed);
 
 setStatus(persistent
   ? "The vault's sealed blob persists in the extension storage area on this device. Create a vault with an invented passphrase, or open the one stored here."

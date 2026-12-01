@@ -143,6 +143,20 @@ test("page vault: create, add, metadata-only list, reveal on click, lock clears 
     { timeout: 20000 },
   );
 
+  // Slice 34: Hide takes the secret back off the screen without
+  // locking — the panel and entry list stay, the box hides, and a
+  // fresh Reveal shows the secret again.
+  await page.locator("#vault-revealed-hide").click();
+  assert.equal(await page.locator("#vault-revealed-text").textContent(), "");
+  assert.equal(await page.locator("#vault-revealed").isHidden(), true);
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#vault-revealed-text")?.textContent === "invented-secret-23",
+    undefined,
+    { timeout: 20000 },
+  );
+
   await page.locator("#vault-lock").click();
   await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
   assert.equal(await page.locator("#vault-revealed-text").textContent(), "");
@@ -241,6 +255,18 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
   assert.ok(!backup.includes("invented-passphrase-23"), "the passphrase is never in a backup");
   assert.ok(!backup.includes("invented-popup-secret-23"), "no plaintext secret in a backup");
 
+  await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#pv-revealed-text")?.textContent === "invented-popup-secret-23",
+    undefined,
+    { timeout: 20000 },
+  );
+
+  // Slice 34: same Hide contract in the popup.
+  await page.locator("#pv-revealed-hide").click();
+  assert.equal(await page.locator("#pv-revealed-text").textContent(), "");
+  assert.equal(await page.locator("#pv-revealed").isHidden(), true);
+  await page.locator("#pv-panel").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
   await page.waitForFunction(
     () => document.querySelector("#pv-revealed-text")?.textContent === "invented-popup-secret-23",
