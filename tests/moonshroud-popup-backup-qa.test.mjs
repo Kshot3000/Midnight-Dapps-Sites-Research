@@ -110,7 +110,13 @@ test("F1-F3 are marked RESOLVED exactly while the code no longer behaves as prob
   // "did not land" status, and the restore catch must NOT clear.
   const adapter = read("apps/moonshroud/src/chrome-storage.mjs");
   const restoreCatch = restore.slice(restore.indexOf("await storage.flush"));
-  const f1Open = !/cache = persisted/.test(adapter)
+  // CLAUDE-SHROUD-35 (GROK-70 F7): key the F1 check on the FLUSH
+  // body, not the whole adapter file — the adapter has
+  // `cache = persisted` twice (flush and refresh), so deleting
+  // the flush rollback that restore relies on used to leave this
+  // check green.
+  const flushBody = adapter.slice(adapter.indexOf("flush: async"), adapter.indexOf("refresh: async"));
+  const f1Open = !/cache = persisted/.test(flushBody)
     || !/did not land/.test(restoreCatch)
     || /storage\.clear\(\)/.test(restoreCatch);
   assert.equal(resolved(1), !f1Open);

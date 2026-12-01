@@ -108,3 +108,40 @@ test("the drift step also fails on untracked extension copies (CLAUDE-SHROUD-28)
   assert.match(workflow, /git status --porcelain -- apps\/moonshroud\/extension\/src/,
     "git diff ignores untracked files, so the drift step must also check git status");
 });
+
+// GROK-70 F5 (CLAUDE-SHROUD-35): the hardened guard still passed
+// four weakenings — a step-level `if: false` on the drift step
+// (only the job-level `if:` was forbidden), the drift `test -z`
+// reduced to a bare `git status --porcelain` that never fails,
+// `working-directory: apps/moonshroud` on the root-guard step so
+// the root guards never run, and `|| :` after the drift diff
+// (only `|| true` was forbidden). Pin all four shut. The workflow
+// itself needs no change for any of these.
+test("no step carries an if: — steps cannot be conditionally skipped (CLAUDE-SHROUD-35, GROK-70 F5)", () => {
+  const workflow = read(workflowPath);
+  const stepsBlock = workflow.slice(workflow.indexOf("\n    steps:"));
+  assert.doesNotMatch(stepsBlock, /\n\s+if:/, "no step under steps: may carry an if: condition");
+});
+
+test("no run: swallows its own failure with || or ; true (CLAUDE-SHROUD-35, GROK-70 F5)", () => {
+  const workflow = read(workflowPath);
+  assert.doesNotMatch(workflow, /\|\|/, "no step may fall back on failure (|| true, || :, || exit 0, ...)");
+  assert.doesNotMatch(workflow, /;\s*true\b/, "no step may append ; true");
+});
+
+test("the drift step requires the literal failing test -z on git status (CLAUDE-SHROUD-35, GROK-70 F5)", () => {
+  const workflow = read(workflowPath);
+  assert.ok(
+    workflow.includes('test -z "$(git status --porcelain -- apps/moonshroud/extension/src)"'),
+    "the drift step must fail on untracked copies via the literal test -z \"$(git status --porcelain -- apps/moonshroud/extension/src)\" — a bare git status prints and never fails",
+  );
+});
+
+test("the root-guard step is pinned as a block with no working-directory (CLAUDE-SHROUD-35, GROK-70 F5)", () => {
+  const workflow = read(workflowPath);
+  const rootStep = workflow.slice(workflow.indexOf("- name: Root guard suite"));
+  assert.match(rootStep, /^- name: Root guard suite \(includes the Moonshroud QA guards\)\n        run: npm test\s*$/,
+    "the root-guard step must be exactly name + run: npm test at the repo root");
+  assert.doesNotMatch(rootStep, /working-directory/,
+    "a working-directory on the root step would run the app suite instead of the root guards");
+});
