@@ -105,12 +105,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 6,
-    "vault-ui.js": 18,
+    "vault-ui.js": 19,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 21,
+    "popup-vault.js": 22,
   },
 };
 
@@ -120,14 +120,14 @@ const EXPECTED = {
 // an unversioned or differently-versioned import fails here.
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
-    "vault.mjs": 3,
+    "vault.mjs": 4,
     "storage.mjs": 1,
     "backup.mjs": 1,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 1,
     "chrome-storage.mjs": 3,
-    "vault.mjs": 3,
+    "vault.mjs": 4,
   },
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 2,
@@ -153,7 +153,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "58382230e597f1fe5a7280a3e595a48fcb51fbd2882e01297116782eb32383e4";
+const CORE_FINGERPRINT = "5cc9c3c4359636b57c36379e176b38c3263fb34fb906960bf5799c6880e1b338";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
