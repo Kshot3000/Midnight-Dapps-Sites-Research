@@ -156,10 +156,15 @@ test("review page: a pasted request is reviewed locally, never mediated, and bad
   await page.locator("#custom-review-button").click();
   assert.equal(await page.locator("#custom-review-error").isVisible(), true);
   assert.match(await page.locator("#custom-review-error").textContent(), /not valid JSON/);
+  // CLAUDE-SHROUD-57 (GROK-81 F1, the D7 half of GROK-78 F1): the
+  // reviewed-only note from the good paste above must not stay on
+  // screen beside the refusal error.
+  assert.equal(await page.locator("#decision-note").isHidden(), true);
   // Valid JSON that is not a request object reviews nothing either.
   await page.locator("#custom-request-text").fill(JSON.stringify({ origin: "https://shop.example" }));
   await page.locator("#custom-review-button").click();
   assert.match(await page.locator("#custom-review-error").textContent(), /not a reviewable request/);
+  assert.equal(await page.locator("#decision-note").isHidden(), true);
   // A clean pasted connect on Preview reviews as medium risk:
   // connect carries the core's session-identification warning.
   await page.locator("#custom-request-text").fill(
@@ -1168,6 +1173,64 @@ test("page vault: Open (not just Create) arms the idle auto-lock (CLAUDE-SHROUD-
     { timeout: 80000 },
   );
   assert.equal(await page.locator("#vault-entry-panel").isHidden(), true);
+});
+
+test("page vault: Create alone (no add, no click) arms the idle auto-lock (CLAUDE-SHROUD-57, GROK-81 F2)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-57");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-57");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  // No further activity at all: Create's own arming must lock the
+  // vault after the idle minute — until this step only a source
+  // pin held Create's arming on this surface (GROK-81 F2).
+  await page.waitForFunction(
+    () => document.querySelector("#vault-status")?.textContent.includes("auto-locked after 1 minute"),
+    undefined,
+    { timeout: 80000 },
+  );
+  assert.equal(await page.locator("#vault-entry-panel").isHidden(), true);
+});
+
+test("popup vault: Create alone (no add, no click) arms the idle auto-lock (CLAUDE-SHROUD-57, GROK-81 F2)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-57");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-57");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  // No further activity at all: Create's own arming must lock the
+  // vault after the idle minute (GROK-81 F2 — source pin only
+  // before this step).
+  await page.waitForFunction(
+    () => document.querySelector("#pv-status")?.textContent.includes("auto-locked after 1 minute"),
+    undefined,
+    { timeout: 80000 },
+  );
+  assert.equal(await page.locator("#pv-panel").isHidden(), true);
+});
+
+test("popup vault: Open (not just Create) arms the idle auto-lock (CLAUDE-SHROUD-57, GROK-81 F2)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-57o");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-57o");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  // The popup twin of the page's CLAUDE-SHROUD-51 step: Lock by
+  // hand (which disarms the timer), then Open again — the Open
+  // path itself must re-arm the idle timer, with no further
+  // activity on the surface.
+  await page.locator("#pv-lock").click();
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-57o");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  await page.locator("#pv-panel").waitFor({ state: "visible" });
+  await page.waitForFunction(
+    () => document.querySelector("#pv-status")?.textContent.includes("auto-locked after 1 minute"),
+    undefined,
+    { timeout: 80000 },
+  );
+  assert.equal(await page.locator("#pv-panel").isHidden(), true);
 });
 
 test("popup vault: an unlocked vault auto-locks after 1 idle minute (CLAUDE-SHROUD-37)", async (t) => {

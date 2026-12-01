@@ -295,6 +295,20 @@ async function buildVault({ storage, iterations }) {
   // decrypted entry map into the locked object; an in-flight
   // passphrase change died on a raw TypeError from the nulled map.
   let lockEpoch = 0;
+  // CLAUDE-SHROUD-55 (GROK-80 F5): mutations are refused while
+  // another is still sealing. Two mutations started together used
+  // to build their next maps from the same live map and commit in
+  // completion order — last-writer-wins on the whole map: two
+  // concurrent adds stored only the second, and a remove racing an
+  // update reported success while the entry stayed stored.
+  let mutationBusy = false;
+  const serialized = async (fn) => {
+    if (mutationBusy) {
+      throw new Error("another vault change is still being sealed; wait for it to finish and try again");
+    }
+    mutationBusy = true;
+    try { return await fn(); } finally { mutationBusy = false; }
+  };
 
   const persist = async (useKey = key, useHeader = header, useEntries = entries, epochAtStart = null) => {
     const payload = await encryptPaddedJson(useKey, { entries: [...useEntries.values()] }, payloadAad(useHeader));
@@ -374,7 +388,7 @@ async function buildVault({ storage, iterations }) {
     // Add an entry. `kind` is one of ENTRY_KINDS; `secret` is the
     // sensitive value (a password, a credential reference, note text)
     // and only ever exists inside the ciphertext or unlocked memory.
-    async addEntry({ kind, label, secret, origin = null } = {}) {
+    async addEntry({ kind, label, secret, origin = null } = {}) { return serialized(async () => {
       requireUnlocked();
       validateEntryFields({ kind, label, secret, origin });
       const epochAtStart = lockEpoch;
@@ -398,7 +412,7 @@ async function buildVault({ storage, iterations }) {
       await persist(key, header, nextEntries, epochAtStart);
       entries = nextEntries;
       return { ...entry };
-    },
+    }); },
 
     // One entry, secret included — the caller asked for it explicitly.
     getEntry(id) {
@@ -414,7 +428,7 @@ async function buildVault({ storage, iterations }) {
       return [...entries.values()].map(({ id, kind, label, origin }) => ({ id, kind, label, origin }));
     },
 
-    async updateEntry(id, patch = {}) {
+    async updateEntry(id, patch = {}) { return serialized(async () => {
       requireUnlocked();
       const entry = entries.get(id);
       if (!entry) {
@@ -448,9 +462,9 @@ async function buildVault({ storage, iterations }) {
       await persist(key, header, nextEntries, epochAtStart);
       entries = nextEntries;
       return { ...next };
-    },
+    }); },
 
-    async removeEntry(id) {
+    async removeEntry(id) { return serialized(async () => {
       requireUnlocked();
       if (!entries.has(id)) {
         throw new Error("no such entry");
@@ -463,12 +477,12 @@ async function buildVault({ storage, iterations }) {
       nextEntries.delete(id);
       await persist(key, header, nextEntries, epochAtStart);
       entries = nextEntries;
-    },
+    }); },
 
     // Re-seal the same entries under a new passphrase (fresh salt).
     // The caller must already hold the vault unlocked — this is a
     // change by the owner, never a recovery path.
-    async changePassphrase(nextPassphrase) {
+    async changePassphrase(nextPassphrase) { return serialized(async () => {
       requireUnlocked();
       requirePassphrase(nextPassphrase);
       // Capture the entry map alongside the epoch (CLAUDE-SHROUD-50):
@@ -499,6 +513,6 @@ async function buildVault({ storage, iterations }) {
       await persist(nextKey, nextHeader, entriesAtStart, epochAtStart);
       key = nextKey;
       header = nextHeader;
-    },
+    }); },
   };
 }

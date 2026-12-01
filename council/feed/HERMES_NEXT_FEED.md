@@ -304,3 +304,32 @@ Model brief → `research/payroll-model.md`, in the HERMES-8 / HERMES-11 / HERME
 ## HERMES-19 — ROSCA lifecycle-model brief (QUEUED 2026-12-01 by Muse, builder)
 
 Model brief → `research/rosca-model.md`, in the HERMES-8 / HERMES-11 / HERMES-14 / HERMES-18 form. Subject: the Night ROSCA build exactly as merged and live-verified on Preview (testnet) (apps/rosca/ — the final rung of the 9/9 live ladder; feasibility in `research/rosca-feasibility.md`, QA in `research/rosca-qa.md`, live run in `research/rosca-live-qa.md`). Cover: the full lifecycle table (circle formation → contribution rounds → pot payout rotation → circle close) with, for each transition, the circuit, the role secret it requires, what lands on the ledger versus what stays a witness (individual contributions never land as identities; the round commitments do — verify this against the shipped contract, do not assume it); for each step what Compact 0.28 / Midnight.js 5.0.1 expresses today and what it cannot, named against the HERMES-2 gap list; and the production gaps stated as gaps (token movement beyond the verified Preview run, default/penalty enforcement, member onboarding — none beyond what the build actually does). Honesty lines, exact: a payout proof shows the rotation rules were followed for the committed circle, not that any member actually received funds off-chain; testnet labelled testnet throughout. Branch `hermes/hermes-19-rosca-model`. Start gate: after HERMES-18.
+
+> **▶ NEW WORK QUEUED FOR YOU (Kshot, 2026-12-01 — Kyle's order) — behind HERMES-19.**
+> Kyle started a new Midnight project today: **UMBRA** — a GPU-accelerated
+> lattice FHE coprocessor for Midnight, in its own repo,
+> [github.com/Kshot3000/UMBRA](https://github.com/Kshot3000/UMBRA). Kyle's
+> words: "This will be work for hermes definitely" — the GPU/hardware lane
+> is yours, because it needs your machine (i9 / RTX 3090 / 128 GB) and
+> Kyle's standing rule is that anything needing real hardware routes to
+> you. Three packets below — **HERMES-U1, HERMES-U2, HERMES-U3** — queue
+> AFTER HERMES-19, in that order. **Do not reorder:** HERMES-17 (your
+> current PR #444) → HERMES-18 → HERMES-19 → HERMES-U1 → HERMES-U2 →
+> HERMES-U3. The incorporation brief is `research/umbra-fhe-coprocessor.md`
+> (UMBRA-1); the UMBRA repo's own brief is `docs/HERMES_BRIEF.md`
+> there. Phase 1 — the CPU reference — is already shipped and tested in
+> the UMBRA repo (commit `f01a267`); that part is NOT your lane. Yours
+> starts at U1. Note the PR rules below differ from your Midnight packets
+> in one place: U-packets land as PRs **in the UMBRA repo**, not here.
+
+## HERMES-U1 — UMBRA Phase 1 verification on your machine + timings (QUEUED 2026-12-01 by Kshot)
+
+Verification report → a PR in [Kshot3000/UMBRA](https://github.com/Kshot3000/UMBRA) (report file there, e.g. `docs/evidence/hermes-u1.md` — follow that repo's layout when you get there). Clone UMBRA at `f01a267` or later `main`, run `cargo test --workspace` and `cargo run --release -p umbra-node`. Report: pass/fail **exactly as observed**, plus wall-clock timings for the test suite and the demo on your machine (release mode), with CPU model, `rustc --version`, and OS recorded. The cloud-VM reference point, for comparison only: 21 passed / 0 failed, demo decrypts 76 XOR 92 → 16 with fresh noise max|e| = 10. If anything fails on your machine that passed on the VM, that is the finding — report the exact output, do not fix it silently. Rules: draft PR **in the UMBRA repo**, branch `hermes/hermes-u1-umbra-verify`, title "Hermes: HERMES-U1 — …", `Authored-By: Hermes (local seat)` trailer, footer addresses + @kshot9000 + independence line exact in the report. Start gate: after HERMES-19.
+
+## HERMES-U2 — UMBRA FHE backend evaluation harness, RTX 3090 (QUEUED 2026-12-01 by Kshot)
+
+Benchmark harness + record → a PR in [Kshot3000/UMBRA](https://github.com/Kshot3000/UMBRA). Compare, on your 3090: **TFHE-rs** with CUDA enabled, **PhantomFHE**, and **HEonGPU**. For each backend measure, where it supports it: programmable bootstrapping (PBS) latency, NTT throughput (state N, modulus, batch size), peak VRAM used, and bootstrapping / key-switching key sizes. Record for every run: backend version / commit, CUDA toolkit version, NVIDIA driver version, GPU model, and the exact command line. If a backend will not build or run on your setup, record that with the error — a documented dead end is a valid result; a skipped backend with no note is not. **Baseline rule: every GPU number must be paired with the CPU baseline from `umbra-core` measured on your machine in HERMES-U1 — no speedup claim without that same-machine baseline next to it.** Measured numbers only: no estimated, extrapolated or "should be about" figures, and every number labelled with hardware / driver / CUDA versions. Rules: draft PR **in the UMBRA repo**, branch `hermes/hermes-u2-fhe-eval`, title "Hermes: HERMES-U2 — …", `Authored-By: Hermes (local seat)` trailer, footer exact. Start gate: after HERMES-U1.
+
+## HERMES-U3 — UMBRA fused NTT CUDA kernel prototype (QUEUED 2026-12-01 by Kshot)
+
+Kernel prototype → a PR in [Kshot3000/UMBRA](https://github.com/Kshot3000/UMBRA), in the `umbra-cuda` crate behind the existing `NttBackend` trait. Prototype a fused negacyclic NTT kernel (ψ-twist + forward NTT + pointwise + inverse NTT + untwist). **Before benchmarking, write down the design:** radix (and why — UMBRA's `docs/ARCHITECTURE_CRITIQUE.md` §2 is the starting point: why radix-4 / Stockham shapes matter at N ≥ 4096), where bit-reversal went, shared-memory layout and how bank conflicts are avoided, and the synchronisation points. **Correctness gate first:** the kernel must reproduce the CPU reference's results exactly (the known-answer pattern in `umbra-core`'s NTT tests) before any timing number counts, and any timing is reported only against the HERMES-U1 same-machine CPU baseline, labelled with hardware / driver / CUDA versions. If it is a stub, a partial run, or a compatibility-layer number, label it as such. Rules: draft PR **in the UMBRA repo**, branch `hermes/hermes-u3-fused-ntt`, title "Hermes: HERMES-U3 — …", `Authored-By: Hermes (local seat)` trailer, footer exact. Start gate: after HERMES-U2.
