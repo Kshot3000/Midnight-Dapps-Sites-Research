@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { exportSealedBackup, importSealedBackup } from "../src/backup.mjs";
+import { createChromeStorageCache, POPUP_VAULT_KEY } from "../src/chrome-storage.mjs";
 import { createMemoryStorage, createVault, openVault } from "../src/vault.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -49,7 +50,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=41"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=42"/);
   assert.match(html, /src="\.\/popup\.js\?v=6"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -642,4 +643,61 @@ test("popup Forget re-entry + flush-failure guards hold (CLAUDE-SHROUD-55, GROK-
     const body = ui.slice(ui.indexOf(fn), ui.indexOf(fn) + 2600);
     assert.match(body, /if \(!vault\)/, `${fn} keeps the external-drop status`);
   }
+});
+
+// CLAUDE-SHROUD-77: the popup's Export was the one guarded action
+// that never re-read the storage area first. Create / Open /
+// Restore / Forget all call storage.refresh() before acting
+// (CLAUDE-SHROUD-24: a guarded decision is never made from a cache
+// known to be stale, even if a change event was missed), but
+// exportBackup() went straight to exportSealedBackup(storage) —
+// and over the chrome-storage adapter, whose read() is this
+// instance's synchronous CACHE, slice 75's double re-read inside
+// the export all read that same cache: a replacement another
+// window committed whose onChanged event this instance missed
+// was invisible to every one of them, and the export handed out
+// a backup of the stale cached vault while the area held the
+// replacement — the slice-75 harm, one layer up, through the
+// one surface slice 75's fix could not reach.
+test("the popup export re-reads the storage area before exporting (CLAUDE-SHROUD-77)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const body = fn(ui, "async function exportBackup()");
+  const refreshAt = body.indexOf("await storage.refresh?.();");
+  const exportAt = body.indexOf("await exportSealedBackup(storage)");
+  assert.notEqual(refreshAt, -1, "exportBackup must refresh the area before exporting");
+  assert.notEqual(exportAt, -1, "exportBackup must still export through the backup core");
+  assert.ok(refreshAt < exportAt, "the refresh must come before the export it guards");
+});
+
+test("a missed change event leaves the popup cache stale, and refresh-then-export backs up the stored vault (CLAUDE-SHROUD-77)", async () => {
+  const map = new Map();
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  // No onChanged listener: the missed-event case refresh() exists
+  // for. This instance creates and caches vault A.
+  const storage = await createChromeStorageCache({ area });
+  const vaultA = await createVault({ passphrase: "invented export-refresh passphrase A", storage, iterations: 1_000 });
+  await vaultA.addEntry({ kind: "note", label: "Invented vault A entry", secret: "invented A secret", origin: null });
+  await storage.flush();
+  const blobA = map.get(POPUP_VAULT_KEY);
+  // Another window replaces the stored vault with vault B; the
+  // commit lands in the area but this instance is never notified.
+  const memoryB = createMemoryStorage();
+  await createVault({ passphrase: "invented export-refresh passphrase B", storage: memoryB, iterations: 1_000 });
+  const blobB = memoryB.read();
+  assert.notEqual(blobB, blobA);
+  map.set(POPUP_VAULT_KEY, blobB);
+  // The hazard, at core level: the cache still serves A, and an
+  // export from the cache alone hands out A's backup — slice 75's
+  // re-reads cannot see past a synchronous cache.
+  assert.equal(storage.read(), blobA, "the cache is stale after the missed event");
+  assert.equal(await exportSealedBackup(storage), blobA, "exporting from the stale cache backs up the replaced vault");
+  // The slice-77 popup sequence — refresh, then export — backs up
+  // the vault the area actually holds.
+  await storage.refresh();
+  assert.equal(await exportSealedBackup(storage), blobB, "refresh-then-export backs up the stored vault");
 });

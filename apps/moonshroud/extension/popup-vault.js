@@ -571,6 +571,20 @@ async function changePassphrase() {
 
 async function exportBackup() {
   try {
+    // Same stale-cache guard as Create / Open / Restore / Forget
+    // (CLAUDE-SHROUD-24, GROK-65 F1) — Export was the one guarded
+    // action missing it (CLAUDE-SHROUD-77). Over the
+    // chrome-storage adapter, read() is this instance's
+    // synchronous cache, so slice 75's double re-read inside
+    // exportSealedBackup all read that same cache: a replacement
+    // another window committed whose change event this instance
+    // missed was invisible to them, and the export handed out a
+    // backup of the stale cached vault while the area held the
+    // replacement. Re-read the area first, so the backup is of
+    // the vault actually stored. (The review page needs no such
+    // step: its Web Storage adapter reads the backend live on
+    // every read, so slice 75's re-reads are real reads there.)
+    await storage.refresh?.();
     backupText.value = await exportSealedBackup(storage);
     setStatus("Sealed backup shown in the backup box. It is ciphertext only — the passphrase is not in it — but anyone with the text and the passphrase has the vault, so keep it like a secret. A backup is your copy outside this device profile: if this profile is lost or you forget the vault here, a copied backup is the only way back in.");
   } catch (error) {
