@@ -22,9 +22,9 @@
 // not a reviewable request object, gets an error line and reviews
 // nothing.
 
-import { reviewRequest } from "./src/review.mjs";
-import { SAMPLE_REQUESTS } from "./src/samples.mjs";
-import { createMediator, createSimulatedWallet } from "./src/mediate.mjs";
+import { reviewRequest } from "./src/review.mjs?v=1";
+import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=1";
 
 const sampleList = document.querySelector("#sample-list");
 const resultsBox = document.querySelector("#results");

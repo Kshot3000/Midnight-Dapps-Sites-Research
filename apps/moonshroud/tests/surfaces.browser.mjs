@@ -169,19 +169,49 @@ test("page vault: create, add, metadata-only list, reveal on click, lock clears 
   assert.ok(!(await page.locator("body").textContent()).includes("invented-secret-23"),
     "the secret must not render anywhere before Reveal");
 
+  // CLAUDE-SHROUD-48 (GROK-74 F3): while unlocked with nothing
+  // revealed, the Hide button is not visible — it is reachable
+  // only while a secret is showing.
+  assert.equal(await page.locator("#vault-revealed-hide").isVisible(), false,
+    "the Hide button must not be visible while nothing is revealed");
+  // CLAUDE-SHROUD-48 (GROK-74 F2): half-type into the add-entry
+  // label, the filter and the new-passphrase field BEFORE Reveal;
+  // Hide must leave every one of them — and the status, the entry
+  // list and the Lock button — exactly as it found them.
+  await page.locator("#vault-entry-label").fill("Half-typed next label");
+  await page.locator("#vault-entry-filter").fill("Invented");
+  await page.locator("#vault-new-passphrase").fill("half-typed-new-pass-48");
+
   await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
   await page.waitForFunction(
     () => document.querySelector("#vault-revealed-text")?.textContent === "invented-secret-23",
     undefined,
     { timeout: 20000 },
   );
+  const statusBeforeHide = await page.locator("#vault-status").textContent();
+  const entriesBeforeHide = await page.locator("#vault-entries").innerHTML();
+  const lockBeforeHide = await page.locator("#vault-lock").textContent();
 
   // Slice 34: Hide takes the secret back off the screen without
   // locking — the panel and entry list stay, the box hides, and a
   // fresh Reveal shows the secret again.
   await page.locator("#vault-revealed-hide").click();
+  assert.equal(await page.locator("#vault-entries").innerHTML(), entriesBeforeHide,
+    "Hide must not change the entry list HTML (GROK-74 F2)");
   assert.equal(await page.locator("#vault-revealed-text").textContent(), "");
   assert.equal(await page.locator("#vault-revealed").isHidden(), true);
+  assert.equal(await page.locator("#vault-status").textContent(), statusBeforeHide,
+    "Hide must not change the status text (GROK-74 F2)");
+  assert.equal(await page.locator("#vault-entry-label").inputValue(), "Half-typed next label",
+    "Hide must not wipe the half-typed add-entry label (GROK-74 F2)");
+  assert.equal(await page.locator("#vault-entry-filter").inputValue(), "Invented",
+    "Hide must not wipe the half-typed filter (GROK-74 F2)");
+  assert.equal(await page.locator("#vault-new-passphrase").inputValue(), "half-typed-new-pass-48",
+    "Hide must not wipe the half-typed new passphrase (GROK-74 F2)");
+  assert.equal(await page.locator("#vault-lock").textContent(), lockBeforeHide,
+    "Hide must not change the Lock button (GROK-74 F2)");
+  assert.equal(await page.locator("#vault-lock").isVisible(), true,
+    "the vault stays unlocked across Hide — the Lock button stays visible");
   await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
   await page.waitForFunction(
@@ -288,17 +318,45 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
   assert.ok(!backup.includes("invented-passphrase-23"), "the passphrase is never in a backup");
   assert.ok(!backup.includes("invented-popup-secret-23"), "no plaintext secret in a backup");
 
+  // CLAUDE-SHROUD-48 (GROK-74 F3): while unlocked with nothing
+  // revealed, the popup's Hide button is not visible either.
+  assert.equal(await page.locator("#pv-revealed-hide").isVisible(), false,
+    "the Hide button must not be visible while nothing is revealed");
+  // CLAUDE-SHROUD-48 (GROK-74 F2): half-type into the popup's
+  // add-entry label, filter and new-passphrase fields BEFORE
+  // Reveal; Hide must leave all of them untouched.
+  await page.locator("#pv-entry-label").fill("Half-typed popup label");
+  await page.locator("#pv-entry-filter").fill("Invented");
+  await page.locator("#pv-new-passphrase").fill("half-typed-popup-pass-48");
+
   await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
   await page.waitForFunction(
     () => document.querySelector("#pv-revealed-text")?.textContent === "invented-popup-secret-23",
     undefined,
     { timeout: 20000 },
   );
+  const pvStatusBeforeHide = await page.locator("#pv-status").textContent();
+  const pvEntriesBeforeHide = await page.locator("#pv-entries").innerHTML();
+  const pvLockBeforeHide = await page.locator("#pv-lock").textContent();
 
   // Slice 34: same Hide contract in the popup.
   await page.locator("#pv-revealed-hide").click();
+  assert.equal(await page.locator("#pv-entries").innerHTML(), pvEntriesBeforeHide,
+    "Hide must not change the entry list HTML (GROK-74 F2)");
   assert.equal(await page.locator("#pv-revealed-text").textContent(), "");
   assert.equal(await page.locator("#pv-revealed").isHidden(), true);
+  assert.equal(await page.locator("#pv-status").textContent(), pvStatusBeforeHide,
+    "Hide must not change the status text (GROK-74 F2)");
+  assert.equal(await page.locator("#pv-entry-label").inputValue(), "Half-typed popup label",
+    "Hide must not wipe the half-typed add-entry label (GROK-74 F2)");
+  assert.equal(await page.locator("#pv-entry-filter").inputValue(), "Invented",
+    "Hide must not wipe the half-typed filter (GROK-74 F2)");
+  assert.equal(await page.locator("#pv-new-passphrase").inputValue(), "half-typed-popup-pass-48",
+    "Hide must not wipe the half-typed new passphrase (GROK-74 F2)");
+  assert.equal(await page.locator("#pv-lock").textContent(), pvLockBeforeHide,
+    "Hide must not change the Lock button (GROK-74 F2)");
+  assert.equal(await page.locator("#pv-lock").isVisible(), true,
+    "the vault stays unlocked across Hide — the Lock button stays visible");
   await page.locator("#pv-panel").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
   await page.waitForFunction(
@@ -1210,4 +1268,127 @@ test("popup: Cancel edit clears the edit secret, and an empty-label save clears 
   await page.locator("#pv-entry-edit-panel").waitFor({ state: "visible" });
   await page.locator("#pv-panel").waitFor({ state: "visible" });
   assert.match(await page.locator("#pv-entries").textContent(), /Invented popup cancel entry/);
+});
+
+// GROK-74 F6 (CLAUDE-SHROUD-48): the popup Forget's "nothing was
+// stored" wording was pinned by text order only — no DOM test
+// pressed Forget on an empty area (GROK-74's A5 mutation forced
+// the removal wording and passed every suite). Drive the shipped
+// popup against a fake chrome.storage.local that starts EMPTY
+// and read the status the user would see.
+test("popup: Forget on an empty storage area says nothing was stored, so nothing was removed (CLAUDE-SHROUD-48, GROK-74 F6)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    const listeners = [];
+    const fire = (key) => {
+      const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+      for (const fn of listeners) fn(change, "local");
+    };
+    window.__vaultArea = map;
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => { for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); } },
+          remove: async (k) => { map.delete(k); fire(k); },
+        },
+        onChanged: { addListener: (fn) => listeners.push(fn) },
+      },
+    };
+  });
+  await page.locator("#pv-forget").click();
+  await statusIs(page, "#pv-status", "nothing was stored, so nothing was removed");
+  assert.equal(await page.evaluate(() => window.__vaultArea.size), 0,
+    "Forget on an empty area leaves the area empty");
+});
+
+// GROK-74 F4 (CLAUDE-SHROUD-48): the R1 two-window behaviour test
+// in vault-popup.test.mjs models the popup restore catch instead
+// of running it. This test drives the SHIPPED popup restore: a
+// backup restore whose set() rejects (simulated quota), while a
+// pre-loaded second vault arrives through the injected onChanged
+// fan-out DURING that failing write (the fake area persists the
+// second vault and fires the change, then throws — another window
+// landing its vault inside this window's storage round-trip).
+// The shipped catch must leave the second vault in the area, and
+// it must still open with its own passphrase.
+test("popup: a shipped restore whose write fails leaves a second vault that arrived mid-write intact in the area (CLAUDE-SHROUD-48, GROK-74 F4)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    const listeners = [];
+    const fire = (key) => {
+      const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+      for (const fn of listeners) fn(change, "local");
+    };
+    window.__vaultArea = map;
+    window.__failSet = false;
+    window.__arrivingVault = null;
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => {
+            if (window.__failSet) {
+              // Another window's vault lands first, through the
+              // real fan-out, then this write rejects (simulated).
+              if (window.__arrivingVault !== null) {
+                const blob = window.__arrivingVault;
+                window.__arrivingVault = null;
+                map.set("moonshroud.vault.v1", blob);
+                fire("moonshroud.vault.v1");
+              }
+              throw new Error("QUOTA_BYTES quota exceeded (simulated)");
+            }
+            for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
+          },
+          remove: async (k) => { map.delete(k); fire(k); },
+        },
+        onChanged: { addListener: (fn) => listeners.push(fn) },
+      },
+    };
+  });
+  // Vault A: the one whose backup will fail to restore.
+  await page.locator("#pv-passphrase").fill("invented-passphrase-a-48");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-a-48");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented vault-a entry");
+  await page.locator("#pv-entry-secret").fill("invented-a-secret-48");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  await page.locator("#pv-backup-export").click();
+  await statusIs(page, "#pv-status", "Sealed backup shown in the backup box");
+  const backupA = await page.locator("#pv-backup-text").inputValue();
+  await page.locator("#pv-forget").click();
+  await statusIs(page, "#pv-status", "Forgotten");
+  assert.equal(await page.evaluate(() => window.__vaultArea.size), 0);
+  // Vault B: the second window's vault — capture its sealed blob
+  // straight from the area, then Forget it away again.
+  await page.locator("#pv-passphrase").fill("invented-passphrase-b-48");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-b-48");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented vault-b entry");
+  await page.locator("#pv-entry-secret").fill("invented-b-secret-48");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  const blobB = await page.evaluate(() => window.__vaultArea.get("moonshroud.vault.v1"));
+  assert.equal(typeof blobB, "string");
+  await page.locator("#pv-forget").click();
+  await statusIs(page, "#pv-status", "Forgotten");
+  assert.equal(await page.evaluate(() => window.__vaultArea.size), 0);
+  // Restore A with set() rejecting while B's vault arrives
+  // through the fan-out inside the failing write.
+  await page.evaluate((blob) => { window.__failSet = true; window.__arrivingVault = blob; }, blobB);
+  await page.locator("#pv-backup-text").fill(backupA);
+  await page.locator("#pv-backup-restore").click();
+  await statusIs(page, "#pv-status", "The restore did not land");
+  assert.equal(await page.evaluate(() => window.__vaultArea.get("moonshroud.vault.v1")), blobB,
+    "the second vault that arrived mid-write must survive the shipped restore catch in the area (GROK-74 F4)");
+  // And it still opens with its own passphrase.
+  await page.evaluate(() => { window.__failSet = false; });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-b-48");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented vault-b entry/);
 });

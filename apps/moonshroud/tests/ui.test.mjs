@@ -40,8 +40,8 @@ test("the page states the simulation and the honesty boundary before any result"
 
 test("the UI wires the real reviewer and samples, rendering with textContent only", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/review\.mjs"/);
-  assert.match(ui, /from "\.\/src\/samples\.mjs"/);
+  assert.match(ui, /from "\.\/src\/review\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/samples\.mjs\?v=1"/);
   assert.match(ui, /textContent/);
   assert.doesNotMatch(ui, /innerHTML/);
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=3"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=4"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
@@ -75,7 +75,7 @@ test("the page reviews a pasted request locally and never mediates it (CLAUDE-SH
 
 test("the UI runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/mediate\.mjs"/);
+  assert.match(ui, /from "\.\/src\/mediate\.mjs\?v=1"/);
   assert.match(ui, /createMediator/);
   assert.match(ui, /createSimulatedWallet/);
   assert.match(ui, /mediator\.log/);

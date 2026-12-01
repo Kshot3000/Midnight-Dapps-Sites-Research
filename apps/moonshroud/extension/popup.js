@@ -18,9 +18,9 @@
 // forwarded, not even to the simulated wallet stub. Invalid JSON, or
 // JSON that is not a reviewable request object, gets an error line
 // and reviews nothing.
-import { reviewRequest } from "./src/review.mjs";
-import { SAMPLE_REQUESTS } from "./src/samples.mjs";
-import { createMediator, createSimulatedWallet } from "./src/mediate.mjs";
+import { reviewRequest } from "./src/review.mjs?v=1";
+import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=1";
 
 const samplesEl = document.getElementById("samples");
 const reviewEl = document.getElementById("review");
