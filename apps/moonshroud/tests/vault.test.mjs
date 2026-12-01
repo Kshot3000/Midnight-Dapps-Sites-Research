@@ -753,6 +753,106 @@ test("a replacement that lands during a create's seal stops the create (CLAUDE-S
   assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
 });
 
+// CLAUDE-SHROUD-69: the slice-67 rollback verifies storage
+// holds the blob just written before writing the baseline back,
+// but that verification read is itself an await — a replacement
+// landing while it resolves leaves the read holding a stale
+// snapshot, and the rollback then wrote the baseline over the
+// replacement, destroying the stored vault it was meant to leave
+// alone. These tests gate persist's write (lock during it, the
+// slice-67 shape), then gate the rollback's first read and land
+// the replacement during its resolution: the mutation still
+// refuses with the slice-50 error, but the replacement is left
+// exactly as it landed and still opens.
+function rollbackReadGatedStorage(inner) {
+  let writeGate = null;
+  let readGate = null;
+  const mkGate = () => {
+    let release;
+    let entered;
+    const promise = new Promise((resolve) => { release = resolve; });
+    const enteredPromise = new Promise((resolve) => { entered = resolve; });
+    return { promise, release, entered, enteredPromise };
+  };
+  return {
+    storage: {
+      read: () => {
+        const snapshot = inner.read();
+        if (readGate) {
+          const armed = readGate;
+          readGate = null;
+          armed.entered();
+          return armed.promise.then(() => snapshot);
+        }
+        return snapshot;
+      },
+      write: (next) => {
+        if (writeGate) {
+          const armed = writeGate;
+          writeGate = null;
+          armed.entered();
+          return armed.promise.then(() => inner.write(next));
+        }
+        return inner.write(next);
+      },
+      clear: () => inner.clear(),
+    },
+    armWrite() {
+      writeGate = mkGate();
+      return writeGate;
+    },
+    armRead() {
+      readGate = mkGate();
+      return readGate;
+    },
+  };
+}
+
+test("a replacement that lands during the rollback read is not clobbered by an add's rollback (CLAUDE-SHROUD-69)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armWrite, armRead } = rollbackReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const replacement = await replacementBlob();
+  const write = armWrite();
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while locking", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await write.enteredPromise;
+  vault.lock();
+  const read = armRead();
+  write.release();
+  await read.enteredPromise;
+  inner.write(replacement);
+  read.release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked — the lock still wins");
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed — the rollback did not write over it");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+});
+
+test("a replacement that lands during the rollback read is not clobbered by a passphrase change's rollback (CLAUDE-SHROUD-69)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armWrite, armRead } = rollbackReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const replacement = await replacementBlob();
+  const write = armWrite();
+  const inFlight = vault.changePassphrase("a brand-new invented passphrase");
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await write.enteredPromise;
+  vault.lock();
+  const read = armRead();
+  write.release();
+  await read.enteredPromise;
+  inner.write(replacement);
+  read.release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked — the new key was not installed over the lock");
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed — the rollback did not write over it");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

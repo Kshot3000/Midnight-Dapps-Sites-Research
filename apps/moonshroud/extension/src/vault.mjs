@@ -448,7 +448,26 @@ async function buildVault({ storage, iterations }) {
     // alone (the slice-63 rule) and the refusal still stands.
     if (epochAtStart !== null && epochAtStart !== lockEpoch) {
       if (lastStoredBlob !== null && (await storage.read()) === nextBlob) {
-        await storage.write(lastStoredBlob);
+        // CLAUDE-SHROUD-69: that verification read is itself an
+        // await, and its snapshot can predate a replacement that
+        // landed while it was resolving — writing the baseline
+        // back on the stale snapshot alone clobbered the
+        // replacement, the slice-63 sin committed by the rollback
+        // itself (probe on main 2c35df3: gated write, lock during
+        // it, replacement landing during the rollback read's
+        // resolution — the mutation refused, but the stored vault
+        // was the rolled-back baseline and the replacement was
+        // gone). Re-read immediately before the write back and
+        // roll back only when storage STILL holds the blob just
+        // written; a replacement the fresh read can see is left
+        // exactly as it landed, and the refusal stands either
+        // way. A replacement whose own write is still in flight
+        // underneath the write back is outside what a read/write
+        // adapter contract can order — the slice-68 residual,
+        // stated honestly, not hidden.
+        if ((await storage.read()) === nextBlob) {
+          await storage.write(lastStoredBlob);
+        }
       }
       throw new Error("the vault was locked while the change was being sealed; nothing was written");
     }
