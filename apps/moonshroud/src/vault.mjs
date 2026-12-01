@@ -309,7 +309,7 @@ export async function openVault({ passphrase, storage } = {}) {
     throw new Error("unsupported vault format");
   }
   const vault = await buildVault({ storage });
-  await vault.unlockWith(passphrase, blob);
+  await vault.unlockWith(passphrase, blob, raw);
   // CLAUDE-SHROUD-62: the read above and the unlock are separated
   // by the awaited key derivation, so the storage can be replaced
   // while an open is in flight — forgotten and re-created, or a
@@ -351,6 +351,22 @@ async function buildVault({ storage, iterations }) {
   // concurrent adds stored only the second, and a remove racing an
   // update reported success while the entry stayed stored.
   let mutationBusy = false;
+  // CLAUDE-SHROUD-63: the last blob this vault knows its storage
+  // holds — the blob it was opened from, or the last blob its own
+  // persist() wrote. Slice 62 stopped a stale OPEN handing out a
+  // vault over a replaced storage, but a vault opened BEFORE the
+  // replacement (or while another surface held it open) still
+  // sealed its next write over whatever had replaced it: an
+  // external forget + re-create, or a backup import, from another
+  // tab/surface sharing the storage was silently destroyed by the
+  // stale vault's first addEntry / updateEntry / removeEntry /
+  // changePassphrase (probe on main 2e94e3a: stale add and stale
+  // passphrase change both fulfilled; the replacement vault's
+  // passphrase then opened nothing). persist() below re-reads the
+  // storage after sealing and refuses when it no longer holds
+  // this baseline, so a stale vault can never write again — it
+  // must be locked and the stored vault opened fresh.
+  let lastStoredBlob = null;
   const serialized = async (fn) => {
     if (mutationBusy) {
       throw new Error("another vault change is still being sealed; wait for it to finish and try again");
@@ -364,7 +380,18 @@ async function buildVault({ storage, iterations }) {
     if (epochAtStart !== null && epochAtStart !== lockEpoch) {
       throw new Error("the vault was locked while the change was being sealed; nothing was written");
     }
-    storage.write(JSON.stringify({ ...useHeader, payload }));
+    // CLAUDE-SHROUD-63: refuse to write over a storage that no
+    // longer holds the blob this vault last knew (see the
+    // lastStoredBlob note above). The check runs after the
+    // sealing await, so a replacement landing at any point up to
+    // the write is caught.
+    const current = await storage.read();
+    if ((current ?? null) !== lastStoredBlob) {
+      throw new Error("the stored vault changed since this vault was opened; nothing was written — lock this vault, open the stored vault, and try again");
+    }
+    const nextBlob = JSON.stringify({ ...useHeader, payload });
+    storage.write(nextBlob);
+    lastStoredBlob = nextBlob;
   };
 
   const requireUnlocked = () => {
@@ -393,7 +420,10 @@ async function buildVault({ storage, iterations }) {
     },
 
     // Internal: verify the passphrase against a stored blob and load it.
-    async unlockWith(passphrase, blob) {
+    // `raw` is the exact stored string the blob was parsed from
+    // (CLAUDE-SHROUD-63 baseline); it defaults to the canonical
+    // re-serialisation for callers that only hold the parsed blob.
+    async unlockWith(passphrase, blob, raw = null) {
       validateBlob(blob);
       const candidate = await deriveKey(passphrase, fromB64(blob.salt), blob.iterations);
       let verifier;
@@ -420,6 +450,7 @@ async function buildVault({ storage, iterations }) {
         verifier: blob.verifier,
       };
       entries = new Map(payload.entries.map((entry) => [entry.id, entry]));
+      lastStoredBlob = raw ?? JSON.stringify(blob);
     },
 
     isUnlocked() {
