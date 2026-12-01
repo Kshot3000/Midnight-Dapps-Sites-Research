@@ -645,6 +645,114 @@ test("a lock that lands during persist's write stops a remove and rolls the writ
   assert.equal(reopened.listEntries().length, 1, "the entry the locked-away remove targeted is still stored");
 });
 
+// CLAUDE-SHROUD-68: every persist() check guarded a point up to
+// and including the write, but nothing re-read the storage after
+// the write resolved — a replacement landing while the write was
+// in flight (after this persist's write landed, before its
+// resolution reached persist) left storage holding another
+// surface's vault while the mutation fulfilled and committed in
+// memory, silently diverging the two. These tests land the write,
+// replace the storage during its resolution, and pin the refusal:
+// the mutation rejects with the slice-68 error, nothing commits
+// in memory, the replacement is left exactly as it landed, and
+// the stale vault's later mutations refuse at the slice-63 check.
+function landingGatedWriteStorage(inner) {
+  let gate = null;
+  return {
+    storage: {
+      read: () => inner.read(),
+      write: (next) => {
+        const landed = inner.write(next);
+        if (gate) {
+          const armed = gate;
+          gate = null;
+          armed.entered();
+          return Promise.resolve(landed).then(() => armed.promise);
+        }
+        return landed;
+      },
+      clear: () => inner.clear(),
+    },
+    arm() {
+      let release;
+      let entered;
+      const promise = new Promise((resolve) => { release = resolve; });
+      const enteredPromise = new Promise((resolve) => { entered = resolve; });
+      gate = { promise, entered };
+      return { release, enteredPromise };
+    },
+  };
+}
+
+async function replacementBlob() {
+  const other = createMemoryStorage();
+  const vault = await createVault({ passphrase: "a different invented passphrase", storage: other, ...FAST });
+  await vault.addEntry({ kind: "note", label: "Replacement entry", secret: "invented replacement secret" });
+  return other.read();
+}
+
+test("a replacement that lands during persist's write resolution stops an add (CLAUDE-SHROUD-68)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = landingGatedWriteStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const replacement = await replacementBlob();
+  const { release, enteredPromise } = arm();
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while replaced", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the stored vault changed while the change was being sealed/);
+  await enteredPromise;
+  inner.write(replacement);
+  release();
+  await rejection;
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed");
+  assert.deepEqual(vault.listEntries().map((entry) => entry.label), [SAMPLE.label], "the refused add was not committed in memory");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+  await assert.rejects(
+    () => vault.addEntry({ kind: "note", label: "Later add", secret: "invented later secret" }),
+    /the stored vault changed since this vault was opened/,
+    "the stale vault's later mutations refuse at the slice-63 baseline check",
+  );
+});
+
+test("a replacement that lands during persist's write resolution stops a passphrase change (CLAUDE-SHROUD-68)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = landingGatedWriteStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const replacement = await replacementBlob();
+  const { release, enteredPromise } = arm();
+  const inFlight = vault.changePassphrase("a brand-new invented passphrase");
+  const rejection = assert.rejects(inFlight, /the stored vault changed while the change was being sealed/);
+  await enteredPromise;
+  inner.write(replacement);
+  release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), true, "the vault stays unlocked — no lock landed, and the new key was not installed");
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed");
+  await assert.rejects(
+    () => openVault({ passphrase: "a brand-new invented passphrase", storage }),
+    /wrong passphrase or corrupted vault/,
+    "the refused re-seal never became the stored vault",
+  );
+});
+
+test("a replacement that lands during a create's seal stops the create (CLAUDE-SHROUD-68)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = landingGatedWriteStorage(inner);
+  const replacement = await replacementBlob();
+  const { release, enteredPromise } = arm();
+  const inFlight = createVault({ passphrase: PASS, storage, ...FAST });
+  const rejection = assert.rejects(inFlight, /the stored vault changed while the change was being sealed/);
+  await enteredPromise;
+  inner.write(replacement);
+  release();
+  await rejection;
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });
