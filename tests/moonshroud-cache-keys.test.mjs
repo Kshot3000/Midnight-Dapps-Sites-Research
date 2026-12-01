@@ -41,6 +41,8 @@ import { test } from "node:test";
 // (idle auto-lock timer) -> keys 14 and 14.
 // GROK-75 changed shroud.css and popup.css (visual-only moonlit
 // shroud theme) -> keys 3 and 3.
+// GROK-77 changed shroud.css and popup.css again (bold black-and-white
+// theme, Midnight symbol, Moonshroud icon) -> keys 4 and 4.
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -51,12 +53,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 const EXPECTED = {
   "apps/moonshroud/index.html": {
-    "shroud.css": 3,
+    "shroud.css": 4,
     "shroud-ui.js": 2,
     "vault-ui.js": 14,
   },
   "apps/moonshroud/extension/popup.html": {
-    "popup.css": 3,
+    "popup.css": 4,
     "popup.js": 3,
     "popup-vault.js": 14,
   },
