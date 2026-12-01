@@ -41,6 +41,16 @@ export function normalizeOrigin(origin) {
   return typeof origin === "string" && origin.trim() ? origin : null;
 }
 
+// An amount counts as shown only when it carries visible content
+// (CLAUDE-SHROUD-44): a number (0 included, as slice 40 held) or a
+// non-blank string. Missing, null, blank-string and NaN amounts are
+// no amount at all, exactly like a blank origin (slice 16).
+function amountShown(amount) {
+  if (typeof amount === "string") return amount.trim().length > 0;
+  if (typeof amount === "number") return Number.isFinite(amount);
+  return amount !== undefined && amount !== null;
+}
+
 function base(method, origin) {
   return {
     method,
@@ -183,9 +193,12 @@ const REVIEWERS = {
     // judged (CLAUDE-SHROUD-40): a blank recipient is no recipient,
     // exactly like a blank origin (slice 16), and a missing amount
     // hides how much would move. Both are reject-level warnings.
+    // A blank amount is no amount either (CLAUDE-SHROUD-44): a
+    // whitespace-only string slipped past the slice-40 check and
+    // listed as the amount shown.
     if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the recipient: ${p.recipient}`);
     else r.warnings.push("no recipient is shown: you cannot see where this transfer would go — reject");
-    if (p.amount !== undefined && p.amount !== null && p.amount !== "") r.shares.push(`the amount: ${p.amount}`);
+    if (amountShown(p.amount)) r.shares.push(`the amount: ${p.amount}`);
     else r.warnings.push("no amount is shown: you cannot see how much this transfer would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("a transfer the user approves here is final once submitted");
@@ -197,7 +210,7 @@ const REVIEWERS = {
     const p = req.params ?? {};
     if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the intended recipient: ${p.recipient}`);
     else r.warnings.push("no intended recipient is shown: you cannot see where this intent would send value — reject");
-    if (p.amount !== undefined && p.amount !== null && p.amount !== "") r.shares.push(`the intended amount: ${p.amount}`);
+    if (amountShown(p.amount)) r.shares.push(`the intended amount: ${p.amount}`);
     else r.warnings.push("no intended amount is shown: you cannot see how much this intent would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("an intent the user approves here is final once submitted");
@@ -276,7 +289,10 @@ const REVIEWERS = {
     r.shares.push("which NightPass contract the credential belongs to (public)");
     r.keepsPrivate.push("the credential itself and every attribute behind the claim");
     r.keepsPrivate.push("your identity — the verifier learns the boolean, nothing else");
-    if (!p.challenge || p.challengeFresh !== true) {
+    // A blank challenge is no challenge (CLAUDE-SHROUD-44): a
+    // whitespace-only string is truthy, so it slipped past this
+    // check and a presentation bound to nothing reviewed clean.
+    if (typeof p.challenge !== "string" || !p.challenge.trim() || p.challengeFresh !== true) {
       r.warnings.push("no fresh challenge: a presentation without one can be replayed — reject");
     }
     if (normalizeOrigin(req.origin) == null) {

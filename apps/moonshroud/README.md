@@ -1268,6 +1268,31 @@ requires. The default stays reject for every review, and nothing
 here connects to a wallet or a network — reviews remain local and
 schematic.
 
+## Blank-detail warnings (slice 44)
+
+Slices 40 and 42 applied the blank-counts-as-none rule to the
+recipient, message and claim, but two details slipped through:
+
+- **Blank amount** (`makeTransfer`, `makeIntent`): the slice-40
+  check rejected a missing or empty-string amount, but a
+  whitespace-only amount listed under Shares as the amount
+  shown. A blank amount is no amount: it now warns "no amount
+  is shown: you cannot see how much this transfer / intent
+  would move — reject" at reject level and lists no amount. A
+  shown amount — including 0, as slice 40 held — is unchanged.
+- **Blank challenge** (`presentCredential`): a whitespace-only
+  challenge string is truthy, so it passed the fresh-challenge
+  check and a presentation bound to nothing reviewed clean
+  (`low`, no warnings). A challenge that is missing, blank or
+  not a string now takes the existing "no fresh challenge: a
+  presentation without one can be replayed — reject" warning.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
 ## Unshown-claim warning (slice 42)
 
 Slice 40 taught the review core to say so when a transfer, intent
