@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=11"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=12"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -267,4 +267,27 @@ test("slice 33: the page surface confirms the passphrase on create and on change
   assert.match(html, /Create refuses unless both fields match/);
   const row = html.slice(html.indexOf('id="vault-change-row"'), html.indexOf('id="vault-backup-text"'));
   assert.match(row, /id="vault-new-passphrase-confirm"/);
+});
+
+test("slice 34: the page surface wires a Hide control for a revealed secret — clearRevealed only, vault untouched", async () => {
+  const ui = await read("../vault-ui.js");
+  const html = await read("../index.html");
+  assert.match(html, /id="vault-revealed-hide"/);
+  assert.match(ui, /document\.querySelector\("#vault-revealed-hide"\)/);
+  // The Hide button lives inside the revealed box, so it is only
+  // reachable while a secret is actually showing.
+  const box = html.slice(html.indexOf('id="vault-revealed"'), html.indexOf('id="vault-entry-label"'));
+  assert.match(box, /id="vault-revealed-hide"/);
+  // Hide is wired straight to clearRevealed — existence asserted
+  // first (an indexOf of -1 must not pass as "wired").
+  assert.ok(ui.includes('revealedHideButton.addEventListener("click", clearRevealed);'),
+    "hide must be wired to clearRevealed");
+  // clearRevealed itself only empties the text and hides the box:
+  // it must not lock the vault or touch the entry list.
+  const crStart = ui.indexOf("function clearRevealed()");
+  const crBody = ui.slice(crStart, ui.indexOf("\n}", crStart) + 2);
+  assert.match(crBody, /revealedText\.textContent = "";/);
+  assert.match(crBody, /revealedBox\.hidden = true;/);
+  assert.ok(!crBody.includes(".lock()"), "hide must not lock the vault");
+  assert.ok(!crBody.includes("renderEntries"), "hide must not re-render the entry list");
 });

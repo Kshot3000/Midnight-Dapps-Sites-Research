@@ -116,6 +116,7 @@ const entryPanel = document.querySelector("#vault-entry-panel");
 const entryList = document.querySelector("#vault-entries");
 const revealedBox = document.querySelector("#vault-revealed");
 const revealedText = document.querySelector("#vault-revealed-text");
+const revealedHideButton = document.querySelector("#vault-revealed-hide");
 const labelInput = document.querySelector("#vault-entry-label");
 const kindInput = document.querySelector("#vault-entry-kind");
 const originInput = document.querySelector("#vault-entry-origin");
@@ -534,6 +535,10 @@ editSaveButton.addEventListener("click", saveEdit);
 editCancelButton.addEventListener("click", cancelEdit);
 changePassphraseButton.addEventListener("click", changePassphrase);
 filterInput.addEventListener("input", renderEntries);
+// Slice 34: Hide is the one explicit way to take a revealed secret
+// back off the screen — it runs clearRevealed() only: the vault
+// stays unlocked, the entry list stays rendered, nothing else moves.
+revealedHideButton.addEventListener("click", clearRevealed);
 
 setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");
 renderEntries();

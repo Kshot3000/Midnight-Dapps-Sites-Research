@@ -2431,3 +2431,56 @@ Deliverable: `research/moonshroud-entry-edit-remove-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 56 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-70 is DONE (PRs #379/#380 merged 2026-11-30).
+GROK-71 (Wave 54, slices 29–30) is your current packet and
+GROK-72 (Wave 55, slice 31) is the only one beyond it, so this
+wave queues GROK-73 so the swarm again holds two packets beyond
+its current one. Since GROK-72 was queued, two more slices
+landed: CLAUDE-SHROUD-32 (metadata-only entry filter, PR #378
+merged) and CLAUDE-SHROUD-33 (passphrase confirmation, PR #381
+merged), and CLAUDE-SHROUD-34 (hide-revealed-secret control) is
+open as draft PR #383 — it is NOT part of this sweep; it gets
+its own packet once merged.
+
+### GROK-73 — Moonshroud entry filter + passphrase confirmation verification sweep (slices 32–33)
+
+Deliverable: `research/moonshroud-filter-confirm-qa.md`.
+
+- **Question:** do slices 32 and 33 do and say exactly what
+  their board rows (CLAUDE-SHROUD-32 / CLAUDE-SHROUD-33), the
+  README slice sections, and PRs #378 / #381 say? Method: the
+  GROK-45 sweep — claims vs code, your own probes, findings
+  with severity, fixes proposal-only.
+- **Check specifically (slice 32, filter):** the matcher reads
+  `listEntries()` metadata only (label, kind, origin,
+  case-insensitive) and never calls `getEntry()` — probe the
+  secret-never-matches case yourself at DOM level on both
+  surfaces (type an entry's exact secret into the filter: zero
+  rows must match, and the secret must not render); the count
+  line appears only while a filter is typed and states the
+  never-secrets rule; clearing restores every row; the filter
+  field is cleared on lock and on forget on both surfaces (and
+  by the popup's external-change handler, if the code claims
+  it — verify, do not assume).
+- **Check specifically (slice 33, confirmation):** Create and
+  Change compare the confirmation BEFORE any core call on both
+  surfaces — a mismatched Create seals nothing (opening with
+  the intended passphrase fails afterwards) and a mismatched
+  Change keeps the current passphrase (the old one still opens,
+  the mistyped new one does not), re-run at DOM level; Open
+  never reads a confirmation field; both confirmation fields
+  are cleared everywhere the fields they confirm are cleared
+  (every attempt, lock, forget, popup external change); the
+  wiring guards assert existence as well as order (an
+  indexOf −1 must not be able to pass them).
+- **Also check:** cache keys moved exactly as claimed in both
+  slices (`vault-ui.js` ?v=10→11, `popup-vault.js` ?v=9→10)
+  and the root cache-key guard's history records both moves;
+  the extension src drift check is clean.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.

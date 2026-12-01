@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=10"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=11"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -411,4 +411,21 @@ test("slice 33: the popup surface confirms the passphrase on create and on chang
   assert.match(html, /Create refuses unless both fields match/);
   const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
   assert.match(panel, /id="pv-new-passphrase-confirm"/);
+});
+
+test("slice 34: the popup surface wires a Hide control for a revealed secret — clearRevealed only, vault untouched", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  assert.match(html, /id="pv-revealed-hide"/);
+  assert.match(ui, /document\.querySelector\("#pv-revealed-hide"\)/);
+  const box = html.slice(html.indexOf('id="pv-revealed"'), html.indexOf('id="pv-entry-label"'));
+  assert.match(box, /id="pv-revealed-hide"/);
+  assert.ok(ui.includes('revealedHideButton.addEventListener("click", clearRevealed);'),
+    "hide must be wired to clearRevealed");
+  const crStart = ui.indexOf("function clearRevealed()");
+  const crBody = ui.slice(crStart, ui.indexOf("\n}", crStart) + 2);
+  assert.match(crBody, /revealedText\.textContent = "";/);
+  assert.match(crBody, /revealedBox\.hidden = true;/);
+  assert.ok(!crBody.includes(".lock()"), "hide must not lock the vault");
+  assert.ok(!crBody.includes("renderEntries"), "hide must not re-render the entry list");
 });
