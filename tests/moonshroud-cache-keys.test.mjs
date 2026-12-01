@@ -180,6 +180,15 @@ import { test } from "node:test";
 // in vault-ui.js and popup-vault.js move to 16, and the
 // importing scripts' own HTML keys move with them:
 // vault-ui.js -> 32, popup-vault.js -> 38.
+// CLAUDE-SHROUD-74 changed src/backup.mjs (the import's
+// emptiness check is confirmed by a second read immediately
+// before its write, and its write is confirmed by a double
+// read after it lands, so a replacement landing during either
+// resolution refuses the restore instead of being overwritten
+// by it or silently replacing it) -> the backup.mjs import
+// keys in vault-ui.js and popup-vault.js move to 4, and the
+// importing scripts' own HTML keys move with them:
+// vault-ui.js -> 33, popup-vault.js -> 39.
 // CLAUDE-SHROUD-62 changed src/vault.mjs (openVault re-reads
 // the storage after its awaited unlock and refuses when the
 // blob moved mid-open) -> the vault.mjs import keys in
@@ -204,12 +213,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 7,
-    "vault-ui.js": 32,
+    "vault-ui.js": 33,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 38,
+    "popup-vault.js": 39,
   },
 };
 
@@ -221,10 +230,10 @@ const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
     "vault.mjs": 16,
     "storage.mjs": 1,
-    "backup.mjs": 3,
+    "backup.mjs": 4,
   },
   "apps/moonshroud/extension/popup-vault.js": {
-    "backup.mjs": 3,
+    "backup.mjs": 4,
     "chrome-storage.mjs": 6,
     "vault.mjs": 16,
   },
@@ -252,7 +261,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "b4c353c1da922874640ab3bc64e935f9e061db656d61dfa98ef8c7e17aaf205c";
+const CORE_FINGERPRINT = "265817b418a9186deb642d825d9fffdc169a682b98067a30d6feae08dcdc6f3c";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

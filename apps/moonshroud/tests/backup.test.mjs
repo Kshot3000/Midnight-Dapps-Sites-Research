@@ -172,6 +172,91 @@ test("two concurrent imports into empty storage cannot both land — the second 
   assert.equal(gated.held(), again);
 });
 
+// CLAUDE-SHROUD-74: the import's emptiness check was the one
+// check-then-write left in the vault modules with no
+// re-verification. A vault landing from another surface sharing
+// the storage — through a different adapter instance over the
+// same backend, so outside the claim chain — while the check
+// read was resolving was silently overwritten by the import's
+// write (probe on main 6b9c579). The gated adapter snapshots
+// read() at call time and holds it until released, so the
+// replacement provably completes during the check's resolution.
+test("an import refuses when a vault lands during its emptiness check — the replacement is not overwritten (CLAUDE-SHROUD-74)", async () => {
+  const backup = await makeBackup("invented import race passphrase A", "Invented import race label A");
+  const replacement = await makeBackup("invented import race passphrase B", "Invented import race label B");
+  const gated = gatedBackupStorage();
+  gated.blockReads();
+  const attempt = importSealedBackup(gated.storage, backup);
+  for (let i = 0; i < 50 && gated.readsStarted() < 1; i++) await new Promise((r) => setTimeout(r, 10));
+  await gated.storage.write(replacement);
+  gated.releaseReads();
+  await assert.rejects(attempt, /already holds a vault/);
+  assert.equal(gated.held(), replacement, "the replacement is left exactly as it landed");
+  const opened = await openVault({ passphrase: "invented import race passphrase B", storage: { read: () => gated.held(), write: async () => {}, clear: async () => {} } });
+  assert.equal(opened.listEntries()[0].label, "Invented import race label B");
+});
+
+// CLAUDE-SHROUD-74 (post-write side): a replacement landing
+// while the import's write was resolving — after the write
+// landed, before its resolution reached the import — left the
+// import fulfilling while storage held the other vault: the
+// caller was told the restore had landed and would try to open
+// a vault that is not there (probe on main 6b9c579).
+test("an import refuses when a replacement lands during its write's resolution (CLAUDE-SHROUD-74)", async () => {
+  const backup = await makeBackup("invented import race passphrase A", "Invented import race label A");
+  const replacement = await makeBackup("invented import race passphrase B", "Invented import race label B");
+  let value = null;
+  let releaseWrite = null;
+  const writeGate = new Promise((r) => { releaseWrite = r; });
+  const storage = {
+    read: async () => value,
+    write: async (next) => { value = next; await writeGate; },
+    clear: async () => { value = null; },
+  };
+  const attempt = importSealedBackup(storage, backup);
+  for (let i = 0; i < 50 && value !== backup; i++) await new Promise((r) => setTimeout(r, 10));
+  value = replacement;
+  releaseWrite();
+  await assert.rejects(attempt, /not the stored vault/);
+  assert.equal(value, replacement, "the replacement is left exactly as it landed");
+});
+
+// CLAUDE-SHROUD-74 (double-read side): the first post-write
+// read's snapshot can itself predate a replacement landing
+// during its resolution — the slice-70 lesson — so the import
+// confirms with a second read immediately before fulfilling.
+test("an import refuses when a replacement lands during its first post-write read (CLAUDE-SHROUD-74)", async () => {
+  const backup = await makeBackup("invented import race passphrase A", "Invented import race label A");
+  const replacement = await makeBackup("invented import race passphrase B", "Invented import race label B");
+  let value = null;
+  let gateReads = false;
+  let gatedReads = 0;
+  let releaseReads = null;
+  const storage = {
+    read: async () => {
+      const snapshot = value;
+      // Gate only the FIRST post-write read; later reads pass
+      // through so the confirmation read can see the replacement.
+      if (gateReads && gatedReads === 0) {
+        gatedReads++;
+        await new Promise((r) => { releaseReads = r; });
+      }
+      return snapshot;
+    },
+    write: async (next) => { value = next; gateReads = true; },
+    clear: async () => { value = null; },
+  };
+  const attempt = importSealedBackup(storage, backup);
+  // The import's first post-write read snapshots the canonical
+  // blob at call time; wait until that read is in flight, then
+  // land the replacement during its resolution.
+  for (let i = 0; i < 50 && !releaseReads; i++) await new Promise((r) => setTimeout(r, 10));
+  value = replacement;
+  releaseReads();
+  await assert.rejects(attempt, /not the stored vault/);
+  assert.equal(value, replacement, "the replacement is left exactly as it landed");
+});
+
 test("concurrent imports into different storages both land (CLAUDE-SHROUD-59)", async () => {
   const backupA = await makeBackup("invented race passphrase A", "Invented race label A");
   const a = createMemoryStorage();
