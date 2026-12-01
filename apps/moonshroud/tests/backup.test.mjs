@@ -110,3 +110,78 @@ test("parseSealedBackup refuses blobs the core would refuse at open (CLAUDE-SHRO
   await assert.rejects(() => importSealedBackup(target, JSON.stringify({ ...good, salt: "x" })), /unsupported vault format/);
   assert.equal(target.read(), null);
 });
+
+// CLAUDE-SHROUD-59: two concurrent imports into empty storage both
+// fulfilled on the pre-fix module — each read "no vault" before
+// either wrote, so the second silently overwrote the first despite
+// the module's "restore never overwrites" rule. The gated adapter
+// below snapshots read() at call time and holds it until released
+// (the slices 53/56/58 gated-get pattern), so both imports provably
+// pass their emptiness check before either write lands.
+function gatedBackupStorage() {
+  let value = null;
+  let gate = null;
+  let releaseGate = null;
+  let reads = 0;
+  return {
+    blockReads: () => { gate = new Promise((r) => { releaseGate = r; }); },
+    releaseReads: () => { if (releaseGate) releaseGate(); },
+    readsStarted: () => reads,
+    held: () => value,
+    storage: {
+      read: async () => {
+        const snapshot = value;
+        reads++;
+        if (gate) await gate;
+        return snapshot;
+      },
+      write: async (next) => { value = next; },
+      clear: async () => { value = null; },
+    },
+  };
+}
+
+async function makeBackup(passphrase, label) {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase, storage, ...FAST });
+  await vault.addEntry({ kind: "note", label, secret: "invented race secret", origin: "https://example.invalid" });
+  vault.lock();
+  return exportSealedBackup(storage);
+}
+
+test("two concurrent imports into empty storage cannot both land — the second is refused, not an overwrite (CLAUDE-SHROUD-59)", async () => {
+  const backupA = await makeBackup("invented race passphrase A", "Invented race label A");
+  const backupB = await makeBackup("invented race passphrase B", "Invented race label B");
+  const gated = gatedBackupStorage();
+  gated.blockReads();
+  const first = importSealedBackup(gated.storage, backupA);
+  const second = importSealedBackup(gated.storage, backupB);
+  for (let i = 0; i < 50 && gated.readsStarted() < 1; i++) await new Promise((r) => setTimeout(r, 10));
+  gated.releaseReads();
+  const settled = await Promise.allSettled([first, second]);
+  const fulfilled = settled.filter((s) => s.status === "fulfilled");
+  const rejected = settled.filter((s) => s.status === "rejected");
+  assert.equal(fulfilled.length, 1, "exactly one concurrent import may land");
+  assert.equal(rejected.length, 1, "the other concurrent import must be refused");
+  assert.match(rejected[0].reason.message, /already holds a vault/);
+  assert.equal(gated.held(), fulfilled[0].value, "storage holds the import that landed, byte for byte");
+  // The queue is not poisoned by the refusal: forget, then a fresh
+  // import into the same storage still lands.
+  await gated.storage.clear();
+  const again = await importSealedBackup(gated.storage, backupB);
+  assert.equal(gated.held(), again);
+});
+
+test("concurrent imports into different storages both land (CLAUDE-SHROUD-59)", async () => {
+  const backupA = await makeBackup("invented race passphrase A", "Invented race label A");
+  const a = createMemoryStorage();
+  const b = createMemoryStorage();
+  const [writtenA, writtenB] = await Promise.all([
+    importSealedBackup(a, backupA),
+    importSealedBackup(b, backupA),
+  ]);
+  assert.equal(writtenA, backupA);
+  assert.equal(writtenB, backupA);
+  assert.equal(a.read(), backupA);
+  assert.equal(b.read(), backupA);
+});
