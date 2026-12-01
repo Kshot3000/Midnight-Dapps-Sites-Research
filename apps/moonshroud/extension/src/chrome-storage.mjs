@@ -402,7 +402,32 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       // can never adopt a pre-change snapshot over a change it
       // was already told about.
       while (true) {
-        await chain;
+        // CLAUDE-SHROUD-76: settling the queue awaited the
+        // `chain` snapshot taken when refresh started — the
+        // slice-64 flush bug, one caller over. A write/clear
+        // queued while that await was in flight extended the
+        // queue past the snapshot, and because it was queued
+        // BEFORE the generation capture below, neither the
+        // generation check nor the pending count could see it:
+        // the write landed in the area during refresh's read,
+        // the counts settled back to zero, and refresh adopted
+        // its pre-write snapshot over the write's cache value —
+        // cache "sealed-A", area "sealed-B", permanently (probe
+        // on the slice-75 tree: write A gated in flight, refresh
+        // started, write B queued during its settle await, A
+        // released, B landed during the refresh read's
+        // resolution, release — refresh returned true and the
+        // cache served the superseded blob). Settle the way
+        // flush() does since slice 64: loop until the chain
+        // awaited is still the whole chain and the generation
+        // has stopped moving, and only then capture the
+        // generation the read is judged against.
+        while (true) {
+          const awaited = chain;
+          const seqAtSettle = queueSeq;
+          await awaited;
+          if (pendingOps === 0 && chain === awaited && queueSeq === seqAtSettle) break;
+        }
         if (lastError) {
           const error = lastError;
           lastError = null;
