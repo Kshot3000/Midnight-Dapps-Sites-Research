@@ -436,6 +436,35 @@ async function buildVault({ storage, iterations }) {
     if (epochAtStart !== null && epochAtStart !== lockEpoch) {
       throw new Error("the vault was locked while the change was being sealed; nothing was written");
     }
+    // CLAUDE-SHROUD-73: that baseline read is itself an await,
+    // and its snapshot can predate a replacement that landed
+    // while it was resolving — persist then checked a storage
+    // that no longer existed and its write sealed over the
+    // replacement: a Forget + backup restore that COMPLETED
+    // during the baseline read's resolution was silently
+    // destroyed by the stale vault's write, the slice-63 sin
+    // committed through a stale snapshot (probe on main
+    // 882fac0: baseline read snapshot-gated, storage forgotten
+    // + replacement imported during its resolution, release —
+    // the add fulfilled, storage held the stale vault's blob,
+    // and the replacement no longer opened). Re-read
+    // immediately before the write — the slice-70 double-read
+    // rule, applied to the pre-write side — and refuse on the
+    // same slice-63 error when the fresh read no longer holds
+    // the baseline; the replacement is left exactly as it
+    // landed. The epoch is checked once more after this read
+    // (the slice-65/71 rule: every await in the seal gets an
+    // epoch check after it). A replacement whose own write is
+    // still in flight underneath this write is outside what a
+    // read/write adapter contract can order — the slice-68
+    // residual, stated honestly, not hidden.
+    const rechecked = await storage.read();
+    if ((rechecked ?? null) !== lastStoredBlob) {
+      throw new Error("the stored vault changed since this vault was opened; nothing was written — lock this vault, open the stored vault, and try again");
+    }
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
     const nextBlob = JSON.stringify({ ...useHeader, payload });
     // CLAUDE-SHROUD-66: the write is awaited, so persist() only
     // resolves once the blob has actually landed and a rejecting
