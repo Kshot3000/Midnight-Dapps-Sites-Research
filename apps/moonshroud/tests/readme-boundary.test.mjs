@@ -103,3 +103,11 @@ test("the Status line names slices 33, 34, 36, 37, 38 and 47 (CLAUDE-SHROUD-47, 
     assert.match(status, new RegExp(`\\(slice ${n}\\)`), `the Status line must name slice ${n}`);
   }
 });
+
+test("every documented slice from 47 on appears in the Status line (CLAUDE-SHROUD-55, GROK-80 F1)", () => {
+  const status = readme.slice(readme.indexOf("**Status:"), readme.indexOf("## What the core does"));
+  const documented = [...readme.matchAll(/^## .*\(slice (\d+)\)/gm)].map((m) => Number(m[1]));
+  for (const n of documented.filter((n) => n >= 47)) {
+    assert.match(status, new RegExp(`\\(slice ${n}\\)`), `the Status line must name documented slice ${n}`);
+  }
+});

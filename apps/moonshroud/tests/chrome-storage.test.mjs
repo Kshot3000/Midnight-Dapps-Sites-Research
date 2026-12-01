@@ -547,3 +547,26 @@ test("refresh adopts the area's current value even when a change event was misse
   assert.equal(await storage.refresh(), true);
   assert.equal(storage.read(), null);
 });
+
+// CLAUDE-SHROUD-55 (GROK-80 F3): the AP2 sequence — a FAILED WRITE
+// on an empty area must reset `queued` to `persisted`, or a clear
+// with no refresh queues a null echo that never arrives and later
+// swallows another instance's genuine write + removal.
+test("a failed write, then a no-refresh clear, does not swallow another instance's events (CLAUDE-SHROUD-55, GROK-80 F3)", async () => {
+  const hub = fakeChromeHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  const bExternal = [];
+  const failingSetArea = { ...hub.area, set: async () => { throw new Error("storage unavailable (simulated)"); } };
+  const b = await createChromeStorageCache({ area: failingSetArea, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  b.write("sealed-from-b");
+  await assert.rejects(() => b.flush(), /storage unavailable/);
+  b.clear();
+  await b.flush();
+  a.write("sealed-from-a");
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a"], "A's write reaches B after B's failed write + clear");
+  a.clear();
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a", null], "A's genuine removal still reaches B");
+  assert.equal(b.read(), null);
+});
