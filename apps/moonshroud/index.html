@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070814">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="A simulated Moonshroud review screen: pick a sample site request and see, in plain terms, what it shares, what it proves, and what it keeps private — before anything is approved. No wallet, no network, no browser yet.">
+  <link rel="icon" href="./assets/moonshroud-icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./assets/moonshroud-icon-32.png" type="image/png" sizes="32x32">
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./shroud.css?v=3">
+  <link rel="stylesheet" href="./shroud.css?v=4">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
   <script defer type="module" src="./vault-ui.js?v=14"></script>
 </head>
@@ -15,22 +17,47 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="wordmark" href="#top" aria-label="Moonshroud home">
-        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span class="wordmark-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="icon-moonshroud" aria-hidden="true" focusable="false">
+  <rect width="128" height="128" fill="#000"/>
+  <path fill="#fff" fill-rule="evenodd" d="M92 70a42 42 0 1 1-84 0a42 42 0 1 1 84 0M110 66a33 33 0 1 1-66 0a33 33 0 1 1 66 0"/>
+  <path fill="#fff" d="M16 24C40 6 86 6 112 28C104 22 90 20 80 28C66 16 46 16 34 30C28 26 22 24 16 26Z"/>
+  <path fill="#fff" d="M112 28C118 40 116 58 106 70L94 58C102 48 106 36 112 28Z"/>
+</svg></span>
         <span>Moonshroud <small>Midnight Dapps, Sites &amp; Research</small></span>
       </a>
+      <div class="header-midnight midnight-mark" role="img" aria-label="Built for Midnight. Independent builder — not affiliated with the Midnight Foundation or IOG.">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="icon-midnight" aria-hidden="true" focusable="false">
+  <rect width="128" height="128" fill="#000"/>
+  <circle cx="64" cy="64" r="36.09" fill="none" stroke="#fff" stroke-width="6.76"/>
+  <rect x="60.5" y="37.23" width="7" height="6.85" fill="#fff" rx="0.6"/>
+  <rect x="60.5" y="48.86" width="7" height="6.85" fill="#fff" rx="0.6"/>
+  <rect x="60.5" y="60.56" width="7" height="7.03" fill="#fff" rx="0.6"/>
+</svg>
+        <span class="midnight-mark-label">Built for Midnight</span>
+      </div>
       <nav aria-label="Main navigation">
         <a class="nav-highlight" href="#review">Review screen</a>
         <a href="#vault">Local vault</a>
         <a href="#how">What it cannot see</a>
         <a href="#support">Support</a>
+        <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
       </nav>
-      <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
     </div>
   </header>
 
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-content">
+        <div class="hero-midnight midnight-mark" role="img" aria-label="Built for Midnight. Independent builder — not affiliated with the Midnight Foundation or IOG.">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="icon-midnight" aria-hidden="true" focusable="false">
+  <rect width="128" height="128" fill="#000"/>
+  <circle cx="64" cy="64" r="36.09" fill="none" stroke="#fff" stroke-width="6.76"/>
+  <rect x="60.5" y="37.23" width="7" height="6.85" fill="#fff" rx="0.6"/>
+  <rect x="60.5" y="48.86" width="7" height="6.85" fill="#fff" rx="0.6"/>
+  <rect x="60.5" y="60.56" width="7" height="7.03" fill="#fff" rx="0.6"/>
+</svg>
+          <span class="midnight-mark-label">Built for Midnight</span>
+        </div>
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">Review the request<br><em>before you approve anything.</em></h1>
         <p class="hero-intro">Moonshroud is a planned browser whose review screen stands in front of every request a site makes through the wallet connection. This page is that screen, simulated: pick a sample request and the review core sorts it into what the site <strong>shares</strong>, what it <strong>proves</strong>, and what it <strong>keeps private</strong> — with a risk level and the warnings spelled out.</p>
