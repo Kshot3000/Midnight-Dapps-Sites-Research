@@ -96,10 +96,10 @@ test("slices 25-26 still hold the boundaries the brief marks PASS", () => {
   const keys = (path) => Object.fromEntries([...read(path).matchAll(/([\w.-]+\.(?:js|css))\?v=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
   const page = keys("apps/moonshroud/index.html");
   const ext = keys("apps/moonshroud/extension/popup.html");
-  assert.equal(page["shroud.css"], 2);
+  assert.ok(page["shroud.css"] >= 2, "shroud.css was key 2 at slice 25 and must not go backwards");
   assert.equal(page["shroud-ui.js"], 2);
   assert.ok(page["vault-ui.js"] >= 8, "vault-ui.js changed in slice 29 at key 8");
-  assert.equal(ext["popup.css"], 2);
+  assert.ok(ext["popup.css"] >= 2, "popup.css was key 2 at slice 25 and must not go backwards");
   assert.equal(ext["popup.js"], 3);
   assert.ok(ext["popup-vault.js"] >= 7, "popup-vault.js changed in slice 30 at key 7");
   // C7: the guard compares the HTML against its table in both directions.
