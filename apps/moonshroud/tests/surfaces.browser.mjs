@@ -98,6 +98,14 @@ test("review page: every sample renders, and the clean presentation review marks
   assert.equal(await page.locator("#invented-block").isVisible(), true);
   assert.ok((await page.locator("#prove-list li").count()) >= 1);
   assert.ok((await page.locator("#private-list li").count()) >= 1);
+  // CLAUDE-SHROUD-51 (GROK-78 F3): the shipped sign-data sample
+  // carries no message, so its on-page review must carry the
+  // cannot-read warning and list no message as shown.
+  await sampleButton(page, "A site asks for a data signature").click();
+  await page.locator("#results").waitFor({ state: "visible" });
+  assert.match(await page.locator("#warning-list").textContent(), /never sign what you cannot read — reject/);
+  assert.ok(!(await page.locator("#share-list").textContent()).includes("the message being signed"),
+    "the shipped sign-data sample must not list a message as shown");
 });
 
 test("review page: an approval is forwarded through the mediator and logged; a blocked request is never forwarded, even on approve", async (t) => {
@@ -120,6 +128,13 @@ test("review page: an approval is forwarded through the mediator and logged; a b
 
 test("review page: a pasted request is reviewed locally, never mediated, and bad input reviews nothing (CLAUDE-SHROUD-39)", async (t) => {
   const page = await openPage(t, appUrl);
+  // CLAUDE-SHROUD-51 (GROK-78 F4): a sample is shown FIRST, so the
+  // paste below must clear a live current sample — before, the DOM
+  // test pasted with no sample shown and only a string pin guarded
+  // the clear.
+  await page.getByRole("button", { name: /A workshop site asks to connect/ }).click();
+  await page.locator("#results").waitFor({ state: "visible" });
+  assert.match(await page.locator("#review-request").textContent(), /connect/);
   // A pasted non-testnet transfer reviews as blocked...
   await page.locator("#custom-request-text").fill(
     JSON.stringify({ method: "makeTransfer", origin: "https://shop.example", network: "mainnet", params: { recipient: "sample-recipient", amount: "10 (sample units)" } }),
@@ -129,8 +144,12 @@ test("review page: a pasted request is reviewed locally, never mediated, and bad
   assert.match(await page.locator("#review-request").textContent(), /makeTransfer/);
   assert.equal(await page.locator("#review-risk").textContent(), "blocked");
   assert.match(await page.locator("#decision-note").textContent(), /reviewed only/);
-  // ...and Approve cannot forward it: the mediation log stays empty.
+  // ...and neither Approve nor Reject can act on it (the sample
+  // shown above was cleared by the paste): the mediation log stays
+  // empty after both clicks (CLAUDE-SHROUD-51, GROK-78 F4).
   await page.getByRole("button", { name: "Approve (simulated)" }).click();
+  assert.match(await page.locator("#mediation-log").textContent(), /No mediated requests yet/);
+  await page.getByRole("button", { name: "Reject (simulated)" }).click();
   assert.match(await page.locator("#mediation-log").textContent(), /No mediated requests yet/);
   // Invalid JSON reviews nothing and says so.
   await page.locator("#custom-request-text").fill("{not json");
@@ -149,6 +168,17 @@ test("review page: a pasted request is reviewed locally, never mediated, and bad
   await page.locator("#custom-review-button").click();
   assert.equal(await page.locator("#review-risk").textContent(), "medium");
   assert.equal(await page.locator("#custom-review-error").isVisible(), false);
+  // CLAUDE-SHROUD-51 (GROK-78 F1): bad JSON raises the error line,
+  // then clicking a sample must hide it — the sample's review must
+  // not sit under a stale error.
+  await page.locator("#custom-request-text").fill("{not json");
+  await page.locator("#custom-review-button").click();
+  assert.equal(await page.locator("#custom-review-error").isVisible(), true);
+  await sampleButton(page, "A workshop site asks to connect").click();
+  await page.locator("#results").waitFor({ state: "visible" });
+  assert.match(await page.locator("#review-request").textContent(), /connect/);
+  assert.equal(await page.locator("#custom-review-error").isVisible(), false,
+    "showing a sample review must hide the stale custom-review error line");
 });
 
 test("page vault: create, add, metadata-only list, reveal on click, lock clears the secret and hides the panel", async (t) => {
@@ -1075,6 +1105,29 @@ test("page vault: an unlocked vault auto-locks after 1 idle minute, and activity
     () => document.querySelector("#vault-status")?.textContent.includes("auto-locked after 1 minute"),
     undefined,
     { timeout: 45000 },
+  );
+  assert.equal(await page.locator("#vault-entry-panel").isHidden(), true);
+});
+
+test("page vault: Open (not just Create) arms the idle auto-lock (CLAUDE-SHROUD-51, GROK-76 F2)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-51");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-51");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  // Lock by hand (which disarms the timer), then Open again: the
+  // Open path itself must re-arm the idle timer, with no further
+  // activity on the surface.
+  await page.locator("#vault-lock").click();
+  await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
+  await page.locator("#vault-passphrase").fill("invented-passphrase-51");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Vault unlocked");
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+  await page.waitForFunction(
+    () => document.querySelector("#vault-status")?.textContent.includes("auto-locked after 1 minute"),
+    undefined,
+    { timeout: 80000 },
   );
   assert.equal(await page.locator("#vault-entry-panel").isHidden(), true);
 });

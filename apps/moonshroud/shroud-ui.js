@@ -94,6 +94,10 @@ function renderReview(review) {
 
 function showReview(sample) {
   currentSample = sample;
+  // CLAUDE-SHROUD-51 (GROK-78 F1): a sample review replaces whatever
+  // the custom panel last did, so a stale custom-review error line
+  // must not stay on screen above the sample's review.
+  customError.hidden = true;
   renderReview(reviewRequest(sample.request));
 }
 

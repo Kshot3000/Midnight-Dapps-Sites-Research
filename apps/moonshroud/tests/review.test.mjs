@@ -103,8 +103,8 @@ test("signData warns the signature is linkable to the unshielded address", () =>
 test("a transfer with no recipient or amount shown cannot be judged — both warn at reject level (CLAUDE-SHROUD-40)", () => {
   for (const method of ["makeTransfer", "makeIntent"]) {
     const r = reviewRequest({ method, origin: "https://x.example", network: "preview" });
-    assert.ok(r.warnings.some((w) => w.includes("no recipient is shown") || w.includes("no intended recipient is shown")), method);
-    assert.ok(r.warnings.some((w) => w.includes("no amount is shown") || w.includes("no intended amount is shown")), method);
+    assert.ok(r.warnings.some((w) => (w.includes("no recipient is shown") || w.includes("no intended recipient is shown")) && w.endsWith("— reject")), method);
+    assert.ok(r.warnings.some((w) => (w.includes("no amount is shown") || w.includes("no intended amount is shown")) && w.endsWith("— reject")), method);
     assert.ok(!r.shares.some((s) => s.includes("recipient:")), method);
     assert.equal(r.risk, "high", method);
     assert.equal(r.defaultAction, "reject", method);
@@ -112,13 +112,31 @@ test("a transfer with no recipient or amount shown cannot be judged — both war
 });
 
 test("a blank recipient or empty amount counts as not shown (CLAUDE-SHROUD-40)", () => {
-  const r = reviewRequest({ method: "makeTransfer", origin: "https://x.example", network: "preview", params: { recipient: "   ", amount: "" } });
-  assert.ok(r.warnings.some((w) => w.includes("no recipient is shown")));
-  assert.ok(r.warnings.some((w) => w.includes("no amount is shown")));
+  // CLAUDE-SHROUD-51 (GROK-78 F2): the blank case now runs for BOTH
+  // methods, and the recipient and amount warnings must END in
+  // "— reject" for both — before, makeIntent's blank recipient and
+  // makeTransfer's reject suffix passed every behaviour test when
+  // mutated.
+  for (const method of ["makeTransfer", "makeIntent"]) {
+    const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { recipient: "   ", amount: "" } });
+    assert.ok(r.warnings.some((w) => (w.includes("no recipient is shown") || w.includes("no intended recipient is shown")) && w.endsWith("— reject")), method);
+    assert.ok(r.warnings.some((w) => (w.includes("no amount is shown") || w.includes("no intended amount is shown")) && w.endsWith("— reject")), method);
+    assert.ok(!r.shares.some((s) => s.includes("recipient:")), method);
+  }
   const ok = reviewRequest({ method: "makeTransfer", origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount: 0 } });
   assert.ok(ok.shares.some((s) => s.includes("the recipient: sample-recipient")));
   assert.ok(ok.shares.some((s) => s.includes("the amount: 0")));
   assert.ok(!ok.warnings.some((w) => w.includes("not shown")));
+});
+
+test("the shipped sign-data sample's review carries the cannot-read warning and lists no message (CLAUDE-SHROUD-51, GROK-78 F3)", () => {
+  const sample = SAMPLE_REQUESTS.find((s) => s.id === "sign-data");
+  assert.ok(sample, "the shipped sign-data sample exists");
+  const r = reviewRequest(sample.request);
+  assert.ok(r.warnings.some((w) => w.includes("never sign what you cannot read — reject")),
+    "the sample carries no message, so its review must warn at reject level");
+  assert.ok(!r.shares.some((s) => s.includes("the message being signed")),
+    "no message may be listed as shown for the shipped sample");
 });
 
 test("signData shows the message being signed, and warns at reject level when it is not shown (CLAUDE-SHROUD-40)", () => {
