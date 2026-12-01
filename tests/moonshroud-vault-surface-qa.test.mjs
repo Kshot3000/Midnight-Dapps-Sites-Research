@@ -104,7 +104,7 @@ test("the manifest and both vault surfaces still hold the boundaries the brief m
     // fills the edit form; the count is now 2, both click-gated.
     assert.equal([...src.matchAll(/vault\.getEntry\(/g)].length, 2, f);
     assert.match(src, /addEventListener\("click", \(\) => \{\s*const full = vault\.getEntry\(entry\.id\);/, f);
-    assert.match(src, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";/, f);
+    assert.match(src, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";/, f);
     assert.match(src, /function renderEntries\(\) \{\s*entryList\.replaceChildren\(\);\s*clearRevealed\(\);/, f);
   }
   // CLAUDE-SHROUD-17 flip: the popup now persists through the

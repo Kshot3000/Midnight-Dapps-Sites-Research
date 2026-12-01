@@ -35,8 +35,8 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=13"/);
-  assert.match(html, /href="\.\/shroud\.css\?v=2"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=14"/);
+  assert.match(html, /href="\.\/shroud\.css\?v=3"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
   assert.match(html, /id="vault-create"/);
@@ -67,7 +67,7 @@ test("slice 29: the page surface wires changePassphrase, unlocked-only, field cl
   // The new-passphrase field is cleared in the change attempt's
   // finally block, and on lock.
   assert.match(ui, /async function changePassphrase\(\) \{\s*if \(!vault \|\| !vault\.isUnlocked\(\)\) return;[\s\S]*?\} finally \{\s*newPassphraseInput\.value = "";/);
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";\s*newPassphraseInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";\s*newPassphraseInput\.value = "";/);
   // The page states the no-recovery honesty line next to the field.
   const html = await read("../index.html");
   assert.match(html, /there is no recovery if you forget the new one/);
@@ -102,7 +102,7 @@ test("slice 31: the page surface wires updateEntry/removeEntry — edit form, tw
   assert.match(removeBody, /await vault\.removeEntry\(id\);/);
   // The edit secret field is cleared on lock and on forget, like
   // the add form's secret field.
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
   assert.match(ui, /function forget\(\) \{[\s\S]*?editSecretInput\.value = "";/);
   // The edit controls live in the unlocked-only entry panel.
   const panel = html.slice(html.indexOf('id="vault-entry-panel"'), html.indexOf('id="how"'));
@@ -136,7 +136,7 @@ test("slice 32: the page surface wires a metadata-only entry filter — no getEn
   assert.match(rBody, /No entries match your filter/);
   // The filter field is cleared on lock and on forget, and the
   // locked render clears it too, so a reopen starts unfiltered.
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?filterInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?filterInput\.value = "";/);
   assert.match(ui, /function forget\(\) \{[\s\S]*?filterInput\.value = "";/);
   // The filter controls live in the unlocked-only entry panel.
   const panel = html.slice(html.indexOf('id="vault-entry-panel"'), html.indexOf('id="how"'));
@@ -258,8 +258,8 @@ test("slice 33: the page surface confirms the passphrase on create and on change
   assert.ok(!oBody.includes("ConfirmInput.value !=="), "open must not gate on the confirmation fields");
   // Both confirmation fields are cleared on lock and on forget,
   // exactly where the fields they confirm are cleared.
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?passphraseConfirmInput\.value = "";/);
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?newPassphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?newPassphraseConfirmInput\.value = "";/);
   assert.match(ui, /function forget\(\) \{[\s\S]*?passphraseConfirmInput\.value = "";/);
   assert.match(ui, /function forget\(\) \{[\s\S]*?newPassphraseConfirmInput\.value = "";/);
   // The create confirmation sits with the passphrase field; the
@@ -316,4 +316,42 @@ test("slice 36: the page surface auto-hides a revealed secret after 30 seconds �
   assert.match(scBody, /setTimeout\(clearRevealed, REVEAL_AUTO_HIDE_MS\)/);
   // The box copy states the auto-hide honestly, next to the secret.
   assert.match(html, /auto-hides after 30 seconds/);
+});
+
+test("slice 37: the page surface auto-locks an unlocked vault after 1 idle minute — activity restarts it, every lock path cancels it", async () => {
+  const ui = await read("../vault-ui.js");
+  const html = await read("../index.html");
+  // One named constant, and the timer fires the same lock() the
+  // Lock button uses, with its auto flag — no second locking path.
+  assert.match(ui, /const IDLE_AUTO_LOCK_MS = 60_000;/);
+  assert.ok(ui.includes("idleAutoLockTimer = setTimeout(() => lock(true), IDLE_AUTO_LOCK_MS);"),
+    "the idle timer must fire lock(true)");
+  assert.ok(ui.includes("function lock(auto = false)"), "lock takes the auto flag");
+  assert.match(ui, /Vault auto-locked after 1 minute without activity/);
+  // The Lock button must not pass its click event as the flag.
+  assert.ok(ui.includes('lockButton.addEventListener("click", () => lock());'),
+    "the Lock button calls lock() with no argument");
+  // Arming is guarded: scheduling with no unlocked vault arms nothing.
+  const scStart = ui.indexOf("function scheduleIdleAutoLock()");
+  const scBody = ui.slice(scStart, ui.indexOf("\n}", scStart) + 2);
+  assert.match(scBody, /cancelIdleAutoLock\(\);/);
+  assert.match(scBody, /if \(!vault \|\| !vault\.isUnlocked\(\)\) return;/);
+  // Create and Open arm the timer on success.
+  assert.ok(ui.includes("renderEntries();\n    scheduleIdleAutoLock();"),
+    "create/open must arm the idle timer after rendering");
+  // lock() cancels first, and the locked render branch cancels
+  // again, so Forget / external-change paths leave no stale timer.
+  const lockStart = ui.indexOf("function lock(auto = false)");
+  const lockBody = ui.slice(lockStart, ui.indexOf("\n}", lockStart) + 2);
+  assert.match(lockBody, /cancelIdleAutoLock\(\);/);
+  const lockedBranch = ui.indexOf("if (!vault || !vault.isUnlocked()) {");
+  assert.match(ui.slice(lockedBranch, lockedBranch + 120), /cancelIdleAutoLock\(\);/);
+  // Activity on the surface restarts the minute while unlocked.
+  assert.ok(ui.includes('document.addEventListener("pointerdown", noteVaultActivity);'));
+  assert.ok(ui.includes('document.addEventListener("keydown", noteVaultActivity);'));
+  const actStart = ui.indexOf("function noteVaultActivity()");
+  const actBody = ui.slice(actStart, ui.indexOf("\n}", actStart) + 2);
+  assert.match(actBody, /if \(vault && vault\.isUnlocked\(\)\) scheduleIdleAutoLock\(\);/);
+  // The page copy states the auto-lock honestly, up front.
+  assert.match(html, /locks itself after 1 minute without activity/);
 });

@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070814">
+<meta name="color-scheme" content="dark">
 <title>Moonshroud — request review (simulated)</title>
-<link rel="stylesheet" href="./popup.css?v=2">
+<link rel="stylesheet" href="./popup.css?v=3">
 </head>
 <body>
 <main>
@@ -32,7 +35,7 @@
     its only protection is your passphrase. Forget (below) removes it for good, and a
     sealed backup (slice 15) is your copy outside this profile. If extension storage is
     unavailable, the popup falls back to this popup's memory only and says so. The vault
-    is a local security claim, not on-chain privacy, and this simulator is not an audited password manager.</p>
+    is a local security claim, not on-chain privacy, and this simulator is not an audited password manager. An unlocked vault also locks itself after 1 minute without activity — a click or a keypress anywhere in this popup restarts the minute.</p>
     <label for="pv-passphrase">Passphrase (invented, for this simulator only)</label>
     <input type="password" id="pv-passphrase" autocomplete="off">
     <label for="pv-passphrase-confirm">Passphrase again (only used when creating a vault — Create refuses unless both fields match, so a typo cannot seal the vault under a passphrase you did not mean)</label>
@@ -116,6 +119,6 @@
   <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
 </footer>
 <script type="module" src="./popup.js?v=3"></script>
-<script type="module" src="./popup-vault.js?v=13"></script>
+<script type="module" src="./popup-vault.js?v=14"></script>
 </body>
 </html>

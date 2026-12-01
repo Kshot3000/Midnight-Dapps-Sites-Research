@@ -929,3 +929,50 @@ test("popup vault: a revealed secret auto-hides after 30 seconds, vault stays un
   assert.equal(await page.locator("#pv-revealed").isHidden(), true);
   await page.locator("#pv-panel").waitFor({ state: "visible" });
 });
+
+test("page vault: an unlocked vault auto-locks after 1 idle minute, and activity restarts the minute (CLAUDE-SHROUD-37)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-37");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-37");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  await page.locator("#vault-entry-label").fill("Invented idle-lock entry");
+  await page.locator("#vault-entry-secret").fill("invented-secret-37");
+  await page.locator("#vault-add").click();
+  await statusIs(page, "#vault-status", "Entry sealed into the vault");
+  // 40 idle seconds: not yet locked (the minute is 60).
+  await page.waitForTimeout(40000);
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+  // Activity (a click on the filter field) restarts the minute.
+  await page.locator("#vault-entry-filter").click();
+  await page.waitForTimeout(40000);
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+  // Now a full idle minute elapses since the click: the vault
+  // must lock itself and say so.
+  await page.waitForFunction(
+    () => document.querySelector("#vault-status")?.textContent.includes("auto-locked after 1 minute"),
+    undefined,
+    { timeout: 45000 },
+  );
+  assert.equal(await page.locator("#vault-entry-panel").isHidden(), true);
+});
+
+test("popup vault: an unlocked vault auto-locks after 1 idle minute (CLAUDE-SHROUD-37)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-37");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-37");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented popup idle-lock entry");
+  await page.locator("#pv-entry-secret").fill("invented-popup-secret-37");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  // No further activity: the slice-37 timer must lock the vault
+  // on its own after 60 seconds and say so in the status.
+  await page.waitForFunction(
+    () => document.querySelector("#pv-status")?.textContent.includes("auto-locked after 1 minute"),
+    undefined,
+    { timeout: 80000 },
+  );
+  assert.equal(await page.locator("#pv-panel").isHidden(), true);
+});
