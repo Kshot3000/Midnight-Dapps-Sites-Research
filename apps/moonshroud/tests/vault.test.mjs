@@ -116,6 +116,86 @@ test("an open whose storage is forgotten mid-open is refused (CLAUDE-SHROUD-62)"
   await createVault({ passphrase: "invented fresh passphrase", storage, ...FAST });
 });
 
+// CLAUDE-SHROUD-72: slice 62's post-unlock confirmation is a
+// single awaited read, and its snapshot can predate a replacement
+// that lands while the read is resolving — the open then handed
+// out the stale vault over a storage that no longer holds its
+// blob, resurrecting a forgotten vault's entries in memory.
+// These tests snapshot-gate the confirmation read (the second
+// read of the open), land the change during its resolution, and
+// pin the slice-62 refusal: nothing is handed out, and whatever
+// landed in storage is left exactly as it landed.
+function openConfirmReadGatedStorage(inner) {
+  let reads = 0;
+  let gate = null;
+  return {
+    storage: {
+      read: () => {
+        reads++;
+        if (gate && reads === 2) {
+          const armed = gate;
+          gate = null;
+          const snapshot = inner.read();
+          armed.entered();
+          return armed.promise.then(() => snapshot);
+        }
+        return inner.read();
+      },
+      write: (next) => inner.write(next),
+      clear: () => inner.clear(),
+    },
+    arm() {
+      reads = 0;
+      let release;
+      let entered;
+      const promise = new Promise((resolve) => { release = resolve; });
+      const enteredPromise = new Promise((resolve) => { entered = resolve; });
+      gate = { promise, entered };
+      return { release, enteredPromise };
+    },
+  };
+}
+
+test("a replacement that lands during an open's confirmation read is not handed a stale vault (CLAUDE-SHROUD-72)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = openConfirmReadGatedStorage(inner);
+  const first = await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  await first.addEntry(SAMPLE);
+  const { release, enteredPromise } = arm();
+  const opening = openVault({ passphrase: "invented old passphrase", storage });
+  const openingRefused = assert.rejects(opening, /changed while it was being opened/);
+  await enteredPromise;
+  // Another surface forgets the vault and creates a new one while
+  // the confirmation read is resolving on its stale snapshot.
+  inner.clear();
+  const replacementStorage = createMemoryStorage();
+  const replacement = await createVault({ passphrase: "invented new passphrase", storage: replacementStorage, ...FAST });
+  await replacement.addEntry({ kind: "note", label: "Replacement entry", secret: "invented replacement secret" });
+  inner.write(replacementStorage.read());
+  release();
+  await openingRefused;
+  // The replacement vault is intact and opens under its own passphrase.
+  const reopened = await openVault({ passphrase: "invented new passphrase", storage });
+  assert.deepEqual(reopened.listEntries().map((e) => e.label), ["Replacement entry"]);
+});
+
+test("a forget that lands during an open's confirmation read is not resurrected (CLAUDE-SHROUD-72)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = openConfirmReadGatedStorage(inner);
+  const first = await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  await first.addEntry(SAMPLE);
+  const { release, enteredPromise } = arm();
+  const opening = openVault({ passphrase: "invented old passphrase", storage });
+  const openingRefused = assert.rejects(opening, /changed while it was being opened/);
+  await enteredPromise;
+  inner.clear();
+  release();
+  await openingRefused;
+  assert.equal(inner.read(), null, "the storage stays forgotten — nothing was handed out or written back");
+  // A later create on the same storage still lands.
+  await createVault({ passphrase: "invented fresh passphrase", storage, ...FAST });
+});
+
 // CLAUDE-SHROUD-63: slice 62 stopped a stale OPEN, but a vault
 // opened BEFORE its storage was replaced still sealed its next
 // write over the replacement (probe on main 2e94e3a: the stale

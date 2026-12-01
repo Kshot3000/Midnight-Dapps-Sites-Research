@@ -335,6 +335,31 @@ export async function openVault({ passphrase, storage } = {}) {
     vault.lock();
     throw new Error("the stored vault changed while it was being opened; nothing was opened — try again");
   }
+  // CLAUDE-SHROUD-72: that confirmation read is itself an await,
+  // and its snapshot can predate a replacement that landed while
+  // it was resolving — the open then handed out the STALE vault
+  // over a storage that no longer holds its blob: a Forget +
+  // re-create landing in that window resurrected the forgotten
+  // vault's entries in memory, the slice-58 sin one layer up
+  // (probe on main 4d888b8: confirmation read snapshot-gated,
+  // storage forgotten and re-created during its resolution,
+  // release — the open fulfilled and listed the forgotten
+  // entry while storage held the replacement). Re-read
+  // immediately before handing the vault out — the slice-70
+  // double-read rule, applied to the open — and refuse on the
+  // same slice-62 error when the fresh read no longer holds
+  // the blob that was unlocked; the replacement is left exactly
+  // as it landed. A replacement whose own write lands after
+  // this final read is outside what a read/write adapter
+  // contract can order — the slice-68 residual, stated
+  // honestly, not hidden; the handed-out vault's first write
+  // still refuses at the slice-63 baseline check in that case,
+  // so the replacement can never be overwritten by it.
+  const confirmed = await storage.read();
+  if (confirmed !== raw) {
+    vault.lock();
+    throw new Error("the stored vault changed while it was being opened; nothing was opened — try again");
+  }
   return vault;
 }
 
