@@ -6,6 +6,15 @@ import { createMemoryStorage, createVault, openVault } from "../src/vault.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
+// CLAUDE-SHROUD-38 (GROK-72 F4): the body of a top-level function,
+// sliced to its closing brace — the root guards' fn() pattern — so
+// a pin can never be satisfied by a later function's code.
+const fn = (src, decl) => {
+  const from = src.indexOf(decl);
+  assert.notEqual(from, -1, decl + " is missing");
+  return src.slice(from, src.indexOf("\n}\n", from));
+};
+
 // The surface flow, exercised through the real core in exactly the
 // order vault-ui.js drives it: create -> add -> list (metadata only)
 // -> explicit reveal -> lock (everything throws / clears) -> wrong
@@ -35,7 +44,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=14"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=15"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -101,9 +110,20 @@ test("slice 31: the page surface wires updateEntry/removeEntry — edit form, tw
   const removeBody = ui.slice(removeStart, ui.indexOf("\nasync function ", removeStart + 1));
   assert.match(removeBody, /await vault\.removeEntry\(id\);/);
   // The edit secret field is cleared on lock and on forget, like
-  // the add form's secret field.
-  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
-  assert.match(ui, /function forget\(\) \{[\s\S]*?editSecretInput\.value = "";/);
+  // the add form's secret field. CLAUDE-SHROUD-38 (GROK-72 F4):
+  // each pin is matched inside that function's own body, sliced
+  // to its closing brace — the old lazy regexes ran past the
+  // function's end, so the next function's clear satisfied them.
+  assert.match(fn(ui, "function lock(auto = false)"), /editSecretInput\.value = "";/);
+  assert.match(fn(ui, "function forget()"), /editSecretInput\.value = "";/);
+  // The locked branch of renderEntries clears the edit form too —
+  // a second line of defence that must be pinned in its own right.
+  const renderBody38 = fn(ui, "function renderEntries()");
+  const lockedBranch38 = renderBody38.slice(
+    renderBody38.indexOf("if (!vault || !vault.isUnlocked()) {"),
+    renderBody38.indexOf("return;"),
+  );
+  assert.match(lockedBranch38, /clearEditForm\(\)/);
   // The edit controls live in the unlocked-only entry panel.
   const panel = html.slice(html.indexOf('id="vault-entry-panel"'), html.indexOf('id="how"'));
   assert.match(panel, /id="vault-entry-edit-panel"/);

@@ -976,3 +976,174 @@ test("popup vault: an unlocked vault auto-locks after 1 idle minute (CLAUDE-SHRO
   );
   assert.equal(await page.locator("#pv-panel").isHidden(), true);
 });
+
+test("page vault: a storage write that throws during edit and remove leaves the entries unchanged (CLAUDE-SHROUD-38, GROK-72 F1)", async (t) => {
+  const page = await openPage(t, appUrl, () => {
+    window.__failSetItem = false;
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (window.__failSetItem) throw new Error("QuotaExceededError (simulated)");
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator("#vault-persist").check();
+  await page.locator("#vault-passphrase").fill("invented-passphrase-38");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-38");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  const add = async (label, secret) => {
+    await page.locator("#vault-entry-label").fill(label);
+    await page.locator("#vault-entry-secret").fill(secret);
+    await page.locator("#vault-add").click();
+    await statusIs(page, "#vault-status", "Entry sealed into the vault");
+  };
+  await add("Invented A entry", "invented-a-secret-38");
+  await add("Invented B entry", "invented-b-secret-38");
+
+  // Edit with the write throwing: failure is reported, and the
+  // in-memory list still shows the entry exactly as it was.
+  await page.evaluate(() => { window.__failSetItem = true; });
+  await page.getByRole("button", { name: "Edit (simulated)" }).nth(0).click();
+  await page.locator("#vault-entry-edit-label").fill("Invented A edited-while-failing");
+  await page.locator("#vault-entry-edit-save").click();
+  await statusIs(page, "#vault-status", "Could not update the entry");
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+  let listText = await page.locator("#vault-entries").textContent();
+  assert.match(listText, /Invented A entry/);
+  assert.ok(!listText.includes("Invented A edited-while-failing"),
+    "a failed edit must not change the in-memory entry list");
+
+  // Remove with the write throwing: the entry stays listed.
+  await page.getByRole("button", { name: "Remove (simulated)" }).nth(1).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).click();
+  await statusIs(page, "#vault-status", "Could not remove the entry");
+  listText = await page.locator("#vault-entries").textContent();
+  assert.match(listText, /Invented B entry/, "a failed remove must leave the entry in the list");
+
+  // With storage restored, an ordinary Add seals only what
+  // succeeded: after a reload the failed edit and the failed
+  // removal have NOT landed in the stored vault.
+  await page.evaluate(() => { window.__failSetItem = false; });
+  await add("Invented C entry", "invented-c-secret-38");
+  await page.locator("#vault-lock").click();
+  await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
+  await page.reload();
+  await page.locator("#vault-persist").check();
+  await page.locator("#vault-passphrase").fill("invented-passphrase-38");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Vault unlocked");
+  listText = await page.locator("#vault-entries").textContent();
+  assert.match(listText, /Invented A entry/);
+  assert.match(listText, /Invented B entry/);
+  assert.match(listText, /Invented C entry/);
+  assert.ok(!listText.includes("edited-while-failing"),
+    "the failed edit must never reach the stored vault");
+});
+
+test("page vault: arming Remove on one entry and pressing Edit on another leaves no Confirm button (CLAUDE-SHROUD-38, GROK-72 F2)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-38");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-38");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  const add = async (label, secret) => {
+    await page.locator("#vault-entry-label").fill(label);
+    await page.locator("#vault-entry-secret").fill(secret);
+    await page.locator("#vault-add").click();
+    await statusIs(page, "#vault-status", "Entry sealed into the vault");
+  };
+  await add("Invented arm A", "invented-arm-a-secret-38");
+  await add("Invented arm B", "invented-arm-b-secret-38");
+  await page.getByRole("button", { name: "Remove (simulated)" }).nth(0).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Edit (simulated)" }).nth(1).click();
+  await page.locator("#vault-entry-edit-panel").waitFor({ state: "visible" });
+  assert.equal(await page.getByRole("button", { name: "Confirm remove (simulated)" }).count(), 0,
+    "no stale Confirm remove may remain after Edit is pressed on another row");
+  assert.match(await page.locator("#vault-entries").textContent(), /Invented arm A/);
+});
+
+test("popup: arming Remove on one entry and pressing Edit on another leaves no Confirm button (CLAUDE-SHROUD-38, GROK-72 F2)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-38");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-38");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  const add = async (label, secret) => {
+    await page.locator("#pv-entry-label").fill(label);
+    await page.locator("#pv-entry-secret").fill(secret);
+    await page.locator("#pv-add").click();
+    await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  };
+  await add("Invented arm A", "invented-arm-a-secret-38");
+  await add("Invented arm B", "invented-arm-b-secret-38");
+  await page.getByRole("button", { name: "Remove (simulated)" }).nth(0).click();
+  await page.getByRole("button", { name: "Confirm remove (simulated)" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Edit (simulated)" }).nth(1).click();
+  await page.locator("#pv-entry-edit-panel").waitFor({ state: "visible" });
+  assert.equal(await page.getByRole("button", { name: "Confirm remove (simulated)" }).count(), 0,
+    "no stale Confirm remove may remain after Edit is pressed on another row");
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented arm A/);
+});
+
+test("page vault: Cancel edit and an empty-label save both clear the edit secret field (CLAUDE-SHROUD-38, GROK-72 F3)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-38");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-38");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  await page.locator("#vault-entry-label").fill("Invented cancel entry");
+  await page.locator("#vault-entry-secret").fill("invented-cancel-secret-38");
+  await page.locator("#vault-add").click();
+  await statusIs(page, "#vault-status", "Entry sealed into the vault");
+
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#vault-entry-edit-panel").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#vault-entry-edit-secret").inputValue(), "invented-cancel-secret-38");
+  await page.locator("#vault-entry-edit-cancel").click();
+  await page.locator("#vault-entry-edit-panel").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#vault-entry-edit-secret").inputValue(), "",
+    "Cancel edit must clear the edit secret field");
+
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#vault-entry-edit-panel").waitFor({ state: "visible" });
+  await page.locator("#vault-entry-edit-label").fill("");
+  await page.locator("#vault-entry-edit-save").click();
+  await statusIs(page, "#vault-status", "Could not update the entry");
+  assert.equal(await page.locator("#vault-entry-edit-secret").inputValue(), "",
+    "a failed (empty-label) save must clear the edit secret field");
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+});
+
+test("popup: Cancel edit clears the edit secret, and an empty-label save clears it without locking (CLAUDE-SHROUD-38, GROK-72 F3/F5)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-38");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-38");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented popup cancel entry");
+  await page.locator("#pv-entry-secret").fill("invented-popup-cancel-secret-38");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#pv-entry-edit-panel").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#pv-entry-edit-secret").inputValue(), "invented-popup-cancel-secret-38");
+  await page.locator("#pv-entry-edit-cancel").click();
+  await page.locator("#pv-entry-edit-panel").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#pv-entry-edit-secret").inputValue(), "",
+    "Cancel edit must clear the edit secret field");
+
+  await page.getByRole("button", { name: "Edit (simulated)" }).click();
+  await page.locator("#pv-entry-edit-panel").waitFor({ state: "visible" });
+  await page.locator("#pv-entry-edit-label").fill("");
+  await page.locator("#pv-entry-edit-save").click();
+  await statusIs(page, "#pv-status", "Could not update the entry");
+  assert.equal(await page.locator("#pv-entry-edit-secret").inputValue(), "",
+    "a failed (empty-label) save must clear the edit secret field");
+  // F5: a validation error is not a flush failure — the panel
+  // stays visible and the vault stays unlocked.
+  await page.locator("#pv-entry-edit-panel").waitFor({ state: "visible" });
+  await page.locator("#pv-panel").waitFor({ state: "visible" });
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented popup cancel entry/);
+});
