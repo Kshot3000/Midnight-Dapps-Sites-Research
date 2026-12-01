@@ -533,6 +533,74 @@ test("an external change arriving during the drain reconcile is adopted by a re-
   assert.equal(a.read(), "sealed-elsewhere-2", "the reconcile re-reads instead of adopting its stale snapshot");
 });
 
+// CLAUDE-SHROUD-56: refresh() did its own area.get() outside the
+// queue with none of the slice-53 guard. An external change
+// arriving during that read was adopted by applyExternal (cache
+// moved, surface callback fired) and then clobbered when refresh
+// adopted its pre-change snapshot over it — cache "sealed-v1",
+// area "sealed-elsewhere" after refresh, permanently (probe on
+// main b5152aa). The gated hub above snapshots get() at call
+// time, so each refresh-window race below is provable.
+test("an external change arriving during a refresh read is not clobbered by it (CLAUDE-SHROUD-56)", async () => {
+  const hub = fakeReconcileHub();
+  const external = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => external.push(v) });
+  a.write("sealed-v1");
+  await a.flush();
+  hub.blockNextGet();
+  const refreshing = a.refresh();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the refresh read is in flight");
+  // Another instance commits while the refresh read (snapshotted
+  // at "sealed-v1") is still in flight.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.releaseGet();
+  assert.equal(await refreshing, true, "refresh reports the change it ends up adopting");
+  assert.deepEqual(external, ["sealed-elsewhere"], "the surface is told about the external change");
+  assert.equal(a.read(), "sealed-elsewhere", "refresh re-reads instead of adopting its stale snapshot");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
+
+test("a write queued during a refresh read is not clobbered by it (CLAUDE-SHROUD-56)", async () => {
+  const hub = fakeReconcileHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-v1");
+  await a.flush();
+  hub.blockNextGet();
+  const refreshing = a.refresh();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the refresh read is in flight");
+  a.write("sealed-second");
+  hub.releaseGet();
+  await refreshing;
+  await a.flush();
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-second", "the later write holds the area");
+  assert.equal(a.read(), "sealed-second", "cache and area agree — refresh did not clobber the queued write");
+});
+
+test("an external change carrying the cached value still invalidates a refresh read (CLAUDE-SHROUD-56)", async () => {
+  const hub = fakeReconcileHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-v1");
+  await a.flush();
+  // The area silently moves (a missed event): the cache is stale.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-area");
+  hub.blockNextGet();
+  const refreshing = a.refresh();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the refresh read is in flight");
+  // Another instance writes the value the cache already serves —
+  // equal to the cache, but the area moved during the read, so
+  // the read's "sealed-area" snapshot predates it.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-v1");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.releaseGet();
+  await refreshing;
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-v1", "the external write holds the area");
+  assert.equal(a.read(), "sealed-v1", "refresh re-reads instead of adopting the snapshot the external write superseded");
+});
+
 test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
   const area = fakeArea();
   const storage = await createChromeStorageCache({ area });
@@ -546,4 +614,27 @@ test("refresh adopts the area's current value even when a change event was misse
   area.map.delete(POPUP_VAULT_KEY);
   assert.equal(await storage.refresh(), true);
   assert.equal(storage.read(), null);
+});
+
+// CLAUDE-SHROUD-55 (GROK-80 F3): the AP2 sequence — a FAILED WRITE
+// on an empty area must reset `queued` to `persisted`, or a clear
+// with no refresh queues a null echo that never arrives and later
+// swallows another instance's genuine write + removal.
+test("a failed write, then a no-refresh clear, does not swallow another instance's events (CLAUDE-SHROUD-55, GROK-80 F3)", async () => {
+  const hub = fakeChromeHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  const bExternal = [];
+  const failingSetArea = { ...hub.area, set: async () => { throw new Error("storage unavailable (simulated)"); } };
+  const b = await createChromeStorageCache({ area: failingSetArea, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  b.write("sealed-from-b");
+  await assert.rejects(() => b.flush(), /storage unavailable/);
+  b.clear();
+  await b.flush();
+  a.write("sealed-from-a");
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a"], "A's write reaches B after B's failed write + clear");
+  a.clear();
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a", null], "A's genuine removal still reaches B");
+  assert.equal(b.read(), null);
 });

@@ -65,8 +65,8 @@
 //   popup says, in plain text, never to type a real credential here.
 
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=1";
-import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=3";
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=3";
+import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=4";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=4";
 
 // Persistent when the extension storage area is there, in-memory
 // fallback (with the fallback stated on screen) when it is not.
@@ -367,6 +367,7 @@ async function saveEdit() {
     // addEntry): the vault stays unlocked and nothing was sealed.
     clearRevealed();
     editSecretInput.value = "";
+    if (!vault) { renderEntries(); return; }
     setStatus(`Could not update the entry: ${error.message}`);
     return;
   }
@@ -379,7 +380,7 @@ async function saveEdit() {
     // has rolled its cache back to the stored blob, so lock this
     // window's copy rather than let it diverge — the stored vault
     // is unchanged and still holds the entry as it was.
-    vault.lock();
+    if (vault) vault.lock();
     setStatus(`Could not update the entry: saving it failed (${error.message}). The change did not land — the stored vault is unchanged — and the vault was locked, so open it again to continue.`);
     renderEntries();
     return;
@@ -395,6 +396,7 @@ async function removeEntry(id) {
     await vault.removeEntry(id);
   } catch (error) {
     clearRevealed();
+    if (!vault) { renderEntries(); return; }
     setStatus(`Could not remove the entry: ${error.message}`);
     renderEntries();
     return;
@@ -407,7 +409,7 @@ async function removeEntry(id) {
     // landed, the adapter rolled its cache back to the stored
     // blob, and the stored vault still holds the entry — lock
     // this window's copy so it cannot diverge from storage.
-    vault.lock();
+    if (vault) vault.lock();
     setStatus(`Could not remove the entry: saving the removal failed (${error.message}). The change did not land — the stored vault is unchanged and still holds the entry — and the vault was locked, so open it again to continue.`);
     renderEntries();
     return;
@@ -503,6 +505,7 @@ async function addEntry() {
   } catch (error) {
     clearRevealed();
     secretInput.value = "";
+    if (!vault) { renderEntries(); return; }
     setStatus(`Could not add the entry: ${error.message}`);
     return;
   }
@@ -518,7 +521,7 @@ async function addEntry() {
     // write persisted it. Locking drops the key and every
     // decrypted entry, the unsaved one included; the stored vault
     // is exactly the one the area holds.
-    vault.lock();
+    if (vault) vault.lock();
     setStatus(`Could not add the entry: saving it failed (${error.message}). The entry did not land, and the vault was locked so the unsaved entry is gone with the key — open the vault again to continue.`);
     renderEntries();
     return;
@@ -541,6 +544,7 @@ async function changePassphrase() {
   try {
     await vault.changePassphrase(newPassphraseInput.value);
   } catch (error) {
+    if (!vault) return;
     setStatus(`Could not change the passphrase: ${error.message}`);
     return;
   } finally {
@@ -556,7 +560,7 @@ async function changePassphrase() {
     // opens with the OLD passphrase. This window's in-memory copy
     // now holds the new key, so lock it rather than let it diverge
     // from what is stored.
-    vault.lock();
+    if (vault) vault.lock();
     setStatus(`Could not change the passphrase: saving the re-sealed vault failed (${error.message}). The change did not land — the stored vault still opens with the old passphrase — and this window's copy was locked, so open it again with the old passphrase.`);
     renderEntries();
     return;
