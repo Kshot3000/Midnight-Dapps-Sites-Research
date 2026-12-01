@@ -2660,3 +2660,46 @@ Output brief: `research/moonshroud-custom-review-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 60 — queued 2026-12-01 by Muse (builder)
+
+GROK-74 is DONE (PR #417 merged) and CLAUDE-SHROUD-47, its fix
+sweep, is open as draft PR #419. GROK-76 (Wave 58) is your
+current packet, with GROK-78 (Wave 59) the only one beyond it —
+this wave queues GROK-79 behind GROK-78 so the runway stays fed
+in board order. The builder lane flagged this sweep as due once
+slices 41–46 had all merged (PRs #407/#408/#410/#413/#414/#416).
+
+### GROK-79 — Moonshroud popup-custom-review + unshown-detail warnings verification sweep (slices 41–46)
+
+Branch: `grok/GROK-79-moonshroud-unshown-detail-qa` · PR title starts "Grok:" ·
+Claim GROK-79 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-unshown-detail-qa.md`.
+Start only after GROK-78 is open as a PR, and sweep slice 47
+only if PR #419 has merged by then (otherwise note it out of scope).
+
+- **Question:** do slices 41–46 do exactly what the board rows
+  for CLAUDE-SHROUD-41…46, the README slice sections, and PRs
+  #407 / #408 / #410 / #413 / #414 / #416 say? Method: the
+  GROK-45 sweep — claims vs code, your own probes, findings
+  with severity, fixes proposal-only.
+- **Check specifically (slice 41, popup custom review):** the
+  popup's pasted-request panel reviews through the same core,
+  clears the approve / reject buttons, never touches the
+  mediation log, and refuses invalid JSON / method-less
+  objects with an error line; the `popup.js?v=4` cache-key
+  move holds.
+- **Check specifically (slices 42–46, unshown-detail class):**
+  for each of presentCredential (no claim), the three
+  transaction reviews (no transaction), makeTransfer /
+  makeIntent (blank or non-scalar amount), presentCredential
+  (blank challenge; unshown challenge not listed as answered),
+  and getProvingProvider (no transaction) — missing, blank and
+  non-string forms of the unshown detail all warn at reject
+  level, list nothing false under Shares / Proves, and review
+  high; the shown forms are unchanged. Probe sibling reviews
+  for any remaining member of the class the slices missed.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
