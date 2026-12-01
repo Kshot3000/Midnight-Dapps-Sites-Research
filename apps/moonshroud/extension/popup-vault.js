@@ -605,7 +605,19 @@ async function restoreBackup() {
   setStatus(`Backup restored into ${where()}. Nothing was unlocked — open the vault with its passphrase as usual.`);
 }
 
+// CLAUDE-SHROUD-47 (GROK-74 F1): a second Forget click while one
+// is still in flight is ignored. Two forgets inside one storage
+// round-trip each refreshed, read the still-stored blob and
+// cleared; the second clear queued behind the first remove, and
+// its status then claimed nothing was stored even though the
+// first click had just removed the blob. (The adapter now also
+// refuses to queue the second clear's unechoable echo — the two
+// fixes close the same sequence at both layers.)
+let forgetInFlight = false;
+
 async function forget() {
+  if (forgetInFlight) return;
+  forgetInFlight = true;
   if (vault) vault.lock();
   vault = null;
   // CLAUDE-SHROUD-35 (GROK-71 F3): read what is stored BEFORE
@@ -639,6 +651,7 @@ async function forget() {
   editSecretInput.value = "";
   filterInput.value = "";
   renderEntries();
+  forgetInFlight = false;
 }
 
 createButton.addEventListener("click", create);

@@ -84,6 +84,22 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // load, updated by every queued operation that succeeds. This is
   // the rollback target when a later operation fails.
   let persisted = cache;
+  // CLAUDE-SHROUD-47 (GROK-74 F1): the value the area will hold
+  // once every queued operation has run. Slice 35 compared each
+  // new write/clear against `persisted` — the last value that had
+  // LANDED — so a second clear() queued while the first remove was
+  // still pending still saw the blob as persisted and queued a
+  // second expected null echo; Chrome fires only one onChanged for
+  // the one real removal, so the stale null stayed and later
+  // swallowed another window's genuine Forget. Echo decisions are
+  // now made against `queued`: an operation pushes an expected
+  // echo only when its value differs from what the area will
+  // already hold when it runs. `queued` moves on every write/clear
+  // and on every external change this instance follows, and resets
+  // to `persisted` when an operation fails (that operation never
+  // landed, so the queue's expectation falls back to what the
+  // area actually holds).
+  let queued = cache;
 
   let chain = Promise.resolve();
   let lastError = null;
@@ -92,7 +108,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // echoes, so leaving the entry would let it swallow a later
   // genuine external change carrying the same value. `echoPushed`
   // records whether this operation pushed an entry at all: a no-op
-  // write/clear (value already equal to `persisted`) pushes none,
+  // write/clear (value already equal to `queued`) pushes none,
   // because Chrome fires no onChanged for re-setting the stored
   // value or removing an absent key, so that echo never arrives.
   const pendingEchoes = [];
@@ -104,6 +120,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         lastError = null;
       } catch (error) {
         lastError = error;
+        queued = persisted;
         if (echoPushed) {
           const at = pendingEchoes.indexOf(landed);
           if (at !== -1) pendingEchoes.splice(at, 1);
@@ -131,6 +148,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     if (next === cache) return;
     cache = next;
     persisted = next;
+    queued = next;
     if (typeof onExternalChange === "function") {
       try {
         onExternalChange(next);
@@ -152,21 +170,27 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     write: (next) => {
       cache = next;
       // Skip the echo push when the value equals what the area
-      // already holds (CLAUDE-SHROUD-35, GROK-71 F2): Chrome fires
-      // no onChanged for a no-op set, so the entry would never be
-      // consumed and could swallow a later genuine external write
-      // of the same value.
-      const echoPushed = next !== persisted;
+      // will already hold once the queued operations run
+      // (CLAUDE-SHROUD-35, GROK-71 F2, against `persisted`;
+      // CLAUDE-SHROUD-47, GROK-74 F1, against `queued`): Chrome
+      // fires no onChanged for a no-op set, so the entry would
+      // never be consumed and could swallow a later genuine
+      // external write of the same value.
+      const echoPushed = next !== queued;
       if (echoPushed) pendingEchoes.push(next);
+      queued = next;
       enqueue(() => area.set({ [key]: next }), next, echoPushed);
     },
     clear: () => {
       cache = null;
       // Same rule for a no-op clear: removing an absent key fires
       // no onChanged in Chrome, so a queued null echo would stay
-      // forever and swallow another window's genuine Forget.
-      const echoPushed = persisted !== null;
+      // forever and swallow another window's genuine Forget. A
+      // second clear queued behind a pending remove is exactly
+      // that no-op (CLAUDE-SHROUD-47, GROK-74 F1).
+      const echoPushed = queued !== null;
       if (echoPushed) pendingEchoes.push(null);
+      queued = null;
       enqueue(() => area.remove(key), null, echoPushed);
     },
     // Await every queued write/remove; throws the last storage error
@@ -201,6 +225,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       const changed = next !== cache;
       cache = next;
       persisted = next;
+      queued = next;
       return changed;
     },
   };

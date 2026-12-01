@@ -49,6 +49,11 @@ import { test } from "node:test";
 // extension popup) -> key 4.
 // CLAUDE-SHROUD-38 changed vault-ui.js and popup-vault.js again
 // (GROK-72 F2 startEdit re-render) -> keys 15 and 15.
+// CLAUDE-SHROUD-47 changed popup-vault.js again (GROK-74 F1
+// forget re-entry guard) -> key 16. vault-ui.js is unchanged in
+// slice 47; the slice's adapter fix is in the chrome-storage
+// module under the app source folder, which carries no cache
+// key (see GROK-74 F7, still open).
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -66,7 +71,7 @@ const EXPECTED = {
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 4,
-    "popup-vault.js": 15,
+    "popup-vault.js": 16,
   },
 };
 

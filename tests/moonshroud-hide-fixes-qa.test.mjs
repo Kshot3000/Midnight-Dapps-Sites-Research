@@ -113,8 +113,11 @@ test("slices 34 and 35 still hold the boundaries the brief marks PASS", () => {
     assert.ok(write > 0 && write < change.indexOf("key = nextKey;") && write < change.indexOf("header = nextHeader;"), f + " C6");
   }
   // C7: no echo is queued for a clear of an absent value; a failed op drops its entry.
+  // CLAUDE-SHROUD-47 (GROK-74 F1): the comparison is now against
+  // `queued` — the value the area will hold after the queued ops
+  // run — not `persisted`; the no-unechoable-echo rule itself holds.
   const a = code(adapter);
-  assert.match(a, /const echoPushed = persisted !== null;\s*if \(echoPushed\) pendingEchoes\.push\(null\);/, "C7 clear");
+  assert.match(a, /const echoPushed = queued !== null;\s*if \(echoPushed\) pendingEchoes\.push\(null\);/, "C7 clear");
   assert.match(a, /if \(echoPushed\) \{\s*const at = pendingEchoes\.indexOf\(landed\);\s*if \(at !== -1\) pendingEchoes\.splice\(at, 1\);/, "C7 failed op");
   // C8: the popup Forget reads what is stored before it clears.
   const forget = fn(code(popup), "async function forget()");

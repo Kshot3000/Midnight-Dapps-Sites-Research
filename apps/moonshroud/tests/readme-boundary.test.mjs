@@ -62,6 +62,23 @@ test("the honesty boundary carries no popup-memory-only, never-persists or host-
   assert.equal(manifest.host_permissions, undefined);
 });
 
+test("the honesty boundary carries no reworded popup-destroys, popup-asks-before or popup-opt-in wording (CLAUDE-SHROUD-47, GROK-74 F8)", () => {
+  const flat = boundary.replace(/\s+/g, " ");
+  // GROK-74 mutations B5b / B8: the slice-35 forbids above are
+  // phrase regexes, so reworded contradictions inside the boundary
+  // passed every suite — "Closing the popup always destroys the
+  // vault." (the popup persists by default; closing it destroys
+  // nothing) and "Like the page, the popup asks before it stores
+  // anything." (the popup never asks; asking first is the PAGE's
+  // opt-in, not the popup's). Forbid the contradiction classes
+  // outright, sentence-bounded so the page's own opt-in wording
+  // beside the popup's sentence cannot false-positive.
+  assert.doesNotMatch(flat, /popup[^.]*destroy/i);
+  assert.doesNotMatch(flat, /popup[^.]*asks before/i);
+  assert.doesNotMatch(flat, /popup[^.]*opt-in/i);
+  assert.doesNotMatch(flat, /opt-in[^.]*popup/i);
+});
+
 test("the slice-8 section carries its slice-17 as-built note (CLAUDE-SHROUD-35, GROK-70 F2)", () => {
   const s8 = section("## The vault surface in the extension popup (slice 8)");
   // The section's as-built wording claims memory-only storage
@@ -78,4 +95,11 @@ test("the Status line names slice 27", () => {
 
 test("the Status line names slice 35", () => {
   assert.match(readme, /\(slice 35\)/);
+});
+
+test("the Status line names slices 33, 34, 36, 37, 38 and 47 (CLAUDE-SHROUD-47, GROK-74 F9)", () => {
+  const status = readme.slice(readme.indexOf("**Status:"), readme.indexOf("## What the core does"));
+  for (const n of [33, 34, 36, 37, 38, 47]) {
+    assert.match(status, new RegExp(`\\(slice ${n}\\)`), `the Status line must name slice ${n}`);
+  }
 });
