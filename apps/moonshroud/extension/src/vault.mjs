@@ -284,7 +284,15 @@ export async function createVault({ passphrase, storage, iterations = DEFAULT_IT
     throw new Error("unsupported vault format");
   }
   return claimVaultSlot(storage, async () => {
-    if (storage.read() !== null) {
+    // CLAUDE-SHROUD-66: this read is awaited like every other
+    // read in this module (openVault, persist). It was the one
+    // un-awaited read left: with a promise-returning storage —
+    // the shape backup.mjs documents for this same adapter
+    // contract — the check compared a Promise against null, so
+    // creating into an EMPTY async storage was refused as
+    // "already holds a vault" (probe on main 1606b25).
+    const existing = await storage.read();
+    if (existing !== null && existing !== undefined) {
       throw new Error("storage already holds a vault; open it instead of creating over it");
     }
     const vault = await buildVault({ storage, iterations });
@@ -404,7 +412,20 @@ async function buildVault({ storage, iterations }) {
       throw new Error("the vault was locked while the change was being sealed; nothing was written");
     }
     const nextBlob = JSON.stringify({ ...useHeader, payload });
-    storage.write(nextBlob);
+    // CLAUDE-SHROUD-66: the write is awaited, so persist() only
+    // resolves once the blob has actually landed and a rejecting
+    // write fails the mutation instead of surfacing as an
+    // unhandled rejection after the caller was told the change
+    // was sealed. Un-awaited, a promise-returning storage let
+    // createVault resolve while its seal was still in flight
+    // (probe on main 1606b25: gated write, create resolved,
+    // storage still empty) — reopening, for async storages, the
+    // check-then-act window the slice-61 claim chain closes:
+    // a second claim starting in that window read an empty
+    // storage and overwrote the first vault when both writes
+    // landed. lastStoredBlob moves only after the write lands,
+    // so a failed write leaves the slice-63 baseline untouched.
+    await storage.write(nextBlob);
     lastStoredBlob = nextBlob;
   };
 

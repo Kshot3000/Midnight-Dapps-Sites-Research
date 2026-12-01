@@ -478,6 +478,76 @@ test("a lock that lands during persist's baseline re-read stops a passphrase cha
   assert.equal(reopened.listEntries().length, 1, "the old passphrase still opens the stored vault, entries intact");
 });
 
+// CLAUDE-SHROUD-66: createVault's slot-claim check was the one
+// un-awaited storage read left in the core, and persist() never
+// awaited its write. With a promise-returning storage (the shape
+// backup.mjs documents for this same adapter contract) creating
+// into an empty storage was refused as "already holds a vault"
+// (a Promise is not null), and createVault resolved while its
+// seal was still in flight — a second claim starting in that
+// window read an empty storage and both writes landed, the
+// slice-61 overwrite race reopened for async storages.
+function asyncStorage() {
+  let value = null;
+  return {
+    read: async () => value,
+    write: async (next) => { value = next; },
+    clear: async () => { value = null; },
+    stored: () => value,
+  };
+}
+
+test("creating into an empty promise-returning storage lands and opens (CLAUDE-SHROUD-66)", async () => {
+  const storage = asyncStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  assert.equal(typeof storage.stored(), "string", "the sealed blob landed before createVault resolved");
+  await vault.addEntry(SAMPLE);
+  vault.lock();
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.equal(reopened.listEntries().length, 1, "the async-stored vault round-trips");
+  await assert.rejects(() => createVault({ passphrase: PASS, storage, ...FAST }), /already holds a vault/);
+});
+
+test("createVault does not resolve while its seal write is still in flight (CLAUDE-SHROUD-66)", async () => {
+  let value = null;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const storage = {
+    read: () => value,
+    write: async (next) => { await gate; value = next; },
+    clear: () => { value = null; },
+  };
+  let resolved = false;
+  const creating = createVault({ passphrase: PASS, storage, ...FAST }).then((vault) => { resolved = true; return vault; });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(resolved, false, "create is still waiting for its write to land");
+  assert.equal(value, null, "nothing has landed yet");
+  release();
+  const vault = await creating;
+  assert.equal(resolved, true);
+  assert.equal(typeof value, "string", "the blob landed before create resolved");
+  assert.equal(vault.isUnlocked(), true);
+});
+
+test("a rejecting async write fails the mutation instead of reporting a seal that never landed (CLAUDE-SHROUD-66)", async () => {
+  let value = null;
+  let failWrites = false;
+  const storage = {
+    read: async () => value,
+    write: async (next) => { if (failWrites) throw new Error("async storage write failed (invented)"); value = next; },
+    clear: async () => { value = null; },
+  };
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const sealedBefore = value;
+  failWrites = true;
+  await assert.rejects(() => vault.addEntry(SAMPLE), /async storage write failed/);
+  assert.equal(value, sealedBefore, "the stored blob is untouched by the failed write");
+  assert.deepEqual(vault.listEntries(), [], "the failed entry was not committed in memory either");
+  failWrites = false;
+  await vault.addEntry(SAMPLE);
+  assert.equal(vault.listEntries().length, 1, "the vault still works after the failed write");
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });
