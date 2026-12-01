@@ -5,7 +5,8 @@
 // storage-messaging fixes from GROK-63 added by CLAUDE-SHROUD-20,
 // slice 20; change-passphrase surface added by CLAUDE-SHROUD-29,
 // slice 29; entry edit + remove surface added by CLAUDE-SHROUD-31,
-// slice 31; entry filter added by CLAUDE-SHROUD-32, slice 32).
+// slice 31; entry filter added by CLAUDE-SHROUD-32, slice 32;
+// passphrase confirmation added by CLAUDE-SHROUD-33, slice 33).
 //
 // Slice 31: the core's updateEntry / removeEntry (slice 6) get
 // their surfaces here and in the popup. Each entry row gains Edit
@@ -29,6 +30,18 @@
 // entries — it is never a recovery path: a locked vault cannot
 // change its passphrase, and there is no way back from a forgotten
 // new passphrase.
+//
+// Slice 33: creating a vault and changing its passphrase now ask
+// for the passphrase twice. The core has no recovery by design, so
+// a single typo at create time used to seal the vault under a
+// passphrase nobody knew, and a typo in the new passphrase at
+// change time locked the owner out the same way. Both surfaces
+// carry a confirmation field beside each passphrase field; Create
+// and Change compare the pair BEFORE the core is called and, on a
+// mismatch, create and change nothing and say so. Open never reads
+// the confirmation fields — opening proves the passphrase against
+// the sealed blob itself. The confirmation fields are cleared
+// everywhere the fields they confirm are cleared.
 //
 // The slice-6 vault core (src/vault.mjs) gets its first surface here:
 // an unlock screen and an entry list on the review page. By default
@@ -86,11 +99,13 @@ let vault = null;
 
 const statusLine = document.querySelector("#vault-status");
 const passphraseInput = document.querySelector("#vault-passphrase");
+const passphraseConfirmInput = document.querySelector("#vault-passphrase-confirm");
 const createButton = document.querySelector("#vault-create");
 const openButton = document.querySelector("#vault-open");
 const lockButton = document.querySelector("#vault-lock");
 const changeRow = document.querySelector("#vault-change-row");
 const newPassphraseInput = document.querySelector("#vault-new-passphrase");
+const newPassphraseConfirmInput = document.querySelector("#vault-new-passphrase-confirm");
 const changePassphraseButton = document.querySelector("#vault-change-passphrase");
 const persistCheckbox = document.querySelector("#vault-persist");
 const forgetButton = document.querySelector("#vault-forget");
@@ -341,6 +356,15 @@ function storageModeText() {
 }
 
 async function create() {
+  // Slice 33: the confirmation is compared BEFORE the core runs —
+  // a mismatch creates nothing, so no vault is ever sealed under a
+  // mistyped passphrase.
+  if (passphraseConfirmInput.value !== passphraseInput.value) {
+    passphraseInput.value = "";
+    passphraseConfirmInput.value = "";
+    setStatus("Could not create the vault: the passphrase and its confirmation do not match, so nothing was created. Type the same invented passphrase in both fields.");
+    return;
+  }
   try {
     const target = backupStorage();
     const next = await createVault({ passphrase: passphraseInput.value, storage: target });
@@ -353,6 +377,7 @@ async function create() {
     setStatus(`Could not create the vault: ${error.message}`);
   } finally {
     passphraseInput.value = "";
+    passphraseConfirmInput.value = "";
   }
 }
 
@@ -369,12 +394,15 @@ async function open() {
     setStatus(`Could not open the vault: ${error.message}`);
   } finally {
     passphraseInput.value = "";
+    passphraseConfirmInput.value = "";
   }
 }
 
 function forget() {
   passphraseInput.value = "";
   newPassphraseInput.value = "";
+  passphraseConfirmInput.value = "";
+  newPassphraseConfirmInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
   filterInput.value = "";
@@ -406,6 +434,8 @@ function lock() {
   if (vault) vault.lock();
   passphraseInput.value = "";
   newPassphraseInput.value = "";
+  passphraseConfirmInput.value = "";
+  newPassphraseConfirmInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
   filterInput.value = "";
@@ -417,6 +447,15 @@ function lock() {
 
 async function changePassphrase() {
   if (!vault || !vault.isUnlocked()) return;
+  // Slice 33: same confirmation rule as Create — a mismatch
+  // changes nothing, and the vault keeps its current passphrase.
+  if (newPassphraseConfirmInput.value !== newPassphraseInput.value) {
+    newPassphraseInput.value = "";
+    newPassphraseConfirmInput.value = "";
+    setStatus("Could not change the passphrase: the new passphrase and its confirmation do not match, so nothing was changed — the vault still opens with its current passphrase. Type the same new passphrase in both fields.");
+    renderEntries();
+    return;
+  }
   try {
     await vault.changePassphrase(newPassphraseInput.value);
     setStatus(`Passphrase changed: the vault was re-sealed under the new passphrase with a fresh salt, and its entries are unchanged. The old passphrase no longer opens it. ${storageModeText()}`);
@@ -424,6 +463,7 @@ async function changePassphrase() {
     setStatus(`Could not change the passphrase: ${error.message}`);
   } finally {
     newPassphraseInput.value = "";
+    newPassphraseConfirmInput.value = "";
   }
   renderEntries();
 }
