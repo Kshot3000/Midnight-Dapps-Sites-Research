@@ -286,9 +286,9 @@ async function buildVault({ storage, iterations }) {
   let header = null;
   let entries = null; // Map<id, entry> while unlocked; null while locked
 
-  const persist = async () => {
-    const payload = await encryptPaddedJson(key, { entries: [...entries.values()] }, payloadAad(header));
-    storage.write(JSON.stringify({ ...header, payload }));
+  const persist = async (useKey = key, useHeader = header) => {
+    const payload = await encryptPaddedJson(useKey, { entries: [...entries.values()] }, payloadAad(useHeader));
+    storage.write(JSON.stringify({ ...useHeader, payload }));
   };
 
   const requireUnlocked = () => {
@@ -429,19 +429,28 @@ async function buildVault({ storage, iterations }) {
     async changePassphrase(nextPassphrase) {
       requireUnlocked();
       requirePassphrase(nextPassphrase);
+      // CLAUDE-SHROUD-35 (GROK-71 F1): derive the new key and header
+      // into LOCALS and persist with them; assign key/header only
+      // after the write succeeds. The old code swapped key/header
+      // before persist(), so a throwing write left the vault open
+      // on the new key while storage still held the old blob — the
+      // next ordinary write then silently re-sealed under the new
+      // passphrase and the old one stopped opening.
       const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
-      key = await deriveKey(nextPassphrase, salt, header.iterations);
+      const nextKey = await deriveKey(nextPassphrase, salt, header.iterations);
       const fields = {
         version: header.version,
         kdf: header.kdf,
         iterations: header.iterations,
         salt: toB64(salt),
       };
-      header = {
+      const nextHeader = {
         ...fields,
-        verifier: await encryptJson(key, VERIFIER_PLAINTEXT, headerAad(fields)),
+        verifier: await encryptJson(nextKey, VERIFIER_PLAINTEXT, headerAad(fields)),
       };
-      await persist();
+      await persist(nextKey, nextHeader);
+      key = nextKey;
+      header = nextHeader;
     },
   };
 }

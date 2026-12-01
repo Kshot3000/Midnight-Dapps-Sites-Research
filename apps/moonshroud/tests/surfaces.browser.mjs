@@ -321,6 +321,14 @@ test("popup: change passphrase re-seals — the old passphrase fails, the new on
 test("popup: a restore whose storage write fails says it did not land, keeps nothing, and a retry lands (CLAUDE-SHROUD-28)", async (t) => {
   const page = await openPage(t, popupUrl, () => {
     const map = new Map();
+    // CLAUDE-SHROUD-35 (GROK-70 F6): a working onChanged fan-out,
+    // not a no-op — listeners are kept and set/remove fire them,
+    // so the adapter's cross-instance follower really runs here.
+    const listeners = [];
+    const fire = (key) => {
+      const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+      for (const fn of listeners) fn(change, "local");
+    };
     window.__vaultArea = map;
     window.__failSet = false;
     globalThis.chrome = {
@@ -329,11 +337,11 @@ test("popup: a restore whose storage write fails says it did not land, keeps not
           get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
           set: async (obj) => {
             if (window.__failSet) throw new Error("QUOTA_BYTES quota exceeded (simulated)");
-            for (const [k, v] of Object.entries(obj)) map.set(k, v);
+            for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
           },
-          remove: async (k) => map.delete(k),
+          remove: async (k) => { map.delete(k); fire(k); },
         },
-        onChanged: { addListener: () => {} },
+        onChanged: { addListener: (fn) => listeners.push(fn) },
       },
     };
   });
@@ -817,4 +825,55 @@ test("popup: a mismatched confirmation creates nothing and changes nothing (CLAU
   await page.locator("#pv-passphrase").fill("invented-passphrase-33");
   await page.locator("#pv-open").click();
   await statusIs(page, "#pv-status", "Vault unlocked");
+});
+
+// GROK-71 F4 (CLAUDE-SHROUD-35): the popup's change-flush failure
+// branch was guarded by text only — dropping its lock or its whole
+// flush passed every suite. Drive a failed change in the DOM: a
+// rejecting chrome.storage.local.set (simulated quota error)
+// around the change must hide the panel (locked), the status must
+// name the old passphrase, the attempted passphrase must be
+// refused, and the previous one must open with the entries.
+test("popup: a change whose storage write fails locks the vault and the old passphrase still opens it (CLAUDE-SHROUD-35, GROK-71 F4)", async (t) => {
+  const page = await openPage(t, popupUrl, () => {
+    const map = new Map();
+    window.__failSet = false;
+    globalThis.chrome = {
+      storage: {
+        local: {
+          get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+          set: async (obj) => {
+            if (window.__failSet) throw new Error("QUOTA_BYTES quota exceeded (simulated)");
+            for (const [k, v] of Object.entries(obj)) map.set(k, v);
+          },
+          remove: async (k) => map.delete(k),
+        },
+        onChanged: { addListener: () => {} },
+      },
+    };
+  });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-35");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-35");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented failed-change entry");
+  await page.locator("#pv-entry-secret").fill("invented-failed-change-secret-35");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+
+  await page.evaluate(() => { window.__failSet = true; });
+  await page.locator("#pv-new-passphrase").fill("invented-attempted-passphrase-35");
+  await page.locator("#pv-new-passphrase-confirm").fill("invented-attempted-passphrase-35");
+  await page.locator("#pv-change-passphrase").click();
+  await statusIs(page, "#pv-status", "the stored vault still opens with the old passphrase");
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+
+  await page.evaluate(() => { window.__failSet = false; });
+  await page.locator("#pv-passphrase").fill("invented-attempted-passphrase-35");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Could not open the vault");
+  await page.locator("#pv-passphrase").fill("invented-passphrase-35");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.match(await page.locator("#pv-entries").textContent(), /Invented failed-change entry/);
 });

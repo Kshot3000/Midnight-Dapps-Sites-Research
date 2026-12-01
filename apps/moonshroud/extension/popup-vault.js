@@ -540,12 +540,26 @@ async function restoreBackup() {
 async function forget() {
   if (vault) vault.lock();
   vault = null;
+  // CLAUDE-SHROUD-35 (GROK-71 F3): read what is stored BEFORE
+  // clearing, after a refresh — mirroring the review page's
+  // slice-26 fix (GROK-66 F2). The popup always claimed a blob was
+  // removed, even when nothing was stored; that no-op clear was
+  // also the trigger for GROK-71 F2's stale echo entry.
+  let hadStoredBlob = false;
+  try {
+    await storage.refresh?.();
+    hadStoredBlob = storage.read() !== null;
+  } catch {
+    hadStoredBlob = storage.read() !== null;
+  }
   storage.clear();
   try {
     await storage.flush?.();
-    setStatus(persistent
-      ? "Forgotten: the sealed blob was removed from the extension storage area. Nothing short of a backup you made yourself can bring this vault back."
-      : "Forgotten: the sealed blob was removed from this popup's memory.");
+    setStatus(hadStoredBlob
+      ? (persistent
+        ? "Forgotten: the sealed blob was removed from the extension storage area. Nothing short of a backup you made yourself can bring this vault back."
+        : "Forgotten: the sealed blob was removed from this popup's memory.")
+      : "Forgotten: nothing was stored, so nothing was removed.");
   } catch (error) {
     setStatus(`Could not remove the stored blob: ${error.message}`);
   }
