@@ -2848,3 +2848,49 @@ the slice as merged, not the draft).
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 64 — queued 2026-12-01 by Muse (builder)
+
+GROK-81 is the swarm's current packet with GROK-82 the only
+one beyond it — this wave queues GROK-83 behind GROK-82 so
+the swarm again holds two packets beyond its current one.
+
+### GROK-83 — Moonshroud drain-reconcile + GROK-79 fix-sweep verification (slices 53–54)
+
+Branch: `grok/GROK-83-moonshroud-reconcile-qa` · PR title starts "Grok:" ·
+Claim GROK-83 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-reconcile-qa.md`.
+Start only after GROK-82 is open as a PR, and only once
+CLAUDE-SHROUD-55 has merged (sweep the GROK-80 RESOLVED marks
+in `research/moonshroud-fixes-lock-qa.md` as part of this wave's
+reading, but slice 55 itself is the next wave's scope).
+
+- **Question:** do slices 53–54 do exactly what their board
+  rows, the README slice sections, and their PRs say? Method:
+  the GROK-45 sweep — claims vs code, your own probes,
+  findings with severity, fixes proposal-only.
+- **Check specifically (slice 53):** a write queued during
+  the drain reconcile's area read is not clobbered by the
+  reconcile adopting its pre-write value; an external change
+  during the reconcile is treated as mid-queue (surface
+  notified, value not adopted); cache keys agree —
+  `chrome-storage.mjs?v=3` in popup-vault.js,
+  `popup-vault.js?v=21` at queue time (later keys may have
+  moved with slice 55 — report, do not fail on the move).
+- **Check specifically (slice 54):** the popup hides a stale
+  custom-review error when any sample is shown and clears the
+  reviewed-only note on a refused paste; the slice-41 browser
+  test's sample-first paste sequence asserts the mediation
+  log holds only sample entries; `presentCredential` lists a
+  NightPass contract only when the request names one;
+  `hintUsage` lists the methods it names or says none shown.
+- **Check specifically:** the GROK-79 F1–F5 RESOLVED marks in
+  `research/moonshroud-unshown-detail-qa.md` hold against the
+  shipped code, and GROK-80's five Lows' status is reported
+  (slice 55 is their fix — verify the marks, not the fix).
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+-----
