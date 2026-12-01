@@ -157,7 +157,29 @@ function setStatus(text) {
     webStorageDenied && !text.includes("denied") ? `${text} ${DENIAL_NOTE}` : text;
 }
 
+// Slice 36: a revealed secret auto-hides 30 seconds after Reveal.
+// Slice 34's Hide button is the manual way off the screen; this is
+// the backstop for a secret left showing on an unattended screen.
+// The timer is per-reveal: revealing (again, or another entry)
+// restarts it, and anything that clears the box — Hide, lock, a
+// re-render — cancels it via clearRevealed().
+const REVEAL_AUTO_HIDE_MS = 30_000;
+let revealAutoHideTimer = null;
+
+function cancelRevealAutoHide() {
+  if (revealAutoHideTimer !== null) {
+    clearTimeout(revealAutoHideTimer);
+    revealAutoHideTimer = null;
+  }
+}
+
+function scheduleRevealAutoHide() {
+  cancelRevealAutoHide();
+  revealAutoHideTimer = setTimeout(clearRevealed, REVEAL_AUTO_HIDE_MS);
+}
+
 function clearRevealed() {
+  cancelRevealAutoHide();
   revealedText.textContent = "";
   revealedBox.hidden = true;
 }
@@ -228,6 +250,7 @@ function renderEntries() {
       const full = vault.getEntry(entry.id);
       revealedText.textContent = full ? full.secret : "";
       revealedBox.hidden = !full;
+      if (full) scheduleRevealAutoHide();
     });
     li.append(" ", reveal);
     const edit = document.createElement("button");

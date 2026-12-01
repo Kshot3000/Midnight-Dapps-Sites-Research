@@ -1088,6 +1088,34 @@ Cache key moved with the changed surface script:
 `popup-vault.js?v=12` (popup.html, the app pin and the root
 guard). `vault-ui.js` is unchanged in this slice.
 
+## Revealed-secret auto-hide (slice 36)
+
+Slice 34 gave a revealed secret a manual way off the screen; it
+could still sit there indefinitely if the user simply walked
+away. Both surfaces now auto-hide a revealed secret **30 seconds
+after Reveal**:
+
+- **One timer per reveal:** Reveal arms a single timer that
+  fires the same `clearRevealed()` the Hide button uses — no
+  second clearing path. Revealing again (or revealing another
+  entry) restarts the 30 seconds; timers never stack.
+- **Every other clear cancels it:** Hide, lock, forget, add,
+  edit and every re-render already run `clearRevealed()`, which
+  now cancels the timer first, so no stale timer can fire later
+  and hide a secret revealed after it was armed.
+- **Auto-hide is not a lock:** when the timer fires, the vault
+  stays unlocked and the entry list stays rendered — only the
+  revealed text clears, exactly as with Hide. The revealed box
+  copy states the 30-second auto-hide next to the secret.
+
+DOM tests on both surfaces reveal a secret and — with no further
+click — wait for the timer to clear it, asserting the vault
+stays unlocked; wiring guards pin the 30-second constant, the
+timer's target and the cancel-on-clear wiring. Cache keys moved
+with the changed surface scripts: `vault-ui.js?v=13` and
+`popup-vault.js?v=13` (both HTML files, the app pins and the
+root guard).
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
