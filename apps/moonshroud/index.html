@@ -8,7 +8,7 @@
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=2">
   <script defer type="module" src="./shroud-ui.js?v=2"></script>
-  <script defer type="module" src="./vault-ui.js?v=9"></script>
+  <script defer type="module" src="./vault-ui.js?v=10"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -140,6 +140,11 @@
         <section class="results-card" id="vault-entry-panel" aria-labelledby="vault-entries-title" hidden>
           <h2 id="vault-entries-title">Vault entries (metadata only)</h2>
           <p class="results-empty">The list shows each entry's label, kind and origin — never its secret. A secret appears only when you press that entry's Reveal button, and locking clears it.</p>
+          <div class="field">
+            <label for="vault-entry-filter">Filter entries (matches label, kind or origin — never secrets)</label>
+            <input type="text" id="vault-entry-filter" autocomplete="off">
+          </div>
+          <p class="results-empty" id="vault-filter-count" hidden></p>
           <ul id="vault-entries"></ul>
           <p class="decision-note" id="vault-revealed" hidden>Secret (revealed by your click, in this tab only): <strong id="vault-revealed-text"></strong></p>
 

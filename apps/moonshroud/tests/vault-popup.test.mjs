@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault\.js\?v=8"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=9"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -114,6 +114,32 @@ test("slice 31: the popup surface wires updateEntry/removeEntry with a flush, an
   assert.match(removeBody, /stored vault is unchanged/);
   // The edit secret field is cleared on lock, like the add form's.
   assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
+});
+
+
+test("slice 32: the popup surface wires a metadata-only entry filter — no getEntry, cleared on lock", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  for (const id of ["pv-entry-filter", "pv-filter-count"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.match(ui, new RegExp(`document\\.querySelector\\("#${id}"\\)`));
+  }
+  assert.match(ui, /filterInput\.addEventListener\("input", renderEntries\);/);
+  const mStart = ui.indexOf("function entryMatchesFilter(entry)");
+  const mBody = ui.slice(mStart, ui.indexOf("\nfunction ", mStart + 1));
+  assert.match(mBody, /entry\.label\.toLowerCase\(\)\.includes\(needle\)/);
+  assert.match(mBody, /entry\.kind\.toLowerCase\(\)\.includes\(needle\)/);
+  assert.ok(!mBody.includes("getEntry"), "the filter matcher must not call getEntry");
+  assert.ok(!mBody.includes("secret"), "the filter matcher must not touch secrets");
+  const rStart = ui.indexOf("function renderEntries()");
+  const rBody = ui.slice(rStart, ui.indexOf("\nfunction ", rStart + 1));
+  assert.match(rBody, /entries\.filter\(entryMatchesFilter\)/);
+  assert.match(rBody, /Showing \$\{visible\.length\} of \$\{entries\.length\} entries/);
+  assert.match(rBody, /No entries match your filter/);
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?filterInput\.value = "";/);
+  const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
+  assert.match(panel, /id="pv-entry-filter"/);
+  assert.match(panel, /id="pv-filter-count"/);
 });
 
 test("the popup states the vault surface honesty boundary in plain text", async () => {

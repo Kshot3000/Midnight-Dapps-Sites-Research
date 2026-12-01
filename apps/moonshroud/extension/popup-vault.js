@@ -132,6 +132,8 @@ const editOriginInput = document.querySelector("#pv-entry-edit-origin");
 const editSecretInput = document.querySelector("#pv-entry-edit-secret");
 const editSaveButton = document.querySelector("#pv-entry-edit-save");
 const editCancelButton = document.querySelector("#pv-entry-edit-cancel");
+const filterInput = document.querySelector("#pv-entry-filter");
+const filterCount = document.querySelector("#pv-filter-count");
 
 // Slice 31: which entry is being edited, and which entry's removal
 // is armed awaiting its confirm step. Both live only while the
@@ -162,6 +164,20 @@ function clearRevealed() {
   revealedBox.hidden = true;
 }
 
+// Slice 32: the entry filter matches the metadata listEntries()
+// returns — label, kind and origin — and nothing else. It never
+// calls getEntry(), so filtering can never surface a secret, and
+// it is view-only: it changes which rows render, never the vault.
+function entryMatchesFilter(entry) {
+  const needle = filterInput.value.trim().toLowerCase();
+  if (!needle) return true;
+  return (
+    entry.label.toLowerCase().includes(needle) ||
+    entry.kind.toLowerCase().includes(needle) ||
+    (entry.origin ?? "").toLowerCase().includes(needle)
+  );
+}
+
 function renderEntries() {
   entryList.replaceChildren();
   clearRevealed();
@@ -170,18 +186,32 @@ function renderEntries() {
     lockButton.hidden = true;
     clearEditForm();
     removeConfirmId = null;
+    filterInput.value = "";
+    filterCount.hidden = true;
     return;
   }
   entryPanel.hidden = false;
   lockButton.hidden = false;
   const entries = vault.listEntries();
   if (entries.length === 0) {
+    filterCount.hidden = true;
     const li = document.createElement("li");
     li.textContent = "No entries yet. Add an invented sample entry below.";
     entryList.append(li);
     return;
   }
-  for (const entry of entries) {
+  // Slice 32: apply the metadata filter (see vault-ui.js).
+  const visible = entries.filter(entryMatchesFilter);
+  filterCount.hidden = filterInput.value.trim() === "";
+  filterCount.textContent =
+    `Showing ${visible.length} of ${entries.length} entries — the filter matches label, kind and origin only, never secrets.`;
+  if (visible.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No entries match your filter. Clear the filter to see every entry.";
+    entryList.append(li);
+    return;
+  }
+  for (const entry of visible) {
     const li = document.createElement("li");
     li.textContent =
       `${entry.label} — ${entry.kind}` +
@@ -359,6 +389,7 @@ function lock() {
   newPassphraseInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
+  filterInput.value = "";
   setStatus(persistent
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in the extension storage area, so you can open it again with the same passphrase after closing the popup — Forget removes it for good."
     : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this popup's memory, so you can open it again with the same passphrase while the popup stays open — closing the popup destroys it.");
@@ -487,6 +518,7 @@ async function forget() {
   newPassphraseInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
+  filterInput.value = "";
   renderEntries();
 }
 
@@ -500,6 +532,7 @@ changePassphraseButton.addEventListener("click", changePassphrase);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
 forgetButton.addEventListener("click", forget);
+filterInput.addEventListener("input", renderEntries);
 
 setStatus(persistent
   ? "The vault's sealed blob persists in the extension storage area on this device. Create a vault with an invented passphrase, or open the one stored here."

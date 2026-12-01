@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=9"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=10"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -107,6 +107,41 @@ test("slice 31: the page surface wires updateEntry/removeEntry — edit form, tw
   // The edit controls live in the unlocked-only entry panel.
   const panel = html.slice(html.indexOf('id="vault-entry-panel"'), html.indexOf('id="how"'));
   assert.match(panel, /id="vault-entry-edit-panel"/);
+});
+
+
+test("slice 32: the page surface wires a metadata-only entry filter — no getEntry, cleared on lock", async () => {
+  const ui = await read("../vault-ui.js");
+  const html = await read("../index.html");
+  for (const id of ["vault-entry-filter", "vault-filter-count"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.match(ui, new RegExp(`document\\.querySelector\\("#${id}"\\)`));
+  }
+  assert.match(ui, /filterInput\.addEventListener\("input", renderEntries\);/);
+  // The matcher reads listEntries() metadata only: label, kind,
+  // origin. It must never call getEntry() — filtering cannot
+  // surface a secret.
+  const mStart = ui.indexOf("function entryMatchesFilter(entry)");
+  const mBody = ui.slice(mStart, ui.indexOf("\nfunction ", mStart + 1));
+  assert.match(mBody, /entry\.label\.toLowerCase\(\)\.includes\(needle\)/);
+  assert.match(mBody, /entry\.kind\.toLowerCase\(\)\.includes\(needle\)/);
+  assert.match(mBody, /entry\.origin/);
+  assert.ok(!mBody.includes("getEntry"), "the filter matcher must not call getEntry");
+  assert.ok(!mBody.includes("secret"), "the filter matcher must not touch secrets");
+  // renderEntries applies the filter and states the showing count.
+  const rStart = ui.indexOf("function renderEntries()");
+  const rBody = ui.slice(rStart, ui.indexOf("\nfunction ", rStart + 1));
+  assert.match(rBody, /entries\.filter\(entryMatchesFilter\)/);
+  assert.match(rBody, /Showing \$\{visible\.length\} of \$\{entries\.length\} entries/);
+  assert.match(rBody, /No entries match your filter/);
+  // The filter field is cleared on lock and on forget, and the
+  // locked render clears it too, so a reopen starts unfiltered.
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?filterInput\.value = "";/);
+  assert.match(ui, /function forget\(\) \{[\s\S]*?filterInput\.value = "";/);
+  // The filter controls live in the unlocked-only entry panel.
+  const panel = html.slice(html.indexOf('id="vault-entry-panel"'), html.indexOf('id="how"'));
+  assert.match(panel, /id="vault-entry-filter"/);
+  assert.match(panel, /id="vault-filter-count"/);
 });
 
 test("the page states the vault surface honesty boundary in plain text", async () => {

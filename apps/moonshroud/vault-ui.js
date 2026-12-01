@@ -5,7 +5,7 @@
 // storage-messaging fixes from GROK-63 added by CLAUDE-SHROUD-20,
 // slice 20; change-passphrase surface added by CLAUDE-SHROUD-29,
 // slice 29; entry edit + remove surface added by CLAUDE-SHROUD-31,
-// slice 31).
+// slice 31; entry filter added by CLAUDE-SHROUD-32, slice 32).
 //
 // Slice 31: the core's updateEntry / removeEntry (slice 6) get
 // their surfaces here and in the popup. Each entry row gains Edit
@@ -113,6 +113,8 @@ const editOriginInput = document.querySelector("#vault-entry-edit-origin");
 const editSecretInput = document.querySelector("#vault-entry-edit-secret");
 const editSaveButton = document.querySelector("#vault-entry-edit-save");
 const editCancelButton = document.querySelector("#vault-entry-edit-cancel");
+const filterInput = document.querySelector("#vault-entry-filter");
+const filterCount = document.querySelector("#vault-filter-count");
 
 // Slice 31: which entry is being edited, and which entry's removal
 // is armed awaiting its confirm step. Both live only while the
@@ -144,6 +146,20 @@ function clearRevealed() {
   revealedBox.hidden = true;
 }
 
+// Slice 32: the entry filter matches the metadata listEntries()
+// returns — label, kind and origin — and nothing else. It never
+// calls getEntry(), so filtering can never surface a secret, and
+// it is view-only: it changes which rows render, never the vault.
+function entryMatchesFilter(entry) {
+  const needle = filterInput.value.trim().toLowerCase();
+  if (!needle) return true;
+  return (
+    entry.label.toLowerCase().includes(needle) ||
+    entry.kind.toLowerCase().includes(needle) ||
+    (entry.origin ?? "").toLowerCase().includes(needle)
+  );
+}
+
 function renderEntries() {
   entryList.replaceChildren();
   clearRevealed();
@@ -154,6 +170,8 @@ function renderEntries() {
     changePassphraseButton.hidden = true;
     clearEditForm();
     removeConfirmId = null;
+    filterInput.value = "";
+    filterCount.hidden = true;
     return;
   }
   entryPanel.hidden = false;
@@ -162,12 +180,26 @@ function renderEntries() {
   changePassphraseButton.hidden = false;
   const entries = vault.listEntries();
   if (entries.length === 0) {
+    filterCount.hidden = true;
     const li = document.createElement("li");
     li.textContent = "No entries yet. Add an invented sample entry below.";
     entryList.append(li);
     return;
   }
-  for (const entry of entries) {
+  // Slice 32: apply the metadata filter. The count line says how
+  // many of the vault's entries are showing whenever a filter is
+  // typed; with no filter it stays hidden and every entry renders.
+  const visible = entries.filter(entryMatchesFilter);
+  filterCount.hidden = filterInput.value.trim() === "";
+  filterCount.textContent =
+    `Showing ${visible.length} of ${entries.length} entries — the filter matches label, kind and origin only, never secrets.`;
+  if (visible.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No entries match your filter. Clear the filter to see every entry.";
+    entryList.append(li);
+    return;
+  }
+  for (const entry of visible) {
     const li = document.createElement("li");
     li.textContent =
       `${entry.label} — ${entry.kind}` +
@@ -345,6 +377,7 @@ function forget() {
   newPassphraseInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
+  filterInput.value = "";
   if (!webStorage) {
     // No Web Storage backend exists (denied, or never available):
     // nothing is stored on this device, so there is nothing to remove
@@ -375,6 +408,7 @@ function lock() {
   newPassphraseInput.value = "";
   secretInput.value = "";
   editSecretInput.value = "";
+  filterInput.value = "";
   setStatus(webStorage && activeStorage === webStorage
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays stored on this device, so you can open it again with the same passphrase — or remove it for good with the Forget button."
     : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.");
@@ -459,6 +493,7 @@ addButton.addEventListener("click", addEntry);
 editSaveButton.addEventListener("click", saveEdit);
 editCancelButton.addEventListener("click", cancelEdit);
 changePassphraseButton.addEventListener("click", changePassphrase);
+filterInput.addEventListener("input", renderEntries);
 
 setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");
 renderEntries();
