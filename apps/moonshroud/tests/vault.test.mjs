@@ -957,6 +957,101 @@ test("a replacement that lands during persist's post-write read stops a passphra
   );
 });
 
+// CLAUDE-SHROUD-71: persist's post-write reads (slices 68/70)
+// are awaits with no lock-epoch check after them, so a lock
+// landing while the final confirmation read was resolving was
+// never seen — the mutation fulfilled and its change stayed
+// sealed in storage after lock() had dropped the key. These
+// tests land persist's write, gate the SECOND post-write read
+// (the slice-70 confirmation), and lock during its resolution:
+// the mutation must refuse with the slice-50 error, the write
+// must be rolled back to the baseline blob, and the vault must
+// stay locked.
+function finalReadGatedStorage(inner) {
+  let writeLanded = false;
+  let postWriteReads = 0;
+  let readGate = null;
+  const mkGate = () => {
+    let release;
+    let entered;
+    const promise = new Promise((resolve) => { release = resolve; });
+    const enteredPromise = new Promise((resolve) => { entered = resolve; });
+    return { promise, release, entered, enteredPromise };
+  };
+  return {
+    storage: {
+      read: () => {
+        const snapshot = inner.read();
+        if (writeLanded) {
+          postWriteReads++;
+          if (postWriteReads === 2 && readGate) {
+            const armed = readGate;
+            readGate = null;
+            armed.entered();
+            return armed.promise.then(() => snapshot);
+          }
+        }
+        return snapshot;
+      },
+      write: (next) => {
+        const landed = inner.write(next);
+        writeLanded = true;
+        return landed;
+      },
+      clear: () => inner.clear(),
+    },
+    armFinalRead() {
+      writeLanded = false;
+      postWriteReads = 0;
+      readGate = mkGate();
+      return readGate;
+    },
+  };
+}
+
+test("a lock that lands during persist's final confirmation read stops an add and rolls the write back (CLAUDE-SHROUD-71)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armFinalRead } = finalReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const baseline = inner.read();
+  const read = armFinalRead();
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while locking", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await read.enteredPromise;
+  vault.lock();
+  read.release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked");
+  assert.equal(inner.read(), baseline, "the write was rolled back to the baseline blob");
+  const reopened = await openVault({ passphrase: PASS, storage: inner });
+  assert.deepEqual(reopened.listEntries().map((entry) => entry.label), [SAMPLE.label], "the locked-away entry was never sealed");
+});
+
+test("a lock that lands during persist's final confirmation read stops a passphrase change and rolls the write back (CLAUDE-SHROUD-71)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armFinalRead } = finalReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const baseline = inner.read();
+  const read = armFinalRead();
+  const inFlight = vault.changePassphrase("a brand-new invented passphrase");
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await read.enteredPromise;
+  vault.lock();
+  read.release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked — the new key was not installed over the lock");
+  assert.equal(inner.read(), baseline, "the write was rolled back to the baseline blob");
+  const reopened = await openVault({ passphrase: PASS, storage: inner });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault still opens under the old passphrase");
+  await assert.rejects(
+    () => openVault({ passphrase: "a brand-new invented passphrase", storage: inner }),
+    /wrong passphrase or corrupted vault/,
+    "the refused re-seal never became the stored vault",
+  );
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

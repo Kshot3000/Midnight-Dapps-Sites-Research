@@ -519,6 +519,32 @@ async function buildVault({ storage, iterations }) {
     if ((confirmed ?? null) !== nextBlob) {
       throw new Error("the stored vault changed while the change was being sealed; the change is not the stored vault — lock this vault, open the stored vault, and try again");
     }
+    // CLAUDE-SHROUD-71: the two post-write reads above are awaits
+    // too, and no epoch check ran after them — a lock landing
+    // while either was resolving was never seen, so the mutation
+    // fulfilled and its change stayed sealed in storage after
+    // lock() had dropped the key: an add sealed its "locked-away"
+    // entry, and a changePassphrase left the stored vault sealed
+    // under the new passphrase while the caller was told the
+    // change had simply succeeded (probe on main 3e23244: final
+    // confirmation read gated, lock during it, release — the add
+    // fulfilled and the stored vault held the entry). The epoch
+    // is therefore checked one last time, after the final read:
+    // when it has moved, the write is rolled back under the
+    // slice-69 double-read guard — the baseline is written back
+    // only when storage still holds the blob just written, so a
+    // replacement the fresh read can see is left exactly as it
+    // landed — and the mutation refuses with the slice-50 error,
+    // so a lock at any point in the seal wins exactly as if the
+    // write had never started.
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      if (lastStoredBlob !== null && (await storage.read()) === nextBlob) {
+        if ((await storage.read()) === nextBlob) {
+          await storage.write(lastStoredBlob);
+        }
+      }
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
     lastStoredBlob = nextBlob;
   };
 
