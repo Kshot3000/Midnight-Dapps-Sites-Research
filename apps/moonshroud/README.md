@@ -1241,6 +1241,138 @@ Wiring guards pin the panel, the parse → review path, and the
 clear-the-buttons-before-the-note order. Cache key moved with
 the changed surface script: `popup.js?v=4` (the HTML, the app
 pins and the root guard).
+## Unshown-transaction warning (slice 43)
+
+Slices 40 and 42 taught the review core to say so when a transfer,
+intent, signature or presentation hides the details being judged.
+The three transaction-carrying reviews had the same hole:
+`balanceUnsealedTransaction`, `balanceSealedTransaction` and
+`submitTransaction` asserted what the transaction shares and (for
+the balance calls) that it balances, without the request showing
+any transaction at all.
+
+- **No transaction shown warns at reject level.** A request to
+  balance or submit whose transaction summary is missing, blank
+  (blank counts as none, exactly like a blank origin since
+  slice 16), or not a string now warns "no transaction is shown:
+  you cannot see what this request would balance / submit —
+  reject", lists nothing about a transaction under Shares, and
+  (for the balance calls) claims no proof that it balances.
+- **A shown transaction is unchanged in kind.** A request carrying
+  a transaction summary lists it under Shares, and the balance
+  calls keep their "inputs cover outputs plus fees" proof line.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
+## Blank-detail warnings (slice 44)
+
+Slices 40 and 42 applied the blank-counts-as-none rule to the
+recipient, message and claim, but two details slipped through:
+
+- **Blank amount** (`makeTransfer`, `makeIntent`): the slice-40
+  check rejected a missing or empty-string amount, but a
+  whitespace-only amount listed under Shares as the amount
+  shown. A blank amount is no amount: it now warns "no amount
+  is shown: you cannot see how much this transfer / intent
+  would move — reject" at reject level and lists no amount. A
+  shown amount — including 0, as slice 40 held — is unchanged.
+- **Blank challenge** (`presentCredential`): a whitespace-only
+  challenge string is truthy, so it passed the fresh-challenge
+  check and a presentation bound to nothing reviewed clean
+  (`low`, no warnings). A challenge that is missing, blank or
+  not a string now takes the existing "no fresh challenge: a
+  presentation without one can be replayed — reject" warning.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
+## Unshown-transaction proof warning (slice 46)
+
+Slice 43 taught the balance and submit reviews to say so when a
+request showed no transaction. One transaction-carrying review
+was missed:
+
+- **Unshown transaction** (`getProvingProvider`): the review
+  listed "the resulting zero-knowledge proof and the
+  transaction's public inputs" under Shares and "the
+  transaction's circuits hold" under Proves — and reviewed `low`
+  with no warnings — even when the request carried no
+  transaction at all: missing, blank (blank counts as none, as
+  with origins since slice 16) or not a string. A transaction
+  that is not shown now warns "no transaction is shown: you
+  cannot see what this request would prove — reject" at reject
+  level, and the review lists no proof share and no circuit
+  proof. A shown transaction is listed under Shares, with the
+  proof share and circuit proof unchanged. The invented-surface
+  marking for this method's disclosure summary is unchanged.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
+## Unshown-detail shares correction (slice 45)
+
+Two reviews still asserted a detail as shown when it was not
+legibly shown at all:
+
+- **Non-scalar amount** (`makeTransfer`, `makeIntent`): the
+  slice-44 amount check fell through to "shown" for anything
+  that was not missing or null, so a boolean, object or array
+  amount listed under Shares as "the amount: true",
+  "[object Object]" or "" — none of which tells the user how
+  much would move. An amount counts as shown only as a finite
+  number (0 included) or a non-blank string; anything else now
+  takes the existing no-amount reject warning and lists no
+  amount.
+- **Unshown challenge** (`presentCredential`): the review listed
+  "the challenge that was answered" under Shares even when the
+  request carried no challenge at all — missing, blank or not a
+  string — the slice-43 defect (asserting a share for content
+  never shown) in the presentation review. That line now appears
+  only when a non-blank challenge string is shown; freshness
+  stays the separate reject-level warning from slice 44.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
+## Unshown-claim warning (slice 42)
+
+Slice 40 taught the review core to say so when a transfer, intent
+or signature hides the details being judged. The invented
+`presentCredential` review had the same hole: with no claim in the
+request it listed no proof and said nothing, so a user could be
+asked to present a credential without ever seeing what the
+presentation would prove about them.
+
+- **No claim shown warns at reject level.** A `presentCredential`
+  request whose claim is missing, blank (blank counts as none,
+  exactly like a blank origin since slice 16), or not a string now
+  warns "no claim is shown: you cannot see what this presentation
+  would prove about you — reject", and lists nothing under Proves.
+- **A shown claim is unchanged.** A request carrying a claim
+  still lists exactly that claim under Proves, with the existing
+  fresh-challenge, origin and tab-match warnings untouched.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic, and `presentCredential` remains invented surface (the
+DApp Connector 4.1.0 API has no such method), marked as such in
+every review.
+
 ## GROK-72 fix sweep (slice 38)
 
 Fixes the findings from GROK-72's entry edit + remove

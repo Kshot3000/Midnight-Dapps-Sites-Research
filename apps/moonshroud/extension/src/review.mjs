@@ -41,6 +41,20 @@ export function normalizeOrigin(origin) {
   return typeof origin === "string" && origin.trim() ? origin : null;
 }
 
+// An amount counts as shown only when it carries visible content
+// (CLAUDE-SHROUD-44): a number (0 included, as slice 40 held) or a
+// non-blank string. Missing, null, blank-string and NaN amounts are
+// no amount at all, exactly like a blank origin (slice 16). A
+// non-scalar amount is no amount either (CLAUDE-SHROUD-45): a
+// boolean, object or array slipped past the fallthrough and listed
+// under Shares as "true" / "[object Object]" / "" — none of which
+// tells the user how much would move.
+function amountShown(amount) {
+  if (typeof amount === "string") return amount.trim().length > 0;
+  if (typeof amount === "number") return Number.isFinite(amount);
+  return false;
+}
+
 function base(method, origin) {
   return {
     method,
@@ -145,16 +159,33 @@ const REVIEWERS = {
 
   balanceUnsealedTransaction(req) {
     const r = base("balanceUnsealedTransaction", req.origin);
-    r.shares.push("the transaction's public inputs and fee (DUST) structure");
-    r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    // The transaction is the whole thing being balanced
+    // (CLAUDE-SHROUD-43): with none shown — missing, blank (blank
+    // counts as none, as with origins since slice 16) or not a
+    // string — the review cannot claim it balances, so it warns at
+    // reject level and lists no proof.
+    const p = req.params ?? {};
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being balanced: ${p.transaction}`);
+      r.shares.push("the transaction's public inputs and fee (DUST) structure");
+      r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would balance — reject");
+    }
     r.keepsPrivate.push("your private state and witness data stay in the wallet");
     return r;
   },
 
   balanceSealedTransaction(req) {
     const r = base("balanceSealedTransaction", req.origin);
-    r.shares.push("the transaction's public inputs and fee (DUST) structure");
-    r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    const p = req.params ?? {};
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being balanced: ${p.transaction}`);
+      r.shares.push("the transaction's public inputs and fee (DUST) structure");
+      r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would balance — reject");
+    }
     r.keepsPrivate.push("your private state and witness data stay in the wallet");
     return r;
   },
@@ -166,9 +197,12 @@ const REVIEWERS = {
     // judged (CLAUDE-SHROUD-40): a blank recipient is no recipient,
     // exactly like a blank origin (slice 16), and a missing amount
     // hides how much would move. Both are reject-level warnings.
+    // A blank amount is no amount either (CLAUDE-SHROUD-44): a
+    // whitespace-only string slipped past the slice-40 check and
+    // listed as the amount shown.
     if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the recipient: ${p.recipient}`);
     else r.warnings.push("no recipient is shown: you cannot see where this transfer would go — reject");
-    if (p.amount !== undefined && p.amount !== null && p.amount !== "") r.shares.push(`the amount: ${p.amount}`);
+    if (amountShown(p.amount)) r.shares.push(`the amount: ${p.amount}`);
     else r.warnings.push("no amount is shown: you cannot see how much this transfer would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("a transfer the user approves here is final once submitted");
@@ -180,7 +214,7 @@ const REVIEWERS = {
     const p = req.params ?? {};
     if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the intended recipient: ${p.recipient}`);
     else r.warnings.push("no intended recipient is shown: you cannot see where this intent would send value — reject");
-    if (p.amount !== undefined && p.amount !== null && p.amount !== "") r.shares.push(`the intended amount: ${p.amount}`);
+    if (amountShown(p.amount)) r.shares.push(`the intended amount: ${p.amount}`);
     else r.warnings.push("no intended amount is shown: you cannot see how much this intent would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("an intent the user approves here is final once submitted");
@@ -212,18 +246,41 @@ const REVIEWERS = {
   // INVENTED surface (GROK-31) and marked as such.
   getProvingProvider(req) {
     const r = base("getProvingProvider", req.origin);
+    const p = req.params ?? {};
     r.invented.push(
       "a plain-language disclosure summary for a proof: the wallet sees a serialized preimage, not a labelled list of what the proof discloses — this summary is Moonshroud's invented surface",
     );
-    r.shares.push("the resulting zero-knowledge proof and the transaction's public inputs");
-    r.proves.push("the transaction's circuits hold, without revealing the witnesses");
+    // The proof is built from a transaction, so that transaction
+    // must be shown (CLAUDE-SHROUD-46): slice 43 covered the balance
+    // and submit reviews, but this one still asserted a proof and
+    // its public inputs for a transaction the request never showed —
+    // missing, blank (blank counts as none, as with origins since
+    // slice 16) or not a string — and reviewed it low with no
+    // warnings. With none shown it warns at reject level and lists
+    // no proof share and no circuit proof.
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being proved: ${p.transaction}`);
+      r.shares.push("the resulting zero-knowledge proof and the transaction's public inputs");
+      r.proves.push("the transaction's circuits hold, without revealing the witnesses");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would prove — reject");
+    }
     r.keepsPrivate.push("every witness value the proof was built from");
     return r;
   },
 
   submitTransaction(req) {
     const r = base("submitTransaction", req.origin);
-    r.shares.push("the proved transaction, submitted to the network the wallet is set to");
+    // Submission is final, so the transaction being submitted must
+    // be shown (CLAUDE-SHROUD-43): with none shown the review lists
+    // nothing as shared and warns at reject level.
+    const p = req.params ?? {};
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being submitted: ${p.transaction}`);
+      r.shares.push("the proved transaction, submitted to the network the wallet is set to");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would submit — reject");
+    }
     r.keepsPrivate.push("nothing new — submission reveals only what the proof already carries");
     return r;
   },
@@ -239,12 +296,30 @@ const REVIEWERS = {
       "presentCredential is not a DApp Connector 4.1.0 method — it is the presentation surface Moonshroud would add",
     );
     r.invented.push("origin binding: the connector carries no origin; only the browser knows it");
-    if (p.claim) r.proves.push(`the claim "${p.claim}" holds for your credential — yes/no only`);
-    r.shares.push("the challenge that was answered (public once presented)");
+    // The claim is the whole thing the user is being asked to prove
+    // (CLAUDE-SHROUD-42): a presentation with no claim shown — missing,
+    // or blank, which counts as no claim exactly like a blank origin
+    // (slice 16) — cannot be judged, so it warns at reject level and
+    // proves nothing is listed.
+    if (typeof p.claim === "string" && p.claim.trim()) r.proves.push(`the claim "${p.claim}" holds for your credential — yes/no only`);
+    else r.warnings.push("no claim is shown: you cannot see what this presentation would prove about you — reject");
+    // The challenge counts as answered only when one is actually
+    // shown (CLAUDE-SHROUD-45): with no challenge in the request —
+    // missing, blank or not a string — this line claimed a
+    // challenge had been answered when none had, the slice-43
+    // defect in the presentation review. A shown challenge is
+    // listed whether or not it is fresh; freshness is the warning
+    // below, not the share.
+    if (typeof p.challenge === "string" && p.challenge.trim()) {
+      r.shares.push("the challenge that was answered (public once presented)");
+    }
     r.shares.push("which NightPass contract the credential belongs to (public)");
     r.keepsPrivate.push("the credential itself and every attribute behind the claim");
     r.keepsPrivate.push("your identity — the verifier learns the boolean, nothing else");
-    if (!p.challenge || p.challengeFresh !== true) {
+    // A blank challenge is no challenge (CLAUDE-SHROUD-44): a
+    // whitespace-only string is truthy, so it slipped past this
+    // check and a presentation bound to nothing reviewed clean.
+    if (typeof p.challenge !== "string" || !p.challenge.trim() || p.challengeFresh !== true) {
       r.warnings.push("no fresh challenge: a presentation without one can be replayed — reject");
     }
     if (normalizeOrigin(req.origin) == null) {
