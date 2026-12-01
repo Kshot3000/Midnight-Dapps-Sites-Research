@@ -32,7 +32,7 @@ test("the vault surface wires the core: memory by default, persistent only on ex
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
   assert.doesNotMatch(ui, /innerHTML/);
   const html = read(app + "index.html");
-  assert.match(html, /vault-ui.js\?v=23/);
+  assert.match(html, /vault-ui.js\?v=24/);
   assert.match(html, /Local vault \(simulated surface\)/);
   assert.match(html, /id="vault-persist"/);
   assert.match(html, /id="vault-forget"/);

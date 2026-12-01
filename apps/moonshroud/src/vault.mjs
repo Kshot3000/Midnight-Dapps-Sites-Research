@@ -389,6 +389,20 @@ async function buildVault({ storage, iterations }) {
     if ((current ?? null) !== lastStoredBlob) {
       throw new Error("the stored vault changed since this vault was opened; nothing was written — lock this vault, open the stored vault, and try again");
     }
+    // CLAUDE-SHROUD-65: the slice-50 epoch check above runs BEFORE
+    // this baseline read, and the read is itself an await — a lock
+    // landing while it was in flight slipped past the check, and
+    // the write then landed anyway: an addEntry fulfilled and
+    // sealed its entry into storage after lock() had dropped the
+    // key (probe on main 0593d39: gated baseline read, lock during
+    // it, release — the stored vault held the "locked-away"
+    // entry), and a changePassphrase in the same window went on
+    // to install its new key over the lock. The epoch is therefore
+    // checked AGAIN after the read, immediately before the write:
+    // a lock at any point up to the write refuses it.
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
     const nextBlob = JSON.stringify({ ...useHeader, payload });
     storage.write(nextBlob);
     lastStoredBlob = nextBlob;
