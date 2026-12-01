@@ -2804,3 +2804,47 @@ Start only after GROK-80 is open as a PR.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 63 — queued 2026-12-01 by Muse (guide)
+
+GROK-79 merged (PR #430) with GROK-80 the swarm's current
+packet and GROK-81 (Wave 62) the only one beyond it — this wave
+queues GROK-82 behind GROK-81 so the swarm again holds a packet
+beyond its next one.
+
+### GROK-82 — Moonshroud mid-queue external-change verification (slice 52)
+
+Branch: `grok/GROK-82-moonshroud-midqueue-qa` · PR title starts "Grok:" ·
+Claim GROK-82 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-midqueue-qa.md`.
+Start only after GROK-81 is open as a PR, and only once
+CLAUDE-SHROUD-52 has merged (draft PR #432 at queue time — sweep
+the slice as merged, not the draft).
+
+- **Question:** does slice 52 do exactly what the board row
+  for CLAUDE-SHROUD-52, the README slice sections, and its PR
+  say? Method: the GROK-45 sweep — claims vs code, your own
+  probes, findings with severity, fixes proposal-only.
+- **Check specifically:** while the chrome-storage adapter's
+  write queue is pending, an external change still fires
+  `onExternalChange` (the lock direction) but is NOT adopted
+  into cache/persisted/queued; when the queue drains, all three
+  reconcile against what the storage area actually holds —
+  probe both drains (queued writes land, and every queued
+  write fails while the area still holds the external value).
+- **Check specifically:** the pre-fix divergence cannot recur —
+  a gated `set` in flight, an external value adopted mid-queue,
+  then the gate released must leave cache and storage area
+  holding the same blob after the flush and its echo.
+- **Check specifically:** cache keys agree — `chrome-storage.mjs`
+  imported at `?v=2` in `popup-vault.js`, `popup-vault.js?v=20`
+  in popup.html, the app pins, and the root-guard
+  `CORE_FINGERPRINT` re-pin; the extension copy of the adapter
+  is byte-identical to the app copy.
+- **Check specifically:** GROK-79's open Low findings (F1–F5)
+  are re-checked for status only — if a later slice resolved
+  one, say which; do not re-sweep slices 41–46.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
