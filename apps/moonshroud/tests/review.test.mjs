@@ -149,6 +149,29 @@ test("a presentation with no claim shown cannot be judged — it warns at reject
   assert.ok(!shown.warnings.some((w) => w.includes("no claim is shown")));
 });
 
+test("a transaction request with no transaction shown cannot be judged — it warns at reject level (CLAUDE-SHROUD-43)", () => {
+  for (const method of ["balanceUnsealedTransaction", "balanceSealedTransaction", "submitTransaction"]) {
+    for (const params of [undefined, {}, { transaction: "   " }, { transaction: 42 }]) {
+      const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params });
+      assert.ok(r.warnings.some((w) => w.includes("no transaction is shown")), `${method} ${JSON.stringify(params)}`);
+      assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
+      assert.ok(!r.shares.some((s) => s.includes("the transaction")), method);
+      assert.equal(r.proves.length, 0, method);
+      assert.equal(r.risk, "high", method);
+      assert.equal(r.defaultAction, "reject", method);
+    }
+  }
+  for (const method of ["balanceUnsealedTransaction", "balanceSealedTransaction"]) {
+    const shown = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { transaction: "sample transaction summary" } });
+    assert.ok(shown.shares.some((s) => s.includes("the transaction being balanced: sample transaction summary")), method);
+    assert.ok(shown.proves.some((s) => s.includes("the transaction balances")), method);
+    assert.ok(!shown.warnings.some((w) => w.includes("no transaction is shown")), method);
+  }
+  const shownSubmit = reviewRequest({ method: "submitTransaction", origin: "https://x.example", network: "preview", params: { transaction: "sample transaction summary" } });
+  assert.ok(shownSubmit.shares.some((s) => s.includes("the transaction being submitted: sample transaction summary")));
+  assert.ok(!shownSubmit.warnings.some((w) => w.includes("no transaction is shown")));
+});
+
 test("a request without an origin gets the connector-has-no-origin warning", () => {
   const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));

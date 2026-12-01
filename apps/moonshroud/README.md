@@ -1241,6 +1241,33 @@ Wiring guards pin the panel, the parse → review path, and the
 clear-the-buttons-before-the-note order. Cache key moved with
 the changed surface script: `popup.js?v=4` (the HTML, the app
 pins and the root guard).
+## Unshown-transaction warning (slice 43)
+
+Slices 40 and 42 taught the review core to say so when a transfer,
+intent, signature or presentation hides the details being judged.
+The three transaction-carrying reviews had the same hole:
+`balanceUnsealedTransaction`, `balanceSealedTransaction` and
+`submitTransaction` asserted what the transaction shares and (for
+the balance calls) that it balances, without the request showing
+any transaction at all.
+
+- **No transaction shown warns at reject level.** A request to
+  balance or submit whose transaction summary is missing, blank
+  (blank counts as none, exactly like a blank origin since
+  slice 16), or not a string now warns "no transaction is shown:
+  you cannot see what this request would balance / submit —
+  reject", lists nothing about a transaction under Shares, and
+  (for the balance calls) claims no proof that it balances.
+- **A shown transaction is unchanged in kind.** A request carrying
+  a transaction summary lists it under Shares, and the balance
+  calls keep their "inputs cover outputs plus fees" proof line.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
 ## Unshown-claim warning (slice 42)
 
 Slice 40 taught the review core to say so when a transfer, intent
