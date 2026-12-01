@@ -638,3 +638,43 @@ test("a failed write, then a no-refresh clear, does not swallow another instance
   assert.deepEqual(bExternal, ["sealed-from-a", null], "A's genuine removal still reaches B");
   assert.equal(b.read(), null);
 });
+
+// CLAUDE-SHROUD-58: the initial load ran before the onChanged
+// listener was registered, so an external change committing
+// during it was never delivered and the load adopted its
+// pre-change snapshot over it — cache "sealed-v1", area
+// "sealed-elsewhere", permanently (probe on main 42886df).
+// The gated hub snapshots get() at call time, so the load
+// window is provable exactly like the slice-53/56 windows.
+test("an external change arriving during the initial load is not lost (CLAUDE-SHROUD-58)", async () => {
+  const hub = fakeReconcileHub();
+  hub.map.set(POPUP_VAULT_KEY, "sealed-v1");
+  hub.blockNextGet();
+  const creating = createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the initial load read is in flight");
+  // Another instance commits while the load read (snapshotted
+  // at "sealed-v1") is still in flight.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.releaseGet();
+  const a = await creating;
+  assert.equal(a.read(), "sealed-elsewhere", "the load re-reads instead of adopting its stale snapshot");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after the load");
+});
+
+test("an external removal arriving during the initial load is not lost (CLAUDE-SHROUD-58)", async () => {
+  const hub = fakeReconcileHub();
+  hub.map.set(POPUP_VAULT_KEY, "sealed-v1");
+  hub.blockNextGet();
+  const creating = createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the initial load read is in flight");
+  // Another instance forgets the vault while the load read is
+  // still in flight.
+  hub.map.delete(POPUP_VAULT_KEY);
+  hub.fire(POPUP_VAULT_KEY);
+  hub.releaseGet();
+  const a = await creating;
+  assert.equal(a.read(), null, "the load adopts the removal, not its stale snapshot of the forgotten vault");
+});
