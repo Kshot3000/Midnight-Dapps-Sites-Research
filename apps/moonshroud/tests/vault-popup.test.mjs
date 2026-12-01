@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault\.js\?v=7"/);
+  assert.match(html, /src="\.\/popup-vault\.js\?v=8"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -71,6 +71,49 @@ test("slice 29: the popup surface wires changePassphrase with a flush, and a fai
   assert.match(ui, /The change did not land — the stored vault still opens with the old passphrase/);
   // The popup states the no-recovery honesty line next to the field.
   assert.match(html, /there is\s+no recovery if you forget the new one/);
+});
+
+test("slice 31: the popup surface wires updateEntry/removeEntry with a flush, and a failed flush locks and keeps the stored vault", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  for (const id of ["pv-entry-edit-panel", "pv-entry-edit-label", "pv-entry-edit-kind",
+    "pv-entry-edit-origin", "pv-entry-edit-secret", "pv-entry-edit-save", "pv-entry-edit-cancel"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.match(ui, new RegExp(`document\\.querySelector\\("#${id}"\\)`));
+  }
+  assert.match(ui, /editSaveButton\.addEventListener\("click", saveEdit\);/);
+  assert.match(ui, /editCancelButton\.addEventListener\("click", cancelEdit\);/);
+  // The edit controls live inside the unlocked-only panel.
+  const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
+  assert.match(panel, /id="pv-entry-edit-panel"/);
+  // Edit populates the form from an explicit getEntry() call made
+  // inside the Edit button's click handler, like Reveal's.
+  assert.match(ui, /edit\.addEventListener\("click", \(\) => \{\s*const full = vault\.getEntry\(entry\.id\);/);
+  // Remove is two-step: the Remove button only arms the confirm.
+  assert.match(ui, /removeConfirmId = entry\.id;\s*renderEntries\(\);/);
+  assert.match(ui, /Confirm remove \(simulated\)/);
+  // Slice-30 F2 guard style: slice each function at the NEXT
+  // top-level function so a neighbouring function's lock/flush
+  // cannot satisfy these pins — deleting saveEdit's or
+  // removeEntry's own vault.lock() or flush must fail this suite.
+  const saveStart = ui.indexOf("async function saveEdit()");
+  const saveBody = ui.slice(saveStart, ui.indexOf("\nasync function ", saveStart + 1));
+  assert.match(saveBody, /await vault\.updateEntry\(editingId, \{/);
+  assert.ok(saveBody.indexOf("await vault.updateEntry") < saveBody.indexOf("await storage.flush?.()"),
+    "saveEdit flushes after the core mutation");
+  assert.match(saveBody, /vault\.lock\(\)/, "a failed edit flush locks the vault so the unlanded edit drops with the key");
+  assert.match(saveBody, /stored vault is unchanged/);
+  assert.ok((saveBody.match(/Could not update the entry/g) || []).length >= 2,
+    "validation failure and flush failure get distinct statuses — validation must not lock");
+  const removeStart = ui.indexOf("async function removeEntry(id)");
+  const removeBody = ui.slice(removeStart, ui.indexOf("\nasync function ", removeStart + 1));
+  assert.match(removeBody, /await vault\.removeEntry\(id\);/);
+  assert.ok(removeBody.indexOf("await vault.removeEntry") < removeBody.indexOf("await storage.flush?.()"),
+    "removeEntry flushes after the core mutation");
+  assert.match(removeBody, /vault\.lock\(\)/, "a failed remove flush locks the vault so the unlanded removal drops with the key");
+  assert.match(removeBody, /stored vault is unchanged/);
+  // The edit secret field is cleared on lock, like the add form's.
+  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
 });
 
 test("the popup states the vault surface honesty boundary in plain text", async () => {

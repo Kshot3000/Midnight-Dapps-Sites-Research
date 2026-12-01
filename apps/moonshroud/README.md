@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -851,6 +851,54 @@ Fixes GROK-68 F1–F6 (all Low), the verification sweep over slices
 
 Cache key moved with the changed surface script:
 `popup-vault.js?v=7` (popup.html, the app pin and the root guard).
+
+## Entry edit and remove (slice 31)
+
+The vault core has updated and removed entries since slice 6
+(`updateEntry` / `removeEntry`, validated exactly like `addEntry`),
+but both surfaces could only add, reveal and lock — fixing a typo
+meant Forget + recreate + re-add every entry. Both surfaces now
+wire edit and remove:
+
+- **Edit:** each entry row gains an Edit control, shown only while
+  the vault is unlocked. It opens an edit form filled from an
+  explicit `getEntry()` call — label, kind, origin and the secret,
+  held the way the add form holds them. Save calls
+  `vault.updateEntry`; Cancel abandons the edit. The edit form's
+  secret field is cleared on save, on cancel, on lock and on
+  forget, and a failed save clears it too, exactly like the add
+  form's secret field.
+- **Remove:** each row's Remove control is two-step — Remove arms
+  a per-entry Confirm remove / Cancel pair, and only Confirm calls
+  `vault.removeEntry`. Removal is never one-click, and it cannot
+  be undone.
+- **Flush semantics (popup):** Edit and Remove flush after the
+  core mutation, like Add and change-passphrase. If the flush
+  fails, the change did not land — the adapter has rolled its
+  cache back to the stored blob — so the popup locks its in-memory
+  copy and says the stored vault is unchanged (for a remove, that
+  the stored vault still holds the entry). A core validation error
+  (an empty label or secret) is not a flush failure: it surfaces
+  as the surface's normal error text and the vault stays unlocked,
+  mirroring Add. The review page follows its existing
+  mutation/error pattern — its storage writes are synchronous, so
+  a core error is the only failure mode there.
+
+DOM browser tests drive the full cycles on both surfaces
+(create → add → edit label + secret → lock → reopen → edited
+values present; add → remove with confirm → lock → reopen →
+entry gone), plus the popup's failed-flush edit and remove: the
+vault locks and the stored vault still holds the pre-change
+entry. Wiring guards pin each surface's own `vault.lock()` and
+flush calls in the slice-30 F2 style, so deleting them fails a
+suite. (One guard flip in this slice, stated here as slices
+14/18/19/20 stated theirs: the root GROK-60 guard counted exactly
+one `vault.getEntry(` call site per surface — Reveal's. Edit is a
+second sanctioned call site, inside the Edit button's click
+handler in the same shape, so the count is now 2, both
+click-gated.) Cache keys moved with the changed surface scripts:
+`vault-ui.js?v=9` and `popup-vault.js?v=8` (both HTML files, the
+app pins and the root guard).
 
 ## Next slices
 

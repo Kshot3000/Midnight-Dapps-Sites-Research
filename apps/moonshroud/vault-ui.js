@@ -4,7 +4,22 @@
 // from GROK-60 added by CLAUDE-SHROUD-14, slice 14; backup +
 // storage-messaging fixes from GROK-63 added by CLAUDE-SHROUD-20,
 // slice 20; change-passphrase surface added by CLAUDE-SHROUD-29,
-// slice 29).
+// slice 29; entry edit + remove surface added by CLAUDE-SHROUD-31,
+// slice 31).
+//
+// Slice 31: the core's updateEntry / removeEntry (slice 6) get
+// their surfaces here and in the popup. Each entry row gains Edit
+// and Remove controls, shown only while unlocked (they are part of
+// the entry list renderEntries builds). Edit opens a form filled
+// from getEntry() — label, kind, origin and the secret itself, as
+// the add form holds them; Save calls updateEntry, Cancel abandons
+// the edit, and the edit secret field is cleared on save, on
+// cancel, on lock and on forget, exactly like the add form's
+// secret field. Remove is two-step: Remove arms a per-entry
+// Confirm remove / Cancel pair, and only Confirm calls
+// removeEntry — removal is never one-click. A core validation
+// error (empty label / secret) surfaces as the normal error text
+// and leaves the vault unlocked, mirroring Add.
 //
 // Slice 29: the core's changePassphrase (slice 6) gets its surface
 // here and in the popup. The new-passphrase row and button are
@@ -91,6 +106,27 @@ const kindInput = document.querySelector("#vault-entry-kind");
 const originInput = document.querySelector("#vault-entry-origin");
 const secretInput = document.querySelector("#vault-entry-secret");
 const addButton = document.querySelector("#vault-add");
+const editPanel = document.querySelector("#vault-entry-edit-panel");
+const editLabelInput = document.querySelector("#vault-entry-edit-label");
+const editKindInput = document.querySelector("#vault-entry-edit-kind");
+const editOriginInput = document.querySelector("#vault-entry-edit-origin");
+const editSecretInput = document.querySelector("#vault-entry-edit-secret");
+const editSaveButton = document.querySelector("#vault-entry-edit-save");
+const editCancelButton = document.querySelector("#vault-entry-edit-cancel");
+
+// Slice 31: which entry is being edited, and which entry's removal
+// is armed awaiting its confirm step. Both live only while the
+// vault is unlocked; renderEntries() and lock() reset them.
+let editingId = null;
+let removeConfirmId = null;
+
+function clearEditForm() {
+  editingId = null;
+  editLabelInput.value = "";
+  editOriginInput.value = "";
+  editSecretInput.value = "";
+  editPanel.hidden = true;
+}
 
 const DENIAL_NOTE = "Site storage is denied in this browser, so the \u201ckeep on this device\u201d opt-in is unavailable; the vault works in this tab's memory only.";
 
@@ -116,6 +152,8 @@ function renderEntries() {
     lockButton.hidden = true;
     changeRow.hidden = true;
     changePassphraseButton.hidden = true;
+    clearEditForm();
+    removeConfirmId = null;
     return;
   }
   entryPanel.hidden = false;
@@ -144,7 +182,93 @@ function renderEntries() {
       revealedBox.hidden = !full;
     });
     li.append(" ", reveal);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "button vault-edit";
+    edit.textContent = "Edit (simulated)";
+    edit.addEventListener("click", () => {
+      const full = vault.getEntry(entry.id);
+      if (full) startEdit(full);
+    });
+    li.append(" ", edit);
+    if (removeConfirmId === entry.id) {
+      const confirmRemove = document.createElement("button");
+      confirmRemove.type = "button";
+      confirmRemove.className = "button vault-remove-confirm";
+      confirmRemove.textContent = "Confirm remove (simulated)";
+      confirmRemove.addEventListener("click", () => removeEntry(entry.id));
+      li.append(" ", confirmRemove);
+      const cancelRemove = document.createElement("button");
+      cancelRemove.type = "button";
+      cancelRemove.className = "button vault-remove-cancel";
+      cancelRemove.textContent = "Cancel remove (simulated)";
+      cancelRemove.addEventListener("click", () => {
+        removeConfirmId = null;
+        renderEntries();
+      });
+      li.append(" ", cancelRemove);
+    } else {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button vault-remove";
+      remove.textContent = "Remove (simulated)";
+      remove.addEventListener("click", () => {
+        removeConfirmId = entry.id;
+        renderEntries();
+      });
+      li.append(" ", remove);
+    }
     entryList.append(li);
+  }
+}
+
+function startEdit(full) {
+  if (!vault || !vault.isUnlocked()) return;
+  editingId = full.id;
+  removeConfirmId = null;
+  editLabelInput.value = full.label;
+  editKindInput.value = full.kind;
+  editOriginInput.value = full.origin ?? "";
+  editSecretInput.value = full.secret;
+  editPanel.hidden = false;
+  clearRevealed();
+}
+
+function cancelEdit() {
+  clearEditForm();
+}
+
+async function saveEdit() {
+  if (!vault || !vault.isUnlocked() || editingId === null) return;
+  try {
+    await vault.updateEntry(editingId, {
+      kind: editKindInput.value,
+      label: editLabelInput.value,
+      secret: editSecretInput.value,
+      origin: editOriginInput.value || null,
+    });
+    clearEditForm();
+    setStatus("Entry updated and sealed into the vault. The list below shows its metadata only — its secret stays inside the ciphertext until you reveal it.");
+    renderEntries();
+  } catch (error) {
+    clearRevealed();
+    editSecretInput.value = "";
+    setStatus(`Could not update the entry: ${error.message}`);
+  }
+}
+
+async function removeEntry(id) {
+  if (!vault || !vault.isUnlocked()) return;
+  removeConfirmId = null;
+  try {
+    await vault.removeEntry(id);
+    if (editingId === id) clearEditForm();
+    setStatus("Entry removed from the vault. The removal is sealed — the entry is gone from the stored vault too.");
+    renderEntries();
+  } catch (error) {
+    clearRevealed();
+    setStatus(`Could not remove the entry: ${error.message}`);
+    renderEntries();
   }
 }
 
@@ -220,6 +344,7 @@ function forget() {
   passphraseInput.value = "";
   newPassphraseInput.value = "";
   secretInput.value = "";
+  editSecretInput.value = "";
   if (!webStorage) {
     // No Web Storage backend exists (denied, or never available):
     // nothing is stored on this device, so there is nothing to remove
@@ -249,6 +374,7 @@ function lock() {
   passphraseInput.value = "";
   newPassphraseInput.value = "";
   secretInput.value = "";
+  editSecretInput.value = "";
   setStatus(webStorage && activeStorage === webStorage
     ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays stored on this device, so you can open it again with the same passphrase — or remove it for good with the Forget button."
     : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.");
@@ -330,6 +456,8 @@ forgetButton.addEventListener("click", forget);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
 addButton.addEventListener("click", addEntry);
+editSaveButton.addEventListener("click", saveEdit);
+editCancelButton.addEventListener("click", cancelEdit);
 changePassphraseButton.addEventListener("click", changePassphrase);
 
 setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");

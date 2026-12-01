@@ -98,7 +98,11 @@ test("the manifest and both vault surfaces still hold the boundaries the brief m
     assert.doesNotMatch(src, ban, f);
     // List from listEntries() only; a secret only via getEntry() inside a click handler; lock() on lock.
     assert.match(src, /const entries = vault\.listEntries\(\);/, f);
-    assert.equal([...src.matchAll(/vault\.getEntry\(/g)].length, 1, f);
+    // CLAUDE-SHROUD-31 flip: slice 31's Edit control is a second
+    // sanctioned getEntry() call site — it sits inside the Edit
+    // button's click handler in exactly the Reveal shape below and
+    // fills the edit form; the count is now 2, both click-gated.
+    assert.equal([...src.matchAll(/vault\.getEntry\(/g)].length, 2, f);
     assert.match(src, /addEventListener\("click", \(\) => \{\s*const full = vault\.getEntry\(entry\.id\);/, f);
     assert.match(src, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);\s*passphraseInput\.value = "";/, f);
     assert.match(src, /function renderEntries\(\) \{\s*entryList\.replaceChildren\(\);\s*clearRevealed\(\);/, f);
