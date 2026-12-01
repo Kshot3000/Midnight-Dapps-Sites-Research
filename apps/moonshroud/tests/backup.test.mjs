@@ -185,3 +185,30 @@ test("concurrent imports into different storages both land (CLAUDE-SHROUD-59)", 
   assert.equal(a.read(), backupA);
   assert.equal(b.read(), backupA);
 });
+
+// CLAUDE-SHROUD-61: a create racing an import on the same storage
+// was the SHROUD-59 hole one module over — the import's private
+// chain could not exclude createVault, so both fulfilled and the
+// create's seal overwrote the restored blob (and the reverse
+// order loses the created vault instead). Both claims now share
+// vault.mjs's claimVaultSlot chain, so exactly one lands.
+test("a create racing an import on one storage cannot both land (CLAUDE-SHROUD-61)", async () => {
+  const backup = await exportSealedBackup(await makeVaultStorage());
+  const target = createMemoryStorage();
+  const settled = await Promise.allSettled([
+    createVault({ passphrase: "invented racing create passphrase", storage: target, ...FAST }),
+    importSealedBackup(target, backup),
+  ]);
+  const fulfilled = settled.filter((s) => s.status === "fulfilled");
+  const rejected = settled.filter((s) => s.status === "rejected");
+  assert.equal(fulfilled.length, 1, "exactly one of the racing claims may land");
+  assert.equal(rejected.length, 1, "the other racing claim must be refused");
+  assert.match(rejected[0].reason.message, /already holds a vault/);
+  // Whichever landed is exactly what the storage holds and opens.
+  if (settled[0].status === "fulfilled") {
+    await openVault({ passphrase: "invented racing create passphrase", storage: target });
+  } else {
+    assert.equal(target.read(), backup);
+    await openVault({ passphrase: "invented backup passphrase", storage: target });
+  }
+});

@@ -41,6 +41,46 @@ test("creating over an existing vault is refused, never a silent overwrite", asy
   await assert.rejects(() => createVault({ passphrase: PASS, storage, ...FAST }), /already holds a vault/);
 });
 
+// CLAUDE-SHROUD-61: two creates started together on one empty
+// storage both fulfilled on the pre-fix module — each read
+// "no vault" before the first create's awaited key derivation
+// landed its write, so the second silently overwrote the first
+// and the first passphrase stopped opening the storage. The
+// slot-claim chain in vault.mjs serialises the check-and-seal.
+test("two concurrent creates on one empty storage cannot both land — the second is refused, not an overwrite (CLAUDE-SHROUD-61)", async () => {
+  const storage = createMemoryStorage();
+  const settled = await Promise.allSettled([
+    createVault({ passphrase: "invented first passphrase", storage, ...FAST }),
+    createVault({ passphrase: "invented second passphrase", storage, ...FAST }),
+  ]);
+  const fulfilled = settled.filter((s) => s.status === "fulfilled");
+  const rejected = settled.filter((s) => s.status === "rejected");
+  assert.equal(fulfilled.length, 1, "exactly one concurrent create may land");
+  assert.equal(rejected.length, 1, "the other concurrent create must be refused");
+  assert.match(rejected[0].reason.message, /already holds a vault/);
+  // The vault that landed is the one that opens — no silent swap.
+  const winner = settled[0].status === "fulfilled" ? "invented first passphrase" : "invented second passphrase";
+  const loser = settled[0].status === "fulfilled" ? "invented second passphrase" : "invented first passphrase";
+  await openVault({ passphrase: winner, storage });
+  await assert.rejects(() => openVault({ passphrase: loser, storage }), /wrong passphrase/);
+  // The chain is not poisoned by the refusal: after a forget, a
+  // fresh create on the same storage still lands.
+  storage.clear();
+  await createVault({ passphrase: "invented third passphrase", storage, ...FAST });
+  await openVault({ passphrase: "invented third passphrase", storage });
+});
+
+test("concurrent creates on different storages both land (CLAUDE-SHROUD-61)", async () => {
+  const a = createMemoryStorage();
+  const b = createMemoryStorage();
+  await Promise.all([
+    createVault({ passphrase: "invented storage A passphrase", storage: a, ...FAST }),
+    createVault({ passphrase: "invented storage B passphrase", storage: b, ...FAST }),
+  ]);
+  await openVault({ passphrase: "invented storage A passphrase", storage: a });
+  await openVault({ passphrase: "invented storage B passphrase", storage: b });
+});
+
 test("the sealed blob reveals no label, secret, origin, or entry count", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

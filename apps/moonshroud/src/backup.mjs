@@ -32,7 +32,7 @@
 // shape; read/write may be sync (memory, Web Storage) or async —
 // every call is awaited, so both work.
 
-import { validateBlob } from "./vault.mjs";
+import { claimVaultSlot, validateBlob } from "./vault.mjs";
 
 const FORMAT_VERSION = 2;
 const KDF_NAME = "PBKDF2-HMAC-SHA-256";
@@ -127,26 +127,27 @@ export async function exportSealedBackup(storage) {
 // first import's write has landed, so it is refused as it should
 // be. Imports into different storages are unaffected, and a
 // refused import does not poison the chain.
-const importChains = new WeakMap();
+// CLAUDE-SHROUD-61: the chain itself now lives in vault.mjs as
+// claimVaultSlot, shared with createVault — an import racing a
+// CREATE on the same storage was the same hole one module over
+// (both fulfilled, the create's seal overwrote the restored
+// blob), and two private chains cannot exclude each other.
+const runImport = async (storage, canonical) => {
+  const existing = await storage.read();
+  if (existing !== null && existing !== undefined) {
+    throw new Error("storage already holds a vault; refusing to overwrite it — forget it first if replacement is intended");
+  }
+  await storage.write(canonical);
+  return canonical;
+};
 
 // Write a backup into `storage`. Refuses to overwrite an existing
 // vault and refuses anything parseSealedBackup rejects. Returns the
 // canonical blob string that was written.
 export async function importSealedBackup(storage, text) {
   const canonical = parseSealedBackup(text);
-  const run = async () => {
-    const existing = await storage.read();
-    if (existing !== null && existing !== undefined) {
-      throw new Error("storage already holds a vault; refusing to overwrite it — forget it first if replacement is intended");
-    }
-    await storage.write(canonical);
-    return canonical;
-  };
   if (storage === null || (typeof storage !== "object" && typeof storage !== "function")) {
-    return run();
+    return runImport(storage, canonical);
   }
-  const previous = importChains.get(storage) ?? Promise.resolve();
-  const current = previous.then(run);
-  importChains.set(storage, current.catch(() => {}));
-  return current;
+  return claimVaultSlot(storage, () => runImport(storage, canonical));
 }
