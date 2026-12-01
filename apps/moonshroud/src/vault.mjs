@@ -452,6 +452,34 @@ async function buildVault({ storage, iterations }) {
       }
       throw new Error("the vault was locked while the change was being sealed; nothing was written");
     }
+    // CLAUDE-SHROUD-68: the checks above all guard points up to
+    // and including the write, but nothing re-read the storage
+    // AFTER the write resolved. A replacement landing while the
+    // write was in flight — after this persist's own write had
+    // landed, before its resolution reached persist — left the
+    // storage holding another surface's vault while the mutation
+    // still fulfilled and committed its change in memory: the
+    // caller was told the change was sealed, the in-memory vault
+    // listed an entry the stored vault has never held, and the
+    // two silently diverged until the NEXT mutation tripped the
+    // slice-63 baseline check (probe on main 1e927fe: write lands,
+    // replacement lands during the write's resolution, release —
+    // the add fulfilled, storage held the replacement, memory
+    // held the entry). Re-read after the write and refuse when
+    // the storage no longer holds the blob just written: the
+    // mutation does not commit (the persist-first callers assign
+    // only on success), lastStoredBlob keeps the old baseline so
+    // every later mutation refuses at the slice-63 check instead
+    // of sealing over the replacement, and the replacement itself
+    // is left exactly as it landed. A replacement that lands
+    // BEFORE this persist's write is already refused by the
+    // slice-63 baseline check above; one whose write is still in
+    // flight underneath this one is outside what a read/write
+    // adapter contract can order — stated honestly, not hidden.
+    const afterWrite = await storage.read();
+    if ((afterWrite ?? null) !== nextBlob) {
+      throw new Error("the stored vault changed while the change was being sealed; the change is not the stored vault — lock this vault, open the stored vault, and try again");
+    }
     lastStoredBlob = nextBlob;
   };
 
