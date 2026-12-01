@@ -188,6 +188,36 @@ test("a removeEntry whose write throws leaves the in-memory and stored entries u
   assert.equal(reopened.listEntries().length, 2);
 });
 
+test("an addEntry whose write throws leaves the in-memory and stored entries unchanged (CLAUDE-SHROUD-49)", async () => {
+  const inner = createMemoryStorage();
+  let armed = false;
+  const storage = {
+    read: () => inner.read(),
+    write: (next) => {
+      if (armed) throw new Error("QuotaExceededError (simulated)");
+      inner.write(next);
+    },
+    clear: () => inner.clear(),
+  };
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  armed = true;
+  await assert.rejects(
+    () => vault.addEntry({ kind: "note", label: "Failed add", secret: "invented failed secret" }),
+    /QuotaExceededError/,
+  );
+  armed = false;
+  // In-memory state is exactly as before the failed add: empty.
+  assert.deepEqual(vault.listEntries(), []);
+  // A later ordinary write must not seal the failed entry.
+  await vault.addEntry({ kind: "note", label: "After failed add", secret: "invented after secret" });
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(
+    reopened.listEntries().map((entry) => entry.label),
+    ["After failed add"],
+    "the stored vault holds only the entry whose write succeeded",
+  );
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

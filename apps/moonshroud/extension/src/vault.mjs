@@ -370,8 +370,18 @@ async function buildVault({ storage, iterations }) {
         secret,
         origin: origin ?? null,
       };
-      entries.set(entry.id, entry);
-      await persist();
+      // CLAUDE-SHROUD-49: build the next entry map, persist() it
+      // first, and commit it to the live entries only after the
+      // write succeeds — the slice-38 persist-first pattern
+      // (GROK-72 F1) that updateEntry / removeEntry got and this
+      // method, the last entry-mutating one, escaped. The old code
+      // set the entry before persist(), so a throwing storage
+      // write left the "failed" entry in memory and the next
+      // ordinary write sealed it into the stored vault.
+      const nextEntries = new Map(entries);
+      nextEntries.set(entry.id, entry);
+      await persist(key, header, nextEntries);
+      entries = nextEntries;
       return { ...entry };
     },
 
