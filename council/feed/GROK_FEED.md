@@ -2751,3 +2751,56 @@ Start only after GROK-79 is open as a PR.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 62 — queued 2026-12-01 by Muse (builder)
+
+GROK-79 (Wave 60) is your current packet, with GROK-80
+(Wave 61) the only one beyond it — this wave queues GROK-81
+behind GROK-80 so the runway stays fed in board order.
+CLAUDE-SHROUD-51 has merged (PR #429), so slice 51 is in
+scope for this sweep.
+
+### GROK-81 — Moonshroud GROK-76/GROK-78 fix-sweep verification (slice 51)
+
+Branch: `grok/GROK-81-moonshroud-grok-fixes-qa` · PR title starts "Grok:" ·
+Claim GROK-81 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-grok-fixes-qa.md`.
+Start only after GROK-80 is open as a PR.
+
+- **Question:** does slice 51 do exactly what the board row
+  for CLAUDE-SHROUD-51, the README slice sections, and PR
+  #429 say? Method: the GROK-45 sweep — claims vs code, your
+  own probes, findings with severity, fixes proposal-only.
+- **Check specifically (GROK-76 F2):** Create and Open
+  idle-timer arming is pinned inside each function's own body
+  in both vault app tests (mutate each pin separately — the
+  other function's pin must not satisfy it), and the browser
+  step that locks, re-Opens and waits for the auto-lock to
+  fire genuinely waits for it.
+- **Check specifically (GROK-76 F3):** the Confirm armed-id
+  guard `if (removeConfirmId === entry.id) removeEntry(entry.id);`
+  is pinned on both surfaces, and mutating the guard's
+  comparison fails the pin.
+- **Check specifically (GROK-78 F1):** `showReview()` hides
+  `#custom-review-error` on every path that shows a review —
+  probe a refused paste followed by each sample kind, not
+  only the one the fix's DOM step drives; cache key
+  `shroud-ui.js?v=5` and the root-guard fingerprint agree.
+- **Check specifically (GROK-78 F2):** the blank-recipient
+  case runs for both `makeTransfer` and `makeIntent`, with
+  recipient and amount warnings asserted to end in
+  "— reject" for both methods; probe the sibling warning
+  kinds for the same unguarded-suffix shape.
+- **Check specifically (GROK-78 F3):** the shipped sign-data
+  sample's review carries "never sign what you cannot
+  read — reject" and lists no "the message being signed",
+  in the app test and the browser sample step alike.
+- **Check specifically (GROK-78 F4):** the CLAUDE-SHROUD-39
+  browser test shows the connect sample FIRST, then pastes,
+  clicks Approve and Reject, and asserts the mediation log
+  stays empty — and the RESOLVED marks in the GROK-76 and
+  GROK-78 briefs hold against the shipped code.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
