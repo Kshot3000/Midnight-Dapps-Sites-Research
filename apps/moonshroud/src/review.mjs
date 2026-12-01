@@ -145,16 +145,33 @@ const REVIEWERS = {
 
   balanceUnsealedTransaction(req) {
     const r = base("balanceUnsealedTransaction", req.origin);
-    r.shares.push("the transaction's public inputs and fee (DUST) structure");
-    r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    // The transaction is the whole thing being balanced
+    // (CLAUDE-SHROUD-43): with none shown — missing, blank (blank
+    // counts as none, as with origins since slice 16) or not a
+    // string — the review cannot claim it balances, so it warns at
+    // reject level and lists no proof.
+    const p = req.params ?? {};
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being balanced: ${p.transaction}`);
+      r.shares.push("the transaction's public inputs and fee (DUST) structure");
+      r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would balance — reject");
+    }
     r.keepsPrivate.push("your private state and witness data stay in the wallet");
     return r;
   },
 
   balanceSealedTransaction(req) {
     const r = base("balanceSealedTransaction", req.origin);
-    r.shares.push("the transaction's public inputs and fee (DUST) structure");
-    r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    const p = req.params ?? {};
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being balanced: ${p.transaction}`);
+      r.shares.push("the transaction's public inputs and fee (DUST) structure");
+      r.proves.push("the transaction balances — inputs cover outputs plus fees");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would balance — reject");
+    }
     r.keepsPrivate.push("your private state and witness data stay in the wallet");
     return r;
   },
@@ -223,7 +240,16 @@ const REVIEWERS = {
 
   submitTransaction(req) {
     const r = base("submitTransaction", req.origin);
-    r.shares.push("the proved transaction, submitted to the network the wallet is set to");
+    // Submission is final, so the transaction being submitted must
+    // be shown (CLAUDE-SHROUD-43): with none shown the review lists
+    // nothing as shared and warns at reject level.
+    const p = req.params ?? {};
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being submitted: ${p.transaction}`);
+      r.shares.push("the proved transaction, submitted to the network the wallet is set to");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would submit — reject");
+    }
     r.keepsPrivate.push("nothing new — submission reveals only what the proof already carries");
     return r;
   },
