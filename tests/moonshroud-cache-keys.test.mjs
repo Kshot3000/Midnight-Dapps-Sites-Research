@@ -20,6 +20,8 @@ import { test } from "node:test";
 // shroud.css?v=2 and shroud-ui.js?v=2 were bumped in the same slices
 // that last changed them and are correct as they stand.
 // CLAUDE-SHROUD-26 changed vault-ui.js again (GROK-66 F2) -> key 7.
+// CLAUDE-SHROUD-28 changed popup-vault.js with the key left at 5 —
+// the missed bump GROK-69 F1/F3 record; slice 29's move to 6 covered it.
 // CLAUDE-SHROUD-29 changed vault-ui.js and popup-vault.js again
 // (change-passphrase surfaces) -> keys 8 and 6.
 // CLAUDE-SHROUD-30 changed popup-vault.js again -> key 7.
