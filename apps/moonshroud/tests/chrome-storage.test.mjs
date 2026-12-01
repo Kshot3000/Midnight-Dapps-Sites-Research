@@ -678,3 +678,130 @@ test("an external removal arriving during the initial load is not lost (CLAUDE-S
   const a = await creating;
   assert.equal(a.read(), null, "the load adopts the removal, not its stale snapshot of the forgotten vault");
 });
+
+// CLAUDE-SHROUD-60 (GROK-82 F1–F3): the slice-52 drain reconcile
+// was correct but three of its branches were held by no test —
+// GROK-82's mutation probes removed `cache = actual` (M5),
+// `queued = actual` (M7) and reset the cache in the
+// failed-reconcile-read branch (M12) and every app test still
+// passed. The three tests below pin each branch directly, in
+// the drain itself rather than through flush()'s rollback.
+
+test("the drain reconcile serves the external value before any flush rollback (CLAUDE-SHROUD-60, GROK-82 F2)", async () => {
+  const hub = fakeGatedHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.setFailSets(true);
+  hub.releaseSet();
+  // No flush() call: poll the cache while the queue drains on
+  // its own. flush()'s rollback would set cache = persisted
+  // (which the reconcile also moves), masking a drain that
+  // forgot `cache = actual`; the drain itself must serve the
+  // value the area actually holds.
+  let served = null;
+  for (let i = 0; i < 100; i++) {
+    served = a.read();
+    if (served === "sealed-elsewhere") break;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(served, "sealed-elsewhere", "the drain reconcile itself moves the cache to the area's value");
+  hub.setFailSets(false);
+  await assert.rejects(() => a.flush(), /storage unavailable/);
+  assert.equal(a.read(), "sealed-elsewhere", "the cache still agrees with the area after flush");
+});
+
+// A Chrome-faithful hub for F1: chrome.storage fires no
+// onChanged for a set that stores the value already held, so
+// this fake suppresses the event for a no-op set — the case a
+// stale expected echo would silently swallow.
+function fakeNoOpHub() {
+  const map = new Map();
+  const listeners = [];
+  let setGate = null, setRelease = null, failSets = false;
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  return {
+    map,
+    fire,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    blockNextSet: () => { setGate = new Promise((r) => { setRelease = r; }); },
+    releaseSet: () => { if (setRelease) setRelease(); },
+    setFailSets: (v) => { failSets = v; },
+    area: {
+      get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+      set: async (obj) => {
+        if (setGate) { const g = setGate; setGate = null; await g; }
+        if (failSets) throw new Error("storage unavailable (simulated)");
+        for (const [k, v] of Object.entries(obj)) {
+          if (map.get(k) !== v) { map.set(k, v); fire(k); }
+        }
+      },
+      remove: async (k) => { if (map.delete(k)) fire(k); },
+    },
+  };
+}
+
+test("the drain reconcile moves `queued`, so a later write of the area's value pushes no stale echo (CLAUDE-SHROUD-60, GROK-82 F1)", async () => {
+  const hub = fakeNoOpHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-shared");
+  await a.flush();
+  // A write fails while an external value lands mid-queue: the
+  // failed op resets `queued` to the pre-queue value, so only
+  // the drain reconcile's `queued = actual` leaves `queued`
+  // naming what the area actually holds.
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.setFailSets(true);
+  hub.releaseSet();
+  await assert.rejects(() => a.flush(), /storage unavailable/);
+  hub.setFailSets(false);
+  assert.equal(a.read(), "sealed-elsewhere", "the drain reconciled the cache to the external value");
+  // Writing the value the area already holds is a no-op set:
+  // Chrome fires no event for it, so it must push no expected
+  // echo. Without `queued = actual` it pushes one, and the
+  // stale entry stays pending.
+  a.write("sealed-elsewhere");
+  await a.flush();
+  // Another instance moves the vault away and genuinely back:
+  // the return to "sealed-elsewhere" is a real external change
+  // and must be adopted, not swallowed by a stale own echo.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-other");
+  hub.fire(POPUP_VAULT_KEY);
+  assert.equal(a.read(), "sealed-other", "the move away is adopted");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  assert.equal(a.read(), "sealed-elsewhere", "the genuine return is adopted, not swallowed by a stale echo");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree");
+});
+
+test("a failed drain-reconcile read keeps the landed state and refresh() re-reads (CLAUDE-SHROUD-60, GROK-82 F3)", async () => {
+  const hub = fakeGatedHub();
+  let failNextGet = false;
+  const realGet = hub.area.get;
+  hub.area.get = async (k) => {
+    if (failNextGet) { failNextGet = false; throw new Error("storage read unavailable (simulated)"); }
+    return realGet(k);
+  };
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  // The queued write lands (area: "sealed-mine"); the drain
+  // reconcile's read is the next get, and it fails.
+  failNextGet = true;
+  hub.releaseSet();
+  await a.flush();
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write holds the area");
+  assert.equal(a.read(), "sealed-mine", "a failed reconcile read keeps the landed state, not a reset cache");
+  assert.equal(await a.refresh(), false, "refresh() re-reads and finds the cache already agrees");
+  assert.equal(a.read(), "sealed-mine", "cache and area still agree after refresh");
+});
