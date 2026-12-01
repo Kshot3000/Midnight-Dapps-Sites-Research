@@ -78,12 +78,31 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   if (typeof key !== "string" || key.length === 0) {
     throw new Error("the chrome storage adapter requires a non-empty key");
   }
-  const stored = await area.get(key);
-  let cache = stored && typeof stored[key] === "string" ? stored[key] : null;
+  // CLAUDE-SHROUD-58: the initial load is a storage-area read
+  // like any other, and it used to run BEFORE the onChanged
+  // listener below was registered — so an external change that
+  // committed while the load was in flight was never delivered
+  // to this instance at all, and the load then adopted its
+  // pre-change snapshot over it: cache "sealed-v1", area
+  // "sealed-elsewhere", permanently, with no surface callback
+  // (probe on main 42886df: gated initial get, external commit
+  // + event during it — zero listeners registered at that
+  // point — release; divergence with no later reconcile). The
+  // listener is now registered BEFORE the load, events that
+  // arrive during it only mark the load dirty, and the load
+  // re-reads until a read completes with nothing arriving
+  // during it — the slice-53/56 rule, applied to the adapter's
+  // first read. The surface callback does not fire for a
+  // load-window change: the adapter has not been returned yet,
+  // and the value the load finally adopts IS the changed
+  // value, so the surface starts from the true state.
+  let loading = true;
+  let loadDirty = false;
+  let cache = null;
   // The last value the storage area is known to hold — the initial
   // load, updated by every queued operation that succeeds. This is
   // the rollback target when a later operation fails.
-  let persisted = cache;
+  let persisted = null;
   // CLAUDE-SHROUD-47 (GROK-74 F1): the value the area will hold
   // once every queued operation has run. Slice 35 compared each
   // new write/clear against `persisted` — the last value that had
@@ -99,7 +118,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // to `persisted` when an operation fails (that operation never
   // landed, so the queue's expectation falls back to what the
   // area actually holds).
-  let queued = cache;
+  let queued = null;
 
   let chain = Promise.resolve();
   let lastError = null;
@@ -230,6 +249,16 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // replaces what the cache serves and what a failed flush would
   // roll back to.
   const applyExternal = (next) => {
+    if (loading) {
+      // CLAUDE-SHROUD-58: a change during the initial load only
+      // marks the load dirty — the load loop re-reads past it.
+      // Nothing is adopted yet (there is no cache to move) and
+      // the surface callback does not fire (see the load note
+      // above); the value the load finally adopts is this
+      // change's value or a later one.
+      loadDirty = true;
+      return;
+    }
     const own = pendingEchoes.indexOf(next);
     if (own !== -1) {
       pendingEchoes.splice(own, 1);
@@ -272,6 +301,23 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       applyExternal(typeof next === "string" ? next : null);
     });
   }
+
+  // The initial load (CLAUDE-SHROUD-58): read under the load
+  // guard above — a read that a change arrived during is not
+  // adopted; the loop reads again until a read completes
+  // clean, so the cache starts from what the area actually
+  // holds, never from a snapshot a committed change already
+  // superseded.
+  while (true) {
+    loadDirty = false;
+    const stored = await area.get(key);
+    if (loadDirty) continue;
+    cache = stored && typeof stored[key] === "string" ? stored[key] : null;
+    persisted = cache;
+    queued = cache;
+    break;
+  }
+  loading = false;
 
   return {
     read: () => cache,
