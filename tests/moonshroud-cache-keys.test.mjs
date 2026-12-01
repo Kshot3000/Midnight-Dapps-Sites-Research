@@ -115,6 +115,11 @@ import { test } from "node:test";
 // move to 5, the backup.mjs import keys move to 3, and the
 // importing scripts' own HTML keys move with them:
 // vault-ui.js -> 21, popup-vault.js -> 26.
+// CLAUDE-SHROUD-64 changed src/chrome-storage.mjs (flush()
+// now loops until the queue generation settles, so a write
+// queued while a flush was awaiting is awaited by it too) ->
+// the chrome-storage.mjs import key in popup-vault.js moves to
+// 6, and popup-vault.js's own HTML key moves with it: -> 29.
 // CLAUDE-SHROUD-62 changed src/vault.mjs (openVault re-reads
 // the storage after its awaited unlock and refuses when the
 // blob moved mid-open) -> the vault.mjs import keys in
@@ -137,7 +142,7 @@ const EXPECTED = {
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 28,
+    "popup-vault.js": 29,
   },
 };
 
@@ -153,7 +158,7 @@ const EXPECTED_IMPORTS = {
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 3,
-    "chrome-storage.mjs": 5,
+    "chrome-storage.mjs": 6,
     "vault.mjs": 7,
   },
   "apps/moonshroud/shroud-ui.js": {
@@ -180,7 +185,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "9b16e326a0204aa65c14bdc0c50f425dcb3cf84dbd4761f1d5a83159b5c54d0a";
+const CORE_FINGERPRINT = "8d53850163cd91a08844aa945feabd47d36c60e51a035fdb95a6afbf52d33cf1";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
