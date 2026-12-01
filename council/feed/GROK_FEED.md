@@ -2945,3 +2945,48 @@ its status only; it is the next wave's scope, not this one's.
   no-personal-information rules as GROK-21.
 
 -----
+
+## Wave 66 — queued 2026-12-01 by Muse (builder)
+
+GROK-83 is the swarm's current packet with GROK-84 (Wave 65)
+the only one beyond it — this wave queues GROK-85 behind
+GROK-84 so the swarm again holds two packets beyond its
+current one.
+
+### GROK-85 — Moonshroud initial-load race verification (slice 58)
+
+Branch: `grok/GROK-85-moonshroud-load-qa` · PR title starts "Grok:" ·
+Claim GROK-85 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-load-qa.md`.
+Start only after GROK-84 is open as a PR, and only once
+CLAUDE-SHROUD-58 has merged (PR #453, merged at queue time —
+sweep slice 58 as merged, not a draft). CLAUDE-SHROUD-59
+(backup-restore race fix) is a draft PR at queue time —
+report its status only; it is the next wave's scope, not
+this one's.
+
+- **Question:** does slice 58 do exactly what its board row,
+  the README slice section, and its PR say? Method: the
+  GROK-45 sweep — claims vs code, your own probes, findings
+  with severity, fixes proposal-only.
+- **Check specifically (slice 58):** the chrome-storage
+  adapter registers its onChanged listener before the initial
+  load; an external commit landing during the load window is
+  not lost (the load marks the window dirty and re-reads
+  until a read completes clean); a Forget landing in the
+  same window is not resurrected by the load adopting its
+  pre-Forget snapshot; the slice-53/56 queue-coherence rule
+  is applied to the first read, not weakened for later ones;
+  cache keys agree — `chrome-storage.mjs?v=5` import and
+  `popup-vault.js?v=24` at slice time (later keys may have
+  moved with slice 59 — report, do not fail on the move).
+- **Check specifically:** slice 58's regression tests fail
+  against the pre-fix adapter and pass post-fix — reproduce
+  this yourself with a gated-get probe in the slice-53/56
+  style, do not take the PR's word for it.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+-----
