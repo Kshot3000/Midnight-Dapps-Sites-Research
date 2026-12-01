@@ -243,6 +243,36 @@ function requirePassphrase(passphrase) {
   }
 }
 
+// CLAUDE-SHROUD-61: claiming a storage's single vault slot —
+// createVault below and backup.mjs's importSealedBackup — is
+// serialised on a per-storage promise chain (the chrome-storage
+// adapter's queue pattern, first applied to imports alone by
+// CLAUDE-SHROUD-59). Both claims are check-then-act over awaited
+// work: createVault read "no vault" and then awaited key
+// derivation before its write landed, so two creates started
+// together on one empty storage both passed the check, both
+// fulfilled, and the second silently overwrote the first — and a
+// create racing an import did the same to the import (probe on
+// main 153057a: concurrent creates both fulfilled, the storage
+// opened only under the second passphrase; create + import both
+// fulfilled, the import's blob overwritten). Chaining each claim
+// behind the previous claim on the SAME storage makes the pair
+// atomic with respect to other claims: the second claim's check
+// runs only after the first claim's write has landed, so it is
+// refused as it should be. Claims on different storages are
+// unaffected, and a refused claim does not poison the chain.
+const slotClaimChains = new WeakMap();
+
+export async function claimVaultSlot(storage, claim) {
+  if (storage === null || (typeof storage !== "object" && typeof storage !== "function")) {
+    return claim();
+  }
+  const previous = slotClaimChains.get(storage) ?? Promise.resolve();
+  const current = previous.then(claim);
+  slotClaimChains.set(storage, current.catch(() => {}));
+  return current;
+}
+
 // Create a new vault over `storage` and seal it under `passphrase`.
 // Fails if the storage already holds a vault — opening an existing
 // vault is openVault's job, so a create can never silently overwrite
@@ -253,12 +283,14 @@ export async function createVault({ passphrase, storage, iterations = DEFAULT_IT
   if (!Number.isInteger(iterations) || iterations <= 0 || iterations > MAX_ITERATIONS) {
     throw new Error("unsupported vault format");
   }
-  if (storage.read() !== null) {
-    throw new Error("storage already holds a vault; open it instead of creating over it");
-  }
-  const vault = await buildVault({ storage, iterations });
-  await vault.sealNew(passphrase);
-  return vault;
+  return claimVaultSlot(storage, async () => {
+    if (storage.read() !== null) {
+      throw new Error("storage already holds a vault; open it instead of creating over it");
+    }
+    const vault = await buildVault({ storage, iterations });
+    await vault.sealNew(passphrase);
+    return vault;
+  });
 }
 
 // Open the vault held in `storage` with `passphrase`. A wrong
