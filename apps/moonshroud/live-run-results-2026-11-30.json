@@ -1,0 +1,61 @@
+{
+  "network": "preview (testnet)",
+  "app": "moonshroud",
+  "run": "CLAUDE-LIVE-8",
+  "startedAt": "2026-12-01T04:41:36.711Z",
+  "steps": {
+    "syncAndDustWaitMs": 508544,
+    "reviewTransfer": {
+      "request": {
+        "method": "makeTransfer",
+        "network": "preview",
+        "amount": "10 tNIGHT",
+        "recipient": "the shared wallet itself (self-transfer)"
+      },
+      "risk": "high",
+      "defaultAction": "reject",
+      "shares": [
+        "the recipient: mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d",
+        "the amount: 10 tNIGHT"
+      ],
+      "keepsPrivate": [
+        "your remaining balance and other holdings"
+      ],
+      "warnings": [
+        "a transfer the user approves here is final once submitted"
+      ],
+      "userDecision": "approve (Kyle-ordered live run, 2026-11-30)"
+    },
+    "transfer": {
+      "submitMs": 124580,
+      "transactionIdentifier": "00b4259de7e0d44a931c133d898ae51ae472b0add7c03fcdd2617afc4327a0f2b2",
+      "transactionHash": null,
+      "settledInWalletState": true,
+      "readBackMs": 15007
+    },
+    "indexerLatestBlock": {
+      "height": 346772,
+      "hash": "e4aeba3009446fe5434f0e21cb65d2aebb93211363e7335108ba070443fbc608"
+    },
+    "reviewBlocked": {
+      "request": {
+        "method": "submitTransaction",
+        "origin": "https://workshop.example",
+        "network": "mainnet"
+      },
+      "risk": "blocked",
+      "defaultAction": "reject",
+      "warnings": [
+        "network \"mainnet\" is not a labelled testnet (Preview / Preprod) — blocked"
+      ],
+      "submitted": false,
+      "balanceAfterRaw": "5000000000",
+      "balanceUnchanged": true
+    }
+  },
+  "verified": true,
+  "walletUnshieldedAddress": "mn_addr_preview1man7yj2s2na7592v4nxlxkdaark7dv5tyuuktv290tatvnd8kwxseqhh6d",
+  "balanceBeforeRaw": "5000000000",
+  "balanceAfterRaw": "5000000000",
+  "finishedAt": "2026-12-01T04:53:30.317Z"
+}

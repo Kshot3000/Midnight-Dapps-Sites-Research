@@ -118,6 +118,39 @@ test("review page: an approval is forwarded through the mediator and logged; a b
   assert.match(logItems.at(-1), /not forwarded/);
 });
 
+test("review page: a pasted request is reviewed locally, never mediated, and bad input reviews nothing (CLAUDE-SHROUD-39)", async (t) => {
+  const page = await openPage(t, appUrl);
+  // A pasted non-testnet transfer reviews as blocked...
+  await page.locator("#custom-request-text").fill(
+    JSON.stringify({ method: "makeTransfer", origin: "https://shop.example", network: "mainnet", params: { recipient: "sample-recipient", amount: "10 (sample units)" } }),
+  );
+  await page.locator("#custom-review-button").click();
+  await page.locator("#results").waitFor({ state: "visible" });
+  assert.match(await page.locator("#review-request").textContent(), /makeTransfer/);
+  assert.equal(await page.locator("#review-risk").textContent(), "blocked");
+  assert.match(await page.locator("#decision-note").textContent(), /reviewed only/);
+  // ...and Approve cannot forward it: the mediation log stays empty.
+  await page.getByRole("button", { name: "Approve (simulated)" }).click();
+  assert.match(await page.locator("#mediation-log").textContent(), /No mediated requests yet/);
+  // Invalid JSON reviews nothing and says so.
+  await page.locator("#custom-request-text").fill("{not json");
+  await page.locator("#custom-review-button").click();
+  assert.equal(await page.locator("#custom-review-error").isVisible(), true);
+  assert.match(await page.locator("#custom-review-error").textContent(), /not valid JSON/);
+  // Valid JSON that is not a request object reviews nothing either.
+  await page.locator("#custom-request-text").fill(JSON.stringify({ origin: "https://shop.example" }));
+  await page.locator("#custom-review-button").click();
+  assert.match(await page.locator("#custom-review-error").textContent(), /not a reviewable request/);
+  // A clean pasted connect on Preview reviews as medium risk:
+  // connect carries the core's session-identification warning.
+  await page.locator("#custom-request-text").fill(
+    JSON.stringify({ method: "connect", origin: "https://workshop.example", network: "preview" }),
+  );
+  await page.locator("#custom-review-button").click();
+  assert.equal(await page.locator("#review-risk").textContent(), "medium");
+  assert.equal(await page.locator("#custom-review-error").isVisible(), false);
+});
+
 test("page vault: create, add, metadata-only list, reveal on click, lock clears the secret and hides the panel", async (t) => {
   const page = await openPage(t, appUrl);
   await page.locator("#vault-passphrase").fill("invented-passphrase-23");
@@ -276,6 +309,37 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
   await page.locator("#pv-lock").click();
   await page.locator("#pv-panel").waitFor({ state: "hidden" });
   assert.equal(await page.locator("#pv-revealed-text").textContent(), "");
+});
+
+test("popup: a pasted request is reviewed locally, never mediated, and bad input reviews nothing (CLAUDE-SHROUD-41)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  // A pasted non-testnet transfer reviews as blocked...
+  await page.locator("#custom-request-text").fill(
+    JSON.stringify({ method: "makeTransfer", origin: "https://shop.example", network: "mainnet", params: { recipient: "sample-recipient", amount: "10 (sample units)" } }),
+  );
+  await page.locator("#custom-review-button").click();
+  assert.match(await page.locator("#review").textContent(), /Risk: blocked/);
+  assert.match(await page.locator("#decision").textContent(), /reviewed only/);
+  // ...and no approve / reject buttons survive to act on it: the
+  // mediation log stays at its empty state.
+  assert.equal(await page.getByRole("button", { name: "Approve (simulated)" }).count(), 0);
+  assert.match(await page.locator("#log").textContent(), /No mediated requests yet/);
+  // Invalid JSON reviews nothing and says so.
+  await page.locator("#custom-request-text").fill("{not json");
+  await page.locator("#custom-review-button").click();
+  assert.equal(await page.locator("#custom-review-error").isVisible(), true);
+  assert.match(await page.locator("#custom-review-error").textContent(), /not valid JSON/);
+  // Valid JSON that is not a request object reviews nothing either.
+  await page.locator("#custom-request-text").fill(JSON.stringify({ origin: "https://shop.example" }));
+  await page.locator("#custom-review-button").click();
+  assert.match(await page.locator("#custom-review-error").textContent(), /not a reviewable request/);
+  // A clean pasted connect on Preview (testnet) reviews as medium.
+  await page.locator("#custom-request-text").fill(
+    JSON.stringify({ method: "connect", origin: "https://workshop.example", network: "preview" }),
+  );
+  await page.locator("#custom-review-button").click();
+  assert.match(await page.locator("#review").textContent(), /Risk: medium/);
+  assert.equal(await page.locator("#custom-review-error").isVisible(), false);
 });
 
 test("popup: change passphrase re-seals — the old passphrase fails, the new one opens, entries survive (CLAUDE-SHROUD-29)", async (t) => {

@@ -86,7 +86,7 @@ test("the brief is proposal-only, numbers findings and fixes, notes later slices
   for (const s of ["CLAUDE-SHROUD-34", "CLAUDE-SHROUD-35", "CLAUDE-SHROUD-36", "PR #383", "PR #387"]) assert.ok(content.includes(s), s);
   const notVerified = content.match(/^## NOT verified\n([\s\S]*?)(?=^## |^---$)/m);
   assert.ok(notVerified, "needs a NOT verified section");
-  for (const topic of [/wallet/i, /proof server/i, /testnet/i, /browser/i, /real mediation/i, /audit/i, /Slices 34–37/, /unpacked/]) {
+  for (const topic of [/wallet/i, /proof server/i, /testnet/i, /browser/i, /real mediation/i, /audit/i, /Slices 34–38/, /unpacked/]) {
     assert.match(notVerified[1], topic);
   }
 });

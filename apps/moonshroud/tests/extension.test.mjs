@@ -53,7 +53,7 @@ test("the popup runs decisions through the slice-4 mediator and renders its log 
   assert.doesNotMatch(js, /\bfetch\s*\(/);
   assert.doesNotMatch(js, /chrome\.storage|localStorage|sessionStorage/);
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup\.js\?v=3"/);
+  assert.match(html, /src="\.\/popup\.js\?v=4"/);
   assert.match(html, /id="log"/);
   assert.match(html, /simulated mediation layer/);
 });
@@ -95,4 +95,25 @@ test("the extension package is self-contained: every import resolves inside exte
     const source = await rf(new URL("../src/" + name, import.meta.url), "utf8");
     assert.equal(bundled, source, "extension/src/" + name + " drifted from src/" + name + " — run scripts/sync-extension-src.mjs");
   }
+});
+
+test("the popup reviews a pasted request locally and never mediates it (CLAUDE-SHROUD-41)", async () => {
+  const html = await read("../extension/popup.html");
+  assert.match(html, /id="custom-request-text"/);
+  assert.match(html, /id="custom-review-button"/);
+  assert.match(html, /id="custom-review-error"/);
+  assert.match(html, /never forwarded — the approve \/ reject mediation runs on the fixed samples only/);
+  const js = await read("../extension/popup.js");
+  // The pasted text is parsed and run through the same core...
+  assert.match(js, /JSON\.parse\(customText\.value\)/);
+  assert.match(js, /review = reviewRequest\(parsed\)/);
+  // ...and the custom path clears the decision buttons BEFORE the
+  // reviewed-only note renders, so no button can act on a pasted
+  // request, and the mediator is never touched on this path.
+  const customBody = js.slice(js.indexOf("function reviewCustom()"), js.indexOf("customButton.addEventListener"));
+  assert.ok(customBody.indexOf("decisionEl.replaceChildren()") !== -1, "custom review clears the decision buttons");
+  assert.ok(customBody.indexOf("decisionEl.replaceChildren()") < customBody.indexOf("reviewed only"), "the buttons are cleared before the note renders");
+  assert.doesNotMatch(customBody, /mediator\.request/);
+  assert.match(customBody, /not valid JSON/);
+  assert.match(customBody, /not a reviewable request/);
 });

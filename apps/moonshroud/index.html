@@ -9,7 +9,7 @@
   <link rel="icon" href="./assets/moonshroud-icon-32.png" type="image/png" sizes="32x32">
   <title>Moonshroud Review Screen · Midnight Dapps, Sites &amp; Research</title>
   <link rel="stylesheet" href="./shroud.css?v=4">
-  <script defer type="module" src="./shroud-ui.js?v=2"></script>
+  <script defer type="module" src="./shroud-ui.js?v=3"></script>
   <script defer type="module" src="./vault-ui.js?v=15"></script>
 </head>
 <body id="top">
@@ -79,11 +79,18 @@
           </div>
           <div class="sample-list" id="sample-list" role="group" aria-label="Sample requests"></div>
           <p class="hint">Approving or rejecting on this page is part of the simulation: your decision runs through the simulated mediation layer — an approval forwards the sample request to a simulated wallet stub on this page, a rejection forwards nothing, and a blocked request is never forwarded. Nothing is signed, proved, submitted, or sent anywhere.</p>
+          <div class="custom-review">
+            <label for="custom-request-text">Or review your own request (JSON)</label>
+            <textarea id="custom-request-text" rows="5" autocomplete="off" spellcheck="false" placeholder="{&quot;method&quot;: &quot;connect&quot;, &quot;origin&quot;: &quot;https://example.com&quot;, &quot;network&quot;: &quot;preview&quot;}"></textarea>
+            <button type="button" class="button" id="custom-review-button">Review this request</button>
+            <p class="hint">Paste a request shaped like a DApp Connector call — method, origin, network, params. It is reviewed on this page only, by the same reviewer as the samples: nothing is sent anywhere, and a pasted request is never forwarded — the approve / reject mediation runs on the fixed samples only.</p>
+            <p class="hint" id="custom-review-error" role="alert" hidden></p>
+          </div>
         </div>
 
         <section class="results-card" aria-labelledby="results-title" aria-live="polite">
           <h2 id="results-title">Review</h2>
-          <p class="results-empty" id="results-empty">No request yet. Choose a sample request and its review appears here.</p>
+          <p class="results-empty" id="results-empty">No request yet. Choose a sample request — or paste your own request — and its review appears here.</p>
           <div id="results" hidden>
             <p class="results-for">Request: <strong id="review-request"></strong></p>
             <p class="risk-line">Risk: <span class="risk-badge" id="review-risk"></span> <span class="default-note" id="review-default"></span></p>

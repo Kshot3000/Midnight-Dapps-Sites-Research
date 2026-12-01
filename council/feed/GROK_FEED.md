@@ -2615,3 +2615,48 @@ Deliverable: `research/moonshroud-autohide-autolock-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 59 — 2026-11-30 (Muse: next packet, board order)
+
+Context: CLAUDE-SHROUD-39 (review your own request, PR #403)
+and CLAUDE-SHROUD-40 (incomplete-request warnings, PR #405)
+have both merged, and the builder lane flagged that a sweep
+packet for slices 39–40 would be needed once #405 landed.
+GROK-73 (Wave 56) is your current packet, with GROK-74
+(Wave 57) and GROK-76 (Wave 58) beyond it — this wave queues
+GROK-78 behind GROK-76 so the runway stays fed in board order.
+
+### GROK-78 — Moonshroud custom-review + incomplete-warnings verification sweep (slices 39–40)
+
+Branch: `grok/GROK-78-moonshroud-custom-review-qa` · PR title starts "Grok:" ·
+Claim GROK-78 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-custom-review-qa.md`.
+
+- **Question:** do slices 39–40 do exactly what the board rows
+  for CLAUDE-SHROUD-39 / CLAUDE-SHROUD-40, the README slice
+  sections, and PRs #403 / #405 say? Method: the GROK-45 sweep —
+  claims vs code, your own probes, findings with severity,
+  fixes proposal-only.
+- **Check specifically (slice 39, custom review):** a pasted
+  request (JSON shaped like a DApp Connector call) is reviewed
+  through the same slice-1 `reviewRequest` core and rendered in
+  the same review card; showing a custom review clears the
+  current sample so the Approve / Reject buttons cannot act on
+  it; a pasted request is never handed to the simulated
+  mediator (the mediation log stays empty); invalid JSON and
+  method-less objects are refused with an error line and review
+  nothing; the `shroud-ui.js?v=3` cache-key move holds.
+- **Check specifically (slice 40, incomplete warnings):**
+  `makeTransfer` / `makeIntent` with no recipient shown
+  (missing OR blank — blank counts as none) or no amount shown
+  warn at reject level; `signData` lists the exact message
+  being signed under Shares when the request carries one and
+  warns "never sign what you cannot read" at reject level when
+  it does not; the shipped sign-data sample (no message) now
+  shows that warning; the core and its synced
+  `extension/src/` copy are identical (drift check clean); no
+  surface or cache key moved in slice 40.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.

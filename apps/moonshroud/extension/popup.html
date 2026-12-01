@@ -30,7 +30,7 @@
   </div>
   <p class="status">Simulated extension shell — no wallet, no network, no site access.
   Decisions run through a simulated mediation layer over a simulated wallet stub on
-  this page only. This shell reviews fixed sample requests only; it does not intercept
+  this page only. This shell reviews fixed sample requests, and a request you paste into the panel below; it does not intercept
   <code>window.midnight</code> or any real site request, and the default is always reject.</p>
   <p class="boundary">Moonshroud reviews only requests that arrive through the wallet
   connection. It cannot see what you type, paste or upload into a page. Origin binding
@@ -38,6 +38,13 @@
   4.1.0 carries no origin field and no presentation method. Networks named are
   Preview / Preprod (testnets).</p>
   <div id="samples" role="group" aria-label="Sample requests"></div>
+  <div id="custom-review">
+    <label for="custom-request-text">Or review your own request (JSON)</label>
+    <textarea id="custom-request-text" rows="5" autocomplete="off" spellcheck="false" placeholder="{&quot;method&quot;: &quot;connect&quot;, &quot;origin&quot;: &quot;https://example.com&quot;, &quot;network&quot;: &quot;preview&quot;}"></textarea>
+    <button type="button" id="custom-review-button">Review this request</button>
+    <p class="boundary">Paste a request shaped like a DApp Connector call — method, origin, network, params. It is reviewed in this popup only, by the same reviewer as the samples: nothing is sent anywhere, and a pasted request is never forwarded — the approve / reject mediation runs on the fixed samples only.</p>
+    <p class="boundary" id="custom-review-error" role="alert" hidden></p>
+  </div>
   <section id="review" aria-live="polite"></section>
   <div id="decision"></div>
   <section id="log" aria-live="polite"></section>
@@ -135,7 +142,7 @@
   <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
   <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
 </footer>
-<script type="module" src="./popup.js?v=3"></script>
+<script type="module" src="./popup.js?v=4"></script>
 <script type="module" src="./popup-vault.js?v=15"></script>
 </body>
 </html>

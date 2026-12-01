@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -1154,6 +1154,146 @@ Cache keys moved with the changed surface scripts:
 `vault-ui.js?v=14` and `popup-vault.js?v=14` (both HTML files,
 the app pins and the root guard).
 
+## Review your own request (slice 39)
+
+Until this slice the review page could only review the seven
+fixed samples. It now also reviews a request the user pastes
+themselves — JSON shaped like a DApp Connector call (`method`,
+`origin`, `network`, `params`) — through the same slice-1
+`reviewRequest` core, rendered in the same review card:
+
+- **Review only, never mediated.** A pasted request is never
+  handed to the simulated mediator: the approve / reject buttons
+  act on the fixed samples only, and showing a custom review
+  clears the current sample so the buttons cannot act on the
+  pasted request either. The mediation log stays untouched.
+- **Bad input reviews nothing.** Invalid JSON, and JSON that is
+  not a reviewable request object (no `method`), gets an error
+  line naming the problem; the previous review stays as it was.
+- **Same honesty rules.** The review is computed on this page —
+  nothing is sent anywhere — and a pasted request is still
+  schematic: its origin is whatever the paste claims, which the
+  core's invented-surface note already states.
+
+DOM tests paste a non-testnet transfer (reviews `blocked`, and
+Approve afterwards leaves the mediation log empty), invalid
+JSON and a method-less object (both refused with the error
+line), and a clean Preview (testnet) `connect` (reviews
+`medium` — connect carries its session-identification warning).
+Wiring
+guards pin the panel, the parse → review path, and the
+clear-the-sample-before-render order. Cache key moved with the
+changed surface script: `shroud-ui.js?v=3` (the HTML, the app
+pin and the root guard).
+
+## Incomplete-request warnings (slice 40)
+
+The review core now says so when a request hides the very
+details the user is being asked to judge:
+
+- **Transfers and intents** (`makeTransfer`, `makeIntent`): a
+  request with no recipient shown — missing, or blank, which
+  counts as no recipient exactly like a blank origin (slice
+  16) — warns "you cannot see where this transfer would go" at
+  reject level, and a request with no amount shown warns the
+  same way about how much would move. A shown recipient and
+  amount (including an amount of 0) still list under Shares.
+- **Signatures** (`signData`): when the request carries a
+  message, the review lists the exact message being signed
+  under Shares; when it does not, the review warns "never sign
+  what you cannot read" at reject level. The shipped sign-data
+  sample carries no message, so its review now shows that
+  warning alongside the unshielded-key linkability warning.
+
+Core-only slice: no surface changed, no cache key moved; the core file's synced extension copy moved with it, as the sync guard requires. The
+default stays reject for every review, and nothing here
+connects to a wallet or a network — reviews remain local and
+schematic.
+
+## Review your own request in the popup (slice 41)
+
+Slice 39 gave the review page a panel for a request the user
+pastes themselves; the extension popup could still only review
+its seven fixed samples. The popup now carries the same panel,
+with the same contract:
+
+- **Review only, never mediated.** A pasted request is parsed
+  and run through the same slice-1 `reviewRequest` core in the
+  popup, and it is never handed to the simulated mediator:
+  showing a custom review clears the approve / reject buttons,
+  so they cannot act on the pasted request either. The
+  mediation log stays untouched.
+- **Bad input reviews nothing.** Invalid JSON, and JSON that
+  is not a reviewable request object (no `method`), gets an
+  error line naming the problem; the previous review stays as
+  it was.
+- **Same honesty rules.** The review is computed in the popup —
+  nothing is sent anywhere — and a pasted request is still
+  schematic: its origin is whatever the paste claims, which the
+  core's invented-surface note already states.
+
+DOM tests mirror the slice-39 page test on the popup surface
+(a pasted non-testnet transfer reviews `blocked` with no
+approve button left standing and the mediation log empty,
+invalid JSON and a method-less object refused with the error
+line, a clean Preview (testnet) `connect` reviews `medium`).
+Wiring guards pin the panel, the parse → review path, and the
+clear-the-buttons-before-the-note order. Cache key moved with
+the changed surface script: `popup.js?v=4` (the HTML, the app
+pins and the root guard).
+## Unshown-transaction warning (slice 43)
+
+Slices 40 and 42 taught the review core to say so when a transfer,
+intent, signature or presentation hides the details being judged.
+The three transaction-carrying reviews had the same hole:
+`balanceUnsealedTransaction`, `balanceSealedTransaction` and
+`submitTransaction` asserted what the transaction shares and (for
+the balance calls) that it balances, without the request showing
+any transaction at all.
+
+- **No transaction shown warns at reject level.** A request to
+  balance or submit whose transaction summary is missing, blank
+  (blank counts as none, exactly like a blank origin since
+  slice 16), or not a string now warns "no transaction is shown:
+  you cannot see what this request would balance / submit —
+  reject", lists nothing about a transaction under Shares, and
+  (for the balance calls) claims no proof that it balances.
+- **A shown transaction is unchanged in kind.** A request carrying
+  a transaction summary lists it under Shares, and the balance
+  calls keep their "inputs cover outputs plus fees" proof line.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
+## Unshown-claim warning (slice 42)
+
+Slice 40 taught the review core to say so when a transfer, intent
+or signature hides the details being judged. The invented
+`presentCredential` review had the same hole: with no claim in the
+request it listed no proof and said nothing, so a user could be
+asked to present a credential without ever seeing what the
+presentation would prove about them.
+
+- **No claim shown warns at reject level.** A `presentCredential`
+  request whose claim is missing, blank (blank counts as none,
+  exactly like a blank origin since slice 16), or not a string now
+  warns "no claim is shown: you cannot see what this presentation
+  would prove about you — reject", and lists nothing under Proves.
+- **A shown claim is unchanged.** A request carrying a claim
+  still lists exactly that claim under Proves, with the existing
+  fresh-challenge, origin and tab-match warnings untouched.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic, and `presentCredential` remains invented surface (the
+DApp Connector 4.1.0 API has no such method), marked as such in
+every review.
+
 ## GROK-72 fix sweep (slice 38)
 
 Fixes the findings from GROK-72's entry edit + remove
@@ -1204,6 +1344,31 @@ Preview (testnet) run exists or is claimed.
 Cache keys moved with the changed surface scripts:
 `vault-ui.js?v=15` and `popup-vault.js?v=15` (both HTML files,
 the app pins and the root guard).
+
+## Live Preview (testnet) mediation run (CLAUDE-LIVE-8)
+
+The slices above are simulated, and the page and popup still are —
+they hold no seed and make no network calls. The RUNNER path is now
+live on Preview (testnet), per the owner's order of 2026-11-30: the
+slice-1 review core judged real requests from the shared team
+wallet, and its decision was load-bearing. A `makeTransfer` request
+(10 tNIGHT self-transfer) reviewed **high** with default action
+**reject**; carrying the user's explicit approval for that exact
+testnet transfer, the runner submitted it through the local proof
+server 9.0.2 — transaction identifier
+`00b4259de7e0d44a931c133d898ae51ae472b0add7c03fcdd2617afc4327a0f2b2` —
+and the settled self-transfer was read back in the wallet state
+synced from the hosted Preview (testnet) indexer (full balance restored, new
+coin visible). A second request, `submitTransaction` naming
+mainnet, reviewed **blocked**; nothing was submitted for it and the
+balance was unchanged afterwards. Runbook:
+`RUNBOOK-LIVE-PREVIEW.md`; results:
+`live-run-results-2026-11-30.json`; the in-repo runner record is
+`live/run.mjs`. This supersedes the "no live Preview (testnet) run
+exists" wording in the slice sections above for the runner path
+only — the page, the popup, credential presentations and origin
+binding remain simulated / invented surface, exactly as the honesty
+boundary states.
 
 ## Next slices
 
