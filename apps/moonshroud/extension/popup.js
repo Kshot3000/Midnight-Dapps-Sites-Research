@@ -18,7 +18,7 @@
 // forwarded, not even to the simulated wallet stub. Invalid JSON, or
 // JSON that is not a reviewable request object, gets an error line
 // and reviews nothing.
-import { reviewRequest } from "./src/review.mjs?v=1";
+import { reviewRequest } from "./src/review.mjs?v=2";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
 import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=1";
 
@@ -31,6 +31,7 @@ const customButton = document.getElementById("custom-review-button");
 const customError = document.getElementById("custom-review-error");
 
 let pendingDecision = "reject";
+let reviewedOnlyNote = null;
 const mediator = createMediator({
   wallet: createSimulatedWallet(),
   decide: () => pendingDecision,
@@ -82,6 +83,11 @@ function renderReview(r) {
 }
 
 function show(sample) {
+  // CLAUDE-SHROUD-54 (GROK-79 F1): a sample review replaces whatever
+  // the custom panel last did, so a stale custom-review error line
+  // must not stay on screen above the sample's review.
+  customError.hidden = true;
+  reviewedOnlyNote = null;
   renderReview(reviewRequest(sample.request));
   decisionEl.replaceChildren();
   for (const verb of ["approve", "reject"]) {
@@ -116,6 +122,10 @@ function reviewCustom() {
   try {
     parsed = JSON.parse(customText.value);
   } catch {
+    // CLAUDE-SHROUD-54 (GROK-79 F1): a refused paste clears the
+    // earlier reviewed-only note, so it does not sit beside the error.
+    reviewedOnlyNote?.remove();
+    reviewedOnlyNote = null;
     customError.textContent =
       "That is not valid JSON, so nothing was reviewed. A request looks like " +
       "{\"method\": \"connect\", \"origin\": \"https://example.com\", \"network\": \"preview\"}.";
@@ -126,6 +136,8 @@ function reviewCustom() {
   try {
     review = reviewRequest(parsed);
   } catch (error) {
+    reviewedOnlyNote?.remove();
+    reviewedOnlyNote = null;
     customError.textContent =
       `That JSON is not a reviewable request: ${error.message}. Nothing was reviewed or sent anywhere.`;
     customError.hidden = false;
@@ -137,6 +149,7 @@ function reviewCustom() {
   note.textContent =
     "Your pasted request, reviewed only: the approve / reject mediation in this popup runs on the fixed samples only, " +
     "so a pasted request is never forwarded — not even to the simulated wallet stub. Nothing was signed, proved, submitted, or sent anywhere.";
+  reviewedOnlyNote = note;
   decisionEl.append(note);
 }
 
