@@ -184,6 +184,38 @@ function clearRevealed() {
   revealedBox.hidden = true;
 }
 
+// Slice 37: an unlocked vault locks itself after 60 seconds
+// without activity. Slice 36 hides a revealed secret when the
+// user walks away; this closes the vault itself. Activity is a
+// pointer press or a key press anywhere on this surface: each
+// one restarts the minute while the vault is unlocked. The
+// timer fires the same lock() the Lock button uses — with its
+// auto flag, so the status says the vault locked itself — and
+// every path that locks or drops the vault (Lock, Forget, an
+// external change) cancels it: lock() cancels it first, and the
+// locked branch of renderEntries() cancels it again, so no
+// stale timer can fire into a later session and lock a vault
+// that was just opened.
+const IDLE_AUTO_LOCK_MS = 60_000;
+let idleAutoLockTimer = null;
+
+function cancelIdleAutoLock() {
+  if (idleAutoLockTimer !== null) {
+    clearTimeout(idleAutoLockTimer);
+    idleAutoLockTimer = null;
+  }
+}
+
+function scheduleIdleAutoLock() {
+  cancelIdleAutoLock();
+  if (!vault || !vault.isUnlocked()) return;
+  idleAutoLockTimer = setTimeout(() => lock(true), IDLE_AUTO_LOCK_MS);
+}
+
+function noteVaultActivity() {
+  if (vault && vault.isUnlocked()) scheduleIdleAutoLock();
+}
+
 // Slice 32: the entry filter matches the metadata listEntries()
 // returns — label, kind and origin — and nothing else. It never
 // calls getEntry(), so filtering can never surface a secret, and
@@ -202,6 +234,7 @@ function renderEntries() {
   entryList.replaceChildren();
   clearRevealed();
   if (!vault || !vault.isUnlocked()) {
+    cancelIdleAutoLock();
     entryPanel.hidden = true;
     lockButton.hidden = true;
     changeRow.hidden = true;
@@ -397,6 +430,7 @@ async function create() {
     activeStorage = target;
     setStatus(`Vault created and unlocked. ${storageModeText()}`);
     renderEntries();
+    scheduleIdleAutoLock();
   } catch (error) {
     setStatus(`Could not create the vault: ${error.message}`);
   } finally {
@@ -414,6 +448,7 @@ async function open() {
     activeStorage = target;
     setStatus(`Vault unlocked. A wrong passphrase would have unlocked nothing. ${storageModeText()}`);
     renderEntries();
+    scheduleIdleAutoLock();
   } catch (error) {
     setStatus(`Could not open the vault: ${error.message}`);
   } finally {
@@ -454,7 +489,8 @@ function forget() {
   renderEntries();
 }
 
-function lock() {
+function lock(auto = false) {
+  cancelIdleAutoLock();
   if (vault) vault.lock();
   passphraseInput.value = "";
   newPassphraseInput.value = "";
@@ -463,9 +499,12 @@ function lock() {
   secretInput.value = "";
   editSecretInput.value = "";
   filterInput.value = "";
+  const lead = auto
+    ? "Vault auto-locked after 1 minute without activity: the key and every decrypted entry were dropped from memory."
+    : "Vault locked: the key and every decrypted entry were dropped from memory.";
   setStatus(webStorage && activeStorage === webStorage
-    ? "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays stored on this device, so you can open it again with the same passphrase — or remove it for good with the Forget button."
-    : "Vault locked: the key and every decrypted entry were dropped from memory. The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.");
+    ? `${lead} The sealed blob stays stored on this device, so you can open it again with the same passphrase — or remove it for good with the Forget button.`
+    : `${lead} The sealed blob stays in this tab's memory, so you can open it again with the same passphrase — reloading the tab destroys it.`);
   renderEntries();
 }
 
@@ -549,7 +588,7 @@ getWebStorage();
 
 createButton.addEventListener("click", create);
 openButton.addEventListener("click", open);
-lockButton.addEventListener("click", lock);
+lockButton.addEventListener("click", () => lock());
 forgetButton.addEventListener("click", forget);
 backupExportButton.addEventListener("click", exportBackup);
 backupRestoreButton.addEventListener("click", restoreBackup);
@@ -562,6 +601,10 @@ filterInput.addEventListener("input", renderEntries);
 // back off the screen — it runs clearRevealed() only: the vault
 // stays unlocked, the entry list stays rendered, nothing else moves.
 revealedHideButton.addEventListener("click", clearRevealed);
+// Slice 37: activity anywhere on the surface restarts the idle
+// auto-lock minute while the vault is unlocked.
+document.addEventListener("pointerdown", noteVaultActivity);
+document.addEventListener("keydown", noteVaultActivity);
 
 setStatus("No vault yet in this tab. Create one with an invented passphrase, or open the one you created earlier in this tab session.");
 renderEntries();
