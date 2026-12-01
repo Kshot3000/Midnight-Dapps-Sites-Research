@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -1185,6 +1185,30 @@ guards pin the panel, the parse → review path, and the
 clear-the-sample-before-render order. Cache key moved with the
 changed surface script: `shroud-ui.js?v=3` (the HTML, the app
 pin and the root guard).
+
+## Incomplete-request warnings (slice 40)
+
+The review core now says so when a request hides the very
+details the user is being asked to judge:
+
+- **Transfers and intents** (`makeTransfer`, `makeIntent`): a
+  request with no recipient shown — missing, or blank, which
+  counts as no recipient exactly like a blank origin (slice
+  16) — warns "you cannot see where this transfer would go" at
+  reject level, and a request with no amount shown warns the
+  same way about how much would move. A shown recipient and
+  amount (including an amount of 0) still list under Shares.
+- **Signatures** (`signData`): when the request carries a
+  message, the review lists the exact message being signed
+  under Shares; when it does not, the review warns "never sign
+  what you cannot read" at reject level. The shipped sign-data
+  sample carries no message, so its review now shows that
+  warning alongside the unshielded-key linkability warning.
+
+Core-only slice: no surface changed, no cache key moved; the core file's synced extension copy moved with it, as the sync guard requires. The
+default stays reject for every review, and nothing here
+connects to a wallet or a network — reviews remain local and
+schematic.
 ## GROK-72 fix sweep (slice 38)
 
 Fixes the findings from GROK-72's entry edit + remove

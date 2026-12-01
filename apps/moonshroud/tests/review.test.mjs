@@ -100,6 +100,36 @@ test("signData warns the signature is linkable to the unshielded address", () =>
   assert.equal(r.risk, "high");
 });
 
+test("a transfer with no recipient or amount shown cannot be judged — both warn at reject level (CLAUDE-SHROUD-40)", () => {
+  for (const method of ["makeTransfer", "makeIntent"]) {
+    const r = reviewRequest({ method, origin: "https://x.example", network: "preview" });
+    assert.ok(r.warnings.some((w) => w.includes("no recipient is shown") || w.includes("no intended recipient is shown")), method);
+    assert.ok(r.warnings.some((w) => w.includes("no amount is shown") || w.includes("no intended amount is shown")), method);
+    assert.ok(!r.shares.some((s) => s.includes("recipient:")), method);
+    assert.equal(r.risk, "high", method);
+    assert.equal(r.defaultAction, "reject", method);
+  }
+});
+
+test("a blank recipient or empty amount counts as not shown (CLAUDE-SHROUD-40)", () => {
+  const r = reviewRequest({ method: "makeTransfer", origin: "https://x.example", network: "preview", params: { recipient: "   ", amount: "" } });
+  assert.ok(r.warnings.some((w) => w.includes("no recipient is shown")));
+  assert.ok(r.warnings.some((w) => w.includes("no amount is shown")));
+  const ok = reviewRequest({ method: "makeTransfer", origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount: 0 } });
+  assert.ok(ok.shares.some((s) => s.includes("the recipient: sample-recipient")));
+  assert.ok(ok.shares.some((s) => s.includes("the amount: 0")));
+  assert.ok(!ok.warnings.some((w) => w.includes("not shown")));
+});
+
+test("signData shows the message being signed, and warns at reject level when it is not shown (CLAUDE-SHROUD-40)", () => {
+  const shown = reviewRequest({ method: "signData", origin: "https://x.example", network: "preview", params: { message: "sample message" } });
+  assert.ok(shown.shares.some((s) => s.includes("the message being signed: sample message")));
+  assert.ok(!shown.warnings.some((w) => w.includes("never sign what you cannot read")));
+  const hidden = reviewRequest({ method: "signData", origin: "https://x.example", network: "preview", params: { message: "  " } });
+  assert.ok(hidden.warnings.some((w) => w.includes("never sign what you cannot read — reject")));
+  assert.equal(hidden.risk, "high");
+});
+
 test("a request without an origin gets the connector-has-no-origin warning", () => {
   const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));
