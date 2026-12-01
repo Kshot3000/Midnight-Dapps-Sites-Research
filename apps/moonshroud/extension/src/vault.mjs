@@ -284,7 +284,15 @@ export async function createVault({ passphrase, storage, iterations = DEFAULT_IT
     throw new Error("unsupported vault format");
   }
   return claimVaultSlot(storage, async () => {
-    if (storage.read() !== null) {
+    // CLAUDE-SHROUD-66: this read is awaited like every other
+    // read in this module (openVault, persist). It was the one
+    // un-awaited read left: with a promise-returning storage —
+    // the shape backup.mjs documents for this same adapter
+    // contract — the check compared a Promise against null, so
+    // creating into an EMPTY async storage was refused as
+    // "already holds a vault" (probe on main 1606b25).
+    const existing = await storage.read();
+    if (existing !== null && existing !== undefined) {
       throw new Error("storage already holds a vault; open it instead of creating over it");
     }
     const vault = await buildVault({ storage, iterations });
@@ -389,8 +397,89 @@ async function buildVault({ storage, iterations }) {
     if ((current ?? null) !== lastStoredBlob) {
       throw new Error("the stored vault changed since this vault was opened; nothing was written — lock this vault, open the stored vault, and try again");
     }
+    // CLAUDE-SHROUD-65: the slice-50 epoch check above runs BEFORE
+    // this baseline read, and the read is itself an await — a lock
+    // landing while it was in flight slipped past the check, and
+    // the write then landed anyway: an addEntry fulfilled and
+    // sealed its entry into storage after lock() had dropped the
+    // key (probe on main 0593d39: gated baseline read, lock during
+    // it, release — the stored vault held the "locked-away"
+    // entry), and a changePassphrase in the same window went on
+    // to install its new key over the lock. The epoch is therefore
+    // checked AGAIN after the read, immediately before the write:
+    // a lock at any point up to the write refuses it.
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
     const nextBlob = JSON.stringify({ ...useHeader, payload });
-    storage.write(nextBlob);
+    // CLAUDE-SHROUD-66: the write is awaited, so persist() only
+    // resolves once the blob has actually landed and a rejecting
+    // write fails the mutation instead of surfacing as an
+    // unhandled rejection after the caller was told the change
+    // was sealed. Un-awaited, a promise-returning storage let
+    // createVault resolve while its seal was still in flight
+    // (probe on main 1606b25: gated write, create resolved,
+    // storage still empty) — reopening, for async storages, the
+    // check-then-act window the slice-61 claim chain closes:
+    // a second claim starting in that window read an empty
+    // storage and overwrote the first vault when both writes
+    // landed. lastStoredBlob moves only after the write lands,
+    // so a failed write leaves the slice-63 baseline untouched.
+    await storage.write(nextBlob);
+    // CLAUDE-SHROUD-67: the slice-65 epoch re-check guards every
+    // point up to the write, but the write itself is an await
+    // (slice 66) — a lock landing while it was in flight was
+    // never re-checked, so the change sealed into storage after
+    // lock() had dropped the key and the caller still fulfilled:
+    // an add sealed its "locked-away" entry, and a
+    // changePassphrase went on to install its new key over the
+    // lock, leaving the object claiming to be unlocked
+    // (isUnlocked() true) with its entry map dropped (probe on
+    // main 4b32642: gated write, lock during it, release — both
+    // mutations fulfilled, the stored vault re-sealed under the
+    // new passphrase). The epoch is therefore checked a third
+    // time, after the write: when it has moved, the write is
+    // rolled back — if storage still holds the blob just written,
+    // the baseline blob this persist started from is written
+    // back — and the mutation refuses with the slice-50 error,
+    // so a lock at any point in the seal wins exactly as if the
+    // write had never started. If another surface replaced the
+    // blob after this write landed, the replacement is left
+    // alone (the slice-63 rule) and the refusal still stands.
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      if (lastStoredBlob !== null && (await storage.read()) === nextBlob) {
+        await storage.write(lastStoredBlob);
+      }
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
+    // CLAUDE-SHROUD-68: the checks above all guard points up to
+    // and including the write, but nothing re-read the storage
+    // AFTER the write resolved. A replacement landing while the
+    // write was in flight — after this persist's own write had
+    // landed, before its resolution reached persist — left the
+    // storage holding another surface's vault while the mutation
+    // still fulfilled and committed its change in memory: the
+    // caller was told the change was sealed, the in-memory vault
+    // listed an entry the stored vault has never held, and the
+    // two silently diverged until the NEXT mutation tripped the
+    // slice-63 baseline check (probe on main 1e927fe: write lands,
+    // replacement lands during the write's resolution, release —
+    // the add fulfilled, storage held the replacement, memory
+    // held the entry). Re-read after the write and refuse when
+    // the storage no longer holds the blob just written: the
+    // mutation does not commit (the persist-first callers assign
+    // only on success), lastStoredBlob keeps the old baseline so
+    // every later mutation refuses at the slice-63 check instead
+    // of sealing over the replacement, and the replacement itself
+    // is left exactly as it landed. A replacement that lands
+    // BEFORE this persist's write is already refused by the
+    // slice-63 baseline check above; one whose write is still in
+    // flight underneath this one is outside what a read/write
+    // adapter contract can order — stated honestly, not hidden.
+    const afterWrite = await storage.read();
+    if ((afterWrite ?? null) !== nextBlob) {
+      throw new Error("the stored vault changed while the change was being sealed; the change is not the stored vault — lock this vault, open the stored vault, and try again");
+    }
     lastStoredBlob = nextBlob;
   };
 

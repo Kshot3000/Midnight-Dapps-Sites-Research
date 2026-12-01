@@ -115,12 +115,44 @@ import { test } from "node:test";
 // move to 5, the backup.mjs import keys move to 3, and the
 // importing scripts' own HTML keys move with them:
 // vault-ui.js -> 21, popup-vault.js -> 26.
+// CLAUDE-SHROUD-64 changed src/chrome-storage.mjs (flush()
+// now loops until the queue generation settles, so a write
+// queued while a flush was awaiting is awaited by it too) ->
+// the chrome-storage.mjs import key in popup-vault.js moves to
+// 6, and popup-vault.js's own HTML key moves with it: -> 29.
+// CLAUDE-SHROUD-65 changed src/vault.mjs (the lock epoch is
+// re-checked after persist()'s baseline re-read, immediately
+// before the write) -> the vault.mjs import keys in
+// vault-ui.js and popup-vault.js move to 8, and the importing
+// scripts' own HTML keys move with them:
+// vault-ui.js -> 24, popup-vault.js -> 30.
+// CLAUDE-SHROUD-66 changed src/vault.mjs (createVault's
+// slot-claim read and persist()'s write are now awaited, so a
+// promise-returning storage is judged on its value, not its
+// Promise, and a seal only resolves once its write has landed)
+// -> the vault.mjs import keys in vault-ui.js and
+// popup-vault.js move to 9, and the importing scripts' own
+// HTML keys move with them:
+// vault-ui.js -> 25, popup-vault.js -> 31.
+// CLAUDE-SHROUD-67 changed src/vault.mjs (persist() re-checks
+// the lock epoch after its write lands and rolls the baseline
+// blob back when a lock landed during the write) -> the
+// vault.mjs import keys in vault-ui.js and popup-vault.js move
+// to 10, and the importing scripts' own HTML keys move with
+// them: vault-ui.js -> 26, popup-vault.js -> 32.
 // CLAUDE-SHROUD-62 changed src/vault.mjs (openVault re-reads
 // the storage after its awaited unlock and refuses when the
 // blob moved mid-open) -> the vault.mjs import keys in
 // vault-ui.js and popup-vault.js move to 6, and the importing
 // scripts' own HTML keys move with them:
 // vault-ui.js -> 22, popup-vault.js -> 27.
+// CLAUDE-SHROUD-68 changed src/vault.mjs (persist() now
+// re-reads the storage after its write lands and refuses when
+// a replacement landed during the write's resolution, instead
+// of fulfilling over a vault it no longer holds) -> the
+// vault.mjs import keys in vault-ui.js and popup-vault.js move
+// to 11, and the importing scripts' own HTML keys move with
+// them: vault-ui.js -> 27, popup-vault.js -> 33.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -132,12 +164,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 7,
-    "vault-ui.js": 23,
+    "vault-ui.js": 27,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 28,
+    "popup-vault.js": 33,
   },
 };
 
@@ -147,14 +179,14 @@ const EXPECTED = {
 // an unversioned or differently-versioned import fails here.
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
-    "vault.mjs": 7,
+    "vault.mjs": 11,
     "storage.mjs": 1,
     "backup.mjs": 3,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 3,
-    "chrome-storage.mjs": 5,
-    "vault.mjs": 7,
+    "chrome-storage.mjs": 6,
+    "vault.mjs": 11,
   },
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 2,
@@ -180,7 +212,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "9b16e326a0204aa65c14bdc0c50f425dcb3cf84dbd4761f1d5a83159b5c54d0a";
+const CORE_FINGERPRINT = "1a413d6123cb7b38d4a9f1d81d42a32657199cc83a880f8e317b31722aee5b62";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

@@ -805,3 +805,69 @@ test("a failed drain-reconcile read keeps the landed state and refresh() re-read
   assert.equal(await a.refresh(), false, "refresh() re-reads and finds the cache already agrees");
   assert.equal(a.read(), "sealed-mine", "cache and area still agree after refresh");
 });
+
+test("flush waits for a write queued while it was already awaiting (CLAUDE-SHROUD-64)", async () => {
+  const map = new Map();
+  const gates = [];
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      const gate = gates.shift();
+      if (gate) await gate;
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({ area });
+  let releaseA;
+  gates.push(new Promise((r) => (releaseA = r)));
+  storage.write("sealed-A");
+  let flushSettled = false;
+  const flushing = storage.flush().then(() => { flushSettled = true; });
+  let releaseB;
+  gates.push(new Promise((r) => (releaseB = r)));
+  storage.write("sealed-B");
+  // Let write A's queued operation reach its gated set, then land it.
+  await new Promise((r) => setTimeout(r, 20));
+  releaseA();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-A", "the first write landed");
+  assert.equal(flushSettled, false, "the flush is still waiting: write B, queued during it, has not landed");
+  releaseB();
+  await flushing;
+  assert.equal(flushSettled, true);
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-B", "the flush resolved only once every queued write landed");
+  assert.equal(storage.read(), "sealed-B", "cache and area agree");
+});
+
+test("flush reports a failure from a write queued while it was already awaiting, and rolls back (CLAUDE-SHROUD-64)", async () => {
+  const map = new Map();
+  let setCalls = 0;
+  let releaseA; let releaseB;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      setCalls++;
+      if (setCalls === 1) await new Promise((r) => (releaseA = r));
+      if (setCalls === 2) { await new Promise((r) => (releaseB = r)); throw new Error("QUOTA_BYTES (simulated)"); }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-A");
+  const flushing = storage.flush();
+  // Attach the rejection expectation immediately: the flush must
+  // reject with write B's error, never resolve early.
+  const expectation = assert.rejects(flushing, /QUOTA_BYTES/);
+  storage.write("sealed-B");
+  await new Promise((r) => setTimeout(r, 20));
+  releaseA();
+  await new Promise((r) => setTimeout(r, 20));
+  releaseB();
+  await expectation;
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-A", "the failed write never landed");
+  assert.equal(storage.read(), "sealed-A", "the failed flush rolls the cache back to the persisted value, not the failed write");
+});
