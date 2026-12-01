@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -899,6 +899,38 @@ handler in the same shape, so the count is now 2, both
 click-gated.) Cache keys moved with the changed surface scripts:
 `vault-ui.js?v=9` and `popup-vault.js?v=8` (both HTML files, the
 app pins and the root guard).
+
+## Entry filter (slice 32)
+
+With more than a handful of entries, both surfaces made the user
+read the whole list to find one. Both surfaces now carry a filter
+field inside the unlocked-only entry panel:
+
+- **Metadata only, by construction:** the filter matches against
+  exactly what `listEntries()` returns — label, kind and origin,
+  case-insensitively — and never calls `getEntry()`. A stored
+  secret can therefore never be a filter match (the DOM tests
+  prove it: filtering by an entry's own secret shows the
+  no-match row), and filtering can never reveal anything.
+- **View-only:** filtering changes which rows render, never the
+  vault. Clearing the field restores every row; the count line
+  (`Showing X of Y entries`) appears only while a filter is
+  typed, and a filter with no matches says so and names the way
+  back. Locking or forgetting clears the filter field, so a
+  reopened vault always starts unfiltered — and the lock →
+  reopen DOM cycle shows every entry still present.
+- Typing in the filter re-renders the list, which — like every
+  re-render on these surfaces — clears any revealed secret and
+  any armed remove-confirmation.
+
+DOM browser tests drive the filter on both surfaces (label,
+kind and origin matches, the secret-never-matches case, the
+count line, and the lock-clears-filter cycle). Wiring guards pin
+the matcher's field set and its no-`getEntry` / no-secret rule,
+so widening the filter to secrets fails a suite. Cache keys
+moved with the changed surface scripts: `vault-ui.js?v=10` and
+`popup-vault.js?v=9` (both HTML files, the app pins and the
+root guard).
 
 ## Next slices
 

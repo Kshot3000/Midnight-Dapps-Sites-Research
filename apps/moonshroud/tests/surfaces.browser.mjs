@@ -631,3 +631,80 @@ test("popup: an add whose storage write fails locks the vault and the entry neve
   assert.ok(!(await page.locator("#pv-entries").textContent()).includes("Invented unsaved entry"),
     "the entry whose write failed must not persist into the stored vault");
 });
+
+test("page vault: the filter narrows by label, kind and origin, never matches a secret, and lock clears it (CLAUDE-SHROUD-32)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-32");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  const add = async (label, kind, origin, secret) => {
+    await page.locator("#vault-entry-label").fill(label);
+    await page.locator("#vault-entry-kind").selectOption(kind);
+    await page.locator("#vault-entry-origin").fill(origin);
+    await page.locator("#vault-entry-secret").fill(secret);
+    await page.locator("#vault-add").click();
+    await statusIs(page, "#vault-status", "Entry sealed into the vault");
+  };
+  await add("Alpha mail", "sign-in", "mail.example.test", "alpha-secret-32");
+  await add("Beta notes", "note", "", "beta-secret-32");
+  await add("Gamma mail backup", "credential-ref", "mail.example.test", "gamma-secret-32");
+  assert.equal(await page.locator("#vault-entries li").count(), 3);
+
+  // Label match (case-insensitive): only the two mail entries show.
+  await page.locator("#vault-entry-filter").fill("MAIL");
+  assert.equal(await page.locator("#vault-entries li").count(), 2);
+  assert.match(await page.locator("#vault-filter-count").textContent(), /Showing 2 of 3 entries/);
+  // Kind match.
+  await page.locator("#vault-entry-filter").fill("note");
+  assert.equal(await page.locator("#vault-entries li").count(), 1);
+  assert.match(await page.locator("#vault-entries").textContent(), /Beta notes/);
+  // A secret is never a filter match: filtering by a stored secret
+  // shows the no-match row, because the filter sees metadata only.
+  await page.locator("#vault-entry-filter").fill("alpha-secret-32");
+  assert.match(await page.locator("#vault-entries").textContent(), /No entries match your filter/);
+  // Clearing the filter restores every row and hides the count.
+  await page.locator("#vault-entry-filter").fill("");
+  assert.equal(await page.locator("#vault-entries li").count(), 3);
+  await page.locator("#vault-filter-count").waitFor({ state: "hidden" });
+  // Lock clears the filter: set one, lock, reopen — all rows show.
+  await page.locator("#vault-entry-filter").fill("note");
+  assert.equal(await page.locator("#vault-entries li").count(), 1);
+  await page.locator("#vault-lock").click();
+  await page.locator("#vault-entry-panel").waitFor({ state: "hidden" });
+  await page.locator("#vault-passphrase").fill("invented-passphrase-32");
+  await page.locator("#vault-open").click();
+  await statusIs(page, "#vault-status", "Vault unlocked");
+  assert.equal(await page.locator("#vault-entry-filter").inputValue(), "");
+  assert.equal(await page.locator("#vault-entries li").count(), 3,
+    "filtering is view-only: every entry is still in the vault after a lock and reopen");
+});
+
+test("popup: the filter narrows by metadata only and lock clears it (CLAUDE-SHROUD-32)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-32");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  const add = async (label, kind, origin, secret) => {
+    await page.locator("#pv-entry-label").fill(label);
+    await page.locator("#pv-entry-kind").selectOption(kind);
+    await page.locator("#pv-entry-origin").fill(origin);
+    await page.locator("#pv-entry-secret").fill(secret);
+    await page.locator("#pv-add").click();
+    await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  };
+  await add("Alpha mail", "sign-in", "mail.example.test", "alpha-secret-32");
+  await add("Beta notes", "note", "", "beta-secret-32");
+  assert.equal(await page.locator("#pv-entries li").count(), 2);
+  await page.locator("#pv-entry-filter").fill("mail.example");
+  assert.equal(await page.locator("#pv-entries li").count(), 1);
+  assert.match(await page.locator("#pv-filter-count").textContent(), /Showing 1 of 2 entries/);
+  await page.locator("#pv-entry-filter").fill("beta-secret-32");
+  assert.match(await page.locator("#pv-entries").textContent(), /No entries match your filter/);
+  await page.locator("#pv-lock").click();
+  await page.locator("#pv-panel").waitFor({ state: "hidden" });
+  await page.locator("#pv-passphrase").fill("invented-passphrase-32");
+  await page.locator("#pv-open").click();
+  await statusIs(page, "#pv-status", "Vault unlocked");
+  assert.equal(await page.locator("#pv-entry-filter").inputValue(), "");
+  assert.equal(await page.locator("#pv-entries li").count(), 2);
+});

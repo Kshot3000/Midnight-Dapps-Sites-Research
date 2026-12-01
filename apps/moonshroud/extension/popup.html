@@ -46,6 +46,9 @@
       <p class="boundary">The list shows each entry's label, kind and origin — never its
       secret. A secret appears only when you press that entry's Reveal button, and
       locking clears it.</p>
+      <label for="pv-entry-filter">Filter entries (matches label, kind or origin — never secrets)</label>
+      <input type="text" id="pv-entry-filter" autocomplete="off">
+      <p class="boundary" id="pv-filter-count" hidden></p>
       <ul id="pv-entries"></ul>
       <p id="pv-revealed" hidden>Secret (revealed by your click, in this popup only):
       <strong id="pv-revealed-text"></strong></p>
@@ -109,6 +112,6 @@
   <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
 </footer>
 <script type="module" src="./popup.js?v=3"></script>
-<script type="module" src="./popup-vault.js?v=8"></script>
+<script type="module" src="./popup-vault.js?v=9"></script>
 </body>
 </html>
