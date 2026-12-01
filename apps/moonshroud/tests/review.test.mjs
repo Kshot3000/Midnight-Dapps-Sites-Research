@@ -174,6 +174,12 @@ test("a transaction request with no transaction shown cannot be judged — it wa
       assert.ok(r.warnings.some((w) => w.includes("no transaction is shown")), `${method} ${JSON.stringify(params)}`);
       assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
       assert.ok(!r.shares.some((s) => s.includes("the transaction")), method);
+      // CLAUDE-SHROUD-54 (GROK-79 F3): no share at all may survive —
+      // the old check missed submitTransaction's second share, "the
+      // proved transaction, submitted to the network…", which does
+      // not contain "the transaction".
+      assert.equal(r.shares.length, 0, method);
+      assert.ok(!r.shares.some((s) => s.includes("transaction")), method);
       assert.equal(r.proves.length, 0, method);
       assert.equal(r.risk, "high", method);
       assert.equal(r.defaultAction, "reject", method);
@@ -192,7 +198,7 @@ test("a transaction request with no transaction shown cannot be judged — it wa
 
 test("a blank amount or blank challenge is no amount / no challenge — both warn at reject level (CLAUDE-SHROUD-44)", () => {
   for (const method of ["makeTransfer", "makeIntent"]) {
-    for (const amount of ["   ", NaN]) {
+    for (const amount of ["   ", NaN, Infinity]) {
       const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount } });
       assert.ok(r.warnings.some((w) => w.includes("no amount is shown") || w.includes("no intended amount is shown")), `${method} ${String(amount)}`);
       assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
@@ -245,6 +251,34 @@ test("a proving request with no transaction shown cannot be judged — it warns 
   assert.ok(shown.shares.some((s) => s.includes("the resulting zero-knowledge proof")));
   assert.ok(shown.proves.some((s) => s.includes("the transaction's circuits hold")));
   assert.ok(!shown.warnings.some((w) => w.includes("no transaction is shown")));
+});
+
+test("a presentation lists the NightPass contract only when the request names one (CLAUDE-SHROUD-54, GROK-79 F4)", () => {
+  const base = { method: "presentCredential", origin: "https://x.example", network: "preview" };
+  const cred = { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true };
+  for (const params of [cred, { ...cred, contract: "   " }, { ...cred, contract: 42 }, { ...cred, contract: null }]) {
+    const r = reviewRequest({ ...base, params });
+    assert.ok(!r.shares.some((s) => s.includes("which NightPass contract the credential belongs to")), JSON.stringify(params));
+    assert.ok(r.shares.some((s) => s.includes("is not shown in this request")), JSON.stringify(params));
+    assert.equal(r.risk, "low", JSON.stringify(params));
+  }
+  const shown = reviewRequest({ ...base, params: { ...cred, contract: "sample-nightpass-contract" } });
+  assert.ok(shown.shares.some((s) => s.includes("sample-nightpass-contract")), "the named contract is shown by name");
+  assert.ok(!shown.shares.some((s) => s.includes("is not shown in this request")));
+  assert.equal(shown.risk, "low");
+});
+
+test("hintUsage lists the methods when the request names them, and says none are shown otherwise (CLAUDE-SHROUD-54, GROK-79 F5)", () => {
+  const base = { method: "hintUsage", origin: "https://x.example", network: "preview" };
+  const shown = reviewRequest({ ...base, params: { methods: ["makeTransfer", "signData"] } });
+  assert.ok(shown.shares.some((s) => s.includes("makeTransfer") && s.includes("signData")), "the named methods are listed");
+  assert.equal(shown.risk, "low");
+  for (const params of [undefined, {}, { methods: [] }, { methods: "makeTransfer" }, { methods: [42, "  "] }, { methods: null }]) {
+    const r = reviewRequest({ ...base, params });
+    assert.ok(r.shares.some((s) => s.includes("no method list is shown")), JSON.stringify(params));
+    assert.ok(!r.shares.some((s) => s.includes("makeTransfer")), JSON.stringify(params));
+    assert.equal(r.risk, "low", JSON.stringify(params));
+  }
 });
 
 test("a request without an origin gets the connector-has-no-origin warning", () => {

@@ -401,6 +401,16 @@ test("popup: samples mediate, the vault seals and reveals, and the exported back
 
 test("popup: a pasted request is reviewed locally, never mediated, and bad input reviews nothing (CLAUDE-SHROUD-41)", async (t) => {
   const page = await openPage(t, popupUrl);
+  // CLAUDE-SHROUD-54 (GROK-79 F2): show a sample and Approve it
+  // FIRST, so the paste below must clear live approve / reject
+  // buttons and a later decision re-renders the mediation log —
+  // before, the test pasted with no buttons on screen and read a
+  // log nothing had re-rendered, so a forwarded paste or a
+  // surviving button passed it.
+  await sampleButton(page, "A workshop site asks to connect").click();
+  await page.getByRole("button", { name: "Approve (simulated)" }).click();
+  await statusIs(page, "#decision", "forwarded to the simulated wallet stub");
+  assert.equal((await page.locator("#log li").allTextContents()).length, 1);
   // A pasted non-testnet transfer reviews as blocked...
   await page.locator("#custom-request-text").fill(
     JSON.stringify({ method: "makeTransfer", origin: "https://shop.example", network: "mainnet", params: { recipient: "sample-recipient", amount: "10 (sample units)" } }),
@@ -408,15 +418,43 @@ test("popup: a pasted request is reviewed locally, never mediated, and bad input
   await page.locator("#custom-review-button").click();
   assert.match(await page.locator("#review").textContent(), /Risk: blocked/);
   assert.match(await page.locator("#decision").textContent(), /reviewed only/);
-  // ...and no approve / reject buttons survive to act on it: the
-  // mediation log stays at its empty state.
+  // ...and no approve / reject buttons remain to act on it.
   assert.equal(await page.getByRole("button", { name: "Approve (simulated)" }).count(), 0);
-  assert.match(await page.locator("#log").textContent(), /No mediated requests yet/);
+  assert.equal(await page.getByRole("button", { name: "Reject (simulated)" }).count(), 0);
+  // Show a sample and decide once more so renderLog() runs: the
+  // log must hold only the two sample entries — the paste was
+  // never mediated (CLAUDE-SHROUD-54, GROK-79 F2).
+  await sampleButton(page, "A workshop site asks to connect").click();
+  await page.getByRole("button", { name: "Approve (simulated)" }).click();
+  await statusIs(page, "#decision", "forwarded to the simulated wallet stub");
+  const logItems = await page.locator("#log li").allTextContents();
+  assert.equal(logItems.length, 2, "the log holds only the two sample entries");
+  assert.ok(logItems.every((item) => item.includes("connect")), logItems.join(" | "));
   // Invalid JSON reviews nothing and says so.
   await page.locator("#custom-request-text").fill("{not json");
   await page.locator("#custom-review-button").click();
   assert.equal(await page.locator("#custom-review-error").isVisible(), true);
   assert.match(await page.locator("#custom-review-error").textContent(), /not valid JSON/);
+  // CLAUDE-SHROUD-54 (GROK-79 F1): bad JSON raises the error line,
+  // then clicking a sample must hide it — the sample's review must
+  // not sit under a stale error.
+  await sampleButton(page, "A workshop site asks to connect").click();
+  assert.match(await page.locator("#review").textContent(), /Risk: medium/);
+  assert.equal(await page.locator("#custom-review-error").isVisible(), false,
+    "showing a sample review must hide the stale custom-review error line");
+  // CLAUDE-SHROUD-54 (GROK-79 F1): a good paste shows the
+  // reviewed-only note; a later refused paste must clear it, so it
+  // does not sit beside the new error line.
+  await page.locator("#custom-request-text").fill(
+    JSON.stringify({ method: "connect", origin: "https://workshop.example", network: "preview" }),
+  );
+  await page.locator("#custom-review-button").click();
+  assert.match(await page.locator("#decision").textContent(), /reviewed only/);
+  await page.locator("#custom-request-text").fill("{not json");
+  await page.locator("#custom-review-button").click();
+  assert.equal(await page.locator("#custom-review-error").isVisible(), true);
+  assert.ok(!(await page.locator("#decision").textContent()).includes("reviewed only"),
+    "a refused paste must clear the earlier reviewed-only note");
   // Valid JSON that is not a request object reviews nothing either.
   await page.locator("#custom-request-text").fill(JSON.stringify({ origin: "https://shop.example" }));
   await page.locator("#custom-review-button").click();

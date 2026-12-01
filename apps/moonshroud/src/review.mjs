@@ -84,7 +84,21 @@ const REVIEWERS = {
 
   hintUsage(req) {
     const r = base("hintUsage", req.origin);
-    r.shares.push("which connector methods the site says it intends to use");
+    // The methods are the detail being shared (CLAUDE-SHROUD-54,
+    // GROK-79 F5): list them when the request names them — a
+    // non-empty array of non-blank strings, shown as named — and
+    // otherwise say no method list is shown, instead of claiming
+    // a list is shared that the user cannot see. A usage hint
+    // grants no access, so the review stays low either way.
+    const p = req.params ?? {};
+    const methods = Array.isArray(p.methods)
+      ? p.methods.filter((m) => typeof m === "string" && m.trim())
+      : [];
+    if (methods.length) {
+      r.shares.push(`which connector methods the site says it intends to use: ${methods.join(", ")}`);
+    } else {
+      r.shares.push("that the site says it intends to use connector methods — no method list is shown in this request");
+    }
     r.keepsPrivate.push("everything else — a usage hint grants no access by itself");
     return r;
   },
@@ -313,7 +327,16 @@ const REVIEWERS = {
     if (typeof p.challenge === "string" && p.challenge.trim()) {
       r.shares.push("the challenge that was answered (public once presented)");
     }
-    r.shares.push("which NightPass contract the credential belongs to (public)");
+    // The contract counts as shown only when the request names
+    // one (CLAUDE-SHROUD-54, GROK-79 F4): a non-blank string in
+    // params.contract, shown by name. Otherwise say the contract
+    // is not shown, instead of listing a NightPass contract the
+    // user cannot see.
+    if (typeof p.contract === "string" && p.contract.trim()) {
+      r.shares.push(`which NightPass contract the credential belongs to: ${p.contract} (public)`);
+    } else {
+      r.shares.push("the NightPass contract the credential belongs to is not shown in this request");
+    }
     r.keepsPrivate.push("the credential itself and every attribute behind the claim");
     r.keepsPrivate.push("your identity — the verifier learns the boolean, nothing else");
     // A blank challenge is no challenge (CLAUDE-SHROUD-44): a

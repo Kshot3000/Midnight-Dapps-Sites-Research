@@ -88,6 +88,12 @@ import { test } from "node:test";
 // clobbered by it) -> the chrome-storage.mjs import key in
 // popup-vault.js moves to 3, and popup-vault.js's own HTML key
 // moves with it: -> 21.
+// CLAUDE-SHROUD-54 changed extension/popup.js (GROK-79 F1: show()
+// hides a stale custom-review error) -> popup.js key 6; and it
+// changed src/review.mjs (GROK-79 F4/F5) -> the review.mjs import
+// keys in shroud-ui.js and popup.js move to 2, and the importing
+// scripts' own HTML keys move with them: shroud-ui.js -> 6,
+// popup.js -> 6.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -98,12 +104,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 5,
+    "shroud-ui.js": 6,
     "vault-ui.js": 18,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 5,
+    "popup.js": 6,
     "popup-vault.js": 21,
   },
 };
@@ -124,12 +130,12 @@ const EXPECTED_IMPORTS = {
     "vault.mjs": 3,
   },
   "apps/moonshroud/shroud-ui.js": {
-    "review.mjs": 1,
+    "review.mjs": 2,
     "samples.mjs": 1,
     "mediate.mjs": 1,
   },
   "apps/moonshroud/extension/popup.js": {
-    "review.mjs": 1,
+    "review.mjs": 2,
     "samples.mjs": 1,
     "mediate.mjs": 1,
   },
@@ -147,7 +153,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "fe05aee6c9903620f8c9858985faf48c3707fe5fe1a2a0cc3c66d3290f2f43b2";
+const CORE_FINGERPRINT = "58382230e597f1fe5a7280a3e595a48fcb51fbd2882e01297116782eb32383e4";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
