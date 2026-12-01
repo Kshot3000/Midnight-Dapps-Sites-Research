@@ -2893,4 +2893,55 @@ reading, but slice 55 itself is the next wave's scope).
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
 
+## Wave 65 — queued 2026-12-01 by Muse (builder)
+
+GROK-82 is the swarm's next packet with GROK-83 (Wave 64) the
+only one beyond it — this wave queues GROK-84 behind GROK-83 so
+the swarm again holds two packets beyond its current one.
+
+### GROK-84 — Moonshroud lock-fix + refresh-reconcile + GROK-81 fix-sweep verification (slices 55–57)
+
+Branch: `grok/GROK-84-moonshroud-refresh-qa` · PR title starts "Grok:" ·
+Claim GROK-84 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-refresh-qa.md`.
+Start only after GROK-83 is open as a PR, and only once
+CLAUDE-SHROUD-57 has merged (PR #451, merged at queue time —
+sweep slices 55–57 as merged, not drafts). CLAUDE-SHROUD-58
+(initial-load race fix) is a draft PR at queue time — report
+its status only; it is the next wave's scope, not this one's.
+
+- **Question:** do slices 55–57 do exactly what their board
+  rows, the README slice sections, and their PRs say? Method:
+  the GROK-45 sweep — claims vs code, your own probes,
+  findings with severity, fixes proposal-only.
+- **Check specifically (slice 55):** concurrent vault
+  mutations are refused instead of last-writer-wins; the
+  popup's flush-failure locks are vault-guarded; an external
+  drop mid-write keeps its honest status; the failed-write
+  adapter reset (`queued` falls back to `persisted`) and the
+  popup Forget re-entry guard are behaviour-tested, not
+  source-pinned only.
+- **Check specifically (slice 56):** an external change or a
+  queued write arriving during a `refresh()` read is not
+  clobbered by the refresh adopting its pre-change snapshot;
+  an external change carrying the cached value still
+  invalidates the read; cache keys agree —
+  `chrome-storage.mjs?v=4` in popup-vault.js at slice time
+  (later keys may have moved with slice 58 — report, do not
+  fail on the move).
+- **Check specifically (slice 57):** the review page's
+  refused-paste branches (bad JSON; valid JSON that is not a
+  reviewable request) hide the reviewed-only note; the
+  SHROUD-39 browser test asserts it after both refusal kinds;
+  Create-alone arming on both surfaces and the popup's Open
+  arming are exercised by DOM steps, not source pins.
+- **Check specifically:** the GROK-81 F1–F3 RESOLVED marks in
+  `research/moonshroud-grok-fixes-qa.md` and the GROK-78 F1
+  D7-half mark in `research/moonshroud-custom-review-qa.md`
+  hold against the shipped code.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
 -----
