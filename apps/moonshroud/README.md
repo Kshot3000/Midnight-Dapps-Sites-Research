@@ -1116,6 +1116,37 @@ with the changed surface scripts: `vault-ui.js?v=13` and
 `popup-vault.js?v=13` (both HTML files, the app pins and the
 root guard).
 
+## Idle auto-lock (slice 37)
+
+Slice 36 hides a revealed secret when the user walks away; the
+vault itself stayed unlocked until the user pressed Lock. Both
+surfaces now lock an unlocked vault **after 1 minute without
+activity**:
+
+- **Activity restarts the minute:** a pointer press or a key
+  press anywhere on the surface re-arms the timer while the
+  vault is unlocked. Create and Open arm it on success.
+- **One locking path:** the timer fires the same `lock()` the
+  Lock button uses, with its auto flag — the status says the
+  vault auto-locked, and the key and every decrypted entry are
+  dropped exactly as with a manual lock. The sealed blob stays
+  where it was (tab memory, device storage or extension
+  storage), so the vault re-opens with the same passphrase.
+- **No stale timers:** `lock()` cancels the timer first, and
+  the locked branch of the entry render cancels it again, so
+  the Forget and external-change paths — which lock the core
+  directly — leave nothing behind that could fire into a later
+  session and lock a vault that was just opened.
+
+DOM tests on both surfaces create a vault and, with no further
+interaction, wait for the auto-lock and its status; the page
+test also clicks at 40 seconds and verifies the minute
+restarted. Wiring guards pin the 60-second constant, the
+timer's target, the activity listeners and the cancel wiring.
+Cache keys moved with the changed surface scripts:
+`vault-ui.js?v=14` and `popup-vault.js?v=14` (both HTML files,
+the app pins and the root guard).
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector

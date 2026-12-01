@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=13"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=14"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -113,7 +113,7 @@ test("slice 31: the popup surface wires updateEntry/removeEntry with a flush, an
   assert.match(removeBody, /vault\.lock\(\)/, "a failed remove flush locks the vault so the unlanded removal drops with the key");
   assert.match(removeBody, /stored vault is unchanged/);
   // The edit secret field is cleared on lock, like the add form's.
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
 });
 
 
@@ -136,7 +136,7 @@ test("slice 32: the popup surface wires a metadata-only entry filter — no getE
   assert.match(rBody, /entries\.filter\(entryMatchesFilter\)/);
   assert.match(rBody, /Showing \$\{visible\.length\} of \$\{entries\.length\} entries/);
   assert.match(rBody, /No entries match your filter/);
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?filterInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?filterInput\.value = "";/);
   const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
   assert.match(panel, /id="pv-entry-filter"/);
   assert.match(panel, /id="pv-filter-count"/);
@@ -343,7 +343,7 @@ test("the popup wiring holds the cross-instance and flush rules (CLAUDE-SHROUD-2
     "create flushes before the new vault becomes the surface vault",
   );
   assert.match(createBody, /next\.lock\(\)/, "a failed create flush locks the unadopted vault");
-  const openBody = ui.slice(ui.indexOf("async function open()"), ui.indexOf("function lock()"));
+  const openBody = ui.slice(ui.indexOf("async function open()"), ui.indexOf("function lock(auto = false)"));
   assert.match(openBody, /await storage\.refresh\?\.\(\)/, "open re-reads the area first");
   // GROK-68 F2 (CLAUDE-SHROUD-30): this slice used to end at
   // exportBackup(), but slice 29 inserted changePassphrase()
@@ -404,7 +404,7 @@ test("slice 33: the popup surface confirms the passphrase on create and on chang
   assert.ok(!oBody.includes("ConfirmInput.value !=="), "open must not gate on the confirmation fields");
   // Cleared on lock, on forget, and by the external-change handler,
   // exactly where the fields they confirm are cleared.
-  assert.match(ui, /function lock\(\) \{\s*if \(vault\) vault\.lock\(\);[\s\S]*?passphraseConfirmInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?passphraseConfirmInput\.value = "";/);
   assert.match(ui, /function forget\(\) \{[\s\S]*?passphraseConfirmInput\.value = "";/);
   assert.match(ui, /onExternalChange: \(next\) => \{[\s\S]*?passphraseConfirmInput\.value = "";/);
   assert.match(ui, /onExternalChange: \(next\) => \{[\s\S]*?newPassphraseConfirmInput\.value = "";/);
@@ -415,13 +415,13 @@ test("slice 33: the popup surface confirms the passphrase on create and on chang
 
 test("slice 35: the popup's lock() and forget() clear the new-passphrase field (CLAUDE-SHROUD-35, GROK-71 F5)", async () => {
   const ui = await read("../extension/popup-vault.js");
-  const lockStart = ui.indexOf("function lock()");
+  const lockStart = ui.indexOf("function lock(auto = false)");
   const lockBody = ui.slice(lockStart, ui.indexOf("\nasync function ", lockStart + 1));
   assert.match(lockBody, /newPassphraseInput\.value = "";/, "lock() must clear the new-passphrase field");
   const forgetStart = ui.indexOf("async function forget()");
   const forgetBody = ui.slice(forgetStart, ui.indexOf("\ncreateButton.addEventListener", forgetStart + 1));
   assert.match(forgetBody, /newPassphraseInput\.value = "";/, "forget() must clear the new-passphrase field");
-  assert.match(ui, /function lock\(\) \{[\s\S]*?newPassphraseInput\.value = "";/);
+  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);[\s\S]*?newPassphraseInput\.value = "";/);
   assert.match(ui, /async function forget\(\) \{[\s\S]*?newPassphraseInput\.value = "";/);
 });
 
@@ -548,4 +548,33 @@ test("slice 36: the popup surface auto-hides a revealed secret after 30 seconds 
   assert.match(scBody, /cancelRevealAutoHide\(\);/);
   assert.match(scBody, /setTimeout\(clearRevealed, REVEAL_AUTO_HIDE_MS\)/);
   assert.match(html, /auto-hides after 30 seconds/);
+});
+
+test("slice 37: the popup surface auto-locks an unlocked vault after 1 idle minute — activity restarts it, every lock path cancels it", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  assert.match(ui, /const IDLE_AUTO_LOCK_MS = 60_000;/);
+  assert.ok(ui.includes("idleAutoLockTimer = setTimeout(() => lock(true), IDLE_AUTO_LOCK_MS);"),
+    "the idle timer must fire lock(true)");
+  assert.ok(ui.includes("function lock(auto = false)"), "lock takes the auto flag");
+  assert.match(ui, /Vault auto-locked after 1 minute without activity/);
+  assert.ok(ui.includes('lockButton.addEventListener("click", () => lock());'),
+    "the Lock button calls lock() with no argument");
+  const scStart = ui.indexOf("function scheduleIdleAutoLock()");
+  const scBody = ui.slice(scStart, ui.indexOf("\n}", scStart) + 2);
+  assert.match(scBody, /cancelIdleAutoLock\(\);/);
+  assert.match(scBody, /if \(!vault \|\| !vault\.isUnlocked\(\)\) return;/);
+  assert.ok(ui.includes("renderEntries();\n    scheduleIdleAutoLock();"),
+    "create/open must arm the idle timer after rendering");
+  const lockStart = ui.indexOf("function lock(auto = false)");
+  const lockBody = ui.slice(lockStart, ui.indexOf("\n}", lockStart) + 2);
+  assert.match(lockBody, /cancelIdleAutoLock\(\);/);
+  const lockedBranch = ui.indexOf("if (!vault || !vault.isUnlocked()) {");
+  assert.match(ui.slice(lockedBranch, lockedBranch + 120), /cancelIdleAutoLock\(\);/);
+  assert.ok(ui.includes('document.addEventListener("pointerdown", noteVaultActivity);'));
+  assert.ok(ui.includes('document.addEventListener("keydown", noteVaultActivity);'));
+  const actStart = ui.indexOf("function noteVaultActivity()");
+  const actBody = ui.slice(actStart, ui.indexOf("\n}", actStart) + 2);
+  assert.match(actBody, /if \(vault && vault\.isUnlocked\(\)\) scheduleIdleAutoLock\(\);/);
+  assert.match(html, /locks itself after 1 minute without activity/);
 });
