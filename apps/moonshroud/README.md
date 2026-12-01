@@ -899,7 +899,14 @@ wire edit and remove:
   as the surface's normal error text and the vault stays unlocked,
   mirroring Add. The review page follows its existing
   mutation/error pattern — its storage writes are synchronous, so
-  a core error is the only failure mode there.
+  a core error is the failure mode for its in-memory default; with
+  the opt-in device storage, a storage write can also throw
+  (for example a quota error). (Corrected in slice 38,
+  GROK-72 F1: the earlier wording claimed a core error was the
+  only failure mode there, which was false for the opt-in
+  storage; since slice 38 the core's edit and remove persist
+  before committing, so a throwing write leaves the entry
+  unchanged in memory and in storage alike.)
 
 DOM browser tests drive the full cycles on both surfaces
 (create → add → edit label + secret → lock → reopen → edited
@@ -1178,6 +1185,56 @@ guards pin the panel, the parse → review path, and the
 clear-the-sample-before-render order. Cache key moved with the
 changed surface script: `shroud-ui.js?v=3` (the HTML, the app
 pin and the root guard).
+## GROK-72 fix sweep (slice 38)
+
+Fixes the findings from GROK-72's entry edit + remove
+verification sweep (`research/moonshroud-entry-edit-remove-qa.md`,
+1 Medium + 5 Low; F6 is a board-row wording fix, handled on the
+board). Everything here is still **simulated**: the vault is a
+local-vault surface over invented sample entries, storage
+failures in the new tests are simulated, and no live
+Preview (testnet) run exists or is claimed.
+
+- **Atomic edit and remove (GROK-72 F1, Medium):** the core's
+  `updateEntry` and `removeEntry` now build the next entry map,
+  `persist()` it first, and commit it to the live entries only
+  after the write succeeds — the slice-35 `changePassphrase`
+  pattern. A storage write that throws during an edit or remove
+  on the review page (opt-in storage, simulated quota error) now
+  leaves the in-memory entries exactly as they were, instead of
+  reporting failure while keeping the change for the next write
+  to seal. Core tests with a throwing write prove both, a page
+  DOM test with a throwing `setItem` drives edit and remove and
+  reloads to prove neither "failed" change landed, and the
+  slice-31 section above corrects its claim that a core error
+  was the only failure mode on the page. `extension/src/`
+  re-synced byte-identical.
+- **Stale armed Remove (GROK-72 F2):** `startEdit` on both
+  surfaces re-renders after resetting the armed remove, so a
+  Confirm remove / Cancel pair armed on one row no longer stays
+  on screen after Edit is pressed on another row (the edit panel
+  stays open), and the Confirm handler now acts only when its
+  entry is still the armed one. DOM tests on both surfaces arm
+  Remove on one entry, press Edit on another, and assert no
+  Confirm button remains.
+- **Cancel / failed-save clears guarded (GROK-72 F3, F5):** DOM
+  tests on both surfaces fill the edit form, press Cancel edit,
+  and assert the edit secret field is empty; they then make an
+  empty-label save and assert the secret field is empty — and,
+  on the popup, that the edit panel is still visible and the
+  vault stays unlocked, pinning that a validation error does
+  not lock.
+- **Lock / forget pins sliced to their functions (GROK-72 F4):**
+  the app wiring pins for the lock and forget edit-secret clears
+  now slice each function body to its closing brace (the root
+  guards' `fn()` pattern) instead of matching lazily past the
+  function's end, and additionally pin the `clearEditForm()`
+  call in each `renderEntries` locked branch and the popup's
+  external-change edit-secret clear.
+
+Cache keys moved with the changed surface scripts:
+`vault-ui.js?v=15` and `popup-vault.js?v=15` (both HTML files,
+the app pins and the root guard).
 
 ## Next slices
 

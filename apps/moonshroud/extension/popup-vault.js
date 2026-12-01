@@ -305,7 +305,9 @@ function renderEntries() {
       const confirmRemove = document.createElement("button");
       confirmRemove.type = "button";
       confirmRemove.textContent = "Confirm remove (simulated)";
-      confirmRemove.addEventListener("click", () => removeEntry(entry.id));
+      confirmRemove.addEventListener("click", () => {
+        if (removeConfirmId === entry.id) removeEntry(entry.id);
+      });
       li.append(" ", confirmRemove);
       const cancelRemove = document.createElement("button");
       cancelRemove.type = "button";
@@ -332,7 +334,11 @@ function renderEntries() {
 function startEdit(full) {
   if (!vault || !vault.isUnlocked()) return;
   editingId = full.id;
+  // CLAUDE-SHROUD-38 (GROK-72 F2): same fix as the review page —
+  // re-render after disarming a Remove on another row, keeping
+  // the edit panel opened below open.
   removeConfirmId = null;
+  renderEntries();
   editLabelInput.value = full.label;
   editKindInput.value = full.kind;
   editOriginInput.value = full.origin ?? "";
