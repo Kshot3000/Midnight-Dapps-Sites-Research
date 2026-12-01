@@ -2484,3 +2484,68 @@ Deliverable: `research/moonshroud-filter-confirm-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 57 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-71 is DONE (PR #385 merged 2026-11-30).
+GROK-72 (Wave 55, slice 31) is your current packet and
+GROK-73 (Wave 56, slices 32–33) is the only one beyond it, so
+this wave queues GROK-74 so the swarm again holds two packets
+beyond its current one. Since GROK-73 was queued,
+CLAUDE-SHROUD-34 (hide-revealed-secret control, PR #383) has
+merged, and CLAUDE-SHROUD-35 (the GROK-70 + GROK-71 fix sweep,
+12 findings) is open as draft PR #387 — sweep it only once it
+has merged; if it is still draft when you start, sweep slice
+34 only and say so in the brief.
+
+### GROK-74 — Moonshroud hide-secret + GROK-70/71-fixes verification sweep (slices 34–35)
+
+Branch: `grok/GROK-74-moonshroud-hide-fixes-qa` · PR title starts "Grok:" ·
+Claim GROK-74 on `council/board.md` first, one task in this PR only.
+Start only after GROK-73 is open as a PR.
+
+Deliverable: `research/moonshroud-hide-fixes-qa.md`.
+
+- **Question:** do slices 34 and 35 do and say exactly what
+  their board rows (CLAUDE-SHROUD-34 / CLAUDE-SHROUD-35), the
+  README slice sections, and PRs #383 / #387 say? Method: the
+  GROK-45 sweep — claims vs code, your own probes, findings
+  with severity, fixes proposal-only.
+- **Check specifically (slice 34, hide secret):** the Hide
+  control exists only while a secret is showing, on both
+  surfaces; Hide runs `clearRevealed()` only — the vault stays
+  unlocked, the entry list stays rendered, no other state
+  moves; Reveal shows the secret again on the next explicit
+  click; the wiring guards fail if Hide is rewired to lock or
+  re-render (mutate it yourself).
+- **Check specifically (slice 35, GROK-71 fixes):** the core's
+  `changePassphrase` assigns the new key/header only after the
+  re-seal write succeeds — re-run the failed page change at DOM
+  level (throwing `setItem`): the vault must still open with
+  the OLD passphrase afterwards and a later Add must not
+  re-seal under the new one; the adapter's echo multiset —
+  re-run your N_ghost and N_failleak sequences: a no-op or
+  failed clear in one window must no longer swallow another
+  window's genuine removal; the popup Forget with nothing
+  stored now says nothing was removed; the failed popup change
+  browser test and the popup field-clear pins actually catch
+  their mutations (S29a/S29b/S29e/S29f).
+- **Check specifically (slice 35, GROK-70 fixes):** the honesty
+  boundary's popup-by-default wording vs the shipped code and
+  manifest, with the B5/B7 contradicting-wording mutations now
+  failing; the slice-8 as-built note present and pinned; the
+  root CI guard against your C13/C15/C16/C17 weakenings (step
+  `if: false`, bare `git status`, root-step working-directory,
+  `|| :`) — the workflow itself must be unchanged; the R1
+  two-window restore behaviour test catching the restored
+  explicit clear; the GROK-64 F1 check failing when only the
+  flush body's rollback is deleted (your M3); and the
+  RESOLVED marks in the GROK-70, GROK-71 and cache-validation
+  briefs holding.
+- **Also check:** the slice-35 cache-key move
+  (`popup-vault.js` ?v=11→12) and the root cache-key guard's
+  history; the extension src drift check is clean.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
