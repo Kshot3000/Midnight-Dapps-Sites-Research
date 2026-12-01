@@ -81,6 +81,41 @@ test("concurrent creates on different storages both land (CLAUDE-SHROUD-61)", as
   await openVault({ passphrase: "invented storage B passphrase", storage: b });
 });
 
+// CLAUDE-SHROUD-62: an open reads the blob, then awaits the key
+// derivation — a storage replaced in between (forgotten and
+// re-created from another surface) left the pre-fix open holding
+// the STALE vault, and its first write sealed the old entries
+// over the replacement, destroying it. The open now re-reads
+// after unlocking and refuses when the blob moved.
+test("an open whose storage is replaced mid-open is refused, and the replacement vault survives (CLAUDE-SHROUD-62)", async () => {
+  const storage = createMemoryStorage();
+  const first = await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  await first.addEntry(SAMPLE);
+  // Start the open; its read has happened, its derivation is in flight.
+  const opening = openVault({ passphrase: "invented old passphrase", storage });
+  const openingRefused = assert.rejects(opening, /changed while it was being opened/);
+  // Another surface forgets the vault and creates a new one.
+  storage.clear();
+  const replacement = await createVault({ passphrase: "invented new passphrase", storage, ...FAST });
+  await replacement.addEntry({ kind: "note", label: "Replacement entry", secret: "invented replacement secret" });
+  await openingRefused;
+  // The replacement vault is intact and opens under its own passphrase.
+  const reopened = await openVault({ passphrase: "invented new passphrase", storage });
+  assert.deepEqual(reopened.listEntries().map((e) => e.label), ["Replacement entry"]);
+});
+
+test("an open whose storage is forgotten mid-open is refused (CLAUDE-SHROUD-62)", async () => {
+  const storage = createMemoryStorage();
+  await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  const opening = openVault({ passphrase: "invented old passphrase", storage });
+  const openingRefused = assert.rejects(opening, /changed while it was being opened/);
+  storage.clear();
+  await openingRefused;
+  // Nothing was opened and the storage stays empty — a later
+  // create on the same storage still lands.
+  await createVault({ passphrase: "invented fresh passphrase", storage, ...FAST });
+});
+
 test("the sealed blob reveals no label, secret, origin, or entry count", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

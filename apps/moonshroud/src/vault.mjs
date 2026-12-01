@@ -298,8 +298,8 @@ export async function createVault({ passphrase, storage, iterations = DEFAULT_IT
 export async function openVault({ passphrase, storage } = {}) {
   requireStorage(storage);
   requirePassphrase(passphrase);
-  const raw = storage.read();
-  if (raw === null) {
+  const raw = await storage.read();
+  if (raw === null || raw === undefined) {
     throw new Error("storage holds no vault to open");
   }
   let blob;
@@ -310,6 +310,23 @@ export async function openVault({ passphrase, storage } = {}) {
   }
   const vault = await buildVault({ storage });
   await vault.unlockWith(passphrase, blob);
+  // CLAUDE-SHROUD-62: the read above and the unlock are separated
+  // by the awaited key derivation, so the storage can be replaced
+  // while an open is in flight — forgotten and re-created, or a
+  // backup imported, from another surface sharing the storage.
+  // The pre-fix open still succeeded on the STALE blob, and the
+  // stale vault's first write then sealed its old entries over
+  // the replacement vault, silently destroying it (probe on main:
+  // open started, storage cleared + re-created under a new
+  // passphrase, stale open fulfilled, its addEntry left the new
+  // passphrase opening nothing). Re-read after the unlock and
+  // refuse if the blob moved: an open may only hand out a vault
+  // whose storage still holds the blob it unlocked.
+  const now = await storage.read();
+  if (now !== raw) {
+    vault.lock();
+    throw new Error("the stored vault changed while it was being opened; nothing was opened — try again");
+  }
   return vault;
 }
 

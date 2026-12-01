@@ -115,6 +115,12 @@ import { test } from "node:test";
 // move to 5, the backup.mjs import keys move to 3, and the
 // importing scripts' own HTML keys move with them:
 // vault-ui.js -> 21, popup-vault.js -> 26.
+// CLAUDE-SHROUD-62 changed src/vault.mjs (openVault re-reads
+// the storage after its awaited unlock and refuses when the
+// blob moved mid-open) -> the vault.mjs import keys in
+// vault-ui.js and popup-vault.js move to 6, and the importing
+// scripts' own HTML keys move with them:
+// vault-ui.js -> 22, popup-vault.js -> 27.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -126,12 +132,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 7,
-    "vault-ui.js": 21,
+    "vault-ui.js": 22,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 26,
+    "popup-vault.js": 27,
   },
 };
 
@@ -141,14 +147,14 @@ const EXPECTED = {
 // an unversioned or differently-versioned import fails here.
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
-    "vault.mjs": 5,
+    "vault.mjs": 6,
     "storage.mjs": 1,
     "backup.mjs": 3,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 3,
     "chrome-storage.mjs": 5,
-    "vault.mjs": 5,
+    "vault.mjs": 6,
   },
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 2,
@@ -174,7 +180,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "067dab2b31484ab866e9f93c26be9528cf0bc412ef7e1d0fe7a2d4719d937522";
+const CORE_FINGERPRINT = "4a2bef74f1336cc77e4e40d68cac51942dd1c15f3d3234edce3ed6a7146d4293";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
