@@ -134,6 +134,12 @@ import { test } from "node:test";
 // popup-vault.js move to 9, and the importing scripts' own
 // HTML keys move with them:
 // vault-ui.js -> 25, popup-vault.js -> 31.
+// CLAUDE-SHROUD-67 changed src/vault.mjs (persist() re-checks
+// the lock epoch after its write lands and rolls the baseline
+// blob back when a lock landed during the write) -> the
+// vault.mjs import keys in vault-ui.js and popup-vault.js move
+// to 10, and the importing scripts' own HTML keys move with
+// them: vault-ui.js -> 26, popup-vault.js -> 32.
 // CLAUDE-SHROUD-62 changed src/vault.mjs (openVault re-reads
 // the storage after its awaited unlock and refuses when the
 // blob moved mid-open) -> the vault.mjs import keys in
@@ -151,12 +157,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 7,
-    "vault-ui.js": 25,
+    "vault-ui.js": 26,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 31,
+    "popup-vault.js": 32,
   },
 };
 
@@ -166,14 +172,14 @@ const EXPECTED = {
 // an unversioned or differently-versioned import fails here.
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
-    "vault.mjs": 9,
+    "vault.mjs": 10,
     "storage.mjs": 1,
     "backup.mjs": 3,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 3,
     "chrome-storage.mjs": 6,
-    "vault.mjs": 9,
+    "vault.mjs": 10,
   },
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 2,
@@ -199,7 +205,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "f8d97dd3d3ed3ff0e45688122e627214d89e6b331a3836dfb288a71e8997916c";
+const CORE_FINGERPRINT = "e3e725217e59415e2a11fc6b632a7cacd6c93362a48edced23407aca5488819f";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

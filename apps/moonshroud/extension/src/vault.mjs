@@ -426,6 +426,32 @@ async function buildVault({ storage, iterations }) {
     // landed. lastStoredBlob moves only after the write lands,
     // so a failed write leaves the slice-63 baseline untouched.
     await storage.write(nextBlob);
+    // CLAUDE-SHROUD-67: the slice-65 epoch re-check guards every
+    // point up to the write, but the write itself is an await
+    // (slice 66) — a lock landing while it was in flight was
+    // never re-checked, so the change sealed into storage after
+    // lock() had dropped the key and the caller still fulfilled:
+    // an add sealed its "locked-away" entry, and a
+    // changePassphrase went on to install its new key over the
+    // lock, leaving the object claiming to be unlocked
+    // (isUnlocked() true) with its entry map dropped (probe on
+    // main 4b32642: gated write, lock during it, release — both
+    // mutations fulfilled, the stored vault re-sealed under the
+    // new passphrase). The epoch is therefore checked a third
+    // time, after the write: when it has moved, the write is
+    // rolled back — if storage still holds the blob just written,
+    // the baseline blob this persist started from is written
+    // back — and the mutation refuses with the slice-50 error,
+    // so a lock at any point in the seal wins exactly as if the
+    // write had never started. If another surface replaced the
+    // blob after this write landed, the replacement is left
+    // alone (the slice-63 rule) and the refusal still stands.
+    if (epochAtStart !== null && epochAtStart !== lockEpoch) {
+      if (lastStoredBlob !== null && (await storage.read()) === nextBlob) {
+        await storage.write(lastStoredBlob);
+      }
+      throw new Error("the vault was locked while the change was being sealed; nothing was written");
+    }
     lastStoredBlob = nextBlob;
   };
 
