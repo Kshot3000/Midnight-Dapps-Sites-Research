@@ -257,6 +257,79 @@ test("an import refuses when a replacement lands during its first post-write rea
   assert.equal(value, replacement, "the replacement is left exactly as it landed");
 });
 
+// CLAUDE-SHROUD-75: the export was the last single-read left in
+// the vault modules — it read the sealed blob once and handed
+// out a backup of that snapshot. A replacement landing from
+// another surface sharing the storage while the read was
+// resolving — a Forget + re-create or a restore that COMPLETED
+// in that window — left the export fulfilling with the STALE
+// blob while storage held the replacement: the user files a
+// "backup" of a vault that no longer exists and never backs up
+// the vault that does (probe on the slice-74 tree: read
+// snapshot-gated, replacement landed during its resolution,
+// release — the export returned the stale blob). The gated
+// adapter snapshots read() at call time and holds the FIRST
+// read until released, so the replacement provably completes
+// during the read's resolution.
+test("an export refuses when a vault lands during its read — no stale backup is handed out (CLAUDE-SHROUD-75)", async () => {
+  const stale = await makeBackup("invented export race passphrase A", "Invented export race label A");
+  const replacement = await makeBackup("invented export race passphrase B", "Invented export race label B");
+  let value = stale;
+  let readsStarted = 0;
+  let releaseFirst = null;
+  const firstGate = new Promise((r) => { releaseFirst = r; });
+  const storage = {
+    read: async () => {
+      const snapshot = value;
+      readsStarted++;
+      if (readsStarted === 1) await firstGate;
+      return snapshot;
+    },
+    write: async (next) => { value = next; },
+    clear: async () => { value = null; },
+  };
+  const attempt = exportSealedBackup(storage);
+  for (let i = 0; i < 50 && readsStarted < 1; i++) await new Promise((r) => setTimeout(r, 10));
+  value = replacement;
+  releaseFirst();
+  await assert.rejects(attempt, /changed while it was being backed up/);
+  assert.equal(value, replacement, "the replacement is left exactly as it landed");
+});
+
+// CLAUDE-SHROUD-75 (double-read side): the first re-read's
+// snapshot can itself predate a replacement landing during
+// ITS resolution — the slice-70 lesson — so the export
+// confirms with a second re-read immediately before handing
+// the backup out. Here only the SECOND read is gated: it
+// snapshots the stale blob, the replacement lands during its
+// resolution, and the confirmation read must see it.
+test("an export refuses when a replacement lands during its first re-read (CLAUDE-SHROUD-75)", async () => {
+  const stale = await makeBackup("invented export race passphrase A", "Invented export race label A");
+  const replacement = await makeBackup("invented export race passphrase B", "Invented export race label B");
+  let value = stale;
+  let readsStarted = 0;
+  let releaseSecond = null;
+  const secondGate = new Promise((r) => { releaseSecond = r; });
+  const storage = {
+    read: async () => {
+      const snapshot = value;
+      readsStarted++;
+      if (readsStarted === 2) await secondGate;
+      return snapshot;
+    },
+    write: async (next) => { value = next; },
+    clear: async () => { value = null; },
+  };
+  const attempt = exportSealedBackup(storage);
+  for (let i = 0; i < 50 && readsStarted < 2; i++) await new Promise((r) => setTimeout(r, 10));
+  if (readsStarted >= 2) {
+    value = replacement;
+    releaseSecond();
+  }
+  await assert.rejects(attempt, /changed while it was being backed up/);
+  assert.equal(value, replacement, "the replacement is left exactly as it landed");
+});
+
 test("concurrent imports into different storages both land (CLAUDE-SHROUD-59)", async () => {
   const backupA = await makeBackup("invented race passphrase A", "Invented race label A");
   const a = createMemoryStorage();

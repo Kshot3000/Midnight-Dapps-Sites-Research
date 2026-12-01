@@ -86,7 +86,7 @@
 
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=16";
 import { createWebStorage } from "./src/storage.mjs?v=1";
-import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=4";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=5";
 
 const memoryStorage = createMemoryStorage();
 // Slice 14 (GROK-60 F5): the Web Storage backend is created LAZILY,
