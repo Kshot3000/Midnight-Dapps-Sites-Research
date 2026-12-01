@@ -50,8 +50,27 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=2"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=3"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
+});
+
+test("the page reviews a pasted request locally and never mediates it (CLAUDE-SHROUD-39)", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /id="custom-request-text"/);
+  assert.match(html, /id="custom-review-button"/);
+  assert.match(html, /id="custom-review-error"/);
+  assert.match(html, /never forwarded — the approve \/ reject mediation runs on the fixed samples only/);
+  const ui = await read("../shroud-ui.js");
+  // The pasted text is parsed and run through the same core...
+  assert.match(ui, /JSON\.parse\(customText\.value\)/);
+  assert.match(ui, /review = reviewRequest\(parsed\)/);
+  // ...and the custom path clears the current sample BEFORE rendering,
+  // so decide() can never act on a pasted request.
+  const customBody = ui.slice(ui.indexOf("function reviewCustom()"), ui.indexOf("customButton.addEventListener"));
+  assert.ok(customBody.indexOf("currentSample = null") !== -1, "custom review clears the current sample");
+  assert.ok(customBody.indexOf("currentSample = null") < customBody.indexOf("renderReview(review)"), "the sample is cleared before the review renders");
+  assert.doesNotMatch(customBody, /mediator\.request/);
+  assert.match(customBody, /not valid JSON/);
 });
 
 test("the UI runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {

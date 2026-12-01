@@ -11,6 +11,16 @@
 // rendered on screen only. No fetch, no real wallet, no network.
 // Review items are rendered with textContent only, so sample data can
 // never inject markup.
+//
+// CLAUDE-SHROUD-39: the review page also reviews a request the user
+// pastes themselves (JSON shaped like a connector call). A pasted
+// request is REVIEWED ONLY: it is parsed and run through the same
+// reviewRequest core on this page, and it is never handed to the
+// mediator — the approve / reject mediation below runs on the fixed
+// samples only, so nothing about a pasted request is forwarded, not
+// even to the simulated wallet stub. Invalid JSON, or JSON that is
+// not a reviewable request object, gets an error line and reviews
+// nothing.
 
 import { reviewRequest } from "./src/review.mjs";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs";
@@ -25,6 +35,9 @@ const reviewDefault = document.querySelector("#review-default");
 const inventedBlock = document.querySelector("#invented-block");
 const decisionNote = document.querySelector("#decision-note");
 const mediationLogList = document.querySelector("#mediation-log");
+const customText = document.querySelector("#custom-request-text");
+const customButton = document.querySelector("#custom-review-button");
+const customError = document.querySelector("#custom-review-error");
 
 let currentSample = null;
 let pendingDecision = "reject";
@@ -62,9 +75,7 @@ function fillList(id, items, emptyText) {
   }
 }
 
-function showReview(sample) {
-  currentSample = sample;
-  const review = reviewRequest(sample.request);
+function renderReview(review) {
   reviewRequestLine.textContent =
     `${review.method} from ${review.origin ?? "(no origin)"} on ${review.network ?? "(no network)"}`;
   reviewRisk.textContent = review.risk;
@@ -81,6 +92,11 @@ function showReview(sample) {
   resultsBox.hidden = false;
 }
 
+function showReview(sample) {
+  currentSample = sample;
+  renderReview(reviewRequest(sample.request));
+}
+
 for (const sample of SAMPLE_REQUESTS) {
   const button = document.createElement("button");
   button.type = "button";
@@ -89,6 +105,41 @@ for (const sample of SAMPLE_REQUESTS) {
   button.addEventListener("click", () => showReview(sample));
   sampleList.append(button);
 }
+
+// CLAUDE-SHROUD-39: review a pasted request. Review only — the
+// mediator is never touched here, and currentSample is cleared so
+// the approve / reject buttons cannot act on the pasted request
+// either (decide() below returns at once with no current sample).
+function reviewCustom() {
+  customError.hidden = true;
+  let parsed;
+  try {
+    parsed = JSON.parse(customText.value);
+  } catch {
+    customError.textContent =
+      "That is not valid JSON, so nothing was reviewed. A request looks like " +
+      "{\"method\": \"connect\", \"origin\": \"https://example.com\", \"network\": \"preview\"}.";
+    customError.hidden = false;
+    return;
+  }
+  let review;
+  try {
+    review = reviewRequest(parsed);
+  } catch (error) {
+    customError.textContent =
+      `That JSON is not a reviewable request: ${error.message}. Nothing was reviewed or sent anywhere.`;
+    customError.hidden = false;
+    return;
+  }
+  currentSample = null;
+  renderReview(review);
+  decisionNote.textContent =
+    "Your pasted request, reviewed only: the approve / reject mediation on this page runs on the fixed samples only, " +
+    "so a pasted request is never forwarded — not even to the simulated wallet stub. Nothing was signed, proved, submitted, or sent anywhere.";
+  decisionNote.hidden = false;
+}
+
+customButton.addEventListener("click", reviewCustom);
 
 async function decide(verb) {
   if (!currentSample) return;

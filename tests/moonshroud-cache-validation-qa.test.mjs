@@ -97,7 +97,7 @@ test("slices 25-26 still hold the boundaries the brief marks PASS", () => {
   const page = keys("apps/moonshroud/index.html");
   const ext = keys("apps/moonshroud/extension/popup.html");
   assert.ok(page["shroud.css"] >= 2, "shroud.css was key 2 at slice 25 and must not go backwards");
-  assert.equal(page["shroud-ui.js"], 2);
+  assert.ok(page["shroud-ui.js"] >= 2, "shroud-ui.js was key 2 at slice 25 and must not go backwards (CLAUDE-SHROUD-39 moved it to 3)");
   assert.ok(page["vault-ui.js"] >= 8, "vault-ui.js changed in slice 29 at key 8");
   assert.ok(ext["popup.css"] >= 2, "popup.css was key 2 at slice 25 and must not go backwards");
   assert.equal(ext["popup.js"], 3);
