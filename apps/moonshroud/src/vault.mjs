@@ -499,6 +499,26 @@ async function buildVault({ storage, iterations }) {
     if ((afterWrite ?? null) !== nextBlob) {
       throw new Error("the stored vault changed while the change was being sealed; the change is not the stored vault — lock this vault, open the stored vault, and try again");
     }
+    // CLAUDE-SHROUD-70: that post-write read is itself an await,
+    // and its snapshot can predate a replacement that landed
+    // while it was resolving — persist then saw the blob it
+    // wrote, fulfilled, and committed the change in memory while
+    // storage held the replacement: the slice-68 divergence, one
+    // await later (probe on main b2f5c61: write lands, post-write
+    // read gated, replacement lands during its resolution,
+    // release — the add fulfilled and listed an entry the stored
+    // vault has never held). Re-read immediately before
+    // committing and refuse on the same slice-68 error when the
+    // fresh read no longer holds the blob just written; a
+    // replacement the fresh read can see is left exactly as it
+    // landed. A replacement whose own write is still in flight
+    // underneath this read is outside what a read/write adapter
+    // contract can order — the slice-68 residual, stated
+    // honestly, not hidden.
+    const confirmed = await storage.read();
+    if ((confirmed ?? null) !== nextBlob) {
+      throw new Error("the stored vault changed while the change was being sealed; the change is not the stored vault — lock this vault, open the stored vault, and try again");
+    }
     lastStoredBlob = nextBlob;
   };
 
