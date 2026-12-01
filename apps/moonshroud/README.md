@@ -1566,6 +1566,39 @@ scripts' own keys move to `vault-ui.js?v=17` and
 root guard, whose core fingerprint is re-pinned).
 `extension/src/vault.mjs` is re-synced byte-identical.
 
+## Mid-queue external-change cache fix (slice 52)
+
+The chrome-storage adapter (slice 17) follows external changes
+to its key (slice 24), but an external change adopted while this
+instance's own writes were still queued diverged the cache from
+the storage area for good: the adoption moved the cache to the
+external value, the queued write then landed and overwrote the
+area, and that write's echo was consumed as an own echo — so
+nothing ever moved the cache back, and the popup kept serving a
+blob the area no longer held (and could refuse a Create or open
+the wrong vault from it). Probe on main `38740e2`: gate this
+instance's `set`, adopt an external value mid-queue, release —
+cache `sealed-elsewhere`, area `sealed-mine`, permanently.
+Because `chrome.storage` only reports committed writes, an
+external event arriving mid-queue names a write that committed
+before this instance's queued writes land, so those writes
+supersede it in the area: the adapter now notifies the surface
+(locking is the safe direction) without adopting the value
+mid-queue, and reconciles cache / persisted / queued against
+the area when the queue drains — which also covers the case
+where every queued write fails and the area still holds the
+external value. Regression tests pin both outcomes. Everything
+here is still **simulated**: storage areas and change events
+are fakes in tests, and no live Preview (testnet) run is
+claimed for this fix.
+
+Cache keys moved with the changed core module: the
+`chrome-storage.mjs` import in `extension/popup-vault.js`
+moves to `?v=2`, and the importing script's own key moves to
+`popup-vault.js?v=20` (the popup HTML, the app pins and the
+root guard, whose core fingerprint is re-pinned).
+`extension/src/chrome-storage.mjs` is re-synced byte-identical.
+
 ## Live Preview (testnet) mediation run (CLAUDE-LIVE-8)
 
 The slices above are simulated, and the page and popup still are —

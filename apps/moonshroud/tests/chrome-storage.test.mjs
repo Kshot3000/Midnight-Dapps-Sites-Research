@@ -384,6 +384,75 @@ test("a write of the value already persisted leaves no stale echo: instance B st
   assert.equal(b.read(), "sealed-shared", "B's cache follows A's return to the shared value");
 });
 
+// CLAUDE-SHROUD-52: an external change adopted MID-QUEUE diverged
+// the cache from the area permanently — applyExternal moved the
+// cache to the external value, this instance's queued write then
+// landed and overwrote the area, and its echo was consumed as an
+// own echo, so the cache never came back. Probe on main 38740e2:
+// cache "sealed-elsewhere", area "sealed-mine" after flush. The
+// gated hub below blocks this instance's set() until released, so
+// the external event provably arrives while the write is queued.
+function fakeGatedHub() {
+  const map = new Map();
+  const listeners = [];
+  let release;
+  let gate = null;
+  let failSets = false;
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  return {
+    map,
+    fire,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    blockNextSet: () => { gate = new Promise((r) => { release = r; }); },
+    releaseSet: () => { if (release) release(); },
+    setFailSets: (v) => { failSets = v; },
+    area: {
+      get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+      set: async (obj) => {
+        if (gate) { const g = gate; gate = null; await g; }
+        if (failSets) throw new Error("storage unavailable (simulated)");
+        for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
+      },
+      remove: async (k) => { if (map.delete(k)) fire(k); },
+    },
+  };
+}
+
+test("an external change arriving mid-queue does not diverge the cache from the area (CLAUDE-SHROUD-52)", async () => {
+  const hub = fakeGatedHub();
+  const external = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => external.push(v) });
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  // Another instance's write commits while mine is still queued.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  assert.deepEqual(external, ["sealed-elsewhere"], "the surface is still told (locking is the safe direction)");
+  assert.equal(a.read(), "sealed-mine", "the cache is not adopted away from the queued write mid-queue");
+  hub.releaseSet();
+  await a.flush();
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write lands last and holds the area");
+  assert.equal(a.read(), "sealed-mine", "cache and area agree after the queue drains");
+});
+
+test("a mid-queue external change is what the cache serves when the queued write then fails (CLAUDE-SHROUD-52)", async () => {
+  const hub = fakeGatedHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.setFailSets(true);
+  hub.releaseSet();
+  await assert.rejects(() => a.flush(), /storage unavailable/);
+  hub.setFailSets(false);
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "the failed write never overwrote the external value");
+  assert.equal(a.read(), "sealed-elsewhere", "the drain reconciles the cache to the value the area actually holds");
+});
+
 test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
   const area = fakeArea();
   const storage = await createChromeStorageCache({ area });

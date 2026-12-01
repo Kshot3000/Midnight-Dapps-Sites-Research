@@ -112,7 +112,30 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // because Chrome fires no onChanged for re-setting the stored
   // value or removing an absent key, so that echo never arrives.
   const pendingEchoes = [];
+  // CLAUDE-SHROUD-52: an external change adopted MID-QUEUE diverged
+  // the cache from the storage area for good. applyExternal moved
+  // cache/persisted/queued to the external value, but this
+  // instance's already-queued writes still landed afterwards and
+  // overwrote the area — and their echoes were then consumed as
+  // own echoes, so nothing ever moved the cache back: read() kept
+  // serving the external blob while the area held this instance's
+  // (probe on main 38740e2: write gated in flight, external value
+  // adopted, gate released — cache "sealed-elsewhere", area
+  // "sealed-mine", permanently). chrome.storage only reports
+  // COMMITTED writes, so an external event that arrives while this
+  // instance's queue is pending names a write that committed
+  // BEFORE this instance's queued writes land: those writes
+  // supersede it in the area. Such a change is therefore NOT
+  // adopted into cache/persisted/queued while the queue is
+  // pending — the surface callback still fires (locking is the
+  // safe direction) — and when the queue drains, the adapter
+  // reconciles all three against what the area actually holds,
+  // which also covers the all-writes-failed case, where the area
+  // still holds the external value.
+  let pendingOps = 0;
+  let midQueueExternal = false;
   const enqueue = (op, landed, echoPushed = false) => {
+    pendingOps++;
     chain = chain.then(async () => {
       try {
         await op();
@@ -124,6 +147,20 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         if (echoPushed) {
           const at = pendingEchoes.indexOf(landed);
           if (at !== -1) pendingEchoes.splice(at, 1);
+        }
+      }
+      pendingOps--;
+      if (pendingOps === 0 && midQueueExternal) {
+        midQueueExternal = false;
+        try {
+          const storedNow = await area.get(key);
+          const actual = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
+          cache = actual;
+          persisted = actual;
+          queued = actual;
+        } catch {
+          // A failed reconcile read keeps the landed state; the
+          // next refresh() re-reads the area on demand.
         }
       }
     });
@@ -146,9 +183,18 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       return;
     }
     if (next === cache) return;
-    cache = next;
-    persisted = next;
-    queued = next;
+    if (pendingOps > 0) {
+      // Mid-queue (CLAUDE-SHROUD-52): do not adopt — this
+      // instance's queued writes land after this change and
+      // supersede it in the area. Remember it so the drain
+      // reconciles against the area, and still notify the
+      // surface below.
+      midQueueExternal = true;
+    } else {
+      cache = next;
+      persisted = next;
+      queued = next;
+    }
     if (typeof onExternalChange === "function") {
       try {
         onExternalChange(next);
