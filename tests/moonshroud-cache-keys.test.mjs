@@ -67,6 +67,11 @@ import { test } from "node:test";
 // HTML keys are bumped and the fingerprint is re-pinned — that is
 // what makes a core-only fix reach a returning visitor.
 //
+// CLAUDE-SHROUD-49 changed src/vault.mjs (addEntry is now
+// persist-first, like slice 38's update/remove) -> the vault.mjs
+// import keys in vault-ui.js and popup-vault.js move to 2, and
+// the importing scripts' own HTML keys move with them:
+// vault-ui.js -> 17, popup-vault.js -> 18.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -78,12 +83,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 4,
-    "vault-ui.js": 16,
+    "vault-ui.js": 17,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 5,
-    "popup-vault.js": 17,
+    "popup-vault.js": 18,
   },
 };
 
@@ -93,14 +98,14 @@ const EXPECTED = {
 // an unversioned or differently-versioned import fails here.
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
-    "vault.mjs": 1,
+    "vault.mjs": 2,
     "storage.mjs": 1,
     "backup.mjs": 1,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 1,
     "chrome-storage.mjs": 1,
-    "vault.mjs": 1,
+    "vault.mjs": 2,
   },
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 1,
@@ -126,7 +131,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "d1816ecf64054f01c6333abc8b896bf4f920c38a64703f6c55e98bf75aad6359";
+const CORE_FINGERPRINT = "9e1e898878f5ea0543cb5c4179f136e67707c8cdeb3cf43ee906bb6251ac22a7";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
