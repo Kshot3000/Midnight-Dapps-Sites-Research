@@ -120,6 +120,11 @@ function reviewCustom() {
   try {
     parsed = JSON.parse(customText.value);
   } catch {
+    // CLAUDE-SHROUD-57 (GROK-81 F1, the D7 half of GROK-78 F1): a
+    // refused paste hides the earlier reviewed-only note, so it
+    // does not sit beside the error — the popup did this in
+    // slice 54; the page now matches.
+    decisionNote.hidden = true;
     customError.textContent =
       "That is not valid JSON, so nothing was reviewed. A request looks like " +
       "{\"method\": \"connect\", \"origin\": \"https://example.com\", \"network\": \"preview\"}.";
@@ -130,6 +135,9 @@ function reviewCustom() {
   try {
     review = reviewRequest(parsed);
   } catch (error) {
+    // CLAUDE-SHROUD-57 (GROK-81 F1): same D7 rule as the bad-JSON
+    // branch above — no reviewed-only note beside a refusal.
+    decisionNote.hidden = true;
     customError.textContent =
       `That JSON is not a reviewable request: ${error.message}. Nothing was reviewed or sent anywhere.`;
     customError.hidden = false;
