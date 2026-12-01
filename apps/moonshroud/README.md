@@ -1293,6 +1293,32 @@ requires. The default stays reject for every review, and nothing
 here connects to a wallet or a network — reviews remain local and
 schematic.
 
+## Unshown-transaction proof warning (slice 46)
+
+Slice 43 taught the balance and submit reviews to say so when a
+request showed no transaction. One transaction-carrying review
+was missed:
+
+- **Unshown transaction** (`getProvingProvider`): the review
+  listed "the resulting zero-knowledge proof and the
+  transaction's public inputs" under Shares and "the
+  transaction's circuits hold" under Proves — and reviewed `low`
+  with no warnings — even when the request carried no
+  transaction at all: missing, blank (blank counts as none, as
+  with origins since slice 16) or not a string. A transaction
+  that is not shown now warns "no transaction is shown: you
+  cannot see what this request would prove — reject" at reject
+  level, and the review lists no proof share and no circuit
+  proof. A shown transaction is listed under Shares, with the
+  proof share and circuit proof unchanged. The invented-surface
+  marking for this method's disclosure summary is unchanged.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
 ## Unshown-detail shares correction (slice 45)
 
 Two reviews still asserted a detail as shown when it was not
