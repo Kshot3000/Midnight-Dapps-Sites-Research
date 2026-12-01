@@ -110,7 +110,38 @@ export async function exportSealedBackup(storage) {
   if (raw === null || raw === undefined) {
     throw new Error("storage holds no vault to back up");
   }
-  return parseSealedBackup(raw);
+  // CLAUDE-SHROUD-75: that read was the last single read left
+  // in the vault modules — every other read that a decision
+  // rests on got its re-read in slices 62–74, but the export
+  // handed out a backup of one snapshot alone. A replacement
+  // landing from another surface sharing the storage while
+  // the read was resolving — a Forget + re-create, or a
+  // restore, that COMPLETED in that window — left the export
+  // fulfilling with the STALE blob while storage held the
+  // replacement: the user files a "backup" of a vault that no
+  // longer exists, and the vault that does exist is never
+  // backed up (probe on the slice-74 tree: read
+  // snapshot-gated, replacement landed during its resolution,
+  // release — the export returned the stale blob). Re-read
+  // immediately before handing the backup out — twice, the
+  // slice-70 double-read rule, because the first re-read's
+  // snapshot can itself predate a replacement landing during
+  // its resolution — and refuse when the storage no longer
+  // holds the blob that was first read; the replacement is
+  // left exactly as it landed and the user backs up again
+  // against the vault that is actually there. A replacement
+  // landing after the final read is outside what a read/write
+  // adapter contract can order — the slice-68 residual,
+  // stated honestly, not hidden.
+  const now = await storage.read();
+  if (now !== raw) {
+    throw new Error("the stored vault changed while it was being backed up; nothing was backed up — try again");
+  }
+  const confirmed = await storage.read();
+  if (confirmed !== raw) {
+    throw new Error("the stored vault changed while it was being backed up; nothing was backed up — try again");
+  }
+  return parseSealedBackup(confirmed);
 }
 
 // CLAUDE-SHROUD-59: imports into the same storage are serialised

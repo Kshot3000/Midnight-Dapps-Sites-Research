@@ -64,7 +64,7 @@
 // - Sample entries are invented by the user in this simulator — the
 //   popup says, in plain text, never to type a real credential here.
 
-import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=4";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=5";
 import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=6";
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=16";
 
