@@ -49,7 +49,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=21"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=25"/);
   assert.match(html, /src="\.\/popup\.js\?v=6"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -184,8 +184,8 @@ test("the popup states the vault surface honesty boundary in plain text", async 
 
 test("the popup vault surface wires the real core over the persistent adapter, textContent only (CLAUDE-SHROUD-17)", async () => {
   const ui = await read("../extension/popup-vault.js");
-  assert.match(ui, /from "\.\/src\/vault\.mjs\?v=3"/);
-  assert.match(ui, /from "\.\/src\/chrome-storage.mjs\?v=3"/);
+  assert.match(ui, /from "\.\/src\/vault\.mjs\?v=4"/);
+  assert.match(ui, /from "\.\/src\/chrome-storage.mjs\?v=5"/);
   assert.match(ui, /createChromeStorageCache/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createVault/);
@@ -316,7 +316,7 @@ test("the popup restore never unlocks and the backup box only ever holds the sea
 
 test("the popup wires the sealed backup surface over the bundled backup core (CLAUDE-SHROUD-15)", async () => {
   const ui = await read("../extension/popup-vault.js");
-  assert.match(ui, /from "\.\/src\/backup\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/backup\.mjs\?v=2"/);
   assert.match(ui, /exportSealedBackup\(storage\)/);
   assert.match(ui, /importSealedBackup\(storage, backupText\.value\)/);
   assert.doesNotMatch(ui, /localStorage|sessionStorage|indexedDB/);
@@ -621,4 +621,25 @@ test("slice 37: the popup surface auto-locks an unlocked vault after 1 idle minu
   const actBody = ui.slice(actStart, ui.indexOf("\n}", actStart) + 2);
   assert.match(actBody, /if \(vault && vault\.isUnlocked\(\)\) scheduleIdleAutoLock\(\);/);
   assert.match(html, /locks itself after 1 minute without activity/);
+});
+
+// CLAUDE-SHROUD-55 (GROK-80 F2/F4): the Forget re-entry guard and
+// the external-drop write-handler guards are pinned behaviourally
+// where the harness can reach them and by source where it cannot:
+// a double Forget invocation in one task runs the body once (the
+// guard returns before any second status/clear), and every
+// flush-failure lock in the popup is vault-guarded so an external
+// drop (vault = null) mid-write cannot throw a TypeError.
+test("popup Forget re-entry + flush-failure guards hold (CLAUDE-SHROUD-55, GROK-80 F2/F4)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const forgetBody = ui.slice(ui.indexOf("async function forget()"), ui.indexOf("createButton.addEventListener"));
+  assert.match(forgetBody, /if \(forgetInFlight\) return;/);
+  assert.ok(forgetBody.indexOf("if (forgetInFlight) return;") < forgetBody.indexOf("storage.clear()"),
+    "the re-entry guard runs before any clear");
+  assert.equal((ui.match(/[^ ]vault\.lock\(\);/g) || []).length, 0,
+    "no unguarded vault.lock() remains in the popup — every call is if (vault)-guarded or on a local");
+  for (const fn of ["async function addEntry()", "async function saveEdit()", "async function removeEntry(id)", "async function changePassphrase()"]) {
+    const body = ui.slice(ui.indexOf(fn), ui.indexOf(fn) + 2600);
+    assert.match(body, /if \(!vault\)/, `${fn} keeps the external-drop status`);
+  }
 });

@@ -401,3 +401,27 @@ test("updateEntry refuses values addEntry would refuse (F3)", async () => {
   await assert.rejects(() => vault.updateEntry(entry.id, { origin: {} }));
   await assert.rejects(() => vault.addEntry({ kind: "note", label: "n", secret: "s", origin: 42 }));
 });
+
+// CLAUDE-SHROUD-55 (GROK-80 F5): concurrent mutations are refused,
+// never last-writer-wins. Two adds started together: one lands, the
+// other rejects with the still-sealing error, and memory + storage
+// agree. A remove racing an update likewise refuses one side.
+test("concurrent mutations are refused, not last-writer-wins (CLAUDE-SHROUD-55, GROK-80 F5)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: "invented concurrent passphrase", storage, iterations: 1_000 });
+  const first = vault.addEntry({ kind: "note", label: "First concurrent", secret: "first secret" });
+  const second = vault.addEntry({ kind: "note", label: "Second concurrent", secret: "second secret" });
+  const results = await Promise.allSettled([first, second]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  const refused = results.find((r) => r.status === "rejected");
+  assert.match(refused.reason.message, /still being sealed/);
+  assert.equal(vault.listEntries().length, 1);
+  const reopened = await openVault({ passphrase: "invented concurrent passphrase", storage, iterations: 1_000 });
+  assert.equal(reopened.listEntries().length, 1, "storage holds exactly the mutation that landed");
+  const id = reopened.listEntries()[0].id;
+  const upd = reopened.updateEntry(id, { label: "Renamed concurrently" });
+  const rem = reopened.removeEntry(id);
+  const pair = await Promise.allSettled([upd, rem]);
+  assert.equal(pair.filter((r) => r.status === "fulfilled").length, 1);
+  assert.match(pair.find((r) => r.status === "rejected").reason.message, /still being sealed/);
+});

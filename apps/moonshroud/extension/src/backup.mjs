@@ -113,15 +113,40 @@ export async function exportSealedBackup(storage) {
   return parseSealedBackup(raw);
 }
 
+// CLAUDE-SHROUD-59: imports into the same storage are serialised
+// on a per-storage promise chain (the chrome-storage adapter's
+// queue pattern). The check above is check-then-act over two
+// awaited storage calls, so two imports started together into an
+// empty async storage both read "no vault" before either wrote —
+// both fulfilled, and the second silently overwrote the first,
+// breaking the "restore never overwrites" rule above (probe on
+// main: gated reads, two concurrent imports, both fulfilled).
+// Chaining each import's check-and-write behind the previous
+// import into the SAME storage makes the pair atomic with respect
+// to other imports: the second import's check runs only after the
+// first import's write has landed, so it is refused as it should
+// be. Imports into different storages are unaffected, and a
+// refused import does not poison the chain.
+const importChains = new WeakMap();
+
 // Write a backup into `storage`. Refuses to overwrite an existing
 // vault and refuses anything parseSealedBackup rejects. Returns the
 // canonical blob string that was written.
 export async function importSealedBackup(storage, text) {
   const canonical = parseSealedBackup(text);
-  const existing = await storage.read();
-  if (existing !== null && existing !== undefined) {
-    throw new Error("storage already holds a vault; refusing to overwrite it — forget it first if replacement is intended");
+  const run = async () => {
+    const existing = await storage.read();
+    if (existing !== null && existing !== undefined) {
+      throw new Error("storage already holds a vault; refusing to overwrite it — forget it first if replacement is intended");
+    }
+    await storage.write(canonical);
+    return canonical;
+  };
+  if (storage === null || (typeof storage !== "object" && typeof storage !== "function")) {
+    return run();
   }
-  await storage.write(canonical);
-  return canonical;
+  const previous = importChains.get(storage) ?? Promise.resolve();
+  const current = previous.then(run);
+  importChains.set(storage, current.catch(() => {}));
+  return current;
 }
