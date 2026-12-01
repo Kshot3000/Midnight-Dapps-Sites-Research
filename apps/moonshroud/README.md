@@ -965,6 +965,33 @@ moved with the changed surface scripts: `vault-ui.js?v=11` and
 `popup-vault.js?v=10` (both HTML files, the app pins and the root
 guard).
 
+## Hide a revealed secret (slice 34)
+
+Revealing an entry put its secret on the screen, and it stayed
+there until some unrelated action — locking, adding, editing,
+revealing another entry — happened to clear it. There was no way
+to simply take it back off the screen. Both surfaces now carry a
+**Hide secret** button inside the revealed box itself, so it is
+only reachable while a secret is actually showing:
+
+- **Hide does exactly one thing:** it clears the revealed text
+  and hides the box (the same `clearRevealed()` every other path
+  uses). The vault stays unlocked, the entry list stays rendered,
+  no entry changes — and Reveal shows the secret again on the
+  next explicit click.
+- Nothing about the reveal itself changes: a secret still appears
+  only after its own Reveal click, in this tab / popup only, and
+  every existing clearing path (lock, forget, add, edit, external
+  change in the popup) still clears it too.
+
+DOM tests drive reveal → hide → reveal-again on both surfaces and
+assert the vault stays unlocked throughout; wiring guards pin
+that Hide is wired straight to `clearRevealed()` and that
+`clearRevealed()` neither locks nor re-renders. Cache keys moved
+with the changed surface scripts: `vault-ui.js?v=12` and
+`popup-vault.js?v=11` (both HTML files, the app pins and the root
+guard).
+
 ## Next slices
 
 - Real request mediation (intercepting a site's actual connector
