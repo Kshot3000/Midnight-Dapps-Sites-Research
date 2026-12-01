@@ -35,8 +35,8 @@ test("the popup carries the exact footer and the honest simulated labelling", as
 
 test("the popup wires the real core and samples, textContent only, no network or storage", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\/src\/review\.mjs"/);
-  assert.match(js, /from "\.\/src\/samples\.mjs"/);
+  assert.match(js, /from "\.\/src\/review\.mjs\?v=1"/);
+  assert.match(js, /from "\.\/src\/samples\.mjs\?v=1"/);
   assert.match(js, /textContent/);
   assert.doesNotMatch(js, /innerHTML/);
   assert.doesNotMatch(js, /\bfetch\s*\(/);
@@ -46,14 +46,14 @@ test("the popup wires the real core and samples, textContent only, no network or
 
 test("the popup runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\/src\/mediate\.mjs"/);
+  assert.match(js, /from "\.\/src\/mediate\.mjs\?v=1"/);
   assert.match(js, /createMediator/);
   assert.match(js, /createSimulatedWallet/);
   assert.match(js, /mediator\.log/);
   assert.doesNotMatch(js, /\bfetch\s*\(/);
   assert.doesNotMatch(js, /chrome\.storage|localStorage|sessionStorage/);
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup\.js\?v=4"/);
+  assert.match(html, /src="\.\/popup\.js\?v=5"/);
   assert.match(html, /id="log"/);
   assert.match(html, /simulated mediation layer/);
 });
@@ -64,7 +64,10 @@ test("the extension package is self-contained: every import resolves inside exte
   for (const f of ["popup.js", "popup-vault.js"]) {
     const js = await rf(new URL(f, extRoot), "utf8");
     for (const m of js.matchAll(/from\s+"(\.[^"]+)"/g)) {
-      const target = new URL(m[1], new URL(f, extRoot));
+      // CLAUDE-SHROUD-48 (GROK-74 F7): imports may carry a ?v=
+      // cache key — the FILE it names must still resolve inside
+      // the package, so strip the query before resolving.
+      const target = new URL(m[1].split("?")[0], new URL(f, extRoot));
       assert.ok(target.href.startsWith(extRoot.href), f + " imports outside the extension root: " + m[1]);
       await rf(target, "utf8"); // must exist inside the package
     }
@@ -80,7 +83,9 @@ test("the extension package is self-contained: every import resolves inside exte
   const queue = [];
   for (const f of ["popup.js", "popup-vault.js"]) {
     const js = await rf(new URL(f, extRoot), "utf8");
-    for (const m of js.matchAll(/from\s+"\.\/src\/([^"]+)"/g)) queue.push(m[1]);
+    // CLAUDE-SHROUD-48: strip any ?v= cache key — the bundled set
+    // is the set of FILES, not of versioned URLs.
+    for (const m of js.matchAll(/from\s+"\.\/src\/([^"]+)"/g)) queue.push(m[1].split("?")[0]);
   }
   while (queue.length > 0) {
     const name = queue.pop();
