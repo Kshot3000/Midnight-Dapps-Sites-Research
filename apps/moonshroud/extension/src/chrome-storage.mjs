@@ -355,7 +355,30 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     // persisted value first (CLAUDE-SHROUD-22, GROK-64 F1), so the
     // cache never keeps serving a blob the area does not hold.
     flush: async () => {
-      await chain;
+      // CLAUDE-SHROUD-64: awaiting `chain` once settles only the
+      // operations queued when the flush STARTED — `chain` is a
+      // snapshot of the queue at that moment. A write/clear queued
+      // while the flush was awaiting (a second surface action
+      // landing during the first one's storage await) extended
+      // the queue past the snapshot: the flush resolved as soon
+      // as the older operations landed, claiming persistence for
+      // a write still in flight — and when that write then
+      // FAILED, the flush had already reported success and the
+      // slice-22 rollback below never ran, so the cache kept
+      // serving a blob the area does not hold (probe on main
+      // 72a25d3: write A gated, flush started, write B queued,
+      // A released — flush resolved with B still gated; B then
+      // failed, cache still "sealed-B", area "sealed-A"). Loop
+      // until the queue generation stops moving — the slice-56
+      // refresh() rule, applied to flush: a flush is settled
+      // only when the chain it awaited is still the whole chain
+      // and nothing is pending.
+      while (true) {
+        const awaited = chain;
+        const seqAtStart = queueSeq;
+        await awaited;
+        if (pendingOps === 0 && chain === awaited && queueSeq === seqAtStart) break;
+      }
       if (lastError) {
         const error = lastError;
         lastError = null;
