@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=12"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=13"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -530,4 +530,22 @@ test("slice 34: the popup surface wires a Hide control for a revealed secret —
   assert.match(crBody, /revealedBox\.hidden = true;/);
   assert.ok(!crBody.includes(".lock()"), "hide must not lock the vault");
   assert.ok(!crBody.includes("renderEntries"), "hide must not re-render the entry list");
+});
+
+test("slice 36: the popup surface auto-hides a revealed secret after 30 seconds — per-reveal timer, cancelled by any clear", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const html = await read("../extension/popup.html");
+  assert.match(ui, /const REVEAL_AUTO_HIDE_MS = 30_000;/);
+  assert.ok(ui.includes("revealAutoHideTimer = setTimeout(clearRevealed, REVEAL_AUTO_HIDE_MS);"),
+    "the auto-hide timer must fire clearRevealed");
+  assert.ok(ui.includes("if (full) scheduleRevealAutoHide();"),
+    "reveal must schedule the auto-hide");
+  const crStart = ui.indexOf("function clearRevealed()");
+  const crBody = ui.slice(crStart, ui.indexOf("\n}", crStart) + 2);
+  assert.match(crBody, /cancelRevealAutoHide\(\);/);
+  const scStart = ui.indexOf("function scheduleRevealAutoHide()");
+  const scBody = ui.slice(scStart, ui.indexOf("\n}", scStart) + 2);
+  assert.match(scBody, /cancelRevealAutoHide\(\);/);
+  assert.match(scBody, /setTimeout\(clearRevealed, REVEAL_AUTO_HIDE_MS\)/);
+  assert.match(html, /auto-hides after 30 seconds/);
 });

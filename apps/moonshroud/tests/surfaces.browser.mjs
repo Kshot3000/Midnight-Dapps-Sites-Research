@@ -877,3 +877,55 @@ test("popup: a change whose storage write fails locks the vault and the old pass
   await statusIs(page, "#pv-status", "Vault unlocked");
   assert.match(await page.locator("#pv-entries").textContent(), /Invented failed-change entry/);
 });
+
+test("page vault: a revealed secret auto-hides after 30 seconds, vault stays unlocked (CLAUDE-SHROUD-36)", async (t) => {
+  const page = await openPage(t, appUrl);
+  await page.locator("#vault-passphrase").fill("invented-passphrase-36");
+  await page.locator("#vault-passphrase-confirm").fill("invented-passphrase-36");
+  await page.locator("#vault-create").click();
+  await statusIs(page, "#vault-status", "Vault created and unlocked");
+  await page.locator("#vault-entry-label").fill("Invented autohide entry");
+  await page.locator("#vault-entry-secret").fill("invented-secret-36");
+  await page.locator("#vault-add").click();
+  await statusIs(page, "#vault-status", "Entry sealed into the vault");
+  await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#vault-revealed-text")?.textContent === "invented-secret-36",
+    undefined,
+    { timeout: 20000 },
+  );
+  // No further click: the slice-36 timer must clear the box on its
+  // own after 30 seconds, without locking the vault.
+  await page.waitForFunction(
+    () => document.querySelector("#vault-revealed-text")?.textContent === "",
+    undefined,
+    { timeout: 45000 },
+  );
+  assert.equal(await page.locator("#vault-revealed").isHidden(), true);
+  await page.locator("#vault-entry-panel").waitFor({ state: "visible" });
+});
+
+test("popup vault: a revealed secret auto-hides after 30 seconds, vault stays unlocked (CLAUDE-SHROUD-36)", async (t) => {
+  const page = await openPage(t, popupUrl);
+  await page.locator("#pv-passphrase").fill("invented-passphrase-36");
+  await page.locator("#pv-passphrase-confirm").fill("invented-passphrase-36");
+  await page.locator("#pv-create").click();
+  await statusIs(page, "#pv-status", "Vault created and unlocked");
+  await page.locator("#pv-entry-label").fill("Invented popup autohide entry");
+  await page.locator("#pv-entry-secret").fill("invented-popup-secret-36");
+  await page.locator("#pv-add").click();
+  await statusIs(page, "#pv-status", "Entry sealed into the vault");
+  await page.getByRole("button", { name: "Reveal secret (simulated)" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#pv-revealed-text")?.textContent === "invented-popup-secret-36",
+    undefined,
+    { timeout: 20000 },
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#pv-revealed-text")?.textContent === "",
+    undefined,
+    { timeout: 45000 },
+  );
+  assert.equal(await page.locator("#pv-revealed").isHidden(), true);
+  await page.locator("#pv-panel").waitFor({ state: "visible" });
+});

@@ -35,7 +35,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=12"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=13"/);
   assert.match(html, /href="\.\/shroud\.css\?v=2"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -290,4 +290,30 @@ test("slice 34: the page surface wires a Hide control for a revealed secret — 
   assert.match(crBody, /revealedBox\.hidden = true;/);
   assert.ok(!crBody.includes(".lock()"), "hide must not lock the vault");
   assert.ok(!crBody.includes("renderEntries"), "hide must not re-render the entry list");
+});
+
+test("slice 36: the page surface auto-hides a revealed secret after 30 seconds — per-reveal timer, cancelled by any clear", async () => {
+  const ui = await read("../vault-ui.js");
+  const html = await read("../index.html");
+  // The delay is one named constant, and the timer fires the same
+  // clearRevealed() the Hide button uses — no second clearing path.
+  assert.match(ui, /const REVEAL_AUTO_HIDE_MS = 30_000;/);
+  assert.ok(ui.includes("revealAutoHideTimer = setTimeout(clearRevealed, REVEAL_AUTO_HIDE_MS);"),
+    "the auto-hide timer must fire clearRevealed");
+  // Reveal schedules the timer only when an entry actually opened.
+  assert.ok(ui.includes("if (full) scheduleRevealAutoHide();"),
+    "reveal must schedule the auto-hide");
+  // clearRevealed cancels the timer first, so Hide, lock and every
+  // re-render leave no stale timer behind to fire later.
+  const crStart = ui.indexOf("function clearRevealed()");
+  const crBody = ui.slice(crStart, ui.indexOf("\n}", crStart) + 2);
+  assert.match(crBody, /cancelRevealAutoHide\(\);/);
+  // Scheduling cancels any previous timer before arming a new one:
+  // revealing a second entry restarts the 30 seconds, never stacks.
+  const scStart = ui.indexOf("function scheduleRevealAutoHide()");
+  const scBody = ui.slice(scStart, ui.indexOf("\n}", scStart) + 2);
+  assert.match(scBody, /cancelRevealAutoHide\(\);/);
+  assert.match(scBody, /setTimeout\(clearRevealed, REVEAL_AUTO_HIDE_MS\)/);
+  // The box copy states the auto-hide honestly, next to the secret.
+  assert.match(html, /auto-hides after 30 seconds/);
 });

@@ -35,6 +35,8 @@ import { test } from "node:test";
 // (hide-revealed-secret control) -> keys 12 and 11.
 // CLAUDE-SHROUD-35 changed popup-vault.js again (Forget reads the
 // stored blob before clearing, GROK-71 F3) -> key 12.
+// CLAUDE-SHROUD-36 changed vault-ui.js and popup-vault.js again
+// (revealed-secret auto-hide timer) -> keys 13 and 13.
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -47,12 +49,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 2,
     "shroud-ui.js": 2,
-    "vault-ui.js": 12,
+    "vault-ui.js": 13,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 2,
     "popup.js": 3,
-    "popup-vault.js": 12,
+    "popup-vault.js": 13,
   },
 };
 
