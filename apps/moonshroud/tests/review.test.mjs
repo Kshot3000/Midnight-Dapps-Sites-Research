@@ -130,6 +130,88 @@ test("signData shows the message being signed, and warns at reject level when it
   assert.equal(hidden.risk, "high");
 });
 
+test("a presentation with no claim shown cannot be judged — it warns at reject level and lists no proof (CLAUDE-SHROUD-42)", () => {
+  const base = { method: "presentCredential", origin: "https://x.example", network: "preview" };
+  for (const params of [
+    { challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+    { claim: "   ", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+    { claim: 42, challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+  ]) {
+    const r = reviewRequest({ ...base, params });
+    assert.ok(r.warnings.some((w) => w.includes("no claim is shown")), JSON.stringify(params));
+    assert.ok(r.warnings.some((w) => w.endsWith("— reject")), JSON.stringify(params));
+    assert.equal(r.proves.length, 0, JSON.stringify(params));
+    assert.equal(r.risk, "high", JSON.stringify(params));
+    assert.equal(r.defaultAction, "reject", JSON.stringify(params));
+  }
+  const shown = reviewRequest({ ...base, params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true } });
+  assert.ok(shown.proves.some((s) => s.includes('the claim "holder is over 21" holds')));
+  assert.ok(!shown.warnings.some((w) => w.includes("no claim is shown")));
+});
+
+test("a transaction request with no transaction shown cannot be judged — it warns at reject level (CLAUDE-SHROUD-43)", () => {
+  for (const method of ["balanceUnsealedTransaction", "balanceSealedTransaction", "submitTransaction"]) {
+    for (const params of [undefined, {}, { transaction: "   " }, { transaction: 42 }]) {
+      const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params });
+      assert.ok(r.warnings.some((w) => w.includes("no transaction is shown")), `${method} ${JSON.stringify(params)}`);
+      assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
+      assert.ok(!r.shares.some((s) => s.includes("the transaction")), method);
+      assert.equal(r.proves.length, 0, method);
+      assert.equal(r.risk, "high", method);
+      assert.equal(r.defaultAction, "reject", method);
+    }
+  }
+  for (const method of ["balanceUnsealedTransaction", "balanceSealedTransaction"]) {
+    const shown = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { transaction: "sample transaction summary" } });
+    assert.ok(shown.shares.some((s) => s.includes("the transaction being balanced: sample transaction summary")), method);
+    assert.ok(shown.proves.some((s) => s.includes("the transaction balances")), method);
+    assert.ok(!shown.warnings.some((w) => w.includes("no transaction is shown")), method);
+  }
+  const shownSubmit = reviewRequest({ method: "submitTransaction", origin: "https://x.example", network: "preview", params: { transaction: "sample transaction summary" } });
+  assert.ok(shownSubmit.shares.some((s) => s.includes("the transaction being submitted: sample transaction summary")));
+  assert.ok(!shownSubmit.warnings.some((w) => w.includes("no transaction is shown")));
+});
+
+test("a blank amount or blank challenge is no amount / no challenge — both warn at reject level (CLAUDE-SHROUD-44)", () => {
+  for (const method of ["makeTransfer", "makeIntent"]) {
+    for (const amount of ["   ", NaN]) {
+      const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount } });
+      assert.ok(r.warnings.some((w) => w.includes("no amount is shown") || w.includes("no intended amount is shown")), `${method} ${String(amount)}`);
+      assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
+      assert.ok(!r.shares.some((s) => s.includes("amount:")), method);
+      assert.equal(r.risk, "high", method);
+    }
+    const shown = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount: "10 (sample units)" } });
+    assert.ok(shown.shares.some((s) => s.includes("amount: 10 (sample units)")), method);
+    assert.ok(!shown.warnings.some((w) => w.includes("amount is shown")), method);
+  }
+  const blankChallenge = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "holder is over 21", challenge: "   ", challengeFresh: true, originMatchesTab: true } });
+  assert.ok(blankChallenge.warnings.some((w) => w.includes("no fresh challenge")));
+  assert.ok(blankChallenge.warnings.some((w) => w.endsWith("— reject")));
+  assert.equal(blankChallenge.risk, "high");
+  const fresh = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true } });
+  assert.ok(!fresh.warnings.some((w) => w.includes("no fresh challenge")));
+});
+
+test("a non-scalar amount is no amount, and an unshown challenge is not listed as answered (CLAUDE-SHROUD-45)", () => {
+  for (const method of ["makeTransfer", "makeIntent"]) {
+    for (const amount of [true, { value: 10 }, []]) {
+      const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount } });
+      assert.ok(r.warnings.some((w) => w.includes("no amount is shown") || w.includes("no intended amount is shown")), `${method} ${String(amount)}`);
+      assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
+      assert.ok(!r.shares.some((s) => s.includes("amount:")), method);
+      assert.equal(r.risk, "high", method);
+    }
+  }
+  for (const challenge of [undefined, "   ", 42]) {
+    const r = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "holder is over 21", challenge, challengeFresh: true, originMatchesTab: true } });
+    assert.ok(!r.shares.some((s) => s.includes("challenge that was answered")), String(challenge));
+    assert.ok(r.warnings.some((w) => w.includes("no fresh challenge")), String(challenge));
+  }
+  const answered = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true } });
+  assert.ok(answered.shares.some((s) => s.includes("challenge that was answered")));
+});
+
 test("a request without an origin gets the connector-has-no-origin warning", () => {
   const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));
