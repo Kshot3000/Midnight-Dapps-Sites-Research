@@ -193,6 +193,25 @@ test("a blank amount or blank challenge is no amount / no challenge — both war
   assert.ok(!fresh.warnings.some((w) => w.includes("no fresh challenge")));
 });
 
+test("a non-scalar amount is no amount, and an unshown challenge is not listed as answered (CLAUDE-SHROUD-45)", () => {
+  for (const method of ["makeTransfer", "makeIntent"]) {
+    for (const amount of [true, { value: 10 }, []]) {
+      const r = reviewRequest({ method, origin: "https://x.example", network: "preview", params: { recipient: "sample-recipient", amount } });
+      assert.ok(r.warnings.some((w) => w.includes("no amount is shown") || w.includes("no intended amount is shown")), `${method} ${String(amount)}`);
+      assert.ok(r.warnings.some((w) => w.endsWith("— reject")), method);
+      assert.ok(!r.shares.some((s) => s.includes("amount:")), method);
+      assert.equal(r.risk, "high", method);
+    }
+  }
+  for (const challenge of [undefined, "   ", 42]) {
+    const r = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "holder is over 21", challenge, challengeFresh: true, originMatchesTab: true } });
+    assert.ok(!r.shares.some((s) => s.includes("challenge that was answered")), String(challenge));
+    assert.ok(r.warnings.some((w) => w.includes("no fresh challenge")), String(challenge));
+  }
+  const answered = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true } });
+  assert.ok(answered.shares.some((s) => s.includes("challenge that was answered")));
+});
+
 test("a request without an origin gets the connector-has-no-origin warning", () => {
   const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));

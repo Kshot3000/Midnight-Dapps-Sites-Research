@@ -44,11 +44,15 @@ export function normalizeOrigin(origin) {
 // An amount counts as shown only when it carries visible content
 // (CLAUDE-SHROUD-44): a number (0 included, as slice 40 held) or a
 // non-blank string. Missing, null, blank-string and NaN amounts are
-// no amount at all, exactly like a blank origin (slice 16).
+// no amount at all, exactly like a blank origin (slice 16). A
+// non-scalar amount is no amount either (CLAUDE-SHROUD-45): a
+// boolean, object or array slipped past the fallthrough and listed
+// under Shares as "true" / "[object Object]" / "" — none of which
+// tells the user how much would move.
 function amountShown(amount) {
   if (typeof amount === "string") return amount.trim().length > 0;
   if (typeof amount === "number") return Number.isFinite(amount);
-  return amount !== undefined && amount !== null;
+  return false;
 }
 
 function base(method, origin) {
@@ -285,7 +289,16 @@ const REVIEWERS = {
     // proves nothing is listed.
     if (typeof p.claim === "string" && p.claim.trim()) r.proves.push(`the claim "${p.claim}" holds for your credential — yes/no only`);
     else r.warnings.push("no claim is shown: you cannot see what this presentation would prove about you — reject");
-    r.shares.push("the challenge that was answered (public once presented)");
+    // The challenge counts as answered only when one is actually
+    // shown (CLAUDE-SHROUD-45): with no challenge in the request —
+    // missing, blank or not a string — this line claimed a
+    // challenge had been answered when none had, the slice-43
+    // defect in the presentation review. A shown challenge is
+    // listed whether or not it is fresh; freshness is the warning
+    // below, not the share.
+    if (typeof p.challenge === "string" && p.challenge.trim()) {
+      r.shares.push("the challenge that was answered (public once presented)");
+    }
     r.shares.push("which NightPass contract the credential belongs to (public)");
     r.keepsPrivate.push("the credential itself and every attribute behind the claim");
     r.keepsPrivate.push("your identity — the verifier learns the boolean, nothing else");

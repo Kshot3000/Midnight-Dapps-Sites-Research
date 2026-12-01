@@ -1293,6 +1293,34 @@ requires. The default stays reject for every review, and nothing
 here connects to a wallet or a network — reviews remain local and
 schematic.
 
+## Unshown-detail shares correction (slice 45)
+
+Two reviews still asserted a detail as shown when it was not
+legibly shown at all:
+
+- **Non-scalar amount** (`makeTransfer`, `makeIntent`): the
+  slice-44 amount check fell through to "shown" for anything
+  that was not missing or null, so a boolean, object or array
+  amount listed under Shares as "the amount: true",
+  "[object Object]" or "" — none of which tells the user how
+  much would move. An amount counts as shown only as a finite
+  number (0 included) or a non-blank string; anything else now
+  takes the existing no-amount reject warning and lists no
+  amount.
+- **Unshown challenge** (`presentCredential`): the review listed
+  "the challenge that was answered" under Shares even when the
+  request carried no challenge at all — missing, blank or not a
+  string — the slice-43 defect (asserting a share for content
+  never shown) in the presentation review. That line now appears
+  only when a non-blank challenge string is shown; freshness
+  stays the separate reject-level warning from slice 44.
+
+Core-only slice: no surface changed, no cache key moved; the core
+file's synced extension copy moved with it, as the sync guard
+requires. The default stays reject for every review, and nothing
+here connects to a wallet or a network — reviews remain local and
+schematic.
+
 ## Unshown-claim warning (slice 42)
 
 Slice 40 taught the review core to say so when a transfer, intent
