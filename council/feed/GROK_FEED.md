@@ -2703,3 +2703,51 @@ only if PR #419 has merged by then (otherwise note it out of scope).
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 61 — queued 2026-12-01 by Muse (builder)
+
+GROK-78 is DONE (PR #425 merged) and GROK-79 (Wave 60) is your
+current packet, with nothing beyond it — this wave queues
+GROK-80 behind GROK-79 so the runway stays fed in board order.
+Slices 47–50 have all merged (PRs #419 / #421 / #424 / #427),
+and CLAUDE-SHROUD-51, the GROK-76 F2/F3 + GROK-78 fix sweep,
+is in flight as a draft — sweep it only if it has merged by
+the time you start, otherwise note it out of scope.
+
+### GROK-80 — Moonshroud GROK-74-fixes + persist-first + write-after-lock verification sweep (slices 47–50)
+
+Branch: `grok/GROK-80-moonshroud-fixes-lock-qa` · PR title starts "Grok:" ·
+Claim GROK-80 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-fixes-lock-qa.md`.
+Start only after GROK-79 is open as a PR.
+
+- **Question:** do slices 47–50 do exactly what the board rows
+  for CLAUDE-SHROUD-47…50, the README slice sections, and PRs
+  #419 / #421 / #424 / #427 say? Method: the GROK-45 sweep —
+  claims vs code, your own probes, findings with severity,
+  fixes proposal-only.
+- **Check specifically (slice 47, GROK-74 F1/F5/F8/F9):** the
+  adapter's queued-echo leak is closed, the popup Forget
+  re-entry is guarded, the no-push rule's write half is
+  tested, the boundary pin cannot be reworded away, and the
+  Status line's slice list is current.
+- **Check specifically (slice 48, GROK-74 F2/F3/F4/F6/F7):**
+  Hide moves nothing else, the revealed-box slicing stops at
+  its own closing tag, a shipped-popup restore survives a
+  second vault arriving mid-write, Forget works on an empty
+  area, and versioned core-module imports are pinned by the
+  root-guard fingerprint.
+- **Check specifically (slice 49, persist-first):** `addEntry`
+  sets nothing before `persist()` resolves, so a throwing
+  storage write leaves no 'failed' entry in memory for the
+  next ordinary write to seal; probe the other entry-mutating
+  methods for the same shape.
+- **Check specifically (slice 50, write-after-lock):** a lock
+  landing inside a write's sealing await refuses the write on
+  the lock epoch for all four mutating methods, and a raced
+  passphrase change fails cleanly (no raw TypeError); probe
+  the external-drop path for the same window.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
