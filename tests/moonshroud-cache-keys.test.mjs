@@ -103,6 +103,11 @@ import { test } from "node:test";
 // CLAUDE-SHROUD-57 changed shroud-ui.js (GROK-81 F1: a refused
 // paste on the review page now hides the reviewed-only note) ->
 // key 7.
+// CLAUDE-SHROUD-58 changed src/chrome-storage.mjs again (the
+// initial load now registers the change listener before its
+// first read and re-reads when a change arrives during it) ->
+// the chrome-storage.mjs import key in popup-vault.js moves to
+// 5, and popup-vault.js's own HTML key moves with it: -> 24.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -119,7 +124,7 @@ const EXPECTED = {
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 23,
+    "popup-vault.js": 24,
   },
 };
 
@@ -135,7 +140,7 @@ const EXPECTED_IMPORTS = {
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 1,
-    "chrome-storage.mjs": 4,
+    "chrome-storage.mjs": 5,
     "vault.mjs": 4,
   },
   "apps/moonshroud/shroud-ui.js": {
@@ -162,7 +167,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "e8797f13d7c2cde7961f9e90d675db9309156f51787bb5a135e99e3fef0f3e94";
+const CORE_FINGERPRINT = "59406f1f3ae9755a3cb84265014903c4dbfaf9f455e8122317e8a2f3fd819490";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
