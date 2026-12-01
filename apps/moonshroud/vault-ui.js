@@ -300,7 +300,9 @@ function renderEntries() {
       confirmRemove.type = "button";
       confirmRemove.className = "button vault-remove-confirm";
       confirmRemove.textContent = "Confirm remove (simulated)";
-      confirmRemove.addEventListener("click", () => removeEntry(entry.id));
+      confirmRemove.addEventListener("click", () => {
+        if (removeConfirmId === entry.id) removeEntry(entry.id);
+      });
       li.append(" ", confirmRemove);
       const cancelRemove = document.createElement("button");
       cancelRemove.type = "button";
@@ -329,7 +331,13 @@ function renderEntries() {
 function startEdit(full) {
   if (!vault || !vault.isUnlocked()) return;
   editingId = full.id;
+  // CLAUDE-SHROUD-38 (GROK-72 F2): disarming a Remove on another
+  // row must re-render, or its Confirm/Cancel pair stays on screen
+  // while the state says nothing is armed. renderEntries() does
+  // not touch the edit panel while unlocked, so the panel opened
+  // below stays open.
   removeConfirmId = null;
+  renderEntries();
   editLabelInput.value = full.label;
   editKindInput.value = full.kind;
   editOriginInput.value = full.origin ?? "";

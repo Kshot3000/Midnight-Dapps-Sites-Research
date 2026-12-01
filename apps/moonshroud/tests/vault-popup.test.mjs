@@ -7,6 +7,15 @@ import { createMemoryStorage, createVault, openVault } from "../src/vault.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
+// CLAUDE-SHROUD-38 (GROK-72 F4): the body of a top-level function,
+// sliced to its closing brace — the root guards' fn() pattern — so
+// a pin can never be satisfied by a later function's code.
+const fn = (src, decl) => {
+  const from = src.indexOf(decl);
+  assert.notEqual(from, -1, decl + " is missing");
+  return src.slice(from, src.indexOf("\n}\n", from));
+};
+
 // The popup surface flow, exercised through the real core in exactly
 // the order popup-vault.js drives it: create -> add -> list (metadata
 // only) -> explicit reveal -> lock (everything throws / clears) ->
@@ -40,7 +49,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=14"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=15"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -113,7 +122,21 @@ test("slice 31: the popup surface wires updateEntry/removeEntry with a flush, an
   assert.match(removeBody, /vault\.lock\(\)/, "a failed remove flush locks the vault so the unlanded removal drops with the key");
   assert.match(removeBody, /stored vault is unchanged/);
   // The edit secret field is cleared on lock, like the add form's.
-  assert.match(ui, /function lock\(auto = false\) \{\s*cancelIdleAutoLock\(\);\s*if \(vault\) vault\.lock\(\);[\s\S]*?editSecretInput\.value = "";/);
+  // CLAUDE-SHROUD-38 (GROK-72 F4): each pin is matched inside that
+  // function's own body, sliced to its closing brace, plus the two
+  // clears the lazy pins never reached: the locked branch of
+  // renderEntries, and the external-change handler.
+  assert.match(fn(ui, "function lock(auto = false)"), /editSecretInput\.value = "";/);
+  assert.match(fn(ui, "async function forget()"), /editSecretInput\.value = "";/);
+  const renderBody38 = fn(ui, "function renderEntries()");
+  const lockedBranch38 = renderBody38.slice(
+    renderBody38.indexOf("if (!vault || !vault.isUnlocked()) {"),
+    renderBody38.indexOf("return;"),
+  );
+  assert.match(lockedBranch38, /clearEditForm\(\)/);
+  const extStart38 = ui.indexOf("onExternalChange:");
+  const extBody38 = ui.slice(extStart38, ui.indexOf("persistent = true", extStart38));
+  assert.match(extBody38, /editSecretInput\.value = "";/, "an external change must clear the edit secret field");
 });
 
 
