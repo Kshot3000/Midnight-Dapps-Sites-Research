@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=4"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=5"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
@@ -71,6 +71,14 @@ test("the page reviews a pasted request locally and never mediates it (CLAUDE-SH
   assert.ok(customBody.indexOf("currentSample = null") < customBody.indexOf("renderReview(review)"), "the sample is cleared before the review renders");
   assert.doesNotMatch(customBody, /mediator\.request/);
   assert.match(customBody, /not valid JSON/);
+});
+
+test("showing a sample hides a stale custom-review error line (CLAUDE-SHROUD-51, GROK-78 F1)", async () => {
+  const ui = await read("../shroud-ui.js");
+  const showBody = ui.slice(ui.indexOf("function showReview(sample)"), ui.indexOf("\n}\n", ui.indexOf("function showReview(sample)")) + 2);
+  assert.match(showBody, /customError\.hidden = true;/);
+  assert.ok(showBody.indexOf("customError.hidden = true") < showBody.indexOf("renderReview("),
+    "the error line is hidden before the sample review renders");
 });
 
 test("the UI runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
