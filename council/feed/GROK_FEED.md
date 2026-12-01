@@ -2380,3 +2380,54 @@ Deliverable: `research/moonshroud-passphrase-grok68-fixes-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 55 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-69 is DONE (PRs #374/#375, merged 2026-11-30).
+GROK-70 (Wave 53, slices 27–28) is your current packet and
+GROK-71 (Wave 54, slices 29–30) is the only one beyond it, so
+this wave queues GROK-72 so the swarm again holds two packets
+beyond its current one. Since GROK-71 was queued, one more
+slice landed as a draft: CLAUDE-SHROUD-31 (entry edit + remove
+on both surfaces, PR #373, refreshed onto main 942f244 with
+root suite 492/492). Note: PR #373 also completed your
+GROK-69 F3 — the cache guard's history comment now records
+the slice-30 move and slice 28's missed bump, and F3 is
+marked RESOLVED in CLAUDE-SHROUD-31 in your brief; verify
+that mark holds as part of this sweep.
+
+### GROK-72 — Moonshroud entry edit + remove verification sweep (slice 31)
+
+Deliverable: `research/moonshroud-entry-edit-remove-qa.md`.
+
+- **Question:** does slice 31 do and say exactly what its
+  board row (CLAUDE-SHROUD-31), the README slice section, and
+  PR #373 say? Method: the GROK-45 sweep — claims vs code,
+  your own probes, findings with severity, fixes
+  proposal-only.
+- **Check specifically (slice 31):** the Edit and Remove
+  controls render per entry row on both surfaces (review page
+  + extension popup) and exist only while unlocked; Edit
+  populates its form via `vault.getEntry()` inside the click
+  handler and the edit secret field is cleared on save,
+  cancel, lock, forget and external change; Remove is
+  two-step (Remove → Confirm remove / Cancel), never
+  one-click; on the popup, core validation errors from an
+  edit/remove surface as normal error text without locking,
+  while a flush failure locks the in-memory vault and states
+  the stored vault is unchanged (the failed-flush edit AND
+  remove DOM cases re-run); the one flipped pre-existing
+  assertion (the GROK-60 guard's getEntry call-site count
+  1→2) is stated in the test and README as PR #373 claims;
+  cache keys moved exactly as claimed (`vault-ui.js` ?v=9,
+  `popup-vault.js` ?v=8) and the extension src drift check
+  is clean.
+- **Also check:** the GROK-69 F3 RESOLVED mark flipped by
+  PR #373 holds against the guard as built (history comment
+  records slices 28 and 30; the brief's fix #3 is the one
+  that was applied), and F1/F2/F4/F5/F6 remain open and
+  accurately stated.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
