@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=6"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=7"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
