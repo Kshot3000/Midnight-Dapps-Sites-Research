@@ -45,6 +45,8 @@ import { test } from "node:test";
 // theme, Midnight symbol, Moonshroud icon) -> keys 4 and 4.
 // CLAUDE-SHROUD-39 changed shroud-ui.js (review-your-own-request
 // panel on the review page) -> key 3.
+// CLAUDE-SHROUD-41 changed popup.js (the same panel in the
+// extension popup) -> key 4.
 // CLAUDE-SHROUD-38 changed vault-ui.js and popup-vault.js again
 // (GROK-72 F2 startEdit re-render) -> keys 15 and 15.
 //
@@ -63,7 +65,7 @@ const EXPECTED = {
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 3,
+    "popup.js": 4,
     "popup-vault.js": 15,
   },
 };

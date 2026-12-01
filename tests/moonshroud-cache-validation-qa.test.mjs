@@ -100,7 +100,7 @@ test("slices 25-26 still hold the boundaries the brief marks PASS", () => {
   assert.ok(page["shroud-ui.js"] >= 2, "shroud-ui.js was key 2 at slice 25 and must not go backwards (CLAUDE-SHROUD-39 moved it to 3)");
   assert.ok(page["vault-ui.js"] >= 8, "vault-ui.js changed in slice 29 at key 8");
   assert.ok(ext["popup.css"] >= 2, "popup.css was key 2 at slice 25 and must not go backwards");
-  assert.equal(ext["popup.js"], 3);
+  assert.ok(ext["popup.js"] >= 3, "popup.js was key 3 at slice 25 and must not go backwards (CLAUDE-SHROUD-41 moved it to 4)");
   assert.ok(ext["popup-vault.js"] >= 7, "popup-vault.js changed in slice 30 at key 7");
   // C7: the guard compares the HTML against its table in both directions.
   assert.match(read(guardPath), /assert\.deepEqual\(found, assets\)/);
