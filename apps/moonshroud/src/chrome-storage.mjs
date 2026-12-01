@@ -148,7 +148,28 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // the queue for external-change purposes, and the reconcile
   // adopts its read only when nothing new queued or arrived
   // during it; otherwise it defers to the next drain / re-reads.
+  // CLAUDE-SHROUD-56: refresh() below does its own area.get()
+  // outside the queue, and it was never given the same treatment:
+  // an external change arriving during a refresh read was
+  // adopted by applyExternal (cache/persisted/queued moved, the
+  // surface callback fired) and then clobbered when refresh
+  // adopted its pre-change snapshot over it — cache "sealed-v1",
+  // area "sealed-elsewhere" after refresh, permanently (probe on
+  // main b5152aa: gated refresh get, external commit + event
+  // during it, release — divergence with no later reconcile).
+  // refresh() now reads under the same `reconciling` guard and
+  // adopts its read only when nothing queued or arrived during
+  // it, re-reading otherwise — the slice-53 rule, applied to the
+  // adapter's other storage-area read.
   let reconciling = false;
+  // CLAUDE-SHROUD-56: a queue generation, bumped by every
+  // write/clear. The drain reconcile only needs pendingOps —
+  // operations queued during its read are chained behind it and
+  // cannot land first — but refresh() reads OUTSIDE the chain,
+  // so a write queued during its read can land before the read
+  // completes, leaving pendingOps back at 0 with the read
+  // already stale. refresh() compares generations instead.
+  let queueSeq = 0;
   const enqueue = (op, landed, echoPushed = false) => {
     pendingOps++;
     chain = chain.then(async () => {
@@ -214,7 +235,16 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       pendingEchoes.splice(own, 1);
       return;
     }
-    if (next === cache) return;
+    if (next === cache) {
+      // CLAUDE-SHROUD-56: an external event that happens to carry
+      // the cached value still invalidates a reconcile/refresh
+      // read in flight — the area moved during the read, so the
+      // read's snapshot may predate a value the cache has never
+      // served. Flag it so the reader re-reads instead of
+      // adopting the stale snapshot over this change.
+      if (reconciling) midQueueExternal = true;
+      return;
+    }
     if (pendingOps > 0 || reconciling) {
       // Mid-queue (CLAUDE-SHROUD-52): do not adopt — this
       // instance's queued writes land after this change and
@@ -246,6 +276,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   return {
     read: () => cache,
     write: (next) => {
+      queueSeq++;
       cache = next;
       // Skip the echo push when the value equals what the area
       // will already hold once the queued operations run
@@ -260,6 +291,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       enqueue(() => area.set({ [key]: next }), next, echoPushed);
     },
     clear: () => {
+      queueSeq++;
       cache = null;
       // Same rule for a no-op clear: removing an absent key fires
       // no onChanged in Chrome, so a queued null echo would stay
@@ -291,20 +323,52 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     // flush), so the re-read never races this instance's own
     // writes. Returns true when the cached value changed.
     refresh: async () => {
-      await chain;
-      if (lastError) {
-        const error = lastError;
-        lastError = null;
-        cache = persisted;
-        throw error;
+      // CLAUDE-SHROUD-56: the read is taken under the same
+      // queue-coherence guard as the slice-53 drain reconcile.
+      // An external change arriving during it is treated as
+      // mid-queue by applyExternal (not adopted, surface still
+      // notified) and a write/clear queued during it is newer
+      // than the read — in either case this read is not adopted;
+      // the loop settles the queue and reads again, so refresh
+      // can never adopt a pre-change snapshot over a change it
+      // was already told about.
+      while (true) {
+        await chain;
+        if (lastError) {
+          const error = lastError;
+          lastError = null;
+          cache = persisted;
+          throw error;
+        }
+        const seqAtStart = queueSeq;
+        reconciling = true;
+        let storedNow;
+        try {
+          storedNow = await area.get(key);
+        } finally {
+          reconciling = false;
+        }
+        if (pendingOps !== 0 || queueSeq !== seqAtStart) {
+          // A write/clear queued while the read was in flight:
+          // its value is newer than this read (it may already
+          // have landed — refresh reads outside the chain), and
+          // settling the queue at the top of the loop re-reads
+          // past it.
+          continue;
+        }
+        if (midQueueExternal) {
+          // An external change arrived during the read, so this
+          // read may predate it — loop and read again.
+          midQueueExternal = false;
+          continue;
+        }
+        const next = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
+        const changed = next !== cache;
+        cache = next;
+        persisted = next;
+        queued = next;
+        return changed;
       }
-      const storedNow = await area.get(key);
-      const next = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
-      const changed = next !== cache;
-      cache = next;
-      persisted = next;
-      queued = next;
-      return changed;
     },
   };
 }
