@@ -579,6 +579,103 @@ test("a write queued during a refresh read is not clobbered by it (CLAUDE-SHROUD
   assert.equal(a.read(), "sealed-second", "cache and area agree — refresh did not clobber the queued write");
 });
 
+// CLAUDE-SHROUD-76: refresh()'s queue settle awaited the `chain`
+// snapshot taken when refresh started — the slice-64 flush bug,
+// one caller over. A write/clear queued while that settle await
+// was in flight was queued BEFORE refresh captured its queue
+// generation, so neither the generation check nor the pending
+// count could see it when it landed during refresh's read: the
+// counts settled back to zero and refresh adopted its pre-write
+// snapshot over the queued change — cache "sealed-A", area
+// "sealed-B", permanently (probe on the slice-75 tree). This hub
+// gates set/remove/get with gate QUEUES (two writes in flight at
+// once) and snapshots get() at call time, so the settle-window
+// races are provable.
+function fakeSettleHub() {
+  const map = new Map();
+  const listeners = [];
+  const gates = { set: [], remove: [], get: [] };
+  let getStarted = false;
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  const block = (kind) => { let rel; gates[kind].push(new Promise((r) => { rel = r; })); return () => rel(); };
+  const take = async (kind) => { const g = gates[kind].shift(); if (g) await g; };
+  return {
+    map,
+    fire,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    blockNextSet: () => block("set"),
+    blockNextRemove: () => block("remove"),
+    blockNextGet: () => block("get"),
+    getStarted: () => getStarted,
+    area: {
+      get: async (k) => {
+        const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+        if (gates.get.length) { getStarted = true; await take("get"); }
+        return snapshot;
+      },
+      set: async (obj) => {
+        await take("set");
+        for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
+      },
+      remove: async (k) => { await take("remove"); if (map.delete(k)) fire(k); },
+    },
+  };
+}
+
+test("a write queued while refresh is settling its queue is not clobbered by it (CLAUDE-SHROUD-76)", async () => {
+  const hub = fakeSettleHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-v1");
+  await a.flush();
+  const releaseA = hub.blockNextSet();
+  a.write("sealed-A");
+  const refreshing = a.refresh();
+  // Queued while refresh is still settling its queue on A.
+  a.write("sealed-B");
+  const releaseB = hub.blockNextSet();
+  const releaseGet = hub.blockNextGet();
+  releaseA();
+  // Pre-fix, refresh's read starts here (snapshotted at
+  // "sealed-A") with B still gated; post-fix, refresh is still
+  // settling and no read has started. Either way B now lands.
+  await new Promise((r) => setTimeout(r, 50));
+  releaseB();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the refresh read is in flight");
+  releaseGet();
+  await refreshing;
+  await a.flush();
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-B", "the later write holds the area");
+  assert.equal(a.read(), "sealed-B", "cache and area agree — refresh did not clobber the write queued during its settle");
+});
+
+test("a clear queued while refresh is settling its queue is not clobbered by it (CLAUDE-SHROUD-76)", async () => {
+  const hub = fakeSettleHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-v1");
+  await a.flush();
+  const releaseA = hub.blockNextSet();
+  a.write("sealed-A");
+  const refreshing = a.refresh();
+  // A Forget queued while refresh is still settling its queue on A.
+  a.clear();
+  const releaseRemove = hub.blockNextRemove();
+  const releaseGet = hub.blockNextGet();
+  releaseA();
+  await new Promise((r) => setTimeout(r, 50));
+  releaseRemove();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the refresh read is in flight");
+  releaseGet();
+  await refreshing;
+  await a.flush();
+  assert.equal(hub.map.has(POPUP_VAULT_KEY), false, "the Forget holds the area");
+  assert.equal(a.read(), null, "cache and area agree — refresh did not resurrect the forgotten vault");
+});
+
 test("an external change carrying the cached value still invalidates a refresh read (CLAUDE-SHROUD-56)", async () => {
   const hub = fakeReconcileHub();
   const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
