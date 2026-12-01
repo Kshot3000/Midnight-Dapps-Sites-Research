@@ -64,7 +64,7 @@ Slices 36–45 and the GROK-75 / GROK-77 themes edited both surface scripts agai
 ## 5. Tests
 
 - App suite (`apps/moonshroud`, `npm test`): **141/141 pass** on this tree; browser suite (`npm run test:browser`): **32/32 pass**.
-- Root suite (`npm test`): **ROOT_BEFORE** before this PR's guard; **ROOT_AFTER** with it.
+- Root suite (`npm test`): **525/525** before this PR's guard; **531/531** with it (`tests/moonshroud-hide-fixes-qa.test.mjs` 6/6).
 - CI: this PR adds `tests/moonshroud-hide-fixes-qa.test.mjs`, which matches the workflow's `tests/moonshroud-*.test.mjs` filter, so the Moonshroud workflow is expected to run on it; whether it ran is recorded in the PR, not here.
 
 ## 6. Findings
