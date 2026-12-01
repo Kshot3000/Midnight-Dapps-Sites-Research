@@ -212,6 +212,23 @@ test("a non-scalar amount is no amount, and an unshown challenge is not listed a
   assert.ok(answered.shares.some((s) => s.includes("challenge that was answered")));
 });
 
+test("a proving request with no transaction shown cannot be judged — it warns at reject level and claims no proof (CLAUDE-SHROUD-46)", () => {
+  for (const params of [undefined, {}, { transaction: "" }, { transaction: "   " }, { transaction: 42 }, { transaction: {} }]) {
+    const r = reviewRequest({ method: "getProvingProvider", origin: "https://x.example", network: "preview", params });
+    assert.ok(r.warnings.some((w) => w.includes("no transaction is shown")), JSON.stringify(params));
+    assert.ok(r.warnings.some((w) => w.endsWith("— reject")));
+    assert.ok(!r.shares.some((s) => s.includes("zero-knowledge proof")), JSON.stringify(params));
+    assert.equal(r.proves.length, 0);
+    assert.equal(r.risk, "high");
+    assert.equal(r.defaultAction, "reject");
+  }
+  const shown = reviewRequest({ method: "getProvingProvider", origin: "https://x.example", network: "preview", params: { transaction: "sample transaction summary" } });
+  assert.ok(shown.shares.some((s) => s.includes("the transaction being proved: sample transaction summary")));
+  assert.ok(shown.shares.some((s) => s.includes("the resulting zero-knowledge proof")));
+  assert.ok(shown.proves.some((s) => s.includes("the transaction's circuits hold")));
+  assert.ok(!shown.warnings.some((w) => w.includes("no transaction is shown")));
+});
+
 test("a request without an origin gets the connector-has-no-origin warning", () => {
   const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));

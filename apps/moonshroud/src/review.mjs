@@ -246,11 +246,25 @@ const REVIEWERS = {
   // INVENTED surface (GROK-31) and marked as such.
   getProvingProvider(req) {
     const r = base("getProvingProvider", req.origin);
+    const p = req.params ?? {};
     r.invented.push(
       "a plain-language disclosure summary for a proof: the wallet sees a serialized preimage, not a labelled list of what the proof discloses — this summary is Moonshroud's invented surface",
     );
-    r.shares.push("the resulting zero-knowledge proof and the transaction's public inputs");
-    r.proves.push("the transaction's circuits hold, without revealing the witnesses");
+    // The proof is built from a transaction, so that transaction
+    // must be shown (CLAUDE-SHROUD-46): slice 43 covered the balance
+    // and submit reviews, but this one still asserted a proof and
+    // its public inputs for a transaction the request never showed —
+    // missing, blank (blank counts as none, as with origins since
+    // slice 16) or not a string — and reviewed it low with no
+    // warnings. With none shown it warns at reject level and lists
+    // no proof share and no circuit proof.
+    if (typeof p.transaction === "string" && p.transaction.trim()) {
+      r.shares.push(`the transaction being proved: ${p.transaction}`);
+      r.shares.push("the resulting zero-knowledge proof and the transaction's public inputs");
+      r.proves.push("the transaction's circuits hold, without revealing the witnesses");
+    } else {
+      r.warnings.push("no transaction is shown: you cannot see what this request would prove — reject");
+    }
     r.keepsPrivate.push("every witness value the proof was built from");
     return r;
   },
