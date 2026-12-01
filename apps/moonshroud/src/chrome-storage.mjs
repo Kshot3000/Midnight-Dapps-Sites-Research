@@ -87,7 +87,16 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
 
   let chain = Promise.resolve();
   let lastError = null;
-  const enqueue = (op, landed) => {
+  // CLAUDE-SHROUD-35 (GROK-71 F2): a pendingEchoes entry is dropped
+  // when its queued operation FAILS — a failed write/remove never
+  // echoes, so leaving the entry would let it swallow a later
+  // genuine external change carrying the same value. `echoPushed`
+  // records whether this operation pushed an entry at all: a no-op
+  // write/clear (value already equal to `persisted`) pushes none,
+  // because Chrome fires no onChanged for re-setting the stored
+  // value or removing an absent key, so that echo never arrives.
+  const pendingEchoes = [];
+  const enqueue = (op, landed, echoPushed = false) => {
     chain = chain.then(async () => {
       try {
         await op();
@@ -95,6 +104,10 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         lastError = null;
       } catch (error) {
         lastError = error;
+        if (echoPushed) {
+          const at = pendingEchoes.indexOf(landed);
+          if (at !== -1) pendingEchoes.splice(at, 1);
+        }
       }
     });
   };
@@ -109,7 +122,6 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // Anything not recognised as an own echo is external: it
   // replaces what the cache serves and what a failed flush would
   // roll back to.
-  const pendingEchoes = [];
   const applyExternal = (next) => {
     const own = pendingEchoes.indexOf(next);
     if (own !== -1) {
@@ -139,13 +151,23 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     read: () => cache,
     write: (next) => {
       cache = next;
-      pendingEchoes.push(next);
-      enqueue(() => area.set({ [key]: next }), next);
+      // Skip the echo push when the value equals what the area
+      // already holds (CLAUDE-SHROUD-35, GROK-71 F2): Chrome fires
+      // no onChanged for a no-op set, so the entry would never be
+      // consumed and could swallow a later genuine external write
+      // of the same value.
+      const echoPushed = next !== persisted;
+      if (echoPushed) pendingEchoes.push(next);
+      enqueue(() => area.set({ [key]: next }), next, echoPushed);
     },
     clear: () => {
       cache = null;
-      pendingEchoes.push(null);
-      enqueue(() => area.remove(key), null);
+      // Same rule for a no-op clear: removing an absent key fires
+      // no onChanged in Chrome, so a queued null echo would stay
+      // forever and swallow another window's genuine Forget.
+      const echoPushed = persisted !== null;
+      if (echoPushed) pendingEchoes.push(null);
+      enqueue(() => area.remove(key), null, echoPushed);
     },
     // Await every queued write/remove; throws the last storage error
     // if one failed, so callers never claim persistence that did not

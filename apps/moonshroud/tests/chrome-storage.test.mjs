@@ -244,6 +244,81 @@ test("two back-to-back writes never fire the instance's own external-change call
   assert.deepEqual(external, ["sealed-elsewhere-2"], "external changes still fire once own echoes are consumed");
 });
 
+// CLAUDE-SHROUD-35 (GROK-71 F2): Chrome fires NO onChanged for a
+// no-op — removing an absent key or re-setting the stored value —
+// and a failed operation never echoes. The adapter must not leave
+// unechoable entries in pendingEchoes: a stale null from a no-op
+// clear in B used to swallow A's later genuine removal, so B kept
+// serving (and could re-persist) a forgotten vault (GROK-65 F1's
+// symptom on this sequence). This hub fires only on REAL changes,
+// like Chrome.
+function fakeChromeHub() {
+  const map = new Map();
+  const listeners = [];
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  return {
+    map,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    area: {
+      get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+      set: async (obj) => {
+        for (const [k, v] of Object.entries(obj)) {
+          if (map.get(k) !== v) { map.set(k, v); fire(k); }
+        }
+      },
+      remove: async (k) => {
+        if (map.has(k)) { map.delete(k); fire(k); }
+      },
+    },
+  };
+}
+
+test("a no-op clear in instance B does not swallow instance A's later real removal (CLAUDE-SHROUD-35, GROK-71 F2)", async () => {
+  const hub = fakeChromeHub();
+  const bExternal = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  // B forgets while nothing is stored: a no-op clear, no echo ever.
+  b.clear();
+  await b.flush();
+  // A creates a vault; B follows it.
+  a.write("sealed-from-a");
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a"]);
+  assert.equal(b.read(), "sealed-from-a");
+  // A forgets for real: B's callback must still fire and its cache
+  // must drop the blob — the stale null must not swallow this.
+  a.clear();
+  await a.flush();
+  assert.deepEqual(bExternal, ["sealed-from-a", null], "A's genuine removal still fires B's external-change callback");
+  assert.equal(b.read(), null, "the forgotten vault is gone from B's cache");
+});
+
+test("a failed clear in instance B does not swallow instance A's later real removal (CLAUDE-SHROUD-35, GROK-71 F2)", async () => {
+  const hub = fakeChromeHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-from-a");
+  await a.flush();
+  const bExternal = [];
+  const failingArea = {
+    ...hub.area,
+    remove: async () => { throw new Error("storage unavailable (simulated)"); },
+  };
+  const b = await createChromeStorageCache({ area: failingArea, onChanged: hub.onChanged, onExternalChange: (v) => bExternal.push(v) });
+  assert.equal(b.read(), "sealed-from-a");
+  // B's Forget fails at the area: no echo ever arrives for it.
+  b.clear();
+  await assert.rejects(() => b.flush(), /storage unavailable/);
+  // A forgets for real: B must still be told.
+  a.clear();
+  await a.flush();
+  assert.deepEqual(bExternal, [null], "A's genuine removal still fires B's callback after B's failed clear");
+  assert.equal(b.read(), null);
+});
+
 test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
   const area = fakeArea();
   const storage = await createChromeStorageCache({ area });

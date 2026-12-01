@@ -108,6 +108,36 @@ test("changePassphrase re-seals: the old passphrase fails, the new one opens", a
   assert.equal(reopened.listEntries().length, 1);
 });
 
+test("a changePassphrase whose write throws leaves the vault on the OLD passphrase (CLAUDE-SHROUD-35, GROK-71 F1)", async () => {
+  // A storage adapter whose write can be armed to throw, simulating
+  // a quota failure during the re-seal's persist.
+  const inner = createMemoryStorage();
+  let armed = false;
+  const storage = {
+    read: () => inner.read(),
+    write: (next) => {
+      if (armed) throw new Error("QuotaExceededError (simulated)");
+      inner.write(next);
+    },
+    clear: () => inner.clear(),
+  };
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  armed = true;
+  await assert.rejects(() => vault.changePassphrase("a brand new invented passphrase"), /QuotaExceededError/);
+  armed = false;
+  // The vault is still unlocked on the old key: an ordinary write
+  // afterwards must NOT silently re-seal under the new passphrase.
+  await vault.addEntry({ kind: "note", label: "After failed change", secret: "invented after secret" });
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.equal(reopened.listEntries().length, 2, "the stored vault still opens with the OLD passphrase");
+  await assert.rejects(
+    () => openVault({ passphrase: "a brand new invented passphrase", storage }),
+    /wrong passphrase/,
+    "the attempted new passphrase must not open the stored vault",
+  );
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });

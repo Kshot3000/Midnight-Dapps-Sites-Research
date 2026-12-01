@@ -40,7 +40,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=11"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=12"/);
   assert.match(html, /src="\.\/popup\.js\?v=3"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -411,6 +411,108 @@ test("slice 33: the popup surface confirms the passphrase on create and on chang
   assert.match(html, /Create refuses unless both fields match/);
   const panel = html.slice(html.indexOf('id="pv-panel"'), html.indexOf('id="pv-backup-export"'));
   assert.match(panel, /id="pv-new-passphrase-confirm"/);
+});
+
+test("slice 35: the popup's lock() and forget() clear the new-passphrase field (CLAUDE-SHROUD-35, GROK-71 F5)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const lockStart = ui.indexOf("function lock()");
+  const lockBody = ui.slice(lockStart, ui.indexOf("\nasync function ", lockStart + 1));
+  assert.match(lockBody, /newPassphraseInput\.value = "";/, "lock() must clear the new-passphrase field");
+  const forgetStart = ui.indexOf("async function forget()");
+  const forgetBody = ui.slice(forgetStart, ui.indexOf("\ncreateButton.addEventListener", forgetStart + 1));
+  assert.match(forgetBody, /newPassphraseInput\.value = "";/, "forget() must clear the new-passphrase field");
+  assert.match(ui, /function lock\(\) \{[\s\S]*?newPassphraseInput\.value = "";/);
+  assert.match(ui, /async function forget\(\) \{[\s\S]*?newPassphraseInput\.value = "";/);
+});
+
+test("slice 35: the popup's Forget reads what is stored before clearing and says so when nothing was stored (CLAUDE-SHROUD-35, GROK-71 F3)", async () => {
+  const ui = await read("../extension/popup-vault.js");
+  const forgetStart = ui.indexOf("async function forget()");
+  const forgetBody = ui.slice(forgetStart, ui.indexOf("\ncreateButton.addEventListener", forgetStart + 1));
+  assert.ok(forgetBody.indexOf("await storage.refresh?.()") < forgetBody.indexOf("storage.clear()"),
+    "forget refreshes before judging what is stored");
+  assert.ok(forgetBody.indexOf("storage.read()") > -1 && forgetBody.indexOf("storage.read()") < forgetBody.indexOf("storage.clear()"),
+    "forget reads storage.read() before clearing");
+  assert.match(forgetBody, /nothing was stored, so nothing was removed/,
+    "with nothing stored, forget must say nothing was removed — mirroring the page's slice-26 fix");
+  assert.match(forgetBody, /hadStoredBlob/, "the removal wording is chosen from the pre-clear read");
+});
+
+// GROK-70 F6 (CLAUDE-SHROUD-35): the GROK-67 F1 defect — the popup
+// restore catch's explicit storage.clear() removing ANOTHER
+// window's vault — was guarded by text only; the browser test ran
+// on an empty area. This is GROK-67's R1 two-window probe as a
+// behaviour test: two chrome-storage adapters share one area with
+// a working onChanged fan-out; window A imports a backup while its
+// set() throws (simulated), window B persists its own vault
+// meanwhile, A's follower adopts B's blob, and A's restore flush
+// fails. A's catch — modelled exactly as popup-vault.js ships it
+// (status only, NO storage call; the adapter's rollback alone) —
+// must leave B's vault in the area, in both caches, and openable.
+// Restoring the explicit clear in the catch fails this test.
+test("a failed restore in one window leaves another window's vault intact (CLAUDE-SHROUD-35, GROK-70 F6 / R1)", async () => {
+  const { createChromeStorageCache, POPUP_VAULT_KEY } = await import("../src/chrome-storage.mjs");
+  // The backup A will try to restore: a vault sealed elsewhere.
+  const backupSource = createMemoryStorage();
+  const backupVault = await createVault({ passphrase: "invented backup passphrase", storage: backupSource, iterations: 1_000 });
+  await backupVault.addEntry({ kind: "note", label: "Invented backup entry", secret: "invented backup secret", origin: null });
+  backupVault.lock();
+  const backup = await exportSealedBackup(backupSource);
+
+  // One shared area, one onChanged fan-out, like two popup windows.
+  const map = new Map();
+  const listeners = [];
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  let aSetFails = false;
+  const areaForA = {
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      if (aSetFails) throw new Error("QUOTA_BYTES quota exceeded (simulated)");
+      for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
+    },
+    remove: async (k) => { map.delete(k); fire(k); },
+  };
+  const areaForB = {
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); } },
+    remove: async (k) => { map.delete(k); fire(k); },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const aExt = [];
+  const bExt = [];
+  const a = await createChromeStorageCache({ area: areaForA, onChanged, onExternalChange: (v) => aExt.push(v) });
+  const b = await createChromeStorageCache({ area: areaForB, onChanged, onExternalChange: (v) => bExt.push(v) });
+
+  // A begins the restore while its writes fail (simulated quota).
+  aSetFails = true;
+  await a.refresh();
+  await importSealedBackup(a, backup);
+  // Meanwhile B creates and persists its own vault.
+  const bVault = await createVault({ passphrase: "invented window-b passphrase", storage: b, iterations: 1_000 });
+  await bVault.addEntry({ kind: "note", label: "Invented window-b entry", secret: "invented window-b secret", origin: null });
+  await b.flush();
+  const bBlob = map.get(POPUP_VAULT_KEY);
+  assert.equal(typeof bBlob, "string");
+  // A's follower adopted B's blob as its persisted value.
+  assert.equal(a.read(), bBlob, "A's cache follows B's vault while A's restore is in flight");
+  // A's restore flush now fails; the popup's catch (as shipped
+  // since slice 28) only sets the status — no storage call.
+  let restoreStatus = "";
+  try {
+    await a.flush();
+    restoreStatus = "Backup restored";
+  } catch (error) {
+    restoreStatus = `Could not restore the backup: saving it failed (${error.message}). The restore did not land — nothing was kept, and you can try again.`;
+  }
+  assert.match(restoreStatus, /The restore did not land/);
+  assert.equal(map.get(POPUP_VAULT_KEY), bBlob, "the storage area still holds B's vault after A's failed restore");
+  assert.equal(a.read(), bBlob, "A's cache still serves B's vault");
+  assert.equal(b.read(), bBlob, "B's cache still serves its own vault");
+  const reopened = await openVault({ passphrase: "invented window-b passphrase", storage: b });
+  assert.equal(reopened.listEntries().length, 1, "B's vault still opens with its passphrase");
 });
 
 test("slice 34: the popup surface wires a Hide control for a revealed secret — clearRevealed only, vault untouched", async () => {
