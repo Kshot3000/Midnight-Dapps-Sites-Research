@@ -408,6 +408,76 @@ test("a lock that lands while a passphrase change is being sealed stops the re-s
   assert.equal(reopened.listEntries().length, 1, "the old passphrase still opens the stored vault, entries intact");
 });
 
+// CLAUDE-SHROUD-65: the slice-50 epoch check ran before persist()'s
+// slice-63 baseline re-read, and that read is an await of its own —
+// a lock landing while it was in flight was never seen by the check,
+// so the write landed after the lock. These tests gate the baseline
+// read, lock during it, and pin the refusal for an entry mutation
+// and for a passphrase change.
+function gatedReadStorage(inner) {
+  let gate = null;
+  return {
+    storage: {
+      read: () => {
+        if (gate) {
+          const armed = gate;
+          gate = null;
+          armed.entered();
+          return armed.promise.then(() => inner.read());
+        }
+        return inner.read();
+      },
+      write: (next) => inner.write(next),
+      clear: () => inner.clear(),
+    },
+    arm() {
+      let release;
+      let entered;
+      const promise = new Promise((resolve) => { release = resolve; });
+      const enteredPromise = new Promise((resolve) => { entered = resolve; });
+      gate = { promise, entered };
+      return { release, enteredPromise };
+    },
+  };
+}
+
+test("a lock that lands during persist's baseline re-read stops an add (CLAUDE-SHROUD-65)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = gatedReadStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const sealedBefore = inner.read();
+  const { release, enteredPromise } = arm();
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while locking", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await enteredPromise;
+  vault.lock();
+  release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked");
+  assert.equal(inner.read(), sealedBefore, "the stored blob is byte-identical — nothing was written after the lock");
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(reopened.listEntries(), [], "the stored vault holds no entry from the locked-away add");
+});
+
+test("a lock that lands during persist's baseline re-read stops a passphrase change (CLAUDE-SHROUD-65)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, arm } = gatedReadStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const sealedBefore = inner.read();
+  const { release, enteredPromise } = arm();
+  const inFlight = vault.changePassphrase("a brand-new invented passphrase");
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await enteredPromise;
+  vault.lock();
+  release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked — the new key was not installed over the lock");
+  assert.equal(inner.read(), sealedBefore, "the stored blob is byte-identical — no re-seal landed");
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.equal(reopened.listEntries().length, 1, "the old passphrase still opens the stored vault, entries intact");
+});
+
 test("invalid entries are rejected before they can be sealed", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });
