@@ -116,6 +116,67 @@ test("an open whose storage is forgotten mid-open is refused (CLAUDE-SHROUD-62)"
   await createVault({ passphrase: "invented fresh passphrase", storage, ...FAST });
 });
 
+// CLAUDE-SHROUD-63: slice 62 stopped a stale OPEN, but a vault
+// opened BEFORE its storage was replaced still sealed its next
+// write over the replacement (probe on main 2e94e3a: the stale
+// vault's addEntry and changePassphrase both fulfilled, and the
+// replacement vault's passphrase then opened nothing). persist()
+// now re-reads the storage after sealing and refuses when it no
+// longer holds the blob this vault last knew.
+test("a stale vault's addEntry after an external replacement is refused, and the replacement survives (CLAUDE-SHROUD-63)", async () => {
+  const storage = createMemoryStorage();
+  const first = await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  await first.addEntry(SAMPLE);
+  const stale = await openVault({ passphrase: "invented old passphrase", storage });
+  // Another surface forgets the vault and creates a new one.
+  storage.clear();
+  const replacement = await createVault({ passphrase: "invented new passphrase", storage, ...FAST });
+  await replacement.addEntry({ kind: "note", label: "Replacement entry", secret: "invented replacement secret" });
+  await assert.rejects(stale.addEntry({ kind: "note", label: "Stale entry", secret: "invented stale secret" }), /changed since this vault was opened; nothing was written/);
+  // The replacement vault is intact and opens under its own passphrase.
+  const reopened = await openVault({ passphrase: "invented new passphrase", storage });
+  assert.deepEqual(reopened.listEntries().map((e) => e.label), ["Replacement entry"]);
+});
+
+test("a stale vault's update, remove and passphrase change after an external replacement are all refused (CLAUDE-SHROUD-63)", async () => {
+  const storage = createMemoryStorage();
+  const first = await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  const added = await first.addEntry(SAMPLE);
+  const stale = await openVault({ passphrase: "invented old passphrase", storage });
+  storage.clear();
+  const replacement = await createVault({ passphrase: "invented new passphrase", storage, ...FAST });
+  await replacement.addEntry({ kind: "note", label: "Replacement entry", secret: "invented replacement secret" });
+  const sealedBefore = storage.read();
+  await assert.rejects(stale.updateEntry(added.id, { label: "Stale rename" }), /changed since this vault was opened/);
+  await assert.rejects(stale.removeEntry(added.id), /changed since this vault was opened/);
+  await assert.rejects(stale.changePassphrase("invented stale new passphrase"), /changed since this vault was opened/);
+  assert.equal(storage.read(), sealedBefore, "no stale write landed — the stored blob is byte-identical");
+  const reopened = await openVault({ passphrase: "invented new passphrase", storage });
+  assert.deepEqual(reopened.listEntries().map((e) => e.label), ["Replacement entry"]);
+});
+
+test("a stale vault's write after an external forget alone is refused (CLAUDE-SHROUD-63)", async () => {
+  const storage = createMemoryStorage();
+  const first = await createVault({ passphrase: "invented old passphrase", storage, ...FAST });
+  await first.addEntry(SAMPLE);
+  const stale = await openVault({ passphrase: "invented old passphrase", storage });
+  storage.clear();
+  await assert.rejects(stale.addEntry({ kind: "note", label: "Stale entry", secret: "invented stale secret" }), /changed since this vault was opened; nothing was written/);
+  assert.equal(storage.read(), null, "the forgotten storage stays empty — the stale write resurrected nothing");
+});
+
+test("a vault whose storage nobody else touched keeps writing normally (CLAUDE-SHROUD-63)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const added = await vault.addEntry(SAMPLE);
+  await vault.updateEntry(added.id, { label: "Renamed invented entry" });
+  await vault.changePassphrase("invented second passphrase");
+  const reopened = await openVault({ passphrase: "invented second passphrase", storage });
+  assert.deepEqual(reopened.listEntries().map((e) => e.label), ["Renamed invented entry"]);
+  await reopened.removeEntry(added.id);
+  assert.deepEqual(reopened.listEntries(), []);
+});
+
 test("the sealed blob reveals no label, secret, origin, or entry count", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });
