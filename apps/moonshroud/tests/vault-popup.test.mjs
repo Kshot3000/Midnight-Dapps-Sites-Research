@@ -49,8 +49,8 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=16"/);
-  assert.match(html, /src="\.\/popup\.js\?v=4"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=17"/);
+  assert.match(html, /src="\.\/popup\.js\?v=5"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
   assert.match(html, /id="pv-open"/);
@@ -180,8 +180,8 @@ test("the popup states the vault surface honesty boundary in plain text", async 
 
 test("the popup vault surface wires the real core over the persistent adapter, textContent only (CLAUDE-SHROUD-17)", async () => {
   const ui = await read("../extension/popup-vault.js");
-  assert.match(ui, /from "\.\/src\/vault\.mjs"/);
-  assert.match(ui, /from "\.\/src\/chrome-storage\.mjs"/);
+  assert.match(ui, /from "\.\/src\/vault\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/chrome-storage\.mjs\?v=1"/);
   assert.match(ui, /createChromeStorageCache/);
   assert.match(ui, /createMemoryStorage/);
   assert.match(ui, /createVault/);
@@ -312,7 +312,7 @@ test("the popup restore never unlocks and the backup box only ever holds the sea
 
 test("the popup wires the sealed backup surface over the bundled backup core (CLAUDE-SHROUD-15)", async () => {
   const ui = await read("../extension/popup-vault.js");
-  assert.match(ui, /from "\.\/src\/backup\.mjs"/);
+  assert.match(ui, /from "\.\/src\/backup\.mjs\?v=1"/);
   assert.match(ui, /exportSealedBackup\(storage\)/);
   assert.match(ui, /importSealedBackup\(storage, backupText\.value\)/);
   assert.doesNotMatch(ui, /localStorage|sessionStorage|indexedDB/);
@@ -469,10 +469,14 @@ test("slice 35: the popup's Forget reads what is stored before clearing and says
 // a working onChanged fan-out; window A imports a backup while its
 // set() throws (simulated), window B persists its own vault
 // meanwhile, A's follower adopts B's blob, and A's restore flush
-// fails. A's catch — modelled exactly as popup-vault.js ships it
+// fails. A's catch is a model of the shipped popup catch
 // (status only, NO storage call; the adapter's rollback alone) —
-// must leave B's vault in the area, in both caches, and openable.
-// Restoring the explicit clear in the catch fails this test.
+// it must leave B's vault in the area, in both caches, and openable.
+// Restoring the explicit clear in the model catch fails this test.
+// CLAUDE-SHROUD-48 (GROK-74 F4): the SHIPPED popup restore is now
+// also driven end to end in tests/surfaces.browser.mjs, where a
+// second vault arriving through the onChanged fan-out while set()
+// rejects must survive the shipped catch in the storage area.
 test("a failed restore in one window leaves another window's vault intact (CLAUDE-SHROUD-35, GROK-70 F6 / R1)", async () => {
   const { createChromeStorageCache, POPUP_VAULT_KEY } = await import("../src/chrome-storage.mjs");
   // The backup A will try to restore: a vault sealed elsewhere.
@@ -543,10 +547,18 @@ test("slice 34: the popup surface wires a Hide control for a revealed secret —
   const html = await read("../extension/popup.html");
   assert.match(html, /id="pv-revealed-hide"/);
   assert.match(ui, /document\.querySelector\("#pv-revealed-hide"\)/);
-  const box = html.slice(html.indexOf('id="pv-revealed"'), html.indexOf('id="pv-entry-label"'));
+  // CLAUDE-SHROUD-48 (GROK-74 F3): the slice ends at the box's OWN
+  // closing </p>, not at the entry-label field — markup after the
+  // box no longer counts, so moving the button out fails here.
+  const boxStart = html.indexOf('id="pv-revealed"');
+  const box = html.slice(boxStart, html.indexOf("</p>", boxStart) + "</p>".length);
   assert.match(box, /id="pv-revealed-hide"/);
   assert.ok(ui.includes('revealedHideButton.addEventListener("click", clearRevealed);'),
     "hide must be wired to clearRevealed");
+  // CLAUDE-SHROUD-48 (GROK-74 F2): exactly ONE listener may sit on
+  // the Hide button — an extra listener passed every suite before.
+  assert.equal((ui.match(/revealedHideButton\.addEventListener\(/g) ?? []).length, 1,
+    "exactly one listener may be wired on the Hide button");
   const crStart = ui.indexOf("function clearRevealed()");
   const crBody = ui.slice(crStart, ui.indexOf("\n}", crStart) + 2);
   assert.match(crBody, /revealedText\.textContent = "";/);

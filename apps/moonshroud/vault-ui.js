@@ -6,7 +6,8 @@
 // slice 20; change-passphrase surface added by CLAUDE-SHROUD-29,
 // slice 29; entry edit + remove surface added by CLAUDE-SHROUD-31,
 // slice 31; entry filter added by CLAUDE-SHROUD-32, slice 32;
-// passphrase confirmation added by CLAUDE-SHROUD-33, slice 33).
+// passphrase confirmation added by CLAUDE-SHROUD-33, slice 33;
+// core-module imports cache-keyed by CLAUDE-SHROUD-48, slice 48).
 //
 // Slice 31: the core's updateEntry / removeEntry (slice 6) get
 // their surfaces here and in the popup. Each entry row gains Edit
@@ -83,9 +84,9 @@
 // - Sample entries are invented by the user in this simulator — the
 //   page says, in plain text, never to type a real credential here.
 
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
-import { createWebStorage } from "./src/storage.mjs";
-import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=1";
+import { createWebStorage } from "./src/storage.mjs?v=1";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=1";
 
 const memoryStorage = createMemoryStorage();
 // Slice 14 (GROK-60 F5): the Web Storage backend is created LAZILY,

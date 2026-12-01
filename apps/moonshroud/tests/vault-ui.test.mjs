@@ -44,7 +44,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui\.js\?v=15"/);
+  assert.match(html, /src="\.\/vault-ui\.js\?v=16"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -179,9 +179,9 @@ test("the page states the vault surface honesty boundary in plain text", async (
 
 test("the vault surface wires the real core, memory by default and persistent only on opt-in, textContent only", async () => {
   const ui = await read("../vault-ui.js");
-  assert.match(ui, /from "\.\/src\/vault\.mjs"/);
-  assert.match(ui, /from "\.\/src\/storage\.mjs"/);
-  assert.match(ui, /from "\.\/src\/backup\.mjs"/);
+  assert.match(ui, /from "\.\/src\/vault\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/storage\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/backup\.mjs\?v=1"/);
   assert.match(ui, /function backupStorage\(\) \{\n  return persistCheckbox\.checked/);
   assert.doesNotMatch(ui.slice(ui.indexOf("async function exportBackup"), ui.indexOf("createButton.addEventListener")), /pickStorage\(\)/);
   assert.match(ui, /exportSealedBackup\(backupStorage\(\)\)/);
@@ -295,13 +295,22 @@ test("slice 34: the page surface wires a Hide control for a revealed secret — 
   assert.match(html, /id="vault-revealed-hide"/);
   assert.match(ui, /document\.querySelector\("#vault-revealed-hide"\)/);
   // The Hide button lives inside the revealed box, so it is only
-  // reachable while a secret is actually showing.
-  const box = html.slice(html.indexOf('id="vault-revealed"'), html.indexOf('id="vault-entry-label"'));
+  // reachable while a secret is actually showing. CLAUDE-SHROUD-48
+  // (GROK-74 F3): the slice ends at the box's OWN closing </p>, not
+  // at the entry-label field — markup after the box no longer
+  // counts, so moving the button out of the box fails here.
+  const boxStart = html.indexOf('id="vault-revealed"');
+  const box = html.slice(boxStart, html.indexOf("</p>", boxStart) + "</p>".length);
   assert.match(box, /id="vault-revealed-hide"/);
   // Hide is wired straight to clearRevealed — existence asserted
   // first (an indexOf of -1 must not pass as "wired").
   assert.ok(ui.includes('revealedHideButton.addEventListener("click", clearRevealed);'),
     "hide must be wired to clearRevealed");
+  // CLAUDE-SHROUD-48 (GROK-74 F2): exactly ONE listener may sit on
+  // the Hide button — an extra listener that re-renders or wipes
+  // fields passed every suite before this count.
+  assert.equal((ui.match(/revealedHideButton\.addEventListener\(/g) ?? []).length, 1,
+    "exactly one listener may be wired on the Hide button");
   // clearRevealed itself only empties the text and hides the box:
   // it must not lock the vault or touch the entry list.
   const crStart = ui.indexOf("function clearRevealed()");

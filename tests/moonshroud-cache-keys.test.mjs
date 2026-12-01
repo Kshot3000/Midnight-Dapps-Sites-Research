@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -54,6 +55,17 @@ import { test } from "node:test";
 // slice 47; the slice's adapter fix is in the chrome-storage
 // module under the app source folder, which carries no cache
 // key (see GROK-74 F7, still open).
+// CLAUDE-SHROUD-48 changed vault-ui.js and popup-vault.js again
+// (GROK-74 F7: their ./src/*.mjs imports now carry a ?v= key) ->
+// keys 16 and 17; shroud-ui.js and popup.js changed the same
+// way (their review-core imports are the cache-validation
+// brief's F2 remainder) -> keys 4 and 5. The import keys start at 1 and are pinned in
+// EXPECTED_IMPORTS below, together with a fingerprint of the
+// core modules: any change to a module under apps/moonshroud/src/
+// (or its byte-identical extension copy) fails the fingerprint
+// test until the import ?v= keys AND the importing scripts' own
+// HTML keys are bumped and the fingerprint is re-pinned — that is
+// what makes a core-only fix reach a returning visitor.
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -65,15 +77,56 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 3,
-    "vault-ui.js": 15,
+    "shroud-ui.js": 4,
+    "vault-ui.js": 16,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 4,
-    "popup-vault.js": 16,
+    "popup.js": 5,
+    "popup-vault.js": 17,
   },
 };
+
+// CLAUDE-SHROUD-48 (GROK-74 F7): the core-module imports of the
+// two vault surfaces, pinned exactly. Every ./src/*.mjs import in
+// vault-ui.js and popup-vault.js must carry the pinned ?v= key —
+// an unversioned or differently-versioned import fails here.
+const EXPECTED_IMPORTS = {
+  "apps/moonshroud/vault-ui.js": {
+    "vault.mjs": 1,
+    "storage.mjs": 1,
+    "backup.mjs": 1,
+  },
+  "apps/moonshroud/extension/popup-vault.js": {
+    "backup.mjs": 1,
+    "chrome-storage.mjs": 1,
+    "vault.mjs": 1,
+  },
+  "apps/moonshroud/shroud-ui.js": {
+    "review.mjs": 1,
+    "samples.mjs": 1,
+    "mediate.mjs": 1,
+  },
+  "apps/moonshroud/extension/popup.js": {
+    "review.mjs": 1,
+    "samples.mjs": 1,
+    "mediate.mjs": 1,
+  },
+};
+
+// The fingerprint of everything a ?v= key protects: the six
+// keyed surface assets (names + contents) and the core modules
+// the surfaces import (apps/moonshroud/src/*.mjs, names +
+// contents, sorted). Pinned at import version 1 in
+// CLAUDE-SHROUD-48. When any of those files changes, this
+// fingerprint changes and the test below fails: bump the
+// changed asset's HTML key in EXPECTED (and, for a core-module
+// change, every ?v= import key in EXPECTED_IMPORTS plus the
+// importing scripts' own HTML keys), then re-pin this value.
+// This is also what closes the cache-validation brief's F1:
+// the guard no longer pins key numbers only — an asset change
+// without a key bump now fails here.
+const CORE_FINGERPRINT = "d1816ecf64054f01c6333abc8b896bf4f920c38a64703f6c55e98bf75aad6359";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
@@ -98,4 +151,39 @@ test("every Moonshroud HTML asset reference carries a cache key", () => {
       );
     }
   }
+});
+
+for (const [scriptPath, modules] of Object.entries(EXPECTED_IMPORTS)) {
+  test(`${scriptPath} carries the pinned core-module import cache keys (CLAUDE-SHROUD-48, GROK-74 F7)`, () => {
+    const src = read(scriptPath);
+    const found = {};
+    for (const match of src.matchAll(/from "\.\/src\/([\w.-]+\.mjs)(?:\?v=(\d+))?"/g)) {
+      found[match[1]] = match[2] === undefined ? null : Number(match[2]);
+    }
+    assert.deepEqual(found, modules,
+      "every ./src/*.mjs import must carry its pinned ?v= key — an unversioned import serves a stale core to returning visitors");
+  });
+}
+
+test("an asset or core-module change forces the cache keys to move (CLAUDE-SHROUD-48, GROK-74 F7)", () => {
+  const hash = createHash("sha256");
+  const keyedAssets = [
+    "apps/moonshroud/shroud.css",
+    "apps/moonshroud/shroud-ui.js",
+    "apps/moonshroud/vault-ui.js",
+    "apps/moonshroud/extension/popup.css",
+    "apps/moonshroud/extension/popup.js",
+    "apps/moonshroud/extension/popup-vault.js",
+  ];
+  for (const path of keyedAssets) {
+    hash.update(path);
+    hash.update(read(path));
+  }
+  const srcDir = join(root, "apps/moonshroud/src");
+  for (const name of readdirSync(srcDir).sort()) {
+    hash.update(name);
+    hash.update(readFileSync(join(srcDir, name)));
+  }
+  assert.equal(hash.digest("hex"), CORE_FINGERPRINT,
+    "a keyed asset or a module under apps/moonshroud/src/ changed: bump the changed asset's HTML key in EXPECTED (for a core change also the ?v= import keys in EXPECTED_IMPORTS and the importing scripts' HTML keys), re-sync extension/src, then re-pin CORE_FINGERPRINT");
 });

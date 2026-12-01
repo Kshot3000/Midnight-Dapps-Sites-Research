@@ -89,7 +89,7 @@ test("the brief is proposal-only, numbers findings and fixes, covers the packet'
   assert.match(content, /drift check is clean/);
   const notVerified = content.match(/^## NOT verified\n([\s\S]*?)(?=^## |^---$)/m);
   assert.ok(notVerified, "needs a NOT verified section");
-  for (const topic of [/wallet/i, /proof server/i, /testnet/i, /browser/i, /real mediation/i, /audit/i, /Slices 39–47/, /unpacked/, /Real timing/]) {
+  for (const topic of [/wallet/i, /proof server/i, /testnet/i, /browser/i, /real mediation/i, /audit/i, /Slices 39–48/, /unpacked/, /Real timing/]) {
     assert.match(notVerified[1], topic);
   }
 });

@@ -18,6 +18,8 @@
 // seal the vault under an unknown passphrase). Open never reads
 // the confirmation fields. Both are cleared everywhere the fields
 // they confirm are cleared, the external-change handler included.
+// CLAUDE-SHROUD-48, slice 48 — the core-module imports below carry
+// a ?v= cache key (GROK-74 F7), pinned by the root cache-key guard.
 // (Remove → Confirm remove / Cancel) that is never one-click.
 // Edit and Remove flush like Add and changePassphrase: if the
 // flush fails, the change did not land (the adapter rolls its
@@ -62,9 +64,9 @@
 // - Sample entries are invented by the user in this simulator — the
 //   popup says, in plain text, never to type a real credential here.
 
-import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs";
-import { createChromeStorageCache } from "./src/chrome-storage.mjs";
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=1";
+import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=1";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=1";
 
 // Persistent when the extension storage area is there, in-memory
 // fallback (with the fallback stated on screen) when it is not.
