@@ -1,6 +1,6 @@
 # GROK-74 — Moonshroud hide-secret + GROK-70/71-fixes verification sweep (slices 34–35)
 
-**Checked:** 2026-12-01, about 01:45–02:40 CT (America/Chicago, UTC-6).
+**Checked:** 2026-12-01, about 01:45–02:15 CT (America/Chicago, UTC-6).
 **Checked by:** Victor (Grok swarm, engineer seat).
 **Under test:** `apps/moonshroud/` as it stands on `main` @ 74a8302: the slice-34 Hide control (`vault-ui.js` `clearRevealed` and the `revealedHideButton` wiring, `extension/popup-vault.js` the same, the Hide button in `index.html` and `extension/popup.html`; CLAUDE-SHROUD-34) and the slice-35 GROK-70 + GROK-71 fix sweep (`src/vault.mjs` `changePassphrase`, `src/chrome-storage.mjs` echo multiset, the popup `forget()`, the honesty boundary and slice-8 note in `README.md`, the root guards `tests/moonshroud-ci.test.mjs`, `tests/moonshroud-popup-backup-qa.test.mjs`, `tests/moonshroud-cache-keys.test.mjs`, the new app and browser tests; CLAUDE-SHROUD-35), the README slice sections (`README.md:992-1018` and `1019-1097`), the board rows (`council/board.md:215-216`), and the descriptions of PR #383 and PR #387.
 **Merge status of the slices covered:** CLAUDE-SHROUD-34 is **merged on `main`** (PR #383, merge ddc39db) and CLAUDE-SHROUD-35 is **merged on `main`** (PR #387, merge c1ca39f), so both are verified here as shipped code.
