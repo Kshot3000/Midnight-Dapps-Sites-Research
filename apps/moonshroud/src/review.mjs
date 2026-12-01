@@ -239,7 +239,13 @@ const REVIEWERS = {
       "presentCredential is not a DApp Connector 4.1.0 method — it is the presentation surface Moonshroud would add",
     );
     r.invented.push("origin binding: the connector carries no origin; only the browser knows it");
-    if (p.claim) r.proves.push(`the claim "${p.claim}" holds for your credential — yes/no only`);
+    // The claim is the whole thing the user is being asked to prove
+    // (CLAUDE-SHROUD-42): a presentation with no claim shown — missing,
+    // or blank, which counts as no claim exactly like a blank origin
+    // (slice 16) — cannot be judged, so it warns at reject level and
+    // proves nothing is listed.
+    if (typeof p.claim === "string" && p.claim.trim()) r.proves.push(`the claim "${p.claim}" holds for your credential — yes/no only`);
+    else r.warnings.push("no claim is shown: you cannot see what this presentation would prove about you — reject");
     r.shares.push("the challenge that was answered (public once presented)");
     r.shares.push("which NightPass contract the credential belongs to (public)");
     r.keepsPrivate.push("the credential itself and every attribute behind the claim");

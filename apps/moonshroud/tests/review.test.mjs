@@ -130,6 +130,25 @@ test("signData shows the message being signed, and warns at reject level when it
   assert.equal(hidden.risk, "high");
 });
 
+test("a presentation with no claim shown cannot be judged — it warns at reject level and lists no proof (CLAUDE-SHROUD-42)", () => {
+  const base = { method: "presentCredential", origin: "https://x.example", network: "preview" };
+  for (const params of [
+    { challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+    { claim: "   ", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+    { claim: 42, challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true },
+  ]) {
+    const r = reviewRequest({ ...base, params });
+    assert.ok(r.warnings.some((w) => w.includes("no claim is shown")), JSON.stringify(params));
+    assert.ok(r.warnings.some((w) => w.endsWith("— reject")), JSON.stringify(params));
+    assert.equal(r.proves.length, 0, JSON.stringify(params));
+    assert.equal(r.risk, "high", JSON.stringify(params));
+    assert.equal(r.defaultAction, "reject", JSON.stringify(params));
+  }
+  const shown = reviewRequest({ ...base, params: { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true } });
+  assert.ok(shown.proves.some((s) => s.includes('the claim "holder is over 21" holds')));
+  assert.ok(!shown.warnings.some((w) => w.includes("no claim is shown")));
+});
+
 test("a request without an origin gets the connector-has-no-origin warning", () => {
   const r = reviewRequest({ method: "getProvingProvider", network: "preview" });
   assert.ok(r.warnings.some((w) => w.includes("connector carries none")));
