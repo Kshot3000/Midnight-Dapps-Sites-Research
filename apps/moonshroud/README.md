@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + passphrase confirmation on both surfaces (slice 33) + a Hide secret control inside the revealed box on both surfaces (slice 34) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a revealed-secret auto-hide 30 seconds after Reveal (slice 36) + an idle auto-lock after 1 minute without activity on either surface (slice 37) + the GROK-72 fix sweep: atomic entry edit and remove against a throwing write, a stale armed Remove cleared by Edit, and the edit-secret clears guarded on cancel and failed save (slice 38) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41) + an unshown-claim warning in the review core (slice 42) + unshown-transaction warnings for the balance and submit reviews (slice 43) + blank-detail warnings: a blank amount or a blank presentation challenge warns at reject level (slice 44) + an unshown-detail shares correction: a non-scalar amount and an unshown challenge no longer list anything as shown (slice 45) + an unshown-transaction proof warning for the proving-provider review (slice 46) + the GROK-74 fix sweep: the chrome-storage adapter decides expected echoes against the value the area will hold once its queued operations run, the popup's Forget ignores a click while one is in flight, and the honesty-boundary pin forbids reworded popup contradictions (slice 47) + the GROK-74 remaining-findings sweep: the Hide nothing-else-moves rule and the Hide button's hidden-until-reveal rule are behaviour-tested on both surfaces, the shipped popup restore is driven in the browser against a second vault arriving mid-write, Forget on an empty area is DOM-tested, and the surfaces' core-module imports carry a pinned cache key (slice 48) + an atomic add-entry fix: an entry add whose storage write fails no longer stays in memory to be sealed by the next write (slice 49).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + passphrase confirmation on both surfaces (slice 33) + a Hide secret control inside the revealed box on both surfaces (slice 34) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a revealed-secret auto-hide 30 seconds after Reveal (slice 36) + an idle auto-lock after 1 minute without activity on either surface (slice 37) + the GROK-72 fix sweep: atomic entry edit and remove against a throwing write, a stale armed Remove cleared by Edit, and the edit-secret clears guarded on cancel and failed save (slice 38) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41) + an unshown-claim warning in the review core (slice 42) + unshown-transaction warnings for the balance and submit reviews (slice 43) + blank-detail warnings: a blank amount or a blank presentation challenge warns at reject level (slice 44) + an unshown-detail shares correction: a non-scalar amount and an unshown challenge no longer list anything as shown (slice 45) + an unshown-transaction proof warning for the proving-provider review (slice 46) + the GROK-74 fix sweep: the chrome-storage adapter decides expected echoes against the value the area will hold once its queued operations run, the popup's Forget ignores a click while one is in flight, and the honesty-boundary pin forbids reworded popup contradictions (slice 47) + the GROK-74 remaining-findings sweep: the Hide nothing-else-moves rule and the Hide button's hidden-until-reveal rule are behaviour-tested on both surfaces, the shipped popup restore is driven in the browser against a second vault arriving mid-write, Forget on an empty area is DOM-tested, and the surfaces' core-module imports carry a pinned cache key (slice 48) + an atomic add-entry fix: an entry add whose storage write fails no longer stays in memory to be sealed by the next write (slice 49) + a drain-reconcile race fix: a write queued while the slice-52 reconcile read is in flight is no longer clobbered by it (slice 53).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -1596,6 +1596,41 @@ Cache keys moved with the changed core module: the
 `chrome-storage.mjs` import in `extension/popup-vault.js`
 moves to `?v=2`, and the importing script's own key moves to
 `popup-vault.js?v=20` (the popup HTML, the app pins and the
+root guard, whose core fingerprint is re-pinned).
+`extension/src/chrome-storage.mjs` is re-synced byte-identical.
+
+## Drain-reconcile race fix (slice 53)
+
+Slice 52's fix reconciles the chrome-storage adapter's cache
+against the storage area when a queue that saw a mid-queue
+external change drains — but the reconcile itself opened a race
+window of the same kind. It awaited its `area.get()` with the
+queue already counted drained, so a write queued during that
+read moved the cache to the new value and chained its operation
+behind the reconcile — and the reconcile then adopted the
+pre-write value it had read, resetting cache / persisted /
+queued. The queued write landed in the area afterwards and its
+echo was consumed as an own echo, so nothing ever moved the
+cache back: the popup kept serving the previous blob while the
+area held the new one. Probe on main `9a7b603`: gate the first
+write's `set`, adopt an external value mid-queue, gate the
+reconcile `get`, queue a second write during it, release —
+cache `sealed-mine`, area `sealed-second`, permanently. The
+reconcile read is now part of the queue for coherence purposes:
+external changes arriving during it are treated as mid-queue
+(not adopted, surface still notified), and the reconcile adopts
+its read only when nothing new queued or arrived during it —
+otherwise it defers to the next drain or re-reads. Regression
+tests pin both windows (a write queued during the reconcile;
+an external change committed during it). Everything here is
+still **simulated**: storage areas and change events are fakes
+in tests, and no live Preview (testnet) run is claimed for
+this fix.
+
+Cache keys moved with the changed core module: the
+`chrome-storage.mjs` import in `extension/popup-vault.js`
+moves to `?v=3`, and the importing script's own key moves to
+`popup-vault.js?v=21` (the popup HTML, the app pins and the
 root guard, whose core fingerprint is re-pinned).
 `extension/src/chrome-storage.mjs` is re-synced byte-identical.
 

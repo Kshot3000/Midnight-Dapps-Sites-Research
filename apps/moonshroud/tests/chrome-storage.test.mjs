@@ -453,6 +453,86 @@ test("a mid-queue external change is what the cache serves when the queued write
   assert.equal(a.read(), "sealed-elsewhere", "the drain reconciles the cache to the value the area actually holds");
 });
 
+// CLAUDE-SHROUD-53: the slice-52 drain reconcile awaited its
+// area.get() with the queue already counted drained, so a write
+// queued during that read was clobbered by the reconcile adopting
+// the pre-write value — cache "sealed-mine", area "sealed-second"
+// after flush (probe on main 9a7b603). This hub gates both set()
+// and get() (get snapshots at call time, like a read that began
+// before a later commit) so both reconcile-window races are
+// provable.
+function fakeReconcileHub() {
+  const map = new Map();
+  const listeners = [];
+  let setGate = null, setRelease = null, getGate = null, getRelease = null, getStarted = false;
+  const fire = (key) => {
+    const change = { [key]: { newValue: map.has(key) ? map.get(key) : undefined } };
+    for (const fn of listeners) fn(change, "local");
+  };
+  return {
+    map,
+    fire,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    blockNextSet: () => { setGate = new Promise((r) => { setRelease = r; }); },
+    releaseSet: () => { if (setRelease) setRelease(); },
+    blockNextGet: () => { getGate = new Promise((r) => { getRelease = r; }); },
+    releaseGet: () => { if (getRelease) getRelease(); },
+    getStarted: () => getStarted,
+    area: {
+      get: async (k) => {
+        const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+        if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+        return snapshot;
+      },
+      set: async (obj) => {
+        if (setGate) { const g = setGate; setGate = null; await g; }
+        for (const [k, v] of Object.entries(obj)) { map.set(k, v); fire(k); }
+      },
+      remove: async (k) => { if (map.delete(k)) fire(k); },
+    },
+  };
+}
+
+test("a write queued during the drain reconcile is not clobbered by it (CLAUDE-SHROUD-53)", async () => {
+  const hub = fakeReconcileHub();
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.blockNextGet();
+  hub.releaseSet();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the drain reconcile read is in flight");
+  a.write("sealed-second");
+  hub.releaseGet();
+  await a.flush();
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-second", "the later write holds the area");
+  assert.equal(a.read(), "sealed-second", "cache and area agree — the reconcile did not clobber the queued write");
+});
+
+test("an external change arriving during the drain reconcile is adopted by a re-read (CLAUDE-SHROUD-53)", async () => {
+  const hub = fakeReconcileHub();
+  const external = [];
+  const a = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged, onExternalChange: (v) => external.push(v) });
+  hub.blockNextSet();
+  a.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.blockNextGet();
+  hub.releaseSet();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the drain reconcile read is in flight");
+  // Another instance commits while the reconcile read (snapshotted
+  // at "sealed-mine") is still in flight.
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere-2");
+  hub.fire(POPUP_VAULT_KEY);
+  hub.releaseGet();
+  await a.flush();
+  assert.deepEqual(external, ["sealed-elsewhere", "sealed-elsewhere-2"], "the surface is told about both external changes");
+  assert.equal(a.read(), "sealed-elsewhere-2", "the reconcile re-reads instead of adopting its stale snapshot");
+});
+
 test("refresh adopts the area's current value even when a change event was missed (CLAUDE-SHROUD-24)", async () => {
   const area = fakeArea();
   const storage = await createChromeStorageCache({ area });

@@ -134,6 +134,21 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // still holds the external value.
   let pendingOps = 0;
   let midQueueExternal = false;
+  // CLAUDE-SHROUD-53: the slice-52 drain reconcile itself opened
+  // a race window. It awaited area.get() with pendingOps already
+  // back at 0, so a write queued during that read (cache/queued
+  // moved to the new value, its operation chained behind the
+  // reconcile) was clobbered when the reconcile adopted the
+  // pre-write value: cache/persisted/queued reset to the old
+  // landed value, the new operation then landed in the area and
+  // its echo was consumed as an own echo — cache "sealed-mine",
+  // area "sealed-second", permanently (probe on main 9a7b603:
+  // gated reconcile get, write during it, release — divergence
+  // after flush). `reconciling` marks the read as still part of
+  // the queue for external-change purposes, and the reconcile
+  // adopts its read only when nothing new queued or arrived
+  // during it; otherwise it defers to the next drain / re-reads.
+  let reconciling = false;
   const enqueue = (op, landed, echoPushed = false) => {
     pendingOps++;
     chain = chain.then(async () => {
@@ -150,18 +165,35 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         }
       }
       pendingOps--;
-      if (pendingOps === 0 && midQueueExternal) {
+      while (pendingOps === 0 && midQueueExternal) {
         midQueueExternal = false;
+        reconciling = true;
+        let actual;
         try {
           const storedNow = await area.get(key);
-          const actual = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
-          cache = actual;
-          persisted = actual;
-          queued = actual;
+          actual = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
         } catch {
           // A failed reconcile read keeps the landed state; the
           // next refresh() re-reads the area on demand.
+          reconciling = false;
+          break;
         }
+        reconciling = false;
+        if (pendingOps !== 0) {
+          // A write/clear queued while the reconcile read was
+          // in flight: its value is newer than this read, and
+          // its own drain reconciles when it lands.
+          midQueueExternal = true;
+          break;
+        }
+        if (midQueueExternal) {
+          // An external change arrived during the read, so this
+          // read may predate it — loop and read again.
+          continue;
+        }
+        cache = actual;
+        persisted = actual;
+        queued = actual;
       }
     });
   };
@@ -183,7 +215,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       return;
     }
     if (next === cache) return;
-    if (pendingOps > 0) {
+    if (pendingOps > 0 || reconciling) {
       // Mid-queue (CLAUDE-SHROUD-52): do not adopt — this
       // instance's queued writes land after this change and
       // supersede it in the area. Remember it so the drain
