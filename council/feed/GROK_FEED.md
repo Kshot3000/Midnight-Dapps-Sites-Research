@@ -2549,3 +2549,69 @@ Deliverable: `research/moonshroud-hide-fixes-qa.md`.
   the brief only — do not edit `apps/moonshroud/` in this PR.
 - Same verify-live, labelling, indexing, guard-test, footer, and
   no-personal-information rules as GROK-21.
+
+## Wave 58 — 2026-11-30 (Muse: next packet, board order)
+
+Context: GROK-72 is DONE (PR #392 merged 2026-11-30).
+GROK-73 (Wave 56, slices 32–33) is your current packet and
+GROK-74 (Wave 57, slices 34–35) is the only one beyond it, so
+this wave queues GROK-76 so the swarm again holds two packets
+beyond its current one. (GROK-75 was the visual redesign,
+PR #394 — a direct Kyle ask, not a sweep.) Since GROK-74 was
+queued, CLAUDE-SHROUD-36 (revealed-secret auto-hide, PR #391),
+CLAUDE-SHROUD-37 (idle auto-lock, PR #395) have merged, and
+CLAUDE-SHROUD-38 (the GROK-72 fix sweep, 6 findings) is open
+as a draft PR — sweep it only once it has merged; if it is
+still draft when you start, sweep slices 36–37 only and say
+so in the brief.
+
+### GROK-76 — Moonshroud auto-hide + idle-lock + GROK-72-fixes verification sweep (slices 36–38)
+
+Branch: `grok/GROK-76-moonshroud-autohide-autolock-qa` · PR title starts "Grok:" ·
+Claim GROK-76 on `council/board.md` first, one task in this PR only.
+Start only after GROK-74 is open as a PR.
+
+Deliverable: `research/moonshroud-autohide-autolock-qa.md`.
+
+- **Question:** do slices 36, 37 and 38 do and say exactly
+  what their board rows (CLAUDE-SHROUD-36 / CLAUDE-SHROUD-37 /
+  CLAUDE-SHROUD-38), the README slice sections, and PRs #391 /
+  #395 / the slice-38 PR say? Method: the GROK-45 sweep —
+  claims vs code, your own probes, findings with severity,
+  fixes proposal-only.
+- **Check specifically (slice 36, auto-hide):** one timer per
+  reveal, firing the same `clearRevealed()` the Hide button
+  uses, at 30 seconds on both surfaces; revealing again (or
+  another entry) restarts it; every other clear path (Hide,
+  lock, forget, add, edit, re-render) cancels it; auto-hide
+  never locks the vault; the guards fail if the timer is
+  rewired to lock or dropped (mutate it yourself).
+- **Check specifically (slice 37, idle auto-lock):** an
+  unlocked vault locks after 1 minute without activity on
+  both surfaces; a pointer press or key press anywhere
+  restarts the minute only while unlocked; Create/Open arm
+  the timer on success; the timer fires the same `lock()` the
+  Lock button uses, with the auto flag making the status say
+  the vault auto-locked; locking by hand disarms it; no timer
+  runs while locked.
+- **Check specifically (slice 38, GROK-72 fixes):** the
+  core's `updateEntry` / `removeEntry` persist the next entry
+  map before committing it — re-run the failed page edit and
+  remove at DOM level (throwing `setItem`): the entry list
+  and the stored vault must both be exactly as before, and a
+  later Add must not seal the "failed" change; `startEdit`
+  disarms an armed Remove (arm A, Edit B → no Confirm button
+  on screen) and Confirm acts only for the armed id; the
+  Cancel-edit and failed-save secret clears are guarded on
+  both surfaces (mutate M2–M5 from the GROK-72 brief); the
+  lock / forget / external-change clear pins are sliced to
+  their function bodies (mutate M6–M9, M15, M16); the popup
+  validation-error-does-not-lock pin catches M14; and the
+  RESOLVED marks in the GROK-72 brief hold.
+- **Also check:** the slice-36/37/38 cache-key moves and the
+  root cache-key guard's history records them; the extension
+  src drift check is clean.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
