@@ -286,8 +286,8 @@ async function buildVault({ storage, iterations }) {
   let header = null;
   let entries = null; // Map<id, entry> while unlocked; null while locked
 
-  const persist = async (useKey = key, useHeader = header) => {
-    const payload = await encryptPaddedJson(useKey, { entries: [...entries.values()] }, payloadAad(useHeader));
+  const persist = async (useKey = key, useHeader = header, useEntries = entries) => {
+    const payload = await encryptPaddedJson(useKey, { entries: [...useEntries.values()] }, payloadAad(useHeader));
     storage.write(JSON.stringify({ ...useHeader, payload }));
   };
 
@@ -410,17 +410,32 @@ async function buildVault({ storage, iterations }) {
         ...(patch.secret !== undefined ? { secret: patch.secret } : {}),
         ...(patch.origin !== undefined ? { origin: patch.origin } : {}),
       };
-      entries.set(id, next);
-      await persist();
+      // CLAUDE-SHROUD-38 (GROK-72 F1): build the next entry map,
+      // persist() it first, and commit it to the live entries only
+      // after the write succeeds — the slice-35 changePassphrase
+      // pattern. The old code set the entry before persist(), so a
+      // throwing storage write left the in-memory vault changed
+      // while the caller was told the update had failed, and the
+      // next ordinary write sealed the "failed" change.
+      const nextEntries = new Map(entries);
+      nextEntries.set(id, next);
+      await persist(key, header, nextEntries);
+      entries = nextEntries;
       return { ...next };
     },
 
     async removeEntry(id) {
       requireUnlocked();
-      if (!entries.delete(id)) {
+      if (!entries.has(id)) {
         throw new Error("no such entry");
       }
-      await persist();
+      // CLAUDE-SHROUD-38 (GROK-72 F1): same persist-first pattern
+      // as updateEntry above — a throwing write must leave the
+      // in-memory entries exactly as they were.
+      const nextEntries = new Map(entries);
+      nextEntries.delete(id);
+      await persist(key, header, nextEntries);
+      entries = nextEntries;
     },
 
     // Re-seal the same entries under a new passphrase (fresh salt).
