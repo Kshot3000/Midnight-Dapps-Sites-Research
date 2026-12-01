@@ -156,6 +156,13 @@ import { test } from "node:test";
 // vault.mjs import keys in vault-ui.js and popup-vault.js move
 // to 13, and the importing scripts' own HTML keys move with
 // them: vault-ui.js -> 29, popup-vault.js -> 35.
+// CLAUDE-SHROUD-71 changed src/vault.mjs (persist() re-checks
+// the lock epoch after its final post-write confirmation read
+// and rolls the write back when a lock landed during that
+// read, so a lock at any point in the seal wins) -> the
+// vault.mjs import keys in vault-ui.js and popup-vault.js move
+// to 14, and the importing scripts' own HTML keys move with
+// them: vault-ui.js -> 30, popup-vault.js -> 36.
 // CLAUDE-SHROUD-62 changed src/vault.mjs (openVault re-reads
 // the storage after its awaited unlock and refuses when the
 // blob moved mid-open) -> the vault.mjs import keys in
@@ -180,12 +187,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 7,
-    "vault-ui.js": 29,
+    "vault-ui.js": 30,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 6,
-    "popup-vault.js": 35,
+    "popup-vault.js": 36,
   },
 };
 
@@ -195,14 +202,14 @@ const EXPECTED = {
 // an unversioned or differently-versioned import fails here.
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
-    "vault.mjs": 13,
+    "vault.mjs": 14,
     "storage.mjs": 1,
     "backup.mjs": 3,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 3,
     "chrome-storage.mjs": 6,
-    "vault.mjs": 13,
+    "vault.mjs": 14,
   },
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 2,
@@ -228,7 +235,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "4a95fbba5db98f8e79245b836bf08bead418e1320c0d5b8fe7e800203bf033a7";
+const CORE_FINGERPRINT = "e894a807308167865be5211ba991c0055d2a494125559bf840b5101f9aae1486";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
