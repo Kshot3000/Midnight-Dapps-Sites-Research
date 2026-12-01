@@ -137,7 +137,59 @@ const runImport = async (storage, canonical) => {
   if (existing !== null && existing !== undefined) {
     throw new Error("storage already holds a vault; refusing to overwrite it — forget it first if replacement is intended");
   }
+  // CLAUDE-SHROUD-74: the emptiness check above is a single
+  // awaited read, separated from the write by that read's own
+  // resolution — the one check-then-write left in the vault
+  // modules with no re-verification (vault.mjs's persist and
+  // open got their re-reads in slices 62–73; this import never
+  // did). A vault landing from another surface sharing the
+  // storage — a create or a restore that COMPLETED while this
+  // import's check read was resolving, outside the claim chain
+  // because it came through a different adapter instance over
+  // the same backend — was silently overwritten by this
+  // import's write, breaking the "restore never overwrites"
+  // rule above (probe on main 6b9c579: check read
+  // snapshot-gated, replacement landed during its resolution,
+  // release — the import fulfilled and storage held the
+  // restored blob; the replacement was gone). Re-read
+  // immediately before the write — the slice-73 pre-write
+  // re-read, applied to the import — and refuse on the same
+  // already-holds error when the fresh read no longer shows
+  // an empty storage; the replacement is left exactly as it
+  // landed.
+  const rechecked = await storage.read();
+  if (rechecked !== null && rechecked !== undefined) {
+    throw new Error("storage already holds a vault; refusing to overwrite it — forget it first if replacement is intended");
+  }
   await storage.write(canonical);
+  // CLAUDE-SHROUD-74 (post-write side): the write is an await
+  // too, and nothing re-read the storage after it resolved —
+  // a replacement landing while the write was in flight, after
+  // this import's own write had landed but before its
+  // resolution reached the import, left the storage holding
+  // another surface's vault while the import still fulfilled:
+  // the caller was told the restore had landed and the user
+  // would try to open a vault that is not there (probe on main
+  // 6b9c579: write landed, replacement landed during the
+  // write's resolution, release — the import fulfilled and
+  // returned the canonical blob while storage held the
+  // replacement). Re-read after the write — twice, the
+  // slice-70 double-read rule, because the first post-write
+  // read's snapshot can itself predate a replacement landing
+  // during its resolution — and refuse when the storage no
+  // longer holds the blob just written; the replacement is
+  // left exactly as it landed. A replacement whose own write
+  // is still in flight underneath this import's write is
+  // outside what a read/write adapter contract can order —
+  // the slice-68 residual, stated honestly, not hidden.
+  const afterWrite = await storage.read();
+  if (afterWrite !== canonical) {
+    throw new Error("the stored vault changed while the backup was being restored; the restore is not the stored vault — open the stored vault, or forget it and restore again");
+  }
+  const confirmed = await storage.read();
+  if (confirmed !== canonical) {
+    throw new Error("the stored vault changed while the backup was being restored; the restore is not the stored vault — open the stored vault, or forget it and restore again");
+  }
   return canonical;
 };
 
