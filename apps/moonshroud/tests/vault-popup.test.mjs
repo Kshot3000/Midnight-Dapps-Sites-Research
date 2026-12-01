@@ -101,6 +101,10 @@ test("slice 31: the popup surface wires updateEntry/removeEntry with a flush, an
   // Remove is two-step: the Remove button only arms the confirm.
   assert.match(ui, /removeConfirmId = entry\.id;\s*renderEntries\(\);/);
   assert.match(ui, /Confirm remove \(simulated\)/);
+  // CLAUDE-SHROUD-51 (GROK-76 F3): the Confirm handler acts only for
+  // the armed id — removing this guard passed every suite before.
+  assert.ok(ui.includes("if (removeConfirmId === entry.id) removeEntry(entry.id);"),
+    "Confirm remove must act only for the armed entry id");
   // Slice-30 F2 guard style: slice each function at the NEXT
   // top-level function so a neighbouring function's lock/flush
   // cannot satisfy these pins — deleting saveEdit's or
@@ -599,8 +603,13 @@ test("slice 37: the popup surface auto-locks an unlocked vault after 1 idle minu
   const scBody = ui.slice(scStart, ui.indexOf("\n}", scStart) + 2);
   assert.match(scBody, /cancelIdleAutoLock\(\);/);
   assert.match(scBody, /if \(!vault \|\| !vault\.isUnlocked\(\)\) return;/);
-  assert.ok(ui.includes("renderEntries();\n    scheduleIdleAutoLock();"),
-    "create/open must arm the idle timer after rendering");
+  // CLAUDE-SHROUD-51 (GROK-76 F2): Create and Open are each pinned
+  // inside their OWN function body — the old shared string was
+  // satisfied by Create's copy alone.
+  assert.match(fn(ui, "async function create()"), /renderEntries\(\);\s*scheduleIdleAutoLock\(\);/,
+    "create must arm the idle timer after rendering");
+  assert.match(fn(ui, "async function open()"), /renderEntries\(\);\s*scheduleIdleAutoLock\(\);/,
+    "open must arm the idle timer after rendering");
   const lockStart = ui.indexOf("function lock(auto = false)");
   const lockBody = ui.slice(lockStart, ui.indexOf("\n}", lockStart) + 2);
   assert.match(lockBody, /cancelIdleAutoLock\(\);/);

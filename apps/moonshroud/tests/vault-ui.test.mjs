@@ -106,6 +106,10 @@ test("slice 31: the page surface wires updateEntry/removeEntry — edit form, tw
   // state; removeEntry is called from the Confirm button's path.
   assert.match(ui, /removeConfirmId = entry\.id;\s*renderEntries\(\);/);
   assert.match(ui, /Confirm remove \(simulated\)/);
+  // CLAUDE-SHROUD-51 (GROK-76 F3): the Confirm handler acts only for
+  // the armed id — removing this guard passed every suite before.
+  assert.ok(ui.includes("if (removeConfirmId === entry.id) removeEntry(entry.id);"),
+    "Confirm remove must act only for the armed entry id");
   const removeStart = ui.indexOf("async function removeEntry(id)");
   const removeBody = ui.slice(removeStart, ui.indexOf("\nasync function ", removeStart + 1));
   assert.match(removeBody, /await vault\.removeEntry\(id\);/);
@@ -365,9 +369,14 @@ test("slice 37: the page surface auto-locks an unlocked vault after 1 idle minut
   const scBody = ui.slice(scStart, ui.indexOf("\n}", scStart) + 2);
   assert.match(scBody, /cancelIdleAutoLock\(\);/);
   assert.match(scBody, /if \(!vault \|\| !vault\.isUnlocked\(\)\) return;/);
-  // Create and Open arm the timer on success.
-  assert.ok(ui.includes("renderEntries();\n    scheduleIdleAutoLock();"),
-    "create/open must arm the idle timer after rendering");
+  // Create and Open arm the timer on success. CLAUDE-SHROUD-51
+  // (GROK-76 F2): each is pinned inside its OWN function body — the
+  // old shared string was satisfied by Create's copy alone, so
+  // removing Open's arming passed every suite.
+  assert.match(fn(ui, "async function create()"), /renderEntries\(\);\s*scheduleIdleAutoLock\(\);/,
+    "create must arm the idle timer after rendering");
+  assert.match(fn(ui, "async function open()"), /renderEntries\(\);\s*scheduleIdleAutoLock\(\);/,
+    "open must arm the idle timer after rendering");
   // lock() cancels first, and the locked render branch cancels
   // again, so Forget / external-change paths leave no stale timer.
   const lockStart = ui.indexOf("function lock(auto = false)");
