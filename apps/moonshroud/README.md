@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -1146,6 +1146,38 @@ timer's target, the activity listeners and the cancel wiring.
 Cache keys moved with the changed surface scripts:
 `vault-ui.js?v=14` and `popup-vault.js?v=14` (both HTML files,
 the app pins and the root guard).
+
+## Review your own request (slice 39)
+
+Until this slice the review page could only review the seven
+fixed samples. It now also reviews a request the user pastes
+themselves — JSON shaped like a DApp Connector call (`method`,
+`origin`, `network`, `params`) — through the same slice-1
+`reviewRequest` core, rendered in the same review card:
+
+- **Review only, never mediated.** A pasted request is never
+  handed to the simulated mediator: the approve / reject buttons
+  act on the fixed samples only, and showing a custom review
+  clears the current sample so the buttons cannot act on the
+  pasted request either. The mediation log stays untouched.
+- **Bad input reviews nothing.** Invalid JSON, and JSON that is
+  not a reviewable request object (no `method`), gets an error
+  line naming the problem; the previous review stays as it was.
+- **Same honesty rules.** The review is computed on this page —
+  nothing is sent anywhere — and a pasted request is still
+  schematic: its origin is whatever the paste claims, which the
+  core's invented-surface note already states.
+
+DOM tests paste a non-testnet transfer (reviews `blocked`, and
+Approve afterwards leaves the mediation log empty), invalid
+JSON and a method-less object (both refused with the error
+line), and a clean Preview (testnet) `connect` (reviews
+`medium` — connect carries its session-identification warning).
+Wiring
+guards pin the panel, the parse → review path, and the
+clear-the-sample-before-render order. Cache key moved with the
+changed surface script: `shroud-ui.js?v=3` (the HTML, the app
+pin and the root guard).
 
 ## Next slices
 

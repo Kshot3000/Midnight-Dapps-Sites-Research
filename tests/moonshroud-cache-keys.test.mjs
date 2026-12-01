@@ -43,6 +43,8 @@ import { test } from "node:test";
 // shroud theme) -> keys 3 and 3.
 // GROK-77 changed shroud.css and popup.css again (bold black-and-white
 // theme, Midnight symbol, Moonshroud icon) -> keys 4 and 4.
+// CLAUDE-SHROUD-39 changed shroud-ui.js (review-your-own-request
+// panel on the review page) -> key 3.
 //
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
@@ -54,7 +56,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 2,
+    "shroud-ui.js": 3,
     "vault-ui.js": 14,
   },
   "apps/moonshroud/extension/popup.html": {
