@@ -1,6 +1,6 @@
 # GROK-72 — Moonshroud entry edit + remove verification sweep (slice 31)
 
-**Checked:** 2026-11-30, about 20:55–21:20 CT (America/Chicago, UTC-6).
+**Checked:** 2026-11-30, about 20:52–21:10 CT (America/Chicago, UTC-6).
 **Checked by:** Victor (Grok swarm, engineer seat).
 **Under test:** `apps/moonshroud/` as it stands on `main` @ c304a30: the slice-31 entry edit + remove surface (`vault-ui.js` `renderEntries` / `startEdit` / `cancelEdit` / `saveEdit` / `removeEntry` / `lock` / `forget`, `index.html` edit panel, `extension/popup-vault.js` the same functions plus `onExternalChange`, `extension/popup.html` edit panel; CLAUDE-SHROUD-31), its tests (`tests/vault-ui.test.mjs`, `tests/vault-popup.test.mjs`, `tests/surfaces.browser.mjs`, the root `tests/moonshroud-vault-surface-qa.test.mjs` GROK-60 guard and `tests/moonshroud-cache-keys.test.mjs`), the README slice-31 section (`README.md:872-918`), the board row (`council/board.md:208`), PR #373's description, and the GROK-69 F1–F6 marks in [`moonshroud-cache-validation-qa.md`](moonshroud-cache-validation-qa.md).
 **Merge status of the slice covered:** CLAUDE-SHROUD-31 is **merged on `main`** (PR #373, merge 6b693c1), so it is verified here as shipped code.
