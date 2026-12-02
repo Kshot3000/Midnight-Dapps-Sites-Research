@@ -376,3 +376,122 @@ test("getUnshieldedBalances shares the totals and their linkable address, and ke
   assert.deepEqual(r.warnings, ["unshielded balances are public-chain data; the site can correlate them"]);
   assert.equal(r.risk, "medium");
 });
+
+test("connect and hintUsage pin their exact shares, keeps-private, warnings and risk (CLAUDE-SHROUD-85)", () => {
+  // Slice-85 pin sweep, part 2 of the review-core sweep: slice 84
+  // pinned the nine simple reads; connect and hintUsage were still
+  // covered only by fragment assertions (the GROK-57 F4 connect test
+  // checks one keeps-private line; the slice-54 hintUsage test checks
+  // shares only). Pin both reviewers in full.
+  const c = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "preview" });
+  assert.deepEqual(c.shares, ["that a wallet is connected, and the network it connected to"]);
+  assert.deepEqual(c.proves, []);
+  assert.deepEqual(c.keepsPrivate, [
+    "your wallet addresses — connect() hands over none; each address read is reviewed separately",
+    "your seed phrase and private keys (never shared, ever)",
+    "your browsing history and saved sign-ins (vault stays local)",
+  ]);
+  assert.deepEqual(c.warnings, ["connecting identifies this wallet to the site for the whole session"]);
+  assert.equal(c.risk, "medium");
+
+  const named = reviewRequest({ method: "hintUsage", origin: "https://workshop.example", network: "preview", params: { methods: ["getShieldedBalances", "signData"] } });
+  assert.deepEqual(named.shares, ["which connector methods the site says it intends to use: getShieldedBalances, signData"]);
+  assert.deepEqual(named.proves, []);
+  assert.deepEqual(named.keepsPrivate, ["everything else — a usage hint grants no access by itself"]);
+  assert.deepEqual(named.warnings, []);
+  assert.equal(named.risk, "low");
+
+  const unnamed = reviewRequest({ method: "hintUsage", origin: "https://workshop.example", network: "preview", params: {} });
+  assert.deepEqual(unnamed.shares, ["that the site says it intends to use connector methods — no method list is shown in this request"]);
+  assert.deepEqual(unnamed.keepsPrivate, ["everything else — a usage hint grants no access by itself"]);
+  assert.deepEqual(unnamed.warnings, []);
+  assert.equal(unnamed.risk, "low");
+});
+
+test("the shown-transaction reviews pin their exact shares, proves, keeps-private and low risk (CLAUDE-SHROUD-85)", () => {
+  // Slices 43/46 pinned the UNSHOWN-transaction cases for the balance,
+  // submit and proving reviews; their shown cases — the disclosure
+  // text a user reads when a transaction IS shown — rested on the
+  // reviewer code alone. Pin all four shown cases in full, including
+  // getProvingProvider's invented-surface line.
+  const bal = [
+    "the transaction being balanced: tx-sample-1",
+    "the transaction's public inputs and fee (DUST) structure",
+  ];
+  for (const method of ["balanceUnsealedTransaction", "balanceSealedTransaction"]) {
+    const r = reviewRequest({ method, origin: "https://workshop.example", network: "preview", params: { transaction: "tx-sample-1" } });
+    assert.deepEqual(r.shares, bal, method);
+    assert.deepEqual(r.proves, ["the transaction balances — inputs cover outputs plus fees"], method);
+    assert.deepEqual(r.keepsPrivate, ["your private state and witness data stay in the wallet"], method);
+    assert.deepEqual(r.warnings, [], method);
+    assert.equal(r.risk, "low", method);
+  }
+
+  const sub = reviewRequest({ method: "submitTransaction", origin: "https://workshop.example", network: "preview", params: { transaction: "tx-sample-1" } });
+  assert.deepEqual(sub.shares, [
+    "the transaction being submitted: tx-sample-1",
+    "the proved transaction, submitted to the network the wallet is set to",
+  ]);
+  assert.deepEqual(sub.proves, []);
+  assert.deepEqual(sub.keepsPrivate, ["nothing new — submission reveals only what the proof already carries"]);
+  assert.deepEqual(sub.warnings, []);
+  assert.equal(sub.risk, "low");
+
+  const prov = reviewRequest({ method: "getProvingProvider", origin: "https://workshop.example", network: "preview", params: { transaction: "tx-sample-1" } });
+  assert.deepEqual(prov.shares, [
+    "the transaction being proved: tx-sample-1",
+    "the resulting zero-knowledge proof and the transaction's public inputs",
+  ]);
+  assert.deepEqual(prov.proves, ["the transaction's circuits hold, without revealing the witnesses"]);
+  assert.deepEqual(prov.keepsPrivate, ["every witness value the proof was built from"]);
+  assert.deepEqual(prov.warnings, []);
+  assert.equal(prov.invented[0], "a plain-language disclosure summary for a proof: the wallet sees a serialized preimage, not a labelled list of what the proof discloses — this summary is Moonshroud's invented surface");
+  assert.equal(prov.risk, "low");
+});
+
+test("the shown value-moving reviews pin their exact shares, warnings and high risk (CLAUDE-SHROUD-85)", () => {
+  // makeTransfer / makeIntent / signData / presentCredential had
+  // their warning cases pinned per finding (slices 40, 42, 44, 45,
+  // 51, 54), but a fully-shown request's complete review — every
+  // share, prove, keeps-private line and the finality / linkability
+  // warning, at high risk for the three connector methods — was
+  // asserted only in fragments. Pin the shown cases in full; the
+  // fresh presentation pins low with its two invented lines.
+  const tr = reviewRequest({ method: "makeTransfer", origin: "https://workshop.example", network: "preview", params: { recipient: "addr-sample", amount: 25 } });
+  assert.deepEqual(tr.shares, ["the recipient: addr-sample", "the amount: 25"]);
+  assert.deepEqual(tr.proves, []);
+  assert.deepEqual(tr.keepsPrivate, ["your remaining balance and other holdings"]);
+  assert.deepEqual(tr.warnings, ["a transfer the user approves here is final once submitted"]);
+  assert.equal(tr.risk, "high");
+
+  const intent = reviewRequest({ method: "makeIntent", origin: "https://workshop.example", network: "preview", params: { recipient: "addr-sample", amount: "25" } });
+  assert.deepEqual(intent.shares, ["the intended recipient: addr-sample", "the intended amount: 25"]);
+  assert.deepEqual(intent.proves, []);
+  assert.deepEqual(intent.keepsPrivate, ["your remaining balance and other holdings"]);
+  assert.deepEqual(intent.warnings, ["an intent the user approves here is final once submitted"]);
+  assert.equal(intent.risk, "high");
+
+  const sig = reviewRequest({ method: "signData", origin: "https://workshop.example", network: "preview", params: { message: "hello" } });
+  assert.deepEqual(sig.shares, ["a signature over the site's message", "the message being signed: hello"]);
+  assert.deepEqual(sig.proves, []);
+  assert.deepEqual(sig.keepsPrivate, ["the private key itself (only the signature leaves)"]);
+  assert.deepEqual(sig.warnings, ["the signature is made with your unshielded key and is linkable to your unshielded address"]);
+  assert.equal(sig.risk, "high");
+
+  const pres = reviewRequest({ method: "presentCredential", origin: "https://workshop.example", network: "preview", params: { claim: "over 21", challenge: "ch-123", challengeFresh: true, originMatchesTab: true, contract: "nightpass-1" } });
+  assert.deepEqual(pres.shares, [
+    "the challenge that was answered (public once presented)",
+    "which NightPass contract the credential belongs to: nightpass-1 (public)",
+  ]);
+  assert.deepEqual(pres.proves, ['the claim "over 21" holds for your credential — yes/no only']);
+  assert.deepEqual(pres.keepsPrivate, [
+    "the credential itself and every attribute behind the claim",
+    "your identity — the verifier learns the boolean, nothing else",
+  ]);
+  assert.deepEqual(pres.warnings, []);
+  assert.deepEqual(pres.invented.slice(0, 2), [
+    "presentCredential is not a DApp Connector 4.1.0 method — it is the presentation surface Moonshroud would add",
+    "origin binding: the connector carries no origin; only the browser knows it",
+  ]);
+  assert.equal(pres.risk, "low");
+});
