@@ -267,3 +267,19 @@ test("a request whose property access throws still leaves a log entry (CLAUDE-SH
   assert.equal(mediator.log[0].forwarded, false);
   assert.equal(mediator.log[0].method, "(unreadable)");
 });
+
+test("a request that fails before review is logged under its method's JSON shape, never its coercion (CLAUDE-SHROUD-101)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
+  const uncloneable = { f: () => {} };
+  await assert.rejects(() => mediator.request({ method: ["connect"], origin: "https://x.example", network: "preview", params: uncloneable }));
+  await assert.rejects(() => mediator.request({ method: { toString: () => "connect" }, network: "preview", params: uncloneable }));
+  await assert.rejects(() => mediator.request({ network: "preview", params: uncloneable }));
+  assert.equal(mediator.log.length, 3, "every failed request is recorded");
+  assert.equal(mediator.log[0].method, "[\"connect\"]", "an array method is logged by its JSON shape, not as a genuine connect");
+  assert.equal(mediator.log[1].method, "{}", "a toString object is logged by its JSON shape, not as a genuine connect");
+  assert.equal(mediator.log[2].method, "(none)", "a missing method keeps the (none) label");
+  for (const entry of mediator.log) {
+    assert.equal(entry.decision, "error");
+    assert.equal(entry.forwarded, false);
+  }
+});

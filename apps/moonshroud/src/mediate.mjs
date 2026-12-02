@@ -15,7 +15,7 @@
 // separately-claimed build (see the README's honesty boundary: part of
 // the connector surface it would need is invented today).
 
-import { reviewRequest } from "./review.mjs";
+import { reviewRequest, methodLabel as reviewMethodLabel } from "./review.mjs";
 
 // A simulated wallet stub. `calls` records every forwarded request in
 // order; each method answers with a canned simulated result. Nothing
@@ -76,9 +76,17 @@ export function createMediator({ wallet, decide } = {}) {
         // The method label is read defensively (CLAUDE-SHROUD-24,
         // GROK-65 F3): a request whose property access itself throws
         // must not throw again inside this catch and escape the entry.
+        // It is named by the review core's rule (CLAUDE-SHROUD-101):
+        // slice 24 read it with String() coercion, so a request that
+        // failed before review with method ["connect"] — or an object
+        // whose toString returns "connect" — was logged as a "connect"
+        // request, indistinguishable in the mediator's own record from
+        // a genuine connect that had errored (probe on main a5c4f84).
+        // A non-string method is named by its JSON shape; a missing
+        // method keeps the "(none)" label.
         let methodLabel = "(unreadable)";
         try {
-          methodLabel = String(req?.method ?? "(none)");
+          methodLabel = req?.method == null ? "(none)" : reviewMethodLabel(req.method);
         } catch {
           // Keep "(unreadable)".
         }

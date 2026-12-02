@@ -35,7 +35,7 @@ test("the popup carries the exact footer and the honest simulated labelling", as
 
 test("the popup wires the real core and samples, textContent only, no network or storage", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\/src\/review\.mjs\?v=9"/);
+  assert.match(js, /from "\.\/src\/review\.mjs\?v=10"/);
   assert.match(js, /from "\.\/src\/samples\.mjs\?v=1"/);
   assert.match(js, /textContent/);
   assert.doesNotMatch(js, /innerHTML/);
@@ -46,14 +46,14 @@ test("the popup wires the real core and samples, textContent only, no network or
 
 test("the popup runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\/src\/mediate\.mjs\?v=1"/);
+  assert.match(js, /from "\.\/src\/mediate\.mjs\?v=2"/);
   assert.match(js, /createMediator/);
   assert.match(js, /createSimulatedWallet/);
   assert.match(js, /mediator\.log/);
   assert.doesNotMatch(js, /\bfetch\s*\(/);
   assert.doesNotMatch(js, /chrome\.storage|localStorage|sessionStorage/);
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup\.js\?v=13"/);
+  assert.match(html, /src="\.\/popup\.js\?v=14"/);
   assert.match(html, /id="log"/);
   assert.match(html, /simulated mediation layer/);
 });
