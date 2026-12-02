@@ -17,6 +17,23 @@
 
 import { reviewRequest, methodLabel as reviewMethodLabel } from "./review.mjs";
 
+// Freeze an entry all the way down (CLAUDE-SHROUD-114): slice 10
+// froze each log entry itself, but a freeze is shallow — an entry's
+// network is recorded as the reviewed value itself, so a request
+// with a non-string network (["preview"], blocked) left a nested
+// array any holder of the log could push into, rewriting the
+// mediator's own record of the network that was judged (probe on
+// main bc4ce52: log[0].network.push("mainnet") landed in the
+// mediator's next log read). Every value inside an entry is
+// frozen before the entry is; a cycle in a cloned value is
+// frozen once, not chased forever.
+function freezeDeep(value, seen = new Set()) {
+  if (value === null || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  for (const key of Object.keys(value)) freezeDeep(value[key], seen);
+  return Object.freeze(value);
+}
+
 // A simulated wallet stub. `calls` records every forwarded request in
 // order; each method answers with a canned simulated result. Nothing
 // here signs, proves, submits, or touches a network.
@@ -54,7 +71,9 @@ export function createMediator({ wallet, decide } = {}) {
   return {
     // The log is read-only from outside (CLAUDE-SHROUD-10, GROK-58 F7):
     // callers get a frozen copy of frozen entries, so no holder can
-    // append to or rewrite the mediator's own record.
+    // append to or rewrite the mediator's own record. The entries
+    // are frozen DEEP (CLAUDE-SHROUD-114): a shallow freeze left a
+    // nested network value writable from outside.
     get log() {
       return Object.freeze(entries.slice());
     },
@@ -90,7 +109,7 @@ export function createMediator({ wallet, decide } = {}) {
         } catch {
           // Keep "(unreadable)".
         }
-        entries.push(Object.freeze({
+        entries.push(freezeDeep({
           method: methodLabel,
           origin: null,
           network: null,
@@ -109,7 +128,7 @@ export function createMediator({ wallet, decide } = {}) {
         decision: null,
         forwarded: false,
       };
-      const record = () => entries.push(Object.freeze({ ...entry }));
+      const record = () => entries.push(freezeDeep({ ...entry }));
       if (review.risk === "blocked") {
         entry.decision = "blocked";
         record();

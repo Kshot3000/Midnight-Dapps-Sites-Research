@@ -160,6 +160,20 @@ test("the log cannot be rewritten from outside (CLAUDE-SHROUD-10, GROK-58 F7)", 
   assert.equal(mediator.log[0].decision, "approve");
 });
 
+test("a log entry's nested values cannot be rewritten from outside either (CLAUDE-SHROUD-114)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: () => "reject" });
+  // A non-string network is recorded on the entry as the value itself
+  // (its JSON shape is how the review names it), so the entry carries
+  // a nested array — the one field a shallow freeze does not reach.
+  await mediator.request({ method: "connect", origin: "https://a.example", network: ["preview"], params: {} });
+  assert.equal(mediator.log.length, 1);
+  assert.deepEqual(mediator.log[0].network, ["preview"]);
+  assert.throws(() => { mediator.log[0].network.push("mainnet"); }, TypeError);
+  assert.throws(() => { mediator.log[0].network[0] = "mainnet"; }, TypeError);
+  // The mediator's own record still shows the network that was judged.
+  assert.deepEqual(mediator.log[0].network, ["preview"]);
+});
+
 test("a request that fails before review still leaves a log entry (CLAUDE-SHROUD-16, GROK-61 F2)", async () => {
   const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   await assert.rejects(() => mediator.request({ method: "connect", network: "preview", params: { fn: () => {} } }));

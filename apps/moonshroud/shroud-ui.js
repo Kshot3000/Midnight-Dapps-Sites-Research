@@ -30,7 +30,7 @@
 
 import { reviewRequest, networkLabel } from "./src/review.mjs?v=12";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
-import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=2";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=3";
 
 const sampleList = document.querySelector("#sample-list");
 const resultsBox = document.querySelector("#results");
