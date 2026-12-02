@@ -25,7 +25,7 @@ byte-exact bucket padding (slice 18) + sealed-blob format version 2
 with part-binding and pre-derivation header validation — every v1
 vault and v1 backup is refused; migration is Forget + create
 (slice 19) +
-backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + passphrase confirmation on both surfaces (slice 33) + a Hide secret control inside the revealed box on both surfaces (slice 34) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a revealed-secret auto-hide 30 seconds after Reveal (slice 36) + an idle auto-lock after 1 minute without activity on either surface (slice 37) + the GROK-72 fix sweep: atomic entry edit and remove against a throwing write, a stale armed Remove cleared by Edit, and the edit-secret clears guarded on cancel and failed save (slice 38) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41) + an unshown-claim warning in the review core (slice 42) + unshown-transaction warnings for the balance and submit reviews (slice 43) + blank-detail warnings: a blank amount or a blank presentation challenge warns at reject level (slice 44) + an unshown-detail shares correction: a non-scalar amount and an unshown challenge no longer list anything as shown (slice 45) + an unshown-transaction proof warning for the proving-provider review (slice 46) + the GROK-74 fix sweep: the chrome-storage adapter decides expected echoes against the value the area will hold once its queued operations run, the popup's Forget ignores a click while one is in flight, and the honesty-boundary pin forbids reworded popup contradictions (slice 47) + the GROK-74 remaining-findings sweep: the Hide nothing-else-moves rule and the Hide button's hidden-until-reveal rule are behaviour-tested on both surfaces, the shipped popup restore is driven in the browser against a second vault arriving mid-write, Forget on an empty area is DOM-tested, and the surfaces' core-module imports carry a pinned cache key (slice 48) + an atomic add-entry fix: an entry add whose storage write fails no longer stays in memory to be sealed by the next write (slice 49) + a write-after-lock fix: a lock landing inside a write's sealing await refuses the write on a lock epoch, for every mutating method (slice 50) + the GROK-76 + GROK-78 fix sweep: per-function idle-arming pins, the Confirm armed-id pin on both surfaces, the review page hiding a stale custom-review error for every sample kind, both-method blank-recipient assertions, the shipped sign-data sample warning pins, and the sample-first paste mediation browser test (slice 51) + persistent-storage mid-queue coherence: an external change adopted mid-queue no longer diverges the adapter cache from the storage area (slice 52) + a drain-reconcile race fix: a write queued while the slice-52 reconcile read is in flight is no longer clobbered by it (slice 53) + the GROK-79 fix sweep: the popup hides a stale custom-review error when a sample is shown and clears the reviewed-only note on a refused paste, the popup custom-review browser test approves a sample before pasting and re-renders the log, the slice-43 test asserts no shares at all for an unshown transaction, a presentation lists its NightPass contract only when the request names one, and a usage hint lists the methods it names or says none are shown (slice 54) + the GROK-80 fix sweep: concurrent vault mutations are refused instead of last-writer-wins, the popup's flush-failure locks are vault-guarded and an external drop mid-write keeps its honest status, the failed-write adapter reset and the popup Forget re-entry guard are behaviour-tested, and this README gains the missing slice-50/51 sections with a derived Status-line pin (slice 55) + a refresh-reconcile race fix: an external change or a queued write arriving during a refresh() read is no longer clobbered by the refresh adopting its pre-change snapshot (slice 56) + the GROK-81 fix sweep: a refused paste on the review page hides the earlier reviewed-only note, Create-alone arming and the popup's Open arming are exercised by DOM steps on both surfaces, and this Status line's slice-51 entry is corrected from the popup to the review page (slice 57) + an initial-load race fix: the chrome-storage adapter registers its change listener before its first read and re-reads when a change arrives during the load, so an external commit or Forget in that window is no longer lost to a stale snapshot (slice 58) + a backup-restore race fix: concurrent imports into the same empty storage are serialised on a per-storage chain, so the second is refused instead of silently overwriting the first (slice 59) + the GROK-82 fix sweep: the slice-52 drain reconcile's three unpinned branches are behaviour-tested — the drain itself serves the external value before any flush rollback, `queued` moves with the reconcile so a later no-op write pushes no stale echo, and a failed reconcile read keeps the landed state (slice 60) + a vault-create race fix: concurrent creates on one storage, and a create racing a backup import, are serialised on one shared per-storage slot-claim chain, so the second claim is refused instead of silently overwriting the first (slice 61) + a stale-open fix: an open whose storage is replaced during its awaited unlock is refused instead of handing out the old vault, whose first write would have destroyed the replacement (slice 62) + a stale-write fix: a vault whose storage is replaced or forgotten by another surface after it was opened is refused at its next write instead of sealing its stale entries over the replacement (slice 63) + a flush-settle fix: the chrome-storage adapter's flush() now loops until the queue generation settles, so a write queued while a flush was awaiting is awaited by it too and its failure rejects the flush instead of being reported as persisted (slice 64) + a lock-epoch recheck fix: the vault core's persist() re-checks the lock epoch after its baseline re-read, immediately before the write, so a lock landing during that read refuses the write instead of sealing the change into storage after the key was dropped (slice 65) + an async-storage await fix: createVault's slot-claim read and persist()'s write are now awaited, so a promise-returning storage is judged on its value rather than its Promise and a seal only resolves once its write has landed (slice 66) + a lock-during-write rollback fix: persist() re-checks the lock epoch after its write lands and writes the baseline blob back when a lock landed during the write, so the lock wins over an in-flight seal for every mutating method (slice 67) + a rollback-recheck fix: persist()'s lock-during-write rollback re-reads the storage immediately before writing the baseline back, so a replacement that landed during the rollback's own verification read is left intact instead of being clobbered by the rollback (slice 69) + a post-write re-read fix: persist()'s slice-68 post-write check is confirmed by a second read immediately before the change commits, so a replacement that landed during the first read's resolution refuses the mutation instead of silently diverging memory from storage (slice 70) + a final-read lock fix: persist() re-checks the lock epoch after its final post-write confirmation read and rolls the write back when a lock landed during that read, so a lock at any point in the seal wins instead of the change staying sealed after the key was dropped (slice 71) + a baseline re-read fix: persist()'s slice-63 baseline check is confirmed by a second read immediately before the write, so a replacement that landed during the first read's resolution refuses the mutation instead of being sealed over by the stale vault's write (slice 73) + a backup-restore re-read fix: the import's emptiness check is confirmed by a second read immediately before its write and its write is confirmed by a double read after it lands, so a replacement landing during either resolution refuses the restore instead of being overwritten by it or silently replacing it (slice 74) + a backup-export re-read fix: the export's read is confirmed by a double re-read immediately before the backup is handed out, so a replacement landing during any of its reads' resolutions refuses the export instead of handing out a stale backup of a vault that no longer exists (slice 75) + a popup export-refresh fix: the popup's Export now re-reads the storage area before exporting, like Create / Open / Restore / Forget, so a replacement whose change event this window missed is the vault backed up, not the stale cached one (slice 77).** Nothing here connects to
+backup and storage-messaging fixes (slice 20) + a CI workflow that runs the app suite, the extension-sync check and the root guards (slice 21) + popup-backup flush rollback and guard fixes (slice 22) + DOM-driving browser tests for both surfaces (slice 23) + cross-instance vault coherence and flush fixes (slice 24) + a cache-key refresh pinned by a root guard (slice 25) + vault-validation and Forget-messaging fixes (slice 26) + an honesty-boundary persistence-claim correction (slice 27) + CI-guard hardening, a popup restore-rollback correction and restore-failure DOM coverage (slice 28) + a change-passphrase surface on both surfaces (slice 29) + the GROK-68 fix sweep: own-echo recognition for queued writes, an honest external-change status, and DOM coverage for the popup's external-change lock, failed-open clear and failed-add lock (slice 30) + entry edit and remove on both surfaces (slice 31) + a metadata-only entry filter on both surfaces (slice 32) + passphrase confirmation on both surfaces (slice 33) + a Hide secret control inside the revealed box on both surfaces (slice 34) + the GROK-70 + GROK-71 fix sweep: the honesty boundary states the popup's by-default persistence, the CI guard forbids step-level conditionals and failure-swallowing, change-passphrase is atomic against a throwing write, the echo multiset no longer leaks unechoable entries, and the popup's Forget reads before it clears (slice 35) + a revealed-secret auto-hide 30 seconds after Reveal (slice 36) + an idle auto-lock after 1 minute without activity on either surface (slice 37) + the GROK-72 fix sweep: atomic entry edit and remove against a throwing write, a stale armed Remove cleared by Edit, and the edit-secret clears guarded on cancel and failed save (slice 38) + a review-your-own-request panel on the review page: a pasted request is reviewed locally by the same core and never forwarded (slice 39) + incomplete-request warnings in the review core: a transfer, intent or signature whose recipient, amount or message is not shown warns at reject level (slice 40) + the review-your-own-request panel in the extension popup: the slice-39 panel on the popup surface, reviewed only and never mediated (slice 41) + an unshown-claim warning in the review core (slice 42) + unshown-transaction warnings for the balance and submit reviews (slice 43) + blank-detail warnings: a blank amount or a blank presentation challenge warns at reject level (slice 44) + an unshown-detail shares correction: a non-scalar amount and an unshown challenge no longer list anything as shown (slice 45) + an unshown-transaction proof warning for the proving-provider review (slice 46) + the GROK-74 fix sweep: the chrome-storage adapter decides expected echoes against the value the area will hold once its queued operations run, the popup's Forget ignores a click while one is in flight, and the honesty-boundary pin forbids reworded popup contradictions (slice 47) + the GROK-74 remaining-findings sweep: the Hide nothing-else-moves rule and the Hide button's hidden-until-reveal rule are behaviour-tested on both surfaces, the shipped popup restore is driven in the browser against a second vault arriving mid-write, Forget on an empty area is DOM-tested, and the surfaces' core-module imports carry a pinned cache key (slice 48) + an atomic add-entry fix: an entry add whose storage write fails no longer stays in memory to be sealed by the next write (slice 49) + a write-after-lock fix: a lock landing inside a write's sealing await refuses the write on a lock epoch, for every mutating method (slice 50) + the GROK-76 + GROK-78 fix sweep: per-function idle-arming pins, the Confirm armed-id pin on both surfaces, the review page hiding a stale custom-review error for every sample kind, both-method blank-recipient assertions, the shipped sign-data sample warning pins, and the sample-first paste mediation browser test (slice 51) + persistent-storage mid-queue coherence: an external change adopted mid-queue no longer diverges the adapter cache from the storage area (slice 52) + a drain-reconcile race fix: a write queued while the slice-52 reconcile read is in flight is no longer clobbered by it (slice 53) + the GROK-79 fix sweep: the popup hides a stale custom-review error when a sample is shown and clears the reviewed-only note on a refused paste, the popup custom-review browser test approves a sample before pasting and re-renders the log, the slice-43 test asserts no shares at all for an unshown transaction, a presentation lists its NightPass contract only when the request names one, and a usage hint lists the methods it names or says none are shown (slice 54) + the GROK-80 fix sweep: concurrent vault mutations are refused instead of last-writer-wins, the popup's flush-failure locks are vault-guarded and an external drop mid-write keeps its honest status, the failed-write adapter reset and the popup Forget re-entry guard are behaviour-tested, and this README gains the missing slice-50/51 sections with a derived Status-line pin (slice 55) + a refresh-reconcile race fix: an external change or a queued write arriving during a refresh() read is no longer clobbered by the refresh adopting its pre-change snapshot (slice 56) + the GROK-81 fix sweep: a refused paste on the review page hides the earlier reviewed-only note, Create-alone arming and the popup's Open arming are exercised by DOM steps on both surfaces, and this Status line's slice-51 entry is corrected from the popup to the review page (slice 57) + an initial-load race fix: the chrome-storage adapter registers its change listener before its first read and re-reads when a change arrives during the load, so an external commit or Forget in that window is no longer lost to a stale snapshot (slice 58) + a backup-restore race fix: concurrent imports into the same empty storage are serialised on a per-storage chain, so the second is refused instead of silently overwriting the first (slice 59) + the GROK-82 fix sweep: the slice-52 drain reconcile's three unpinned branches are behaviour-tested — the drain itself serves the external value before any flush rollback, `queued` moves with the reconcile so a later no-op write pushes no stale echo, and a failed reconcile read keeps the landed state (slice 60) + a vault-create race fix: concurrent creates on one storage, and a create racing a backup import, are serialised on one shared per-storage slot-claim chain, so the second claim is refused instead of silently overwriting the first (slice 61) + a stale-open fix: an open whose storage is replaced during its awaited unlock is refused instead of handing out the old vault, whose first write would have destroyed the replacement (slice 62) + a stale-write fix: a vault whose storage is replaced or forgotten by another surface after it was opened is refused at its next write instead of sealing its stale entries over the replacement (slice 63) + a flush-settle fix: the chrome-storage adapter's flush() now loops until the queue generation settles, so a write queued while a flush was awaiting is awaited by it too and its failure rejects the flush instead of being reported as persisted (slice 64) + a lock-epoch recheck fix: the vault core's persist() re-checks the lock epoch after its baseline re-read, immediately before the write, so a lock landing during that read refuses the write instead of sealing the change into storage after the key was dropped (slice 65) + an async-storage await fix: createVault's slot-claim read and persist()'s write are now awaited, so a promise-returning storage is judged on its value rather than its Promise and a seal only resolves once its write has landed (slice 66) + a lock-during-write rollback fix: persist() re-checks the lock epoch after its write lands and writes the baseline blob back when a lock landed during the write, so the lock wins over an in-flight seal for every mutating method (slice 67) + a post-write re-read fix: persist() re-reads the storage after its write lands and refuses when a replacement landed during the write's resolution, so a mutation no longer fulfills over a vault it no longer holds (slice 68) + a rollback-recheck fix: persist()'s lock-during-write rollback re-reads the storage immediately before writing the baseline back, so a replacement that landed during the rollback's own verification read is left intact instead of being clobbered by the rollback (slice 69) + a post-write re-read fix: persist()'s slice-68 post-write check is confirmed by a second read immediately before the change commits, so a replacement that landed during the first read's resolution refuses the mutation instead of silently diverging memory from storage (slice 70) + a final-read lock fix: persist() re-checks the lock epoch after its final post-write confirmation read and rolls the write back when a lock landed during that read, so a lock at any point in the seal wins instead of the change staying sealed after the key was dropped (slice 71) + an open confirmation re-read fix: openVault re-reads immediately before handing the vault out, so a replacement landing during its confirmation read's resolution refuses the open instead of resurrecting the replaced vault in memory (slice 72) + a baseline re-read fix: persist()'s slice-63 baseline check is confirmed by a second read immediately before the write, so a replacement that landed during the first read's resolution refuses the mutation instead of being sealed over by the stale vault's write (slice 73) + a backup-restore re-read fix: the import's emptiness check is confirmed by a second read immediately before its write and its write is confirmed by a double read after it lands, so a replacement landing during either resolution refuses the restore instead of being overwritten by it or silently replacing it (slice 74) + a backup-export re-read fix: the export's read is confirmed by a double re-read immediately before the backup is handed out, so a replacement landing during any of its reads' resolutions refuses the export instead of handing out a stale backup of a vault that no longer exists (slice 75) + a refresh queue-settle fix: the chrome-storage adapter's refresh() settles its whole write queue before capturing the generation its read is judged against, so a write queued during its settle await is no longer invisible to that generation (slice 76) + a popup export-refresh fix: the popup's Export now re-reads the storage area before exporting, like Create / Open / Restore / Forget, so a replacement whose change event this window missed is the vault backed up, not the stale cached one (slice 77) + a missing-sections doc sweep: the README sections and Status entries that slices 68, 72 and 76 shipped without are restored from their board rows and code comments, and the boundary guard now requires the documented slices from 47 on to be contiguous, so an undocumented slice fails the suite instead of waiting for a later sweep (slice 78).** Nothing here connects to
 a wallet, a network, or a real site. Every sample request is
 schematic sample data. Networks named are Preview / Preprod (testnets).
 
@@ -2108,6 +2108,46 @@ re-pinned). `extension/src/vault.mjs` is re-synced
 byte-identical. Everything here is still **simulated**: no live
 Preview (testnet) run is claimed for this fix.
 
+## Post-write re-read fix (slice 68)
+
+Every persist() check guarded a point up to and including
+the write, but nothing re-read the storage AFTER the write
+resolved. A replacement landing while the write was in
+flight — after this persist's own write had landed, before
+its resolution reached persist — left the storage holding
+another surface's vault while the mutation still fulfilled
+and committed its change in memory: the caller was told the
+change was sealed, the in-memory vault listed an entry the
+stored vault has never held, and the two silently diverged
+until the NEXT mutation tripped the slice-63 baseline check
+(probe on main 1e927fe: write lands, replacement lands
+during the write's resolution, release — the add fulfilled,
+storage held the replacement, memory held the entry).
+persist() now re-reads after the slice-67 epoch check and
+refuses when the storage no longer holds the blob just
+written: the mutation does not commit (the persist-first
+callers assign only on success), lastStoredBlob keeps the
+old baseline so every later mutation refuses at the
+slice-63 check instead of sealing over the replacement,
+and the replacement itself is left exactly as it landed.
+The same refusal covers a create's seal (sealNew runs
+through persist). Honest residual: a replacement whose own
+write is still in flight underneath this one is outside
+what a read/write adapter contract can order — stated in
+the code, not hidden. The vault tests pin the fix, verified
+to fail on the pre-fix core (exactly the 3 slice-68 tests)
+and pass post-fix. Cache keys moved with the changed core
+module: the `vault.mjs` imports in both vault surfaces move
+to `?v=11`, and the importing scripts' own keys move to
+`vault-ui.js?v=27` and `popup-vault.js?v=33` (the HTML, the
+app pins and the root guard, whose core fingerprint is
+re-pinned). `extension/src/vault.mjs` is re-synced
+byte-identical. Everything here is still **simulated**: no
+live Preview (testnet) run is claimed for this fix. (This
+section was restored by slice 78 — slice 68 shipped with
+no README section and no Status-line entry; its board row
+and code comments were its record until now.)
+
 ## Rollback-recheck fix (slice 69)
 
 Slice 67's rollback writes the baseline blob back when a lock
@@ -2199,6 +2239,44 @@ guard, whose core fingerprint is re-pinned).
 Everything here is still **simulated**: no
 live Preview (testnet) run is claimed for this fix.
 
+## Open confirmation re-read fix (slice 72)
+
+openVault's slice-62 post-unlock confirmation is a single
+awaited read, and its snapshot can predate a replacement
+that lands while it is resolving — the open then handed
+out the STALE vault over a storage that no longer holds
+its blob: a Forget + re-create landing in that window
+resurrected the forgotten vault's entries in memory, the
+slice-58 sin one layer up (probe on main 4d888b8:
+confirmation read snapshot-gated, storage forgotten and
+re-created during its resolution, release — the open
+fulfilled and listed the forgotten entry while storage
+held the replacement). openVault now re-reads immediately
+before handing the vault out — the slice-70 double-read
+rule, applied to the open — and refuses on the same
+slice-62 error when the fresh read no longer holds the
+blob that was unlocked; the replacement is left exactly as
+it landed. A replacement whose own write lands after this
+final read is outside what a read/write adapter contract
+can order — the slice-68 residual, stated honestly, not
+hidden; the handed-out vault's first write still refuses
+at the slice-63 baseline check in that case, so the
+replacement can never be overwritten by it. The vault
+tests pin the fix, verified to fail on the pre-fix core
+(exactly the 2 slice-72 tests) and pass post-fix. Cache
+keys moved with the changed core module: the `vault.mjs`
+imports in both vault surfaces move to `?v=15`, and the
+importing scripts' own keys move to `vault-ui.js?v=31` and
+`popup-vault.js?v=37` (the HTML, the app pins and the root
+guard, whose core fingerprint is re-pinned).
+`extension/src/vault.mjs` is re-synced byte-identical.
+Everything here is still **simulated**: no live
+Preview (testnet) run is claimed for this fix. (This
+section was restored by slice 78 — slice 72 shipped with
+no README
+section and no Status-line entry; its board row and code
+comments were its record until now.)
+
 ## Baseline re-read fix (slice 73)
 
 Slice 63's baseline check is a single awaited read, and its
@@ -2232,7 +2310,8 @@ byte-identical. Everything here is still **simulated**: no
 live Preview (testnet) run is claimed for this fix. (Doc
 note: slice 72, like slice 68 before it, shipped with no
 README section and no Status-line entry — its board row and
-code comments are its record; flagged here for a later sweep.)
+code comments were its record; the missing sections and
+Status entries were restored by slice 78.)
 
 ## Backup-restore re-read fix (slice 74)
 
@@ -2316,6 +2395,44 @@ is re-pinned). `extension/src/backup.mjs` is re-synced
 byte-identical. Everything here is still **simulated**:
 no live Preview (testnet) run is claimed for this fix.
 
+## Refresh queue-settle fix (slice 76)
+
+The chrome-storage adapter's refresh() settled its queue
+by awaiting the `chain` snapshot taken when refresh
+started — the slice-64 flush bug, one caller over. A write
+or clear queued while that settle await was in flight was
+queued BEFORE refresh captured its queue generation, so
+neither the generation check nor the pending count could
+see it when it landed during refresh's read: the counts
+settled back to zero and refresh adopted its pre-write
+snapshot over the queued change, leaving cache and storage
+area permanently diverged (probe on the slice-75 tree:
+write A gated in flight, refresh started, write B queued
+during its settle await, A released, B landed during the
+refresh read's resolution, release — refresh returned true
+and the cache served the superseded blob; the same
+sequence with a Forget left refresh resurrecting the
+forgotten vault in cache). refresh() now settles the
+slice-64 way — looping until the chain it awaited is still
+the whole chain and the generation has stopped moving —
+before capturing the generation its read is judged
+against. Honest residual (the slice-68 one): a change
+whose own write is still in flight underneath the final
+read is outside what a read/write adapter contract can
+order. The adapter tests pin the fix, verified to fail on
+the pre-fix module (exactly the 2 slice-76 tests) and pass
+post-fix. Cache keys moved with the changed module: the
+`chrome-storage.mjs` import in the popup moves to `?v=7`,
+and the popup script's own key moves to `popup-vault.js?v=41`
+(the HTML, the app pins and the root guard, whose core
+fingerprint is re-pinned). `extension/src/chrome-storage.mjs`
+is re-synced byte-identical. Everything here is still
+**simulated**: no live Preview (testnet) run is claimed
+for this fix. (This section was restored by slice 78 —
+slice 76 shipped with no README section and no Status-line
+entry; its board row and code comments were its record
+until now.)
+
 ## Popup export-refresh fix (slice 77)
 
 Slice 75 fixed the backup export inside the core — and on
@@ -2349,9 +2466,30 @@ guard, whose core fingerprint is re-pinned). No core
 module changed, so no `extension/src/` re-sync applies.
 Doc note: slice 76, like slices 68 and 72 before it,
 shipped with no README section and no Status-line entry —
-flagged here for a later sweep, as slice 73's section did
-for slice 72. Everything here is still **simulated**: no
+the missing sections and Status entries for all three were
+restored by slice 78, and the boundary guard now fails the
+suite on an undocumented slice. Everything here is still **simulated**: no
 live Preview (testnet) run is claimed for this fix.
+
+## Missing-sections doc sweep (slice 78)
+
+Three shipped slices — 68, 72 and 76 — landed with no
+README section and no Status-line entry; each later
+section flagged the gap "for a later sweep", and the
+slice-55 derived pin could not catch it, because it only
+checks that DOCUMENTED slices appear in the Status line —
+an undocumented slice is invisible to it. This sweep
+restores the three sections and Status entries from their
+board rows and code comments (the fixes themselves are
+unchanged; no code in this slice), and closes the class:
+the boundary guard now requires the documented slices
+from 47 on to be CONTIGUOUS up to the latest one, so the
+next slice that ships without its section fails the app
+suite in its own PR instead of being flagged for a later
+sweep. The new pin is verified to fail on the pre-sweep
+README (slices 68, 72 and 76 undocumented) and pass
+post-sweep. Everything here is still **simulated**: no
+live Preview (testnet) run is claimed for this sweep.
 
 ## Live Preview (testnet) mediation run (CLAUDE-LIVE-8)
 
