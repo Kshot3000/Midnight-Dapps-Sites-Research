@@ -152,7 +152,11 @@ export function createMemoryStorage() {
   };
 }
 
-function requireStorage(storage) {
+// Exported for backup.mjs (CLAUDE-SHROUD-105): the backup
+// entry points rest on the same adapter shape, so they refuse
+// a missing or malformed storage with this same error instead
+// of dying on a raw TypeError inside their first read.
+export function requireStorage(storage) {
   if (!storage || typeof storage.read !== "function" || typeof storage.write !== "function") {
     throw new Error("the vault requires a storage adapter with read/write/clear");
   }

@@ -98,7 +98,7 @@ test("slices 18-20 still hold the boundaries the brief marks PASS", () => {
   assert.match(core, /const MAX_ITERATIONS = 10_000_000;/);
   // C13: restore runs the core's validation; both copies at version 2.
   const restore = code(backup);
-  assert.match(restore, /import \{ claimVaultSlot, validateBlob \} from "\.\/vault\.mjs";/);
+  assert.match(restore, /import \{ claimVaultSlot, requireStorage, validateBlob \} from "\.\/vault\.mjs";/);
   assert.match(restore, /validateBlob\(canonical\);/);
   assert.match(restore, /const FORMAT_VERSION = 2;/);
   // C6: extension copies byte-identical.
