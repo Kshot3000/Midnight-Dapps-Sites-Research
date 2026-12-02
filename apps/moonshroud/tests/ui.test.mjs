@@ -40,7 +40,7 @@ test("the page states the simulation and the honesty boundary before any result"
 
 test("the UI wires the real reviewer and samples, rendering with textContent only", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/review\.mjs\?v=9"/);
+  assert.match(ui, /from "\.\/src\/review\.mjs\?v=10"/);
   assert.match(ui, /from "\.\/src\/samples\.mjs\?v=1"/);
   assert.match(ui, /textContent/);
   assert.doesNotMatch(ui, /innerHTML/);
@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=14"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=15"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
@@ -83,7 +83,7 @@ test("showing a sample hides a stale custom-review error line (CLAUDE-SHROUD-51,
 
 test("the UI runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/mediate\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/mediate\.mjs\?v=2"/);
   assert.match(ui, /createMediator/);
   assert.match(ui, /createSimulatedWallet/);
   assert.match(ui, /mediator\.log/);

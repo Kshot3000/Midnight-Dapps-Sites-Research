@@ -61,8 +61,10 @@ function networkLabel(network, unsetLabel) {
 // the warning called it an unknown method named "connect", a
 // method that IS known (probe on main 33ba5db). The slice-95/96
 // rule applies to every field: a non-string value is named by
-// its JSON shape, never by its coercion.
-function methodLabel(method) {
+// its JSON shape, never by its coercion. Exported for the
+// mediation layer's error log (CLAUDE-SHROUD-101), which names a
+// request that failed before review by this same rule.
+export function methodLabel(method) {
   if (typeof method === "string") return method;
   return JSON.stringify(method) ?? String(method);
 }
