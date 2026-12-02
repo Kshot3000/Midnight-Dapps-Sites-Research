@@ -1708,3 +1708,42 @@ test("an entry origin is stored trimmed, and a blank origin is stored as null (C
     [null, null],
   );
 });
+
+test("a stored entry origin is normalised on open — padded trimmed, blank read as null (CLAUDE-SHROUD-108)", async () => {
+  // Slice 107 normalised origins at the write boundary, but a
+  // blob sealed before that fix (or by another writer of this
+  // format) still carries a padded or whitespace-only origin,
+  // and open handed it out verbatim — and every later persist
+  // re-sealed it verbatim. These payloads are hand-sealed in
+  // the vault's exact format (the sealRawPayload helper above),
+  // so they decrypt cleanly; only the open-side normalisation
+  // can put them in stored form.
+  const entries = [
+    { id: "entry-padded", kind: "sign-in", label: "Padded-origin sample", secret: "invented secret", origin: "  https://example.invalid  " },
+    { id: "entry-blank", kind: "note", label: "Blank-origin sample", secret: "invented secret", origin: "   " },
+    { id: "entry-clean", kind: "note", label: "Clean-origin sample", secret: "invented secret", origin: "https://clean.example.invalid" },
+    { id: "entry-none", kind: "note", label: "No-origin sample", secret: "invented secret", origin: null },
+  ];
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries }));
+  const vault = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(
+    vault.listEntries().map((e) => [e.id, e.origin]),
+    [
+      ["entry-padded", "https://example.invalid"],
+      ["entry-blank", null],
+      ["entry-clean", "https://clean.example.invalid"],
+      ["entry-none", null],
+    ],
+  );
+  assert.equal(vault.getEntry("entry-padded").origin, "https://example.invalid");
+  assert.equal(vault.getEntry("entry-blank").origin, null);
+  // The normalised form is what the next persist seals: after an
+  // unrelated change and a reopen, the origins are still in
+  // stored form — the padded and blank forms never come back.
+  await vault.addEntry({ ...SAMPLE, label: "Unrelated change" });
+  vault.lock();
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.equal(reopened.getEntry("entry-padded").origin, "https://example.invalid");
+  assert.equal(reopened.getEntry("entry-blank").origin, null);
+});
