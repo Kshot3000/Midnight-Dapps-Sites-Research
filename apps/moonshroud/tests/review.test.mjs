@@ -664,3 +664,15 @@ test("slice 98: padded shown details display trimmed", () => {
   assert.ok(pc.proves.includes('the claim "over-21" holds for your credential — yes/no only'));
   assert.ok(pc.shares.includes("which NightPass contract the credential belongs to: nightpass (public)"));
 });
+
+// CLAUDE-SHROUD-99: the hintUsage method list is a shown detail
+// too — slice 98 trimmed every other shown detail, but the usage
+// hint's methods were filtered by their trimmed value (blank
+// entries dropped, slice 54) yet joined RAW, so a padded method
+// name displayed with padding the judgement had discarded.
+test("slice 99: padded hintUsage method names display trimmed", () => {
+  const r = reviewRequest({ method: "hintUsage", origin: "https://x.example", network: "preview", params: { methods: ["  connect  ", " signData "] } });
+  assert.deepEqual(r.shares.slice(0, 1), ["which connector methods the site says it intends to use: connect, signData"]);
+  const blank = reviewRequest({ method: "hintUsage", origin: "https://x.example", network: "preview", params: { methods: ["   "] } });
+  assert.ok(blank.shares.includes("that the site says it intends to use connector methods — no method list is shown in this request"), "a blank-only method list still counts as no list shown (slice 54)");
+});

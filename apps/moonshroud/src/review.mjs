@@ -127,8 +127,14 @@ const REVIEWERS = {
     // a list is shared that the user cannot see. A usage hint
     // grants no access, so the review stays low either way.
     const p = req.params ?? {};
+    // The method names are shown details (CLAUDE-SHROUD-99):
+    // slice 54 filtered them by their trimmed value but slice 98's
+    // trim-on-display pass missed this list — the names were joined
+    // raw, so a padded name ("  connect  ") displayed with padding
+    // the filter had discarded. The names shown are the names
+    // judged: trimmed.
     const methods = Array.isArray(p.methods)
-      ? p.methods.filter((m) => typeof m === "string" && m.trim())
+      ? p.methods.filter((m) => typeof m === "string" && m.trim()).map((m) => m.trim())
       : [];
     if (methods.length) {
       r.shares.push(`which connector methods the site says it intends to use: ${methods.join(", ")}`);
