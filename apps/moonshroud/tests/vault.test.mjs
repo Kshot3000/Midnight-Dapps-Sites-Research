@@ -1565,6 +1565,36 @@ test("a handed-out vault exposes no internal sealNew / unlockWith entry points (
   assert.equal(opened.getEntry(opened.listEntries()[0].id).secret, SAMPLE.secret);
 });
 
+test("create and open refuse a storage adapter with no clear, up front (CLAUDE-SHROUD-113)", async () => {
+  // requireStorage's own error names the adapter shape
+  // read/write/clear, but the check tested only read and write:
+  // an adapter carrying both and no clear was accepted, the
+  // vault sealed and opened over it, and the missing member
+  // surfaced only later — the surfaces' Forget calls
+  // storage.clear() directly, where it died on a raw TypeError
+  // ("storage.clear is not a function") instead of the vault's
+  // adapter error at the entry point (probe on main 82dc795).
+  // A non-function clear is the same refusal.
+  const inner = createMemoryStorage();
+  for (const bad of [
+    { read: inner.read, write: inner.write },
+    { read: inner.read, write: inner.write, clear: "yes" },
+  ]) {
+    await assert.rejects(
+      () => createVault({ passphrase: PASS, storage: bad, ...FAST }),
+      /the vault requires a storage adapter with read\/write\/clear/,
+    );
+    await assert.rejects(
+      () => openVault({ passphrase: PASS, storage: bad }),
+      /the vault requires a storage adapter with read\/write\/clear/,
+    );
+  }
+  // An adapter carrying all three still works end to end.
+  const good = { read: inner.read, write: inner.write, clear: inner.clear };
+  const vault = await createVault({ passphrase: PASS, storage: good, ...FAST });
+  assert.equal(vault.isUnlocked(), true);
+});
+
 test("a decryptable payload with duplicate entry ids is refused as corrupted (CLAUDE-SHROUD-89)", async () => {
   const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
   const storage = createMemoryStorage();
