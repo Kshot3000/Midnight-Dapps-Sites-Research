@@ -676,6 +676,25 @@ async function buildVault({ storage, iterations }) {
         if (entry === null || typeof entry !== "object" || typeof entry.id !== "string" || entry.id.length === 0 || seenIds.has(entry.id)) {
           throw new Error("wrong passphrase or corrupted vault");
         }
+        // CLAUDE-SHROUD-90: slice 89 checked each field's VALUE
+        // but not the entry's exact SHAPE — an entry carrying a
+        // field this core never writes opened, was handed out by
+        // getEntry, and was re-sealed verbatim by every later
+        // persist, so foreign data rode inside the vault forever;
+        // and an entry missing `origin` (which addEntry always
+        // writes, as null when unset) opened and listed with the
+        // field absent (probe on main 59344a8, payloads sealed
+        // in this exact format). An entry this core sealed
+        // carries exactly the five fields addEntry writes — no
+        // more, no fewer — and anything else is refused on the
+        // same corruption error.
+        const entryKeys = Object.keys(entry);
+        if (
+          entryKeys.length !== 5 ||
+          !entryKeys.every((k) => k === "id" || k === "kind" || k === "label" || k === "secret" || k === "origin")
+        ) {
+          throw new Error("wrong passphrase or corrupted vault");
+        }
         seenIds.add(entry.id);
         try {
           validateEntryFields(entry);

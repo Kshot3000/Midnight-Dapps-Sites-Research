@@ -1532,6 +1532,20 @@ test("a decryptable payload with duplicate entry ids is refused as corrupted (CL
   await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
 });
 
+test("a decryptable payload whose entry carries a field this core never writes is refused as corrupted (CLAUDE-SHROUD-90)", async () => {
+  const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null, role: "admin" };
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries: [entry] }));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+});
+
+test("a decryptable payload whose entry is missing a field this core always writes is refused as corrupted (CLAUDE-SHROUD-90)", async () => {
+  const { origin, ...noOrigin } = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries: [noOrigin] }));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+});
+
 test("a well-formed hand-sealed payload still opens (CLAUDE-SHROUD-89)", async () => {
   const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
   const storage = createMemoryStorage();
