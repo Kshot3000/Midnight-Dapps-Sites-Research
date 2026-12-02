@@ -75,7 +75,16 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   ) {
     throw new Error("the chrome storage adapter requires an area with get/set/remove");
   }
-  if (typeof key !== "string" || key.length === 0) {
+  // A blank key is no key (CLAUDE-SHROUD-110): the check measured
+  // raw length, so a whitespace-only key passed and the vault was
+  // stored under "  " — a key no surface names, colliding with
+  // any other blank-keyed value in the same storage area. Blank
+  // counts as none, as with origins (slice 16), amounts
+  // (slice 44), passphrases (slice 106) and entry fields
+  // (slice 107); a key with content keeps its surrounding
+  // spaces — the key itself is never trimmed. The web storage
+  // adapter's identical check is fixed in the same slice.
+  if (typeof key !== "string" || key.trim().length === 0) {
     throw new Error("the chrome storage adapter requires a non-empty key");
   }
   // CLAUDE-SHROUD-58: the initial load is a storage-area read

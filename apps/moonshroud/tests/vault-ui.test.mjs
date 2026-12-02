@@ -44,7 +44,7 @@ test("the vault surface flow works end to end through the real core", async () =
 
 test("the page loads the vault surface as a local module with cache-bust keys", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/vault-ui.js\?v=42"/);
+  assert.match(html, /src="\.\/vault-ui.js\?v=43"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
   assert.match(html, /id="vault"/);
   assert.match(html, /id="vault-passphrase"/);
@@ -184,7 +184,7 @@ test("the page states the vault surface honesty boundary in plain text", async (
 test("the vault surface wires the real core, memory by default and persistent only on opt-in, textContent only", async () => {
   const ui = await read("../vault-ui.js");
   assert.match(ui, /from "\.\/src\/vault.mjs\?v=24"/);
-  assert.match(ui, /from "\.\/src\/storage\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/storage\.mjs\?v=2"/);
   assert.match(ui, /from "\.\/src\/backup\.mjs\?v=6"/);
   assert.match(ui, /function backupStorage\(\) \{\n  return persistCheckbox\.checked/);
   assert.doesNotMatch(ui.slice(ui.indexOf("async function exportBackup"), ui.indexOf("createButton.addEventListener")), /pickStorage\(\)/);

@@ -35,6 +35,11 @@ test("the adapter refuses a backend without the Web Storage shape", () => {
   assert.throws(() => createWebStorage({ backend: {} }), /getItem\/setItem\/removeItem/);
   assert.throws(() => createWebStorage({}), /getItem\/setItem\/removeItem/);
   assert.throws(() => createWebStorage({ backend: fakeBackend(), key: "" }), /non-empty key/);
+  // A blank key is no key (CLAUDE-SHROUD-110): a whitespace-only
+  // key passed the raw-length check and stored the vault under
+  // "   ", a key no surface names.
+  assert.throws(() => createWebStorage({ backend: fakeBackend(), key: "   " }), /non-empty key/);
+  assert.throws(() => createWebStorage({ backend: fakeBackend(), key: "\t\n" }), /non-empty key/);
 });
 
 // The slice-11 promise, exercised end to end: a vault created over
