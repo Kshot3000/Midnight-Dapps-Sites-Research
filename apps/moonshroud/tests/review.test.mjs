@@ -321,3 +321,58 @@ test("a blank or whitespace origin is no origin at all (CLAUDE-SHROUD-16, GROK-6
   assert.equal(c.origin, null);
   assert.ok(c.warnings.some((w) => w.includes("no origin supplied")));
 });
+
+test("the warning-free read reviews pin their exact shares, keeps-private and low risk (CLAUDE-SHROUD-84)", () => {
+  // Slice-84 pin sweep: the simple read reviewers were covered only
+  // by the surface test (the method exists) and the default-reject
+  // test — their actual disclosure text rested on the code alone.
+  // Pin each one's exact shares / keeps-private, no proves, no
+  // warnings, low risk.
+  const cases = [
+    ["getConnectionStatus", ["whether the wallet is currently connected"], ["your addresses, balances and history"]],
+    ["getConfiguration", ["the wallet's network configuration (which network it is set to)"], ["your addresses, balances and history"]],
+    ["getShieldedBalances", ["your shielded balance totals"], ["which transactions built those balances"]],
+    ["getDustBalance", ["your DUST balance total (fee capacity)"], ["the NIGHT that generates that DUST and its registration state"]],
+  ];
+  for (const [method, shares, keepsPrivate] of cases) {
+    const r = reviewRequest({ method, origin: "https://workshop.example", network: "preview" });
+    assert.deepEqual(r.shares, shares, method);
+    assert.deepEqual(r.proves, [], method);
+    assert.deepEqual(r.keepsPrivate, keepsPrivate, method);
+    assert.deepEqual(r.warnings, [], method);
+    assert.equal(r.risk, "low", method);
+  }
+});
+
+test("the warned read reviews pin their exact shares, keeps-private, warnings and medium risk (CLAUDE-SHROUD-84)", () => {
+  // The read reviewers that carry a recognition / linkability /
+  // fingerprint warning review medium on that warning alone — pin
+  // the exact warning text alongside the shares and keeps-private.
+  const cases = [
+    ["getShieldedAddresses", ["your shielded address for this session"], ["which transactions and balances belong to that address"], ["a shielded address you hand to a site can be recognised by that site on later visits"]],
+    ["getUnshieldedAddress", ["your unshielded wallet address (public, linkable across sites)"], ["your shielded addresses and private state"], ["the unshielded address is public and linkable — every site you give it to can correlate you"]],
+    ["getDustAddress", ["your DUST address"], ["your shielded and unshielded addresses"], ["a DUST address you hand to a site can be recognised by that site on later visits"]],
+    ["getTxHistory", ["your transaction history entries the wallet returns"], ["witness data and private state behind those transactions"], ["transaction history is a rich fingerprint — a site can correlate it across visits"]],
+  ];
+  for (const [method, shares, keepsPrivate, warnings] of cases) {
+    const r = reviewRequest({ method, origin: "https://workshop.example", network: "preview" });
+    assert.deepEqual(r.shares, shares, method);
+    assert.deepEqual(r.proves, [], method);
+    assert.deepEqual(r.keepsPrivate, keepsPrivate, method);
+    assert.deepEqual(r.warnings, warnings, method);
+    assert.equal(r.risk, "medium", method);
+  }
+});
+
+test("getUnshieldedBalances shares the totals and their linkable address, and keeps nothing listed private (CLAUDE-SHROUD-84)", () => {
+  // The one read review with an empty keeps-private list: the
+  // balances and the address they belong to are public-chain data,
+  // so the review lists nothing as kept private — pin that as the
+  // honest current behaviour, not an oversight to fill in silently.
+  const r = reviewRequest({ method: "getUnshieldedBalances", origin: "https://workshop.example", network: "preview" });
+  assert.deepEqual(r.shares, ["your unshielded balance totals", "the unshielded address those balances belong to (public, linkable)"]);
+  assert.deepEqual(r.proves, []);
+  assert.deepEqual(r.keepsPrivate, []);
+  assert.deepEqual(r.warnings, ["unshielded balances are public-chain data; the site can correlate them"]);
+  assert.equal(r.risk, "medium");
+});
