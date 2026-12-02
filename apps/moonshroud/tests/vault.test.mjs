@@ -1628,3 +1628,33 @@ test("updateEntry refuses a non-object patch and any field it does not write, an
   assert.equal(updated.label, "Renamed sample");
   assert.equal(updated.id, added.id);
 });
+
+test("a whitespace-only passphrase is refused at create, open and change — blank is no passphrase (CLAUDE-SHROUD-106)", async () => {
+  // Pre-fix the check measured raw length, so "   " sealed a vault
+  // and a change to "   " re-sealed an existing vault under spaces.
+  for (const blank of [" ", "   ", "\t\n "]) {
+    const storage = createMemoryStorage();
+    await assert.rejects(() => createVault({ passphrase: blank, storage, ...FAST }), /a non-empty passphrase is required/);
+    assert.equal(storage.read(), null);
+  }
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const blobBefore = storage.read();
+  await assert.rejects(() => vault.changePassphrase("   "), /a non-empty passphrase is required/);
+  // The refused change seals nothing: the old passphrase still opens.
+  assert.equal(storage.read(), blobBefore);
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(reopened.listEntries(), []);
+  // openVault refuses a blank passphrase with the same error, before
+  // any "wrong passphrase" verdict.
+  await assert.rejects(() => openVault({ passphrase: "  ", storage }), /a non-empty passphrase is required/);
+});
+
+test("a passphrase with content keeps its surrounding spaces — never trimmed for key derivation (CLAUDE-SHROUD-106)", async () => {
+  const storage = createMemoryStorage();
+  await createVault({ passphrase: " spaced pass ", storage, ...FAST });
+  const opened = await openVault({ passphrase: " spaced pass ", storage });
+  assert.deepEqual(opened.listEntries(), []);
+  // The trimmed string is a DIFFERENT passphrase and must fail.
+  await assert.rejects(() => openVault({ passphrase: "spaced pass", storage }), /wrong passphrase or corrupted vault/);
+});

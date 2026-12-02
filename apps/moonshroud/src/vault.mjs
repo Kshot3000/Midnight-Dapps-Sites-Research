@@ -287,7 +287,16 @@ export function validateBlob(blob) {
 }
 
 function requirePassphrase(passphrase) {
-  if (typeof passphrase !== "string" || passphrase.length === 0) {
+  // A blank passphrase is no passphrase (CLAUDE-SHROUD-106): the
+  // check measured raw length, so a whitespace-only passphrase
+  // passed — createVault sealed a vault under "   " and
+  // changePassphrase re-sealed an existing vault under spaces,
+  // leaving it protected by nothing a user would ever guess they
+  // had set (probe on main 3072180). Blank counts as none, as with
+  // origins (slice 16) and amounts (slice 44). Only all-whitespace
+  // is refused: a passphrase with content keeps its spaces — the
+  // string itself is never trimmed for key derivation.
+  if (typeof passphrase !== "string" || passphrase.trim().length === 0) {
     throw new Error("a non-empty passphrase is required");
   }
 }
