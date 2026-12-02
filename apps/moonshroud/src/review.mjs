@@ -78,6 +78,13 @@ export function normalizeOrigin(origin) {
 // boolean, object or array slipped past the fallthrough and listed
 // under Shares as "true" / "[object Object]" / "" — none of which
 // tells the user how much would move.
+// A shown detail is displayed TRIMMED (CLAUDE-SHROUD-98): every
+// detail above is judged by its trimmed value (blank counts as
+// not shown), but the shares/proves lines printed the raw string,
+// so a padded recipient, amount, message, transaction, claim or
+// contract was shown with padding the judgement had discarded —
+// the slice-97 origin defect in every detail field. The value
+// shown is now the value judged.
 function amountShown(amount) {
   if (typeof amount === "string") return amount.trim().length > 0;
   if (typeof amount === "number") return Number.isFinite(amount);
@@ -209,7 +216,7 @@ const REVIEWERS = {
     // reject level and lists no proof.
     const p = req.params ?? {};
     if (typeof p.transaction === "string" && p.transaction.trim()) {
-      r.shares.push(`the transaction being balanced: ${p.transaction}`);
+      r.shares.push(`the transaction being balanced: ${p.transaction.trim()}`);
       r.shares.push("the transaction's public inputs and fee (DUST) structure");
       r.proves.push("the transaction balances — inputs cover outputs plus fees");
     } else {
@@ -223,7 +230,7 @@ const REVIEWERS = {
     const r = base("balanceSealedTransaction", req.origin);
     const p = req.params ?? {};
     if (typeof p.transaction === "string" && p.transaction.trim()) {
-      r.shares.push(`the transaction being balanced: ${p.transaction}`);
+      r.shares.push(`the transaction being balanced: ${p.transaction.trim()}`);
       r.shares.push("the transaction's public inputs and fee (DUST) structure");
       r.proves.push("the transaction balances — inputs cover outputs plus fees");
     } else {
@@ -243,9 +250,9 @@ const REVIEWERS = {
     // A blank amount is no amount either (CLAUDE-SHROUD-44): a
     // whitespace-only string slipped past the slice-40 check and
     // listed as the amount shown.
-    if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the recipient: ${p.recipient}`);
+    if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the recipient: ${p.recipient.trim()}`);
     else r.warnings.push("no recipient is shown: you cannot see where this transfer would go — reject");
-    if (amountShown(p.amount)) r.shares.push(`the amount: ${p.amount}`);
+    if (amountShown(p.amount)) r.shares.push(`the amount: ${typeof p.amount === "string" ? p.amount.trim() : p.amount}`);
     else r.warnings.push("no amount is shown: you cannot see how much this transfer would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("a transfer the user approves here is final once submitted");
@@ -255,9 +262,9 @@ const REVIEWERS = {
   makeIntent(req) {
     const r = base("makeIntent", req.origin);
     const p = req.params ?? {};
-    if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the intended recipient: ${p.recipient}`);
+    if (typeof p.recipient === "string" && p.recipient.trim()) r.shares.push(`the intended recipient: ${p.recipient.trim()}`);
     else r.warnings.push("no intended recipient is shown: you cannot see where this intent would send value — reject");
-    if (amountShown(p.amount)) r.shares.push(`the intended amount: ${p.amount}`);
+    if (amountShown(p.amount)) r.shares.push(`the intended amount: ${typeof p.amount === "string" ? p.amount.trim() : p.amount}`);
     else r.warnings.push("no intended amount is shown: you cannot see how much this intent would move — reject");
     r.keepsPrivate.push("your remaining balance and other holdings");
     r.warnings.push("an intent the user approves here is final once submitted");
@@ -274,7 +281,7 @@ const REVIEWERS = {
     // (CLAUDE-SHROUD-40): show it when the request carries one, and
     // treat its absence as reject-level — never sign what you
     // cannot read.
-    if (typeof p.message === "string" && p.message.trim()) r.shares.push(`the message being signed: ${p.message}`);
+    if (typeof p.message === "string" && p.message.trim()) r.shares.push(`the message being signed: ${p.message.trim()}`);
     else r.warnings.push("the message you would be signing is not shown: never sign what you cannot read — reject");
     r.warnings.push(
       "the signature is made with your unshielded key and is linkable to your unshielded address",
@@ -302,7 +309,7 @@ const REVIEWERS = {
     // warnings. With none shown it warns at reject level and lists
     // no proof share and no circuit proof.
     if (typeof p.transaction === "string" && p.transaction.trim()) {
-      r.shares.push(`the transaction being proved: ${p.transaction}`);
+      r.shares.push(`the transaction being proved: ${p.transaction.trim()}`);
       r.shares.push("the resulting zero-knowledge proof and the transaction's public inputs");
       r.proves.push("the transaction's circuits hold, without revealing the witnesses");
     } else {
@@ -319,7 +326,7 @@ const REVIEWERS = {
     // nothing as shared and warns at reject level.
     const p = req.params ?? {};
     if (typeof p.transaction === "string" && p.transaction.trim()) {
-      r.shares.push(`the transaction being submitted: ${p.transaction}`);
+      r.shares.push(`the transaction being submitted: ${p.transaction.trim()}`);
       r.shares.push("the proved transaction, submitted to the network the wallet is set to");
     } else {
       r.warnings.push("no transaction is shown: you cannot see what this request would submit — reject");
@@ -344,7 +351,7 @@ const REVIEWERS = {
     // or blank, which counts as no claim exactly like a blank origin
     // (slice 16) — cannot be judged, so it warns at reject level and
     // proves nothing is listed.
-    if (typeof p.claim === "string" && p.claim.trim()) r.proves.push(`the claim "${p.claim}" holds for your credential — yes/no only`);
+    if (typeof p.claim === "string" && p.claim.trim()) r.proves.push(`the claim "${p.claim.trim()}" holds for your credential — yes/no only`);
     else r.warnings.push("no claim is shown: you cannot see what this presentation would prove about you — reject");
     // The challenge counts as answered only when one is actually
     // shown (CLAUDE-SHROUD-45): with no challenge in the request —
@@ -362,7 +369,7 @@ const REVIEWERS = {
     // is not shown, instead of listing a NightPass contract the
     // user cannot see.
     if (typeof p.contract === "string" && p.contract.trim()) {
-      r.shares.push(`which NightPass contract the credential belongs to: ${p.contract} (public)`);
+      r.shares.push(`which NightPass contract the credential belongs to: ${p.contract.trim()} (public)`);
     } else {
       r.shares.push("the NightPass contract the credential belongs to is not shown in this request");
     }

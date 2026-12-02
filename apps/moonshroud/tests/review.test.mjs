@@ -644,3 +644,23 @@ test("a padded origin is normalised to the origin itself — the raw padding nev
   const blank = reviewRequest({ method: "connect", origin: "   ", network: "preview" });
   assert.equal(blank.origin, null, "a whitespace-only origin is still no origin (slice 16)");
 });
+
+// CLAUDE-SHROUD-98: shown details are displayed trimmed — the
+// value judged (blank = not shown) is the value shown, for the
+// recipient, amount, message, transaction, claim and contract.
+test("slice 98: padded shown details display trimmed", () => {
+  const t = reviewRequest({ method: "makeTransfer", origin: "https://x.example", network: "preview", params: { recipient: "  addr1xyz  ", amount: "  5  " } });
+  assert.deepEqual(t.shares.slice(0, 2), ["the recipient: addr1xyz", "the amount: 5"]);
+  const i = reviewRequest({ method: "makeIntent", origin: "https://x.example", network: "preview", params: { recipient: "  addr1xyz  ", amount: 7 } });
+  assert.deepEqual(i.shares.slice(0, 2), ["the intended recipient: addr1xyz", "the intended amount: 7"]);
+  const s = reviewRequest({ method: "signData", origin: "https://x.example", network: "preview", params: { message: "  hello  " } });
+  assert.ok(s.shares.includes("the message being signed: hello"));
+  for (const m of ["balanceUnsealedTransaction", "balanceSealedTransaction", "submitTransaction", "getProvingProvider"]) {
+    const r = reviewRequest({ method: m, origin: "https://x.example", network: "preview", params: { transaction: "  txabc  " } });
+    assert.ok(r.shares.some((x) => x.includes(": txabc")), m);
+    assert.ok(!r.shares.some((x) => x.includes("  txabc")), m);
+  }
+  const pc = reviewRequest({ method: "presentCredential", origin: "https://x.example", network: "preview", params: { claim: "  over-21  ", challenge: "ch", challengeFresh: true, originMatchesTab: true, contract: "  nightpass  " } });
+  assert.ok(pc.proves.includes('the claim "over-21" holds for your credential — yes/no only'));
+  assert.ok(pc.shares.includes("which NightPass contract the credential belongs to: nightpass (public)"));
+});

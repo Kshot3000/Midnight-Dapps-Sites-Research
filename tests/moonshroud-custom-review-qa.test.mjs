@@ -117,7 +117,7 @@ test("slices 39 and 40 still hold the boundaries the brief marks PASS", () => {
     "no intended amount is shown: you cannot see how much this intent would move — reject",
     "the message you would be signing is not shown: never sign what you cannot read — reject",
   ]) assert.ok(c.includes(w), w);
-  assert.ok(c.includes('if (typeof p.message === "string" && p.message.trim()) r.shares.push(`the message being signed: ${p.message}`);'), "C8");
+  assert.ok(c.includes('if (typeof p.message === "string" && p.message.trim()) r.shares.push(`the message being signed: ${p.message.trim()}`);'), "C8");
   // C9: the shipped sign-data sample still carries no message.
   const samples = read("apps/moonshroud/src/samples.mjs");
   const sign = samples.slice(samples.indexOf('id: "sign-data"'), samples.indexOf("}", samples.indexOf('method: "signData"')) + 1);
