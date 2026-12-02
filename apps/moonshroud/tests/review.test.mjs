@@ -581,3 +581,25 @@ test("a string method that merely stringifies like a known one still reviews nor
   assert.equal(real.risk, "medium");
   assert.ok(real.shares.some((s) => s.includes("a wallet is connected")));
 });
+
+test("a non-string network never counts as a testnet — it is blocked (CLAUDE-SHROUD-95)", () => {
+  // The testnet gate coerced with String(): ["preview"] and an
+  // object whose toString returns "preview" passed it, so a
+  // malformed request reviewed at medium risk as if genuinely on
+  // Preview — the slice-94 coercion defect one field over (probe
+  // on main 5676ed4). A network counts only as the exact string.
+  const asArray = reviewRequest({ method: "connect", origin: "https://workshop.example", network: ["preview"] });
+  assert.equal(asArray.risk, "blocked");
+  assert.ok(asArray.warnings.includes('network "["preview"]" is not a labelled testnet (Preview / Preprod) — blocked'), "the array network is blocked under its JSON shape, not its coercion");
+  const asObject = reviewRequest({ method: "connect", origin: "https://workshop.example", network: { toString: () => "preview" } });
+  assert.equal(asObject.risk, "blocked");
+  assert.ok(asObject.warnings.some((w) => w.includes("not a labelled testnet")), "the object network draws the blocked warning");
+  const asNumber = reviewRequest({ method: "connect", origin: "https://workshop.example", network: 0 });
+  assert.equal(asNumber.risk, "blocked");
+});
+
+test("a genuine cased testnet string still passes the gate (CLAUDE-SHROUD-95)", () => {
+  const cased = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "Preview" });
+  assert.equal(cased.risk, "medium");
+  assert.ok(!cased.warnings.some((w) => w.includes("not a labelled testnet")), "a cased testnet string draws no blocked warning");
+});
