@@ -1461,3 +1461,81 @@ test("a lock and a replacement during persist's final confirmation read leave th
   const reopened = await openVault({ passphrase: "a different invented passphrase", storage: inner });
   assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
 });
+
+// CLAUDE-SHROUD-89: the decrypted payload's shape is validated on
+// open. These payloads are sealed in the vault's exact format
+// (PBKDF2-HMAC-SHA-256 + AES-256-GCM, header/payload AAD binding)
+// under the probe passphrase — they decrypt cleanly, so only the
+// shape check can refuse them. Before this slice a non-array
+// `entries` died on a raw TypeError, an entry missing its fields
+// opened silently, and duplicate ids collapsed into one entry.
+const sealRawPayload = async (payloadValue, passphrase = PASS) => {
+  const subtle = globalThis.crypto.subtle;
+  const encoder = new TextEncoder();
+  const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const iterations = 1_000;
+  const material = await subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  const key = await subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  const fields = { version: 2, kdf: "PBKDF2-HMAC-SHA-256", iterations, salt: toB64(salt) };
+  const encryptJson = async (value, aad) => {
+    const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad }, key, encoder.encode(JSON.stringify(value)));
+    return { iv: toB64(new Uint8Array(iv)), data: toB64(new Uint8Array(cipher)) };
+  };
+  const verifier = await encryptJson("moonshroud-vault-v2", encoder.encode(JSON.stringify(fields)));
+  const payloadAad = encoder.encode(JSON.stringify({ ...fields, verifier }));
+  const bytes = encoder.encode(JSON.stringify(payloadValue));
+  const target = Math.max(4096, Math.ceil(bytes.length / 4096) * 4096);
+  const padded = new Uint8Array(target);
+  padded.set(bytes);
+  padded.fill(0x20, bytes.length);
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: payloadAad }, key, padded);
+  const payload = { iv: toB64(new Uint8Array(iv)), data: toB64(new Uint8Array(cipher)) };
+  return JSON.stringify({ ...fields, verifier, payload });
+};
+
+test("a decryptable payload whose entries are not an array is refused as corrupted, not a raw TypeError (CLAUDE-SHROUD-89)", async () => {
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries: "not an array" }));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+});
+
+test("a decryptable scalar or null payload is refused as corrupted (CLAUDE-SHROUD-89)", async () => {
+  for (const bad of [42, null, "text", []]) {
+    const storage = createMemoryStorage();
+    storage.write(await sealRawPayload(bad));
+    await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+  }
+});
+
+test("a decryptable payload with a malformed entry is refused as corrupted (CLAUDE-SHROUD-89)", async () => {
+  const good = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
+  for (const bad of [[null], [{ id: "entry-1" }], [{ ...good, kind: "bogus" }], [{ ...good, secret: "" }], [{ ...good, id: "" }]]) {
+    const storage = createMemoryStorage();
+    storage.write(await sealRawPayload({ entries: bad }));
+    await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+  }
+});
+
+test("a decryptable payload with duplicate entry ids is refused as corrupted (CLAUDE-SHROUD-89)", async () => {
+  const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries: [entry, { ...entry, label: "Invented again" }] }));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+});
+
+test("a well-formed hand-sealed payload still opens (CLAUDE-SHROUD-89)", async () => {
+  const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries: [entry] }));
+  const vault = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(vault.getEntry("entry-1"), entry);
+});

@@ -649,6 +649,40 @@ async function buildVault({ storage, iterations }) {
       } catch {
         throw new Error("wrong passphrase or corrupted vault");
       }
+      // CLAUDE-SHROUD-89: a payload can decrypt cleanly under the
+      // right passphrase and still not be a payload this core
+      // sealed — a blob written by a different build, a restore
+      // spliced from another format version's payload under this
+      // header, or plain corruption the GCM tag cannot see
+      // because the bytes are a genuine ciphertext of the wrong
+      // shape. The map construction below trusted the shape
+      // blindly: a non-array `entries` (or a scalar/null payload)
+      // died on a raw TypeError ("payload.entries.map is not a
+      // function"), an entry missing its fields opened silently
+      // and listed with undefined kind/label, and two entries
+      // sharing an id silently collapsed into one (probe on main
+      // db81eff, payloads sealed in this exact format with the
+      // probe's own passphrase). The decrypted payload is now
+      // validated to the shape sealNew/persist write — an object
+      // whose `entries` is an array of well-formed entries (the
+      // addEntry field rules) with unique ids — and every failure
+      // is the vault's own corruption error, never a raw
+      // TypeError and never a silent acceptance.
+      if (payload === null || typeof payload !== "object" || Array.isArray(payload) || !Array.isArray(payload.entries)) {
+        throw new Error("wrong passphrase or corrupted vault");
+      }
+      const seenIds = new Set();
+      for (const entry of payload.entries) {
+        if (entry === null || typeof entry !== "object" || typeof entry.id !== "string" || entry.id.length === 0 || seenIds.has(entry.id)) {
+          throw new Error("wrong passphrase or corrupted vault");
+        }
+        seenIds.add(entry.id);
+        try {
+          validateEntryFields(entry);
+        } catch {
+          throw new Error("wrong passphrase or corrupted vault");
+        }
+      }
       key = candidate;
       header = {
         version: blob.version,

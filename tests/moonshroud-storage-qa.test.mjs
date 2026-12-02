@@ -91,7 +91,7 @@ test("the vault core, the storage adapter and the bundled copies still hold the 
   const core = code(vault);
   // 4 KiB bucket padding and shared add/update validation (C4, C7).
   assert.match(core, /const PAYLOAD_BUCKET_BYTES = 4096;/);
-  assert.equal((core.match(/validateEntryFields\(/g) ?? []).length, 3, "defined once, used by add and update");
+  assert.equal((core.match(/validateEntryFields\(/g) ?? []).length, 4, "defined once, used by add, update and open (CLAUDE-SHROUD-89)");
   assert.match(core, /typeof origin !== "string"/);
   // One key, sealed blob only, the passphrase never reaches the adapter (C9, C11).
   const store = code(storage);
