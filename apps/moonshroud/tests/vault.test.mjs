@@ -1368,3 +1368,96 @@ test("a replacement that lands during persist's baseline read stops a passphrase
     "the refused re-seal never became the stored vault",
   );
 });
+
+// CLAUDE-SHROUD-82: pin sweep for the vault core's remaining
+// unpinned branches (the slice-81 precedent: branches the code
+// comments claim, exercised by no test). (1) The slot-claim
+// chain's "a refused claim does not poison the chain" rule
+// (vault.mjs, claimVaultSlot): a create refused because the
+// storage already holds a vault must leave the chain usable —
+// after the storage is cleared, a later create on the SAME
+// storage object lands and opens. (2) The slice-67 rollback's
+// outer guard: when a lock lands during persist's write AND a
+// replacement lands after the write but before persist resumes,
+// the rollback's verification read already sees the replacement
+// (not the blob just written), so NO baseline is written back —
+// the slice-69 tests cover a replacement landing DURING that
+// read; this pins the already-replaced case the guard's outer
+// condition decides. (3) The same outer guard on the slice-71
+// path: a lock and a replacement both landing during the final
+// confirmation read's resolution — the rollback read sees the
+// replacement and leaves it intact. All three probes were run
+// against the core on main 6f22525 before being pinned — they
+// passed unmodified, so this slice is test-only: no app code,
+// no cache keys.
+test("a refused create does not poison the slot-claim chain — a later create on the same storage lands (CLAUDE-SHROUD-82)", async () => {
+  const storage = createMemoryStorage();
+  await createVault({ passphrase: PASS, storage, ...FAST });
+  await assert.rejects(() => createVault({ passphrase: PASS, storage, ...FAST }), /already holds a vault/);
+  storage.clear();
+  const vault = await createVault({ passphrase: "a second invented passphrase", storage, ...FAST });
+  assert.equal(vault.isUnlocked(), true, "the create after the refusal landed");
+  await vault.addEntry(SAMPLE);
+  const reopened = await openVault({ passphrase: "a second invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the later vault is stored and opens");
+});
+
+test("a lock during persist's write with a replacement already in place at the rollback read writes nothing back (CLAUDE-SHROUD-82)", async () => {
+  const inner = createMemoryStorage();
+  const replacement = await replacementBlob();
+  let gate = null;
+  const storage = {
+    read: () => inner.read(),
+    write: (next) => {
+      if (gate) {
+        const armed = gate;
+        gate = null;
+        armed.entered();
+        // Our write lands, then the replacement lands over it,
+        // both before persist resumes — so the slice-67
+        // rollback's verification read sees the replacement,
+        // not the blob just written.
+        return armed.promise.then(() => { inner.write(next); inner.write(replacement); });
+      }
+      return inner.write(next);
+    },
+    clear: () => inner.clear(),
+  };
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  let release;
+  let entered;
+  const promise = new Promise((resolve) => { release = resolve; });
+  const enteredPromise = new Promise((resolve) => { entered = resolve; });
+  gate = { promise, entered };
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while locking", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await enteredPromise;
+  vault.lock();
+  release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked");
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed — no baseline was written back over it");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+});
+
+test("a lock and a replacement during persist's final confirmation read leave the replacement intact (CLAUDE-SHROUD-82)", async () => {
+  const inner = createMemoryStorage();
+  const { storage, armFinalRead } = finalReadGatedStorage(inner);
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  await vault.addEntry(SAMPLE);
+  const replacement = await replacementBlob();
+  const read = armFinalRead();
+  const inFlight = vault.addEntry({ kind: "note", label: "Added while locking", secret: "invented gated secret" });
+  const rejection = assert.rejects(inFlight, /the vault was locked while the change was being sealed/);
+  await read.enteredPromise;
+  vault.lock();
+  inner.write(replacement);
+  read.release();
+  await rejection;
+  assert.equal(vault.isUnlocked(), false, "the vault stays locked");
+  assert.equal(inner.read(), replacement, "the replacement is left exactly as it landed — the slice-71 rollback wrote nothing back");
+  const reopened = await openVault({ passphrase: "a different invented passphrase", storage: inner });
+  assert.equal(reopened.listEntries().length, 1, "the stored vault is the replacement, intact");
+});
