@@ -1525,6 +1525,21 @@ test("a decryptable payload with a malformed entry is refused as corrupted (CLAU
   }
 });
 
+test("a decryptable payload with a whitespace-only entry id is refused as corrupted (CLAUDE-SHROUD-111)", async () => {
+  // The slice-89 id check measured raw length, so an id of
+  // spaces passed: the entry opened, listed and was handed out
+  // under a blank id this core never seals (its ids are
+  // randomUUIDs), and every later persist re-sealed it. Blank
+  // counts as none, as with passphrases, entry fields and
+  // adapter keys.
+  for (const badId of ["   ", " ", "\t\n"]) {
+    const entry = { id: badId, kind: "note", label: "Invented", secret: "invented secret", origin: null };
+    const storage = createMemoryStorage();
+    storage.write(await sealRawPayload({ entries: [entry] }));
+    await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+  }
+});
+
 test("a decryptable payload with duplicate entry ids is refused as corrupted (CLAUDE-SHROUD-89)", async () => {
   const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
   const storage = createMemoryStorage();

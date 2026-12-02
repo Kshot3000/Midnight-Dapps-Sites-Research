@@ -775,7 +775,17 @@ async function buildVault({ storage, iterations }) {
       }
       const seenIds = new Set();
       for (const entry of payload.entries) {
-        if (entry === null || typeof entry !== "object" || typeof entry.id !== "string" || entry.id.length === 0 || seenIds.has(entry.id)) {
+        // CLAUDE-SHROUD-111: the id check measured raw length,
+        // so a whitespace-only id passed — an entry this core
+        // never sealed (its ids are randomUUIDs) opened, was
+        // listed and handed out under a blank id, and every
+        // later persist re-sealed it. Blank counts as none, as
+        // with passphrases (slice 106), entry fields (slice
+        // 107) and adapter keys (slice 110): an id whose
+        // trimmed length is zero is refused on the same
+        // corruption error. An id with content keeps its
+        // surrounding spaces — the id itself is never trimmed.
+        if (entry === null || typeof entry !== "object" || typeof entry.id !== "string" || entry.id.trim().length === 0 || seenIds.has(entry.id)) {
           throw new Error("wrong passphrase or corrupted vault");
         }
         // CLAUDE-SHROUD-90: slice 89 checked each field's VALUE
