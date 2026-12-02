@@ -386,9 +386,9 @@ export async function createVault({ passphrase, storage, iterations = DEFAULT_IT
     if (existing !== null && existing !== undefined) {
       throw new Error("storage already holds a vault; open it instead of creating over it");
     }
-    const vault = await buildVault({ storage, iterations });
-    await vault.sealNew(passphrase);
-    return vault;
+    const built = await buildVault({ storage, iterations });
+    await built.sealNew(passphrase);
+    return handOut(built);
   });
 }
 
@@ -407,8 +407,8 @@ export async function openVault({ passphrase, storage } = {}) {
   } catch {
     throw new Error("unsupported vault format");
   }
-  const vault = await buildVault({ storage });
-  await vault.unlockWith(passphrase, blob, raw);
+  const built = await buildVault({ storage });
+  await built.unlockWith(passphrase, blob, raw);
   // CLAUDE-SHROUD-62: the read above and the unlock are separated
   // by the awaited key derivation, so the storage can be replaced
   // while an open is in flight — forgotten and re-created, or a
@@ -423,7 +423,7 @@ export async function openVault({ passphrase, storage } = {}) {
   // whose storage still holds the blob it unlocked.
   const now = await storage.read();
   if (now !== raw) {
-    vault.lock();
+    built.lock();
     throw new Error("the stored vault changed while it was being opened; nothing was opened — try again");
   }
   // CLAUDE-SHROUD-72: that confirmation read is itself an await,
@@ -448,9 +448,35 @@ export async function openVault({ passphrase, storage } = {}) {
   // so the replacement can never be overwritten by it.
   const confirmed = await storage.read();
   if (confirmed !== raw) {
-    vault.lock();
+    built.lock();
     throw new Error("the stored vault changed while it was being opened; nothing was opened — try again");
   }
+  return handOut(built);
+}
+
+// The vault object a caller is handed (CLAUDE-SHROUD-112):
+// buildVault's object carries the two internal entry points
+// sealNew / unlockWith alongside the public methods, and until
+// this slice createVault / openVault handed that very object
+// out — so any holder of an open vault could call
+// vault.unlockWith(otherPassphrase, otherBlob) and silently
+// swap the open vault's in-memory contents for a DIFFERENT
+// vault's entries (probe on main 44bac04: vault A, open over
+// storage A, listed vault B's entry and handed out B's secret
+// after unlockWith with B's blob, while storage A still held
+// A's blob; a following sealNew call then replaced the key and
+// emptied the entry map before its persist refused, leaving
+// the object unlocked over nothing it could write). The writes
+// failed safe at the slice-63 baseline check, but the in-memory
+// swap itself is the slice-62 confusion — a vault whose memory
+// no longer matches its storage — reachable with no other
+// surface involved. The internal entry points are this
+// module's alone: createVault / openVault use them on the
+// built object and hand out a copy without them. The public
+// methods are closures over the built vault's state (no
+// `this`), so the copy IS the vault, minus the two internals.
+function handOut(built) {
+  const { sealNew, unlockWith, ...vault } = built;
   return vault;
 }
 
@@ -700,7 +726,8 @@ async function buildVault({ storage, iterations }) {
   };
 
   return {
-    // Internal: seal a brand-new, empty vault.
+    // Internal (CLAUDE-SHROUD-112: stripped by handOut before
+    // the vault reaches a caller): seal a brand-new, empty vault.
     async sealNew(passphrase) {
       const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
       key = await deriveKey(passphrase, salt, iterations);
@@ -718,7 +745,9 @@ async function buildVault({ storage, iterations }) {
       await persist();
     },
 
-    // Internal: verify the passphrase against a stored blob and load it.
+    // Internal (CLAUDE-SHROUD-112: stripped by handOut before
+    // the vault reaches a caller): verify the passphrase against
+    // a stored blob and load it.
     // `raw` is the exact stored string the blob was parsed from
     // (CLAUDE-SHROUD-63 baseline); it defaults to the canonical
     // re-serialisation for callers that only hold the parsed blob.

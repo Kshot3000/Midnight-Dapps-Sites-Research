@@ -1540,6 +1540,31 @@ test("a decryptable payload with a whitespace-only entry id is refused as corrup
   }
 });
 
+test("a handed-out vault exposes no internal sealNew / unlockWith entry points (CLAUDE-SHROUD-112)", async () => {
+  // buildVault's object carries the module-internal sealNew /
+  // unlockWith beside the public methods, and createVault /
+  // openVault used to hand that very object out: any holder of
+  // an open vault could call unlockWith with another vault's
+  // blob and silently swap the open vault's in-memory contents
+  // for the other vault's entries (probe on main 44bac04), or
+  // call sealNew and replace the key and entry map before its
+  // persist refused. The handed-out vault is a copy without
+  // the two internals, on both the create and the open path.
+  const storage = createMemoryStorage();
+  const created = await createVault({ passphrase: PASS, storage, ...FAST });
+  assert.equal(typeof created.sealNew, "undefined");
+  assert.equal(typeof created.unlockWith, "undefined");
+  await created.addEntry(SAMPLE);
+  created.lock();
+  const opened = await openVault({ passphrase: PASS, storage });
+  assert.equal(typeof opened.sealNew, "undefined");
+  assert.equal(typeof opened.unlockWith, "undefined");
+  // The copy is the vault: the public methods still work on the
+  // built vault's state.
+  assert.equal(opened.listEntries().length, 1);
+  assert.equal(opened.getEntry(opened.listEntries()[0].id).secret, SAMPLE.secret);
+});
+
 test("a decryptable payload with duplicate entry ids is refused as corrupted (CLAUDE-SHROUD-89)", async () => {
   const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
   const storage = createMemoryStorage();
