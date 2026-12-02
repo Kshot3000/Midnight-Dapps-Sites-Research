@@ -406,3 +406,75 @@ test("export refuses a corrupted or non-JSON stored value instead of backing it 
   notJson.write("this is not a sealed blob");
   await assert.rejects(() => exportSealedBackup(notJson), /not valid JSON/, "a non-JSON stored value is refused at export");
 });
+
+test("parseSealedBackup refuses non-string and scalar input before any field check (CLAUDE-SHROUD-88)", async () => {
+  // The refusal branches rested on the earlier tests' few examples:
+  // a non-string input and a whitespace-only string hit the
+  // sealed-blob-text refusal, and a JSON scalar (null, number,
+  // string, boolean) parses fine but is not a sealed vault blob.
+  for (const bad of [42, null, undefined, {}, [], true]) {
+    assert.throws(() => parseSealedBackup(bad), /sealed-blob text/, `non-string input refused: ${String(bad)}`);
+  }
+  assert.throws(() => parseSealedBackup("   \n\t "), /sealed-blob text/, "a whitespace-only string is refused");
+  for (const scalar of ["null", "42", '"x"', "true"]) {
+    assert.throws(() => parseSealedBackup(scalar), /not a sealed vault blob/, `JSON scalar refused: ${scalar}`);
+  }
+});
+
+test("parseSealedBackup pins the iteration-count and part-shape branches (CLAUDE-SHROUD-88)", async () => {
+  const good = JSON.parse(await exportSealedBackup(await makeVaultStorage()));
+  // Iteration count: non-integer, negative, over the cap and
+  // string-typed counts are all refused on the same branch the
+  // zero case already pinned.
+  for (const iterations of [1.5, -5, 10_000_001, "1000"]) {
+    assert.throws(
+      () => parseSealedBackup(JSON.stringify({ ...good, iterations })),
+      /iteration count/,
+      `iterations refused: ${String(iterations)}`,
+    );
+  }
+  // Salt: a non-string salt hits the no-salt refusal, not a crash.
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, salt: 42 })), /no salt/);
+  // Sealed parts: an empty iv, an empty data, a non-object part and
+  // a non-string iv are each refused on their own branch.
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, verifier: { iv: "", data: "x" } })), /no verifier/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, verifier: { iv: "x", data: "" } })), /no verifier/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, verifier: "str" })), /no verifier/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, payload: { iv: 7, data: "x" } })), /no payload/);
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, payload: { iv: "x", data: "" } })), /no payload/);
+});
+
+test("parseSealedBackup canonicalises key order and drops extras inside the sealed parts (CLAUDE-SHROUD-88)", async () => {
+  const good = JSON.parse(await exportSealedBackup(await makeVaultStorage()));
+  const shuffled = JSON.stringify({
+    payload: { data: good.payload.data, iv: good.payload.iv, extra: "drop me" },
+    salt: good.salt,
+    verifier: { data: good.verifier.data, iv: good.verifier.iv, zz: 1 },
+    iterations: good.iterations,
+    kdf: good.kdf,
+    version: good.version,
+  });
+  const canonical = parseSealedBackup(shuffled);
+  assert.equal(canonical, JSON.stringify(good), "the canonical form is the six fields in the core's order");
+  assert.deepEqual(Object.keys(JSON.parse(canonical)), ["version", "kdf", "iterations", "salt", "verifier", "payload"]);
+  assert.deepEqual(Object.keys(JSON.parse(canonical).verifier), ["iv", "data"]);
+  assert.deepEqual(Object.keys(JSON.parse(canonical).payload), ["iv", "data"]);
+});
+
+test("export and import treat an undefined read as an empty storage (CLAUDE-SHROUD-88)", async () => {
+  // The vault-core storage shape allows a read to resolve
+  // undefined as well as null; export refuses it as "no vault"
+  // and import accepts it as the empty slot it is.
+  const undefStorage = { read: async () => undefined, write: async () => {}, clear: async () => {} };
+  await assert.rejects(() => exportSealedBackup(undefStorage), /no vault to back up/);
+  const backup = await exportSealedBackup(await makeVaultStorage());
+  let held = undefined;
+  const target = {
+    read: async () => held,
+    write: async (v) => { held = v; },
+    clear: async () => { held = undefined; },
+  };
+  const written = await importSealedBackup(target, backup);
+  assert.equal(written, backup);
+  assert.equal(held, backup);
+});
