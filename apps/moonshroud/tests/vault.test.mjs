@@ -1658,3 +1658,53 @@ test("a passphrase with content keeps its surrounding spaces — never trimmed f
   // The trimmed string is a DIFFERENT passphrase and must fail.
   await assert.rejects(() => openVault({ passphrase: "spaced pass", storage }), /wrong passphrase or corrupted vault/);
 });
+
+test("a whitespace-only label or secret is refused at add and update — blank is no label or secret (CLAUDE-SHROUD-107)", async () => {
+  // Pre-fix both checks measured raw length, so "   " listed as an
+  // invisible entry and a spaces-only secret sealed as an entry
+  // protecting nothing.
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  for (const blank of [" ", "   ", "\t\n "]) {
+    await assert.rejects(() => vault.addEntry({ ...SAMPLE, label: blank }), /an entry needs a non-empty label/);
+    await assert.rejects(() => vault.addEntry({ ...SAMPLE, secret: blank }), /an entry needs a non-empty secret/);
+  }
+  assert.deepEqual(vault.listEntries(), []);
+  const added = await vault.addEntry(SAMPLE);
+  const blobBefore = storage.read();
+  await assert.rejects(() => vault.updateEntry(added.id, { label: "  " }), /an entry needs a non-empty label/);
+  await assert.rejects(() => vault.updateEntry(added.id, { secret: "  " }), /an entry needs a non-empty secret/);
+  // The refused updates seal nothing.
+  assert.deepEqual(vault.getEntry(added.id), added);
+  assert.equal(storage.read(), blobBefore);
+  // A label or secret with content keeps its surrounding spaces —
+  // the strings themselves are never trimmed.
+  const padded = await vault.addEntry({ ...SAMPLE, label: "  Padded label  ", secret: " padded secret " });
+  assert.equal(padded.label, "  Padded label  ");
+  assert.equal(padded.secret, " padded secret ");
+});
+
+test("an entry origin is stored trimmed, and a blank origin is stored as null (CLAUDE-SHROUD-107)", async () => {
+  // Pre-fix the caller's origin was sealed verbatim: a padded
+  // origin never matched the trimmed origin a presentation is
+  // judged against, and a whitespace-only origin was stored as a
+  // string instead of the null every other layer reads as none.
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const padded = await vault.addEntry({ ...SAMPLE, origin: "  https://example.invalid  " });
+  assert.equal(padded.origin, "https://example.invalid");
+  const blank = await vault.addEntry({ ...SAMPLE, label: "Blank-origin sample", origin: "   " });
+  assert.equal(blank.origin, null);
+  const patched = await vault.updateEntry(padded.id, { origin: "\thttps://other.example.invalid " });
+  assert.equal(patched.origin, "https://other.example.invalid");
+  const cleared = await vault.updateEntry(padded.id, { origin: " " });
+  assert.equal(cleared.origin, null);
+  // The stored form round-trips: a reopened vault lists the same
+  // trimmed origins.
+  vault.lock();
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(
+    reopened.listEntries().map((e) => e.origin).sort(),
+    [null, null],
+  );
+});

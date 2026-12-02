@@ -192,15 +192,44 @@ function validateEntryFields({ kind, label, secret, origin }) {
   if (!ENTRY_KINDS.includes(kind)) {
     throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
   }
-  if (typeof label !== "string" || label.length === 0) {
+  // A blank label or secret is no label or secret
+  // (CLAUDE-SHROUD-107): both checks measured raw length, so a
+  // whitespace-only label passed and listed as an invisible row,
+  // and a whitespace-only secret sealed as an entry protecting
+  // nothing — the slice-106 blank-passphrase defect in the entry
+  // fields (probe on main 95dc4231). Blank counts as none, as with
+  // passphrases (slice 106), origins (slice 16) and amounts
+  // (slice 44). Only all-whitespace is refused: a label or secret
+  // with content keeps its surrounding spaces — the strings
+  // themselves are never trimmed.
+  if (typeof label !== "string" || label.trim().length === 0) {
     throw new Error("an entry needs a non-empty label");
   }
-  if (typeof secret !== "string" || secret.length === 0) {
+  if (typeof secret !== "string" || secret.trim().length === 0) {
     throw new Error("an entry needs a non-empty secret");
   }
   if (origin !== null && origin !== undefined && typeof origin !== "string") {
     throw new Error("an entry origin must be a string or null");
   }
+}
+
+// The origin an entry is STORED under (CLAUDE-SHROUD-107): the
+// trimmed string, with a blank origin stored as null — the review
+// core's normalizeOrigin rule (slices 16/97) applied at the vault's
+// write boundary. Before this slice addEntry/updateEntry stored
+// the caller's origin verbatim, so a padded origin
+// (" https://a.example ") was sealed, listed and handed out with
+// its padding intact and never matched the trimmed origin a
+// presentation is judged against, and a whitespace-only origin was
+// stored as a string instead of the null every other layer reads
+// as "no origin" (probe on main 95dc4231). Callers pass only what
+// validateEntryFields accepted: a string, null, or undefined.
+function storedOrigin(origin) {
+  if (origin === null || origin === undefined) {
+    return null;
+  }
+  const trimmed = origin.trim();
+  return trimmed.length === 0 ? null : trimmed;
 }
 
 // Header validation (CLAUDE-SHROUD-19, fixing GROK-59 F5): every
@@ -813,7 +842,7 @@ async function buildVault({ storage, iterations }) {
         kind,
         label,
         secret,
-        origin: origin ?? null,
+        origin: storedOrigin(origin),
       };
       // CLAUDE-SHROUD-49: build the next entry map, persist() it
       // first, and commit it to the live entries only after the
@@ -865,7 +894,7 @@ async function buildVault({ storage, iterations }) {
         ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
         ...(patch.label !== undefined ? { label: patch.label } : {}),
         ...(patch.secret !== undefined ? { secret: patch.secret } : {}),
-        ...(patch.origin !== undefined ? { origin: patch.origin } : {}),
+        ...(patch.origin !== undefined ? { origin: storedOrigin(patch.origin) } : {}),
       };
       // CLAUDE-SHROUD-38 (GROK-72 F1): build the next entry map,
       // persist() it first, and commit it to the live entries only
