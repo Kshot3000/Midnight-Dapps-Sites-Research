@@ -370,3 +370,39 @@ test("a create racing an import on one storage cannot both land (CLAUDE-SHROUD-6
     await openVault({ passphrase: "invented backup passphrase", storage: target });
   }
 });
+
+// CLAUDE-SHROUD-82: two more unpinned backup branches, probed
+// on main 6f22525 before being pinned (test-only slice). (1)
+// The slot-claim chain's no-poison rule on the import side: an
+// import refused because the storage already holds a vault
+// leaves the chain usable — after a clear, a later import into
+// the SAME storage object lands. (2) Export validates what it
+// read (backup.mjs: "a corrupted store cannot be backed up
+// into a file that looks valid"): a storage holding a blob the
+// core would refuse at open, or a non-JSON value, is refused
+// at export instead of being handed out as a backup.
+test("a refused import does not poison the slot-claim chain — a later import on the same storage lands (CLAUDE-SHROUD-82)", async () => {
+  const backup = await exportSealedBackup(await makeVaultStorage());
+  const target = await makeVaultStorage();
+  await assert.rejects(() => importSealedBackup(target, backup), /already holds a vault/);
+  target.clear();
+  const written = await importSealedBackup(target, backup);
+  assert.equal(written, backup, "the import after the refusal landed");
+  assert.equal(target.read(), backup, "the storage holds the restored blob");
+});
+
+test("export refuses a corrupted or non-JSON stored value instead of backing it up (CLAUDE-SHROUD-82)", async () => {
+  const corrupted = createMemoryStorage();
+  corrupted.write(JSON.stringify({
+    version: 2,
+    kdf: "PBKDF2-HMAC-SHA-256",
+    iterations: 1_000,
+    salt: "x",
+    verifier: { iv: "a", data: "b" },
+    payload: { iv: "a", data: "b" },
+  }));
+  await assert.rejects(() => exportSealedBackup(corrupted), /unsupported vault format/, "a blob the core refuses at open is refused at export");
+  const notJson = createMemoryStorage();
+  notJson.write("this is not a sealed blob");
+  await assert.rejects(() => exportSealedBackup(notJson), /not valid JSON/, "a non-JSON stored value is refused at export");
+});
