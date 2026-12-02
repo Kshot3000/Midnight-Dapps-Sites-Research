@@ -84,9 +84,9 @@
 // - Sample entries are invented by the user in this simulator — the
 //   page says, in plain text, never to type a real credential here.
 
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=21";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=22";
 import { createWebStorage } from "./src/storage.mjs?v=1";
-import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=5";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=6";
 
 const memoryStorage = createMemoryStorage();
 // Slice 14 (GROK-60 F5): the Web Storage backend is created LAZILY,

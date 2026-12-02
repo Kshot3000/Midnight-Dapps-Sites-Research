@@ -478,3 +478,16 @@ test("export and import treat an undefined read as an empty storage (CLAUDE-SHRO
   assert.equal(written, backup);
   assert.equal(held, backup);
 });
+
+test("export and import refuse a missing or malformed storage with the vault's adapter error, never a raw TypeError (CLAUDE-SHROUD-105)", async () => {
+  const backup = await exportSealedBackup(await makeVaultStorage());
+  for (const bad of [null, undefined, "storage", 42, {}, { read: async () => null }, { write: async () => {} }]) {
+    await assert.rejects(() => exportSealedBackup(bad), /the vault requires a storage adapter with read\/write\/clear/);
+    await assert.rejects(() => importSealedBackup(bad, backup), /the vault requires a storage adapter with read\/write\/clear/);
+  }
+});
+
+test("import reports a bad backup's own error before it judges the storage (CLAUDE-SHROUD-105)", async () => {
+  await assert.rejects(() => importSealedBackup(null, "not json at all"), /not valid JSON/);
+  await assert.rejects(() => importSealedBackup(null, ""), /a backup must be the sealed-blob text/);
+});

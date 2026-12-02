@@ -32,7 +32,7 @@
 // shape; read/write may be sync (memory, Web Storage) or async —
 // every call is awaited, so both work.
 
-import { claimVaultSlot, validateBlob } from "./vault.mjs";
+import { claimVaultSlot, requireStorage, validateBlob } from "./vault.mjs";
 
 const FORMAT_VERSION = 2;
 const KDF_NAME = "PBKDF2-HMAC-SHA-256";
@@ -106,6 +106,16 @@ export function parseSealedBackup(text) {
 // validates what it read, so a corrupted store cannot be "backed up"
 // into a file that looks valid.
 export async function exportSealedBackup(storage) {
+  // CLAUDE-SHROUD-105: the storage argument is validated like
+  // the vault core's own entry points validate it — until this
+  // slice a missing or malformed storage died here (and in
+  // importSealedBackup below) on a raw TypeError from the first
+  // read ("Cannot read properties of null", "storage.read is
+  // not a function"), where createVault/openVault have always
+  // refused up front with the core's own adapter error (probe
+  // on main 4e367c5: null, undefined, a string, a number, {}
+  // and { read: 1 } all TypeError on both functions).
+  requireStorage(storage);
   const raw = await storage.read();
   if (raw === null || raw === undefined) {
     throw new Error("storage holds no vault to back up");
@@ -229,6 +239,11 @@ const runImport = async (storage, canonical) => {
 // canonical blob string that was written.
 export async function importSealedBackup(storage, text) {
   const canonical = parseSealedBackup(text);
+  // CLAUDE-SHROUD-105: same storage validation as the export
+  // above, after the backup text itself is parsed — a bad
+  // backup still reports its own error first, and a bad
+  // storage is refused before the slot claim touches it.
+  requireStorage(storage);
   if (storage === null || (typeof storage !== "object" && typeof storage !== "function")) {
     return runImport(storage, canonical);
   }

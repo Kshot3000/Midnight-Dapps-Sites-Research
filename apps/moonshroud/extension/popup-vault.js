@@ -64,9 +64,9 @@
 // - Sample entries are invented by the user in this simulator — the
 //   popup says, in plain text, never to type a real credential here.
 
-import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=5";
+import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=6";
 import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=9";
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=21";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=22";
 
 // Persistent when the extension storage area is there, in-memory
 // fallback (with the fallback stated on screen) when it is not.
