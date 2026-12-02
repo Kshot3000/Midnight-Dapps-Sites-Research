@@ -495,3 +495,63 @@ test("the shown value-moving reviews pin their exact shares, warnings and high r
   ]);
   assert.equal(pres.risk, "low");
 });
+
+test("a presentation's freshness counts only the boolean true — a truthy stand-in still warns at reject level (CLAUDE-SHROUD-92)", () => {
+  // The freshness check is `challengeFresh !== true` on purpose:
+  // a pasted request (slice 39) carries JSON the user supplies,
+  // where "true" as a string, 1 or an object are all realistic —
+  // and none of them is the wallet's boolean. Until this slice
+  // the strictness rested on the code alone: relaxing either
+  // check to a truthiness test passed every test while quietly
+  // reviewing a replayable presentation clean.
+  const base = { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true };
+  for (const standIn of ["true", "yes", 1, {}, []]) {
+    const r = reviewRequest({ method: "presentCredential", origin: "https://tickets.example", network: "preview", params: { ...base, challengeFresh: standIn } });
+    assert.ok(r.warnings.includes("no fresh challenge: a presentation without one can be replayed — reject"), `challengeFresh=${JSON.stringify(standIn)}`);
+    assert.equal(r.risk, "high", `challengeFresh=${JSON.stringify(standIn)}`);
+  }
+  const fresh = reviewRequest({ method: "presentCredential", origin: "https://tickets.example", network: "preview", params: base });
+  assert.deepEqual(fresh.warnings, []);
+  assert.equal(fresh.risk, "low");
+});
+
+test("a presentation's origin match counts only the boolean true — a truthy stand-in still warns at reject level (CLAUDE-SHROUD-92)", () => {
+  // Same strictness as the freshness check above, on the flag
+  // that binds the presentation to the tab the user is looking
+  // at: `originMatchesTab !== true`, pinned for the same reason.
+  const base = { claim: "holder is over 21", challenge: "sample-challenge-7f3a", challengeFresh: true, originMatchesTab: true };
+  for (const standIn of ["true", "yes", 1, {}, []]) {
+    const r = reviewRequest({ method: "presentCredential", origin: "https://tickets.example", network: "preview", params: { ...base, originMatchesTab: standIn } });
+    assert.ok(r.warnings.includes("the requesting origin does not match the active tab — reject"), `originMatchesTab=${JSON.stringify(standIn)}`);
+    assert.equal(r.risk, "high", `originMatchesTab=${JSON.stringify(standIn)}`);
+  }
+  const matching = reviewRequest({ method: "presentCredential", origin: "https://tickets.example", network: "preview", params: base });
+  assert.deepEqual(matching.warnings, []);
+  assert.equal(matching.risk, "low");
+});
+
+test("the testnet check folds the network's case — Preview and PREPROD review as the testnets they name (CLAUDE-SHROUD-92)", () => {
+  // riskOf and the blocked-warning check both compare the
+  // lower-cased network against TESTNETS; dropping the fold
+  // passed every test until this slice while silently blocking
+  // a request whose only fault was capitalisation — and leaving
+  // it blocked with no labelled-testnet warning, because the
+  // warning's own check still folded. Both directions are
+  // pinned: a cased testnet reviews on its merits, and a cased
+  // non-testnet is blocked AND named by the warning.
+  const folded = reviewRequest({ method: "getConnectionStatus", origin: "https://workshop.example", network: "PREPROD" });
+  assert.equal(folded.risk, "low");
+  assert.deepEqual(folded.warnings, []);
+  const cased = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "Preview" });
+  assert.equal(cased.risk, "medium");
+  assert.ok(!cased.warnings.some((w) => w.includes("not a labelled testnet")), "a cased testnet draws no blocked warning");
+  const blocked = reviewRequest({ method: "getConnectionStatus", origin: "https://workshop.example", network: "MAINNET" });
+  assert.equal(blocked.risk, "blocked");
+  assert.ok(blocked.warnings.includes('network "MAINNET" is not a labelled testnet (Preview / Preprod) — blocked'));
+  // The warning's own fold matters separately: an unknown method
+  // on a cased testnet is blocked for the METHOD, and the warning
+  // check must not blame a network that folds to a testnet.
+  const methodBlocked = reviewRequest({ method: "notAConnectorMethod", origin: "https://workshop.example", network: "Preview" });
+  assert.equal(methodBlocked.risk, "blocked");
+  assert.ok(!methodBlocked.warnings.some((w) => w.includes("not a labelled testnet")), "a cased testnet draws no network warning even when the review is blocked for another reason");
+});
