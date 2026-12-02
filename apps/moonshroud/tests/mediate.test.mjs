@@ -187,6 +187,32 @@ test("the wallet stub's recorded calls cannot be rewritten or forged from outsid
   assert.deepEqual(wallet.calls[0], { method: "connect", origin: "https://a.example", network: "preview" });
 });
 
+test("the wallet stub records a snapshot, not the caller's own object (CLAUDE-SHROUD-118)", async () => {
+  const wallet = createSimulatedWallet();
+  // Direct use, no mediator: the recorded call carried the caller's
+  // network value itself and froze it in place, so the caller's own
+  // request object came back frozen and the stub's record WAS the
+  // caller's array.
+  const network = ["preview"];
+  const req = { method: "connect", origin: "https://a.example", network };
+  await wallet.handle(req);
+  assert.equal(Object.isFrozen(network), false, "the caller's network value must not be frozen by recording it");
+  assert.notEqual(wallet.calls[0].network, network, "the recorded call must not be the caller's own value");
+  network.push("mainnet");
+  assert.deepEqual(wallet.calls[0].network, ["preview"], "the stub's record still shows the network that reached it");
+  assert.throws(() => { wallet.calls[0].network.push("mainnet"); }, TypeError);
+});
+
+test("the mediation log records a snapshot of the review's network, not the returned review's own value (CLAUDE-SHROUD-118)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: () => "reject" });
+  const out = await mediator.request({ method: "connect", origin: "https://a.example", network: ["preview"], params: {} });
+  assert.notEqual(mediator.log[0].network, out.review.network, "the log entry must not share the returned review's network value");
+  assert.equal(Object.isFrozen(out.review.network), false, "the returned review's network must not be frozen by logging it");
+  out.review.network.push("PREVIEW-LOOKALIKE");
+  assert.deepEqual(mediator.log[0].network, ["preview"], "the mediator's record still shows the network that was judged");
+  assert.throws(() => { mediator.log[0].network.push("mainnet"); }, TypeError);
+});
+
 test("a request that fails before review still leaves a log entry (CLAUDE-SHROUD-16, GROK-61 F2)", async () => {
   const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   await assert.rejects(() => mediator.request({ method: "connect", network: "preview", params: { fn: () => {} } }));

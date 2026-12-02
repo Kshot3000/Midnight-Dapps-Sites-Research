@@ -365,6 +365,14 @@ import { test } from "node:test";
 // shroud-ui.js and popup.js move to 14, and the importing
 // scripts' own HTML keys move with them: shroud-ui.js -> 21,
 // popup.js -> 21.
+// CLAUDE-SHROUD-118 changed src/mediate.mjs (the wallet stub's
+// recorded call and the mediator's log entry now snapshot the
+// network value before freezing it, instead of holding — and
+// freezing — the caller's own value on the stub's direct path
+// and the returned review's own value in the log) -> the
+// mediate.mjs import keys in shroud-ui.js and popup.js move
+// to 5, and the importing scripts' own HTML keys move with
+// them: shroud-ui.js -> 22, popup.js -> 22.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -375,12 +383,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 21,
+    "shroud-ui.js": 22,
     "vault-ui.js": 46,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 21,
+    "popup.js": 22,
     "popup-vault.js": 56,
   },
 };
@@ -403,12 +411,12 @@ const EXPECTED_IMPORTS = {
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 14,
     "samples.mjs": 2,
-    "mediate.mjs": 4,
+    "mediate.mjs": 5,
   },
   "apps/moonshroud/extension/popup.js": {
     "review.mjs": 14,
     "samples.mjs": 2,
-    "mediate.mjs": 4,
+    "mediate.mjs": 5,
   },
 };
 
@@ -424,7 +432,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "f1777573f71e0d3739ea5ea13889bc2a5cd9cbefaa9c4294f728b798137faeab";
+const CORE_FINGERPRINT = "f8eda3a2a2688f6e5f28fbcf53c58d6d3539210a432dc573c8ac9026a8248e63";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
