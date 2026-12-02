@@ -207,6 +207,16 @@ function isSealedPart(value) {
   if (value === null || typeof value !== "object") {
     return false;
   }
+  // A sealed part carries exactly { iv, data } (CLAUDE-SHROUD-91):
+  // encryptJson writes nothing else, and an extra field rode
+  // through validation untouched — the payload part's extras were
+  // silently ignored at open, and the verifier's were caught only
+  // indirectly, by the payload AAD happening to bind the whole
+  // verifier object.
+  const partKeys = Object.keys(value);
+  if (partKeys.length !== 2 || !partKeys.every((k) => k === "iv" || k === "data")) {
+    return false;
+  }
   const iv = decodeB64Field(value.iv);
   const data = decodeB64Field(value.data);
   // A sealed part is IV + ciphertext + the 16-byte GCM tag, so its
@@ -220,6 +230,19 @@ function isSealedPart(value) {
 
 export function validateBlob(blob) {
   if (blob === null || typeof blob !== "object" || Array.isArray(blob)) {
+    throw new Error("unsupported vault format");
+  }
+  // The blob carries exactly the six fields sealNew/persist write
+  // (CLAUDE-SHROUD-91): slices 89/90 made the payload and each
+  // entry exact on open, but a top-level field this core never
+  // writes still passed validation and was silently dropped at
+  // the first persist — accepted, then erased, with no refusal
+  // anywhere. Exact shape, like the layers inside it.
+  const blobKeys = Object.keys(blob);
+  if (
+    blobKeys.length !== 6 ||
+    !blobKeys.every((k) => k === "version" || k === "kdf" || k === "iterations" || k === "salt" || k === "verifier" || k === "payload")
+  ) {
     throw new Error("unsupported vault format");
   }
   if (blob.version !== FORMAT_VERSION || blob.kdf !== KDF_NAME) {
@@ -669,6 +692,17 @@ async function buildVault({ storage, iterations }) {
       // is the vault's own corruption error, never a raw
       // TypeError and never a silent acceptance.
       if (payload === null || typeof payload !== "object" || Array.isArray(payload) || !Array.isArray(payload.entries)) {
+        throw new Error("wrong passphrase or corrupted vault");
+      }
+      // CLAUDE-SHROUD-91: the payload object itself is exact too —
+      // persist seals { entries } and nothing else, but a payload
+      // carrying a field beside `entries` opened cleanly and the
+      // foreign field was silently dropped at the next persist
+      // (probe on main 2e1c2b4, payload sealed in this exact
+      // format). Slices 89/90 made the entries and their shape
+      // exact; the container is held to the same rule.
+      const payloadKeys = Object.keys(payload);
+      if (payloadKeys.length !== 1 || payloadKeys[0] !== "entries") {
         throw new Error("wrong passphrase or corrupted vault");
       }
       const seenIds = new Set();
