@@ -85,3 +85,33 @@ test("forgetting (clear) removes the stored vault for good", async () => {
     /no vault/,
   );
 });
+
+test("the adapter honours a custom key and touches no other key (CLAUDE-SHROUD-88)", () => {
+  const backend = fakeBackend();
+  const storage = createWebStorage({ backend, key: "custom.vault.key" });
+  storage.write("sealed-custom");
+  assert.equal(backend.map.get("custom.vault.key"), "sealed-custom");
+  assert.equal(backend.map.has(VAULT_STORAGE_KEY), false, "the default key is untouched");
+  assert.equal(storage.read(), "sealed-custom");
+  storage.clear();
+  assert.equal(backend.map.size, 0);
+});
+
+test("the adapter refuses each missing backend method and each bad key (CLAUDE-SHROUD-88)", () => {
+  const full = fakeBackend();
+  assert.throws(() => createWebStorage({ backend: { setItem: full.setItem, removeItem: full.removeItem } }), /getItem\/setItem\/removeItem/, "missing getItem refused");
+  assert.throws(() => createWebStorage({ backend: { getItem: full.getItem, removeItem: full.removeItem } }), /getItem\/setItem\/removeItem/, "missing setItem refused");
+  assert.throws(() => createWebStorage({ backend: { getItem: full.getItem, setItem: full.setItem } }), /getItem\/setItem\/removeItem/, "missing removeItem refused");
+  assert.throws(() => createWebStorage({ backend: null }), /getItem\/setItem\/removeItem/, "a null backend refused");
+  assert.throws(() => createWebStorage({ backend: full, key: 42 }), /non-empty key/, "a non-string key refused");
+  assert.throws(() => createWebStorage({ backend: full, key: null }), /non-empty key/, "a null key refused");
+});
+
+test("the adapter's write returns nothing and its read passes the backend value through (CLAUDE-SHROUD-88)", () => {
+  const backend = fakeBackend();
+  const storage = createWebStorage({ backend });
+  assert.equal(storage.write("sealed-x"), undefined, "write is fire-and-forget by shape");
+  assert.equal(storage.read(), "sealed-x");
+  backend.map.set(VAULT_STORAGE_KEY, "changed elsewhere");
+  assert.equal(storage.read(), "changed elsewhere", "read is a live pass-through, not a cache");
+});
