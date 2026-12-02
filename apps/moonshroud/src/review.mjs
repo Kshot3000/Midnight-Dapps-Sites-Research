@@ -50,10 +50,27 @@ function isTestnet(network) {
 // (CLAUDE-SHROUD-102), which rendered its own header and its
 // mediation log from the raw network and so kept the coercion
 // defect on the page after the core's formatter was fixed.
+// The JSON shape of a non-string value (CLAUDE-SHROUD-104):
+// JSON.stringify itself throws on values JSON cannot serialize
+// (a BigInt, a circular structure), so the shape rule threw
+// inside reviewRequest and a malformed request got no review at
+// all instead of a blocked one named safely (probe on main
+// 64c02a0). A value with no JSON shape — unserializable, or a
+// symbol/function, which stringify to undefined — is named by an
+// unserializable-type tag, which no genuine string value can
+// read as.
+function shapeLabel(value) {
+  try {
+    return JSON.stringify(value) ?? `(unserializable ${typeof value})`;
+  } catch {
+    return `(unserializable ${typeof value})`;
+  }
+}
+
 export function networkLabel(network, unsetLabel) {
   if (typeof network === "string") return network;
   if (network == null) return unsetLabel;
-  return JSON.stringify(network) ?? String(network);
+  return shapeLabel(network);
 }
 
 // How a method is NAMED when it is not a string (CLAUDE-SHROUD-100):
@@ -69,7 +86,7 @@ export function networkLabel(network, unsetLabel) {
 // request that failed before review by this same rule.
 export function methodLabel(method) {
   if (typeof method === "string") return method;
-  return JSON.stringify(method) ?? String(method);
+  return shapeLabel(method);
 }
 
 const BLOCKED = "blocked";

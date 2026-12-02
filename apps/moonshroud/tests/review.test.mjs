@@ -719,3 +719,34 @@ test("slice 102: networkLabel names a non-string network by its JSON shape, neve
   assert.equal(r.risk, "blocked");
   assert.equal(`on ${networkLabel(r.network, "(no network)")}`, 'on ["preview"]', "the UI header line built from the label must not read as a genuine testnet");
 });
+
+// CLAUDE-SHROUD-104: the JSON-shape rule itself threw on values
+// JSON cannot serialize — a BigInt or a circular network/method
+// made networkLabel/methodLabel throw inside reviewRequest, so a
+// malformed request got no review at all instead of a blocked one
+// named safely (probe on main 64c02a0: reviewRequest with network
+// 10n throws "Do not know how to serialize a BigInt"; a circular
+// network throws "Converting circular structure to JSON"). A value
+// with no JSON shape is named by an unserializable-type tag, which
+// no genuine string value can read as.
+test("slice 104: an unserializable network is named by its type tag and blocked, never thrown", () => {
+  assert.equal(networkLabel(10n, "(no network)"), "(unserializable bigint)");
+  const circ = {}; circ.self = circ;
+  assert.equal(networkLabel(circ, "(no network)"), "(unserializable object)");
+  for (const network of [10n, circ]) {
+    const r = reviewRequest({ method: "connect", origin: "https://x.example", network });
+    assert.equal(r.risk, "blocked");
+    assert.ok(r.warnings.some((w) => w.includes("(unserializable") && w.includes("is not a labelled testnet")), "the blocking warning names the network by its type tag");
+    assert.ok(formatReview(r).includes("(unserializable"), "the formatted header names the network by its type tag");
+  }
+});
+
+test("slice 104: an unserializable method takes the unknown-method path under its type tag", () => {
+  const circ = {}; circ.self = circ;
+  for (const method of [10n, circ]) {
+    const r = reviewRequest({ method, origin: "https://x.example", network: "preview" });
+    assert.equal(r.risk, "blocked");
+    assert.ok(r.method.startsWith("(unserializable "), "the review's method field is the type tag, not a coercion");
+    assert.ok(r.warnings.some((w) => w.includes("unknown method") && w.includes("(unserializable")), "the unknown-method warning names the method by its type tag");
+  }
+});
