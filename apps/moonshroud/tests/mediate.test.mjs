@@ -193,6 +193,67 @@ test("a wallet that mutates the request it receives changes nothing recorded (CL
   assert.equal(mediator.log[0].method, SAMPLE_REQUESTS[0].request.method);
 });
 
+test("only the exact string 'approve' forwards — every other decider return rejects (CLAUDE-SHROUD-86)", async () => {
+  for (const value of ["yes", "APPROVE", " approve", undefined, null, 1, true, { approve: true }]) {
+    const wallet = createSimulatedWallet();
+    const mediator = createMediator({ wallet, decide: () => value });
+    const out = await mediator.request(structuredClone(SAMPLE_REQUESTS[0].request));
+    assert.equal(out.outcome, "rejected", `decider return ${JSON.stringify(value)} must not forward`);
+    assert.equal(mediator.log[0].decision, "reject");
+    assert.equal(mediator.log[0].forwarded, false);
+    assert.equal(wallet.calls.length, 0);
+  }
+});
+
+test("error log entries carry the failure text and the review's fields (CLAUDE-SHROUD-86)", async () => {
+  const sample = structuredClone(SAMPLE_REQUESTS[0].request);
+  const m1 = createMediator({ wallet: createSimulatedWallet(), decide: () => { throw new Error("decider boom"); } });
+  await assert.rejects(() => m1.request(structuredClone(sample)), /decider boom/);
+  assert.deepEqual(m1.log[0], {
+    method: sample.method, origin: sample.origin, network: sample.network,
+    risk: "medium", decision: "error", forwarded: false, error: "decider boom",
+  });
+  const throwingWallet = { async handle() { throw new Error("wallet boom"); } };
+  const m2 = createMediator({ wallet: throwingWallet, decide: () => "approve" });
+  await assert.rejects(() => m2.request(structuredClone(sample)), /wallet boom/);
+  assert.deepEqual(m2.log[0], {
+    method: sample.method, origin: sample.origin, network: sample.network,
+    risk: "medium", decision: "approve", forwarded: true, error: "wallet boom",
+  });
+  const m3 = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
+  await assert.rejects(() => m3.request({ method: "connect", network: "preview", params: { fn: () => {} } }));
+  assert.equal(m3.log[0].method, "connect");
+  assert.equal(m3.log[0].origin, null);
+  assert.equal(m3.log[0].network, null);
+  assert.equal(m3.log[0].risk, null);
+  assert.equal(m3.log[0].decision, "error");
+  assert.equal(m3.log[0].forwarded, false);
+  assert.match(m3.log[0].error, /could not be cloned/);
+});
+
+test("log entries record the review's full fields, and the stub records the forwarded call (CLAUDE-SHROUD-86)", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: approveAll });
+  const sample = byId("connect-workshop");
+  const out = await mediator.request(structuredClone(sample));
+  assert.deepEqual(wallet.calls[0], { method: "connect", origin: sample.origin, network: sample.network });
+  assert.deepEqual(out.result, {
+    simulated: true,
+    method: "connect",
+    result: "simulated connect result — nothing was signed, proved, or submitted",
+  });
+  assert.deepEqual(mediator.log[0], {
+    method: "connect", origin: sample.origin, network: sample.network,
+    risk: "medium", decision: "approve", forwarded: true,
+  });
+  const blockedSample = byId("submit-mainnet");
+  await mediator.request(structuredClone(blockedSample));
+  assert.deepEqual(mediator.log[1], {
+    method: "submitTransaction", origin: blockedSample.origin, network: blockedSample.network,
+    risk: "blocked", decision: "blocked", forwarded: false,
+  });
+});
+
 test("a request whose property access throws still leaves a log entry (CLAUDE-SHROUD-24, GROK-65 F3)", async () => {
   const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   const hostile = new Proxy({}, {
