@@ -123,7 +123,14 @@ test("slices 34 and 35 still hold the boundaries the brief marks PASS", () => {
   // duplicate's set fires the echo the entry was counting) and
   // is dropped only when no such operation exists — the C7
   // no-swallowed-genuine-change rule itself holds either way.
-  assert.match(a, /if \(echoPushed\) \{\s*const heir = opRecords\.find\(\(r\) => r\.landed === landed && !r\.echoPushed\);/, "C7 failed op");
+  // CLAUDE-SHROUD-80: the transfer is now one case of a full
+  // recomputation — the failure path walks every still-queued
+  // operation from `persisted` in queue order, keeping/gaining
+  // an entry exactly when its landed value differs from the
+  // running expectation and dropping it when it no longer
+  // differs (a rewrite of the persisted value behind a failed
+  // clear fires no echo at all) — the C7 rule holds either way.
+  assert.match(a, /let expected = persisted;\s*for \(const r of opRecords\) \{\s*const willEcho = r\.landed !== expected;/, "C7 failed op");
   // C8: the popup Forget reads what is stored before it clears.
   const forget = fn(code(popup), "async function forget()");
   assert.ok(forget.indexOf("hadStoredBlob = storage.read() !== null;") > 0 && forget.indexOf("hadStoredBlob = storage.read() !== null;") < forget.indexOf("storage.clear();"), "C8");

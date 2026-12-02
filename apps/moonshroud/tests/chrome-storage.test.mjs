@@ -1037,3 +1037,102 @@ test("a failed write with no duplicate behind it still drops its echo entry (CLA
   assert.equal(a.read(), "sealed-shared", "the other instance's genuine write of the same value is adopted, not swallowed");
   assert.deepEqual(external, ["sealed-shared"]);
 });
+
+// CLAUDE-SHROUD-80: the mirror of slice 79. A rewrite of the
+// persisted value queued behind a FAILED clear pushed its echo
+// entry against the clear's null — but the clear never landed,
+// so the area never stopped holding that value, the rewrite's
+// set is a no-op against the area and Chrome fires no onChanged
+// for it. The entry stayed in the multiset forever and later
+// swallowed another instance's genuine change back to that
+// value: cache and area diverged permanently with no surface
+// callback. The failure path now recomputes every still-queued
+// operation's echo expectation against what the area will
+// actually hold when it runs.
+test("a rewrite of the persisted value behind a failed clear leaves no stale echo entry (CLAUDE-SHROUD-80)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  const listeners = [];
+  let removeCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      removeCalls++;
+      if (removeCalls === 1) throw new Error("transient remove boom (simulated)");
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  assert.equal(storage.read(), "sealed-A");
+  storage.clear();
+  storage.write("sealed-A");
+  // The failed remove is superseded by the successful rewrite,
+  // so flush resolves; the area holds "sealed-A" throughout and
+  // no echo ever fires for either operation.
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-A");
+  assert.equal(storage.read(), "sealed-A");
+  // Another instance's genuine changes: B is adopted, and the
+  // change back to A must be adopted too — pre-fix the stale
+  // entry from the rewrite swallowed it as an own echo.
+  map.set(POPUP_VAULT_KEY, "sealed-B");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-B" } }, "local");
+  assert.equal(storage.read(), "sealed-B");
+  map.set(POPUP_VAULT_KEY, "sealed-A");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-A" } }, "local");
+  assert.equal(storage.read(), "sealed-A", "the genuine external change back is adopted, not swallowed by the stale entry");
+  assert.deepEqual(external, ["sealed-B", "sealed-A"]);
+  assert.equal(storage.read(), map.get(POPUP_VAULT_KEY), "cache and area stay in agreement");
+});
+
+// CLAUDE-SHROUD-80: the recomputation walks the whole queue, not
+// just the operation behind the failed one — in a longer queue
+// the first rewrite of the persisted value loses its entry while
+// a later rewrite of the same value (after an intervening
+// different write) keeps its own, and both real echoes are still
+// recognised as this instance's.
+test("the failure recomputation walks the whole queue in order (CLAUDE-SHROUD-80)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  const listeners = [];
+  let removeCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      removeCalls++;
+      if (removeCalls === 1) throw new Error("transient remove boom (simulated)");
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.clear();
+  storage.write("sealed-A");
+  storage.write("sealed-B");
+  storage.write("sealed-A");
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-A");
+  // Commit-order echoes: the first rewrite of A fired none (the
+  // area already held A), then B's, then the second A's.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-B" } }, "local");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-A" } }, "local");
+  assert.deepEqual(external, [], "both real echoes are recognised as this instance's own");
+  assert.equal(storage.read(), "sealed-A");
+  // And no entry is left over: another instance's B then A are
+  // both adopted as the external changes they are.
+  map.set(POPUP_VAULT_KEY, "sealed-B");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-B" } }, "local");
+  map.set(POPUP_VAULT_KEY, "sealed-A");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-A" } }, "local");
+  assert.deepEqual(external, ["sealed-B", "sealed-A"], "no stale entry survives the drained queue");
+  assert.equal(storage.read(), map.get(POPUP_VAULT_KEY));
+});
