@@ -289,12 +289,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 13,
+    "shroud-ui.js": 14,
     "vault-ui.js": 38,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 12,
+    "popup.js": 13,
     "popup-vault.js": 48,
   },
 };
@@ -315,12 +315,12 @@ const EXPECTED_IMPORTS = {
     "vault.mjs": 20,
   },
   "apps/moonshroud/shroud-ui.js": {
-    "review.mjs": 8,
+    "review.mjs": 9,
     "samples.mjs": 1,
     "mediate.mjs": 1,
   },
   "apps/moonshroud/extension/popup.js": {
-    "review.mjs": 8,
+    "review.mjs": 9,
     "samples.mjs": 1,
     "mediate.mjs": 1,
   },
@@ -338,7 +338,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "05f07182259f82e2a8a011646fffc9f7e9276bb994879b4cfbf103805c698f01";
+const CORE_FINGERPRINT = "2ee25c72944d7dd104f6d38f185f43b1ab68067c28690cdf2272134d6e6a6a74";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

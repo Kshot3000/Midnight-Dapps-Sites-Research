@@ -564,8 +564,10 @@ test("a non-string method never reviews as a known method — it is unknown and 
   // string; anything else takes the unknown-method path.
   const asArray = reviewRequest({ method: ["connect"], origin: "https://workshop.example", network: "preview" });
   assert.equal(asArray.risk, "blocked");
-  assert.equal(asArray.method, "connect");
-  assert.ok(asArray.warnings.some((w) => w.startsWith('unknown method "connect"')), "the array method is named as unknown, not reviewed as connect");
+  // The label itself is the JSON shape since CLAUDE-SHROUD-100 —
+  // slice 94's String() label read as a genuine connect call.
+  assert.equal(asArray.method, '["connect"]');
+  assert.ok(asArray.warnings.some((w) => w.startsWith('unknown method "["connect"]"')), "the array method is named as unknown, not reviewed as connect");
   assert.ok(!asArray.shares.some((s) => s.includes("a wallet is connected")), "no connect shares are listed for a non-string method");
   const asObject = reviewRequest({ method: { toString: () => "makeTransfer" }, origin: "https://workshop.example", network: "preview" });
   assert.equal(asObject.risk, "blocked");
@@ -574,6 +576,29 @@ test("a non-string method never reviews as a known method — it is unknown and 
   assert.equal(asNumber.risk, "blocked");
   assert.equal(asNumber.method, "42");
   assert.equal(typeof asNumber.method, "string");
+});
+
+test("a non-string method is named by its JSON shape, never its coercion (CLAUDE-SHROUD-100)", () => {
+  // Slice 94 took non-string methods down the unknown-method path
+  // but named them by String() coercion — the label slice 95/96
+  // forbade for networks. ["connect"] was labelled "connect": the
+  // formatted header read "Request: connect from …", identical to
+  // a genuine connect review's header, and the warning called it
+  // an unknown method named "connect" — a method that IS known
+  // (probe on main 33ba5db). A non-string method is now named by
+  // its JSON shape in the method field, the warning and the
+  // header, exactly as networkLabel names a non-string network.
+  const asArray = reviewRequest({ method: ["connect"], origin: "https://workshop.example", network: "preview" });
+  assert.equal(asArray.risk, "blocked");
+  assert.equal(asArray.method, '["connect"]');
+  assert.ok(asArray.warnings.some((w) => w.startsWith('unknown method "["connect"]"')), "the array method is named by its shape, not its coercion");
+  assert.ok(formatReview(asArray).startsWith('Request: ["connect"] from https://workshop.example on preview'), "the header names the shape, not a genuine connect call");
+  const asObject = reviewRequest({ method: { toString: () => "signData" }, origin: "https://workshop.example", network: "preview" });
+  assert.equal(asObject.risk, "blocked");
+  assert.equal(asObject.method, "{}");
+  assert.ok(asObject.warnings.some((w) => w.startsWith('unknown method "{}"')), "the object method is named by its shape, not its toString");
+  const asNumber = reviewRequest({ method: 42, origin: "https://workshop.example", network: "preview" });
+  assert.equal(asNumber.method, "42");
 });
 
 test("a string method that merely stringifies like a known one still reviews normally (CLAUDE-SHROUD-94)", () => {

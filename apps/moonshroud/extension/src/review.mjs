@@ -53,6 +53,20 @@ function networkLabel(network, unsetLabel) {
   return JSON.stringify(network) ?? String(network);
 }
 
+// How a method is NAMED when it is not a string (CLAUDE-SHROUD-100):
+// slice 94 sent non-string methods down the unknown-method path
+// but named them by String() coercion — ["connect"] was labelled
+// "connect", so the formatted header read "Request: connect
+// from …", identical to a genuine connect review's header, and
+// the warning called it an unknown method named "connect", a
+// method that IS known (probe on main 33ba5db). The slice-95/96
+// rule applies to every field: a non-string value is named by
+// its JSON shape, never by its coercion.
+function methodLabel(method) {
+  if (typeof method === "string") return method;
+  return JSON.stringify(method) ?? String(method);
+}
+
 const BLOCKED = "blocked";
 const HIGH = "high";
 const MEDIUM = "medium";
@@ -425,12 +439,13 @@ export function reviewRequest(req) {
   // ["connect"] ran the real connect reviewer and reviewed at
   // medium risk on a testnet — a malformed request presented as
   // a genuine connector call (probe on main 6c1c39e). Non-string
-  // methods take the unknown-method path under their string
-  // label, so the review's method field is always a string.
+  // methods take the unknown-method path under a string label —
+  // their JSON shape, never their coercion (CLAUDE-SHROUD-100) —
+  // so the review's method field is always a string.
   const reviewer = typeof req.method === "string" && Object.hasOwn(REVIEWERS, req.method) ? REVIEWERS[req.method] : undefined;
   const review = reviewer
     ? reviewer(req)
-    : { ...base(String(req.method), req.origin), warnings: [`unknown method "${String(req.method)}" — not a DApp Connector ${CONNECTOR_VERSION} call Moonshroud reviews`] };
+    : { ...base(methodLabel(req.method), req.origin), warnings: [`unknown method "${methodLabel(req.method)}" — not a DApp Connector ${CONNECTOR_VERSION} call Moonshroud reviews`] };
   review.invented.push(
     "the origin shown is the one the browser would observe; in this simulator it is sample data supplied with the request",
   );
