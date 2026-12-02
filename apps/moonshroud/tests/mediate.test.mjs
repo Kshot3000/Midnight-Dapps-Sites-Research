@@ -213,6 +213,57 @@ test("the mediation log records a snapshot of the review's network, not the retu
   assert.throws(() => { mediator.log[0].network.push("mainnet"); }, TypeError);
 });
 
+test("the wallet stub snapshots a cyclic network as a cycle pointing at the copy (CLAUDE-SHROUD-119)", async () => {
+  const wallet = createSimulatedWallet();
+  // Slice 118's snapshot claim — "cycles copied as cycles pointing
+  // at the copy" — was behaviour-tested on the review side (slice
+  // 117) but rested on the code comment alone for both mediation
+  // records. A cyclic network is a malformed, blocked value, but
+  // the stub's direct path records whatever it is handed.
+  const network = ["preview"];
+  network.push(network);
+  await wallet.handle({ method: "connect", origin: "https://a.example", network });
+  const recorded = wallet.calls[0].network;
+  assert.notEqual(recorded, network, "the recorded call must not be the caller's own value");
+  assert.equal(recorded[0], "preview");
+  assert.equal(recorded[1], recorded, "the snapshot's cycle points at the copy, not back at the caller's value");
+  assert.equal(Object.isFrozen(network), false, "the caller's cyclic value must not be frozen by recording it");
+  assert.equal(Object.isFrozen(recorded), true, "the recorded copy is frozen deep, cycle included");
+  assert.throws(() => { recorded.push("mainnet"); }, TypeError);
+});
+
+test("the mediation log snapshots a cyclic network as a cycle pointing at its own copy (CLAUDE-SHROUD-119)", async () => {
+  const mediator = createMediator({ wallet: createSimulatedWallet(), decide: rejectAll });
+  const network = ["preview"];
+  network.push(network);
+  const out = await mediator.request({ method: "connect", origin: "https://a.example", network });
+  assert.equal(out.outcome, "blocked", "a cyclic (non-string) network is blocked, and still logged");
+  const entry = mediator.log[0];
+  assert.notEqual(entry.network, network, "the log entry must not be the caller's own value");
+  assert.notEqual(entry.network, out.review.network, "the log entry must not share the returned review's value");
+  assert.equal(entry.network[1], entry.network, "the log snapshot's cycle points at the log's own copy");
+  assert.equal(out.review.network[1], out.review.network, "the review snapshot's cycle points at the review's own copy");
+  assert.equal(Object.isFrozen(out.review.network), false, "the returned review's network must not be frozen by logging it");
+  assert.throws(() => { entry.network.push("mainnet"); }, TypeError);
+});
+
+test("each stub record snapshots the caller's shared value as it stood at record time (CLAUDE-SHROUD-119)", async () => {
+  const wallet = createSimulatedWallet();
+  // One array handed to two direct calls, mutated in between: the
+  // first record keeps the value it recorded, the second records
+  // the value as it then stood — neither record is the array, and
+  // neither moves when the array moves afterwards.
+  const network = ["preview"];
+  const req = { method: "connect", origin: "https://a.example", network };
+  await wallet.handle(req);
+  network.push("preprod");
+  await wallet.handle(req);
+  assert.deepEqual(wallet.calls[0].network, ["preview"], "the first record still shows the network that reached it first");
+  assert.deepEqual(wallet.calls[1].network, ["preview", "preprod"], "the second record shows the network as it stood at its own record time");
+  network.push("mainnet");
+  assert.deepEqual(wallet.calls[1].network, ["preview", "preprod"], "a later mutation rewrites neither record");
+});
+
 test("a request that fails before review still leaves a log entry (CLAUDE-SHROUD-16, GROK-61 F2)", async () => {
   const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   await assert.rejects(() => mediator.request({ method: "connect", network: "preview", params: { fn: () => {} } }));
