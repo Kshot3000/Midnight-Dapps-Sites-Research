@@ -40,9 +40,23 @@ function freezeDeep(value, seen = new Set()) {
 export function createSimulatedWallet() {
   const calls = [];
   return {
-    calls,
+    // The recorded calls are read-only from outside (CLAUDE-SHROUD-115):
+    // slice 10 made the mediator's log a frozen copy of frozen entries,
+    // but the stub handed out its live calls array itself — any holder
+    // could push a forged call into it or rewrite a recorded call's
+    // method, falsifying the very record tests and surfaces read to
+    // prove what did and did not reach the wallet side (probe on main
+    // e220f4b: a pushed makeTransfer call and a connect call rewritten
+    // to signData both landed in the stub's next calls read). Callers
+    // get a frozen copy of frozen entries, the mediator-log rule, and
+    // each recorded call is frozen deep at record time (the mediator
+    // forwards a clone, so the caller's own object is never the one
+    // frozen on the mediated path).
+    get calls() {
+      return Object.freeze(calls.slice());
+    },
     async handle(req) {
-      calls.push({ method: req.method, origin: req.origin ?? null, network: req.network ?? null });
+      calls.push(freezeDeep({ method: req.method, origin: req.origin ?? null, network: req.network ?? null }));
       return { simulated: true, method: req.method, result: `simulated ${req.method} result — nothing was signed, proved, or submitted` };
     },
   };

@@ -174,6 +174,19 @@ test("a log entry's nested values cannot be rewritten from outside either (CLAUD
   assert.deepEqual(mediator.log[0].network, ["preview"]);
 });
 
+test("the wallet stub's recorded calls cannot be rewritten or forged from outside (CLAUDE-SHROUD-115)", async () => {
+  const wallet = createSimulatedWallet();
+  const mediator = createMediator({ wallet, decide: () => "approve" });
+  await mediator.request({ method: "connect", origin: "https://a.example", network: "preview", params: {} });
+  assert.equal(wallet.calls.length, 1);
+  assert.deepEqual(wallet.calls[0], { method: "connect", origin: "https://a.example", network: "preview" });
+  assert.throws(() => wallet.calls.push({ method: "makeTransfer", origin: "https://evil.example", network: "preview" }), TypeError);
+  assert.throws(() => { wallet.calls[0].method = "signData"; }, TypeError);
+  // The stub's own record still shows exactly what reached it.
+  assert.equal(wallet.calls.length, 1);
+  assert.deepEqual(wallet.calls[0], { method: "connect", origin: "https://a.example", network: "preview" });
+});
+
 test("a request that fails before review still leaves a log entry (CLAUDE-SHROUD-16, GROK-61 F2)", async () => {
   const mediator = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   await assert.rejects(() => mediator.request({ method: "connect", network: "preview", params: { fn: () => {} } }));
