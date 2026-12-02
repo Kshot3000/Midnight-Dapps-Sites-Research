@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=21"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=22"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
@@ -83,7 +83,7 @@ test("showing a sample hides a stale custom-review error line (CLAUDE-SHROUD-51,
 
 test("the UI runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/mediate\.mjs\?v=4"/);
+  assert.match(ui, /from "\.\/src\/mediate\.mjs\?v=5"/);
   assert.match(ui, /createMediator/);
   assert.match(ui, /createSimulatedWallet/);
   assert.match(ui, /mediator\.log/);

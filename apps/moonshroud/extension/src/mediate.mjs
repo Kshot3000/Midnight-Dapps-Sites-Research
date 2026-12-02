@@ -34,6 +34,30 @@ function freezeDeep(value, seen = new Set()) {
   return Object.freeze(value);
 }
 
+// Snapshot a value before recording it (CLAUDE-SHROUD-118): the
+// wallet stub's recorded call and the mediator's log entry each
+// held a network value by reference and then froze it in place —
+// on the stub's direct path that froze the CALLER's own request
+// object (probe on main 051e0a5: a direct handle() left the
+// caller's ["preview"] array frozen, and the recorded call WAS
+// that array), and the log entry shared the returned review's
+// network, so logging froze the review the caller was handed
+// and a rewrite of that review would have been a rewrite of
+// the log's field had it not been frozen. Slice 117 snapshotted
+// the network into the review; the records made FROM it now
+// snapshot it the same way — a deep copy, cycles copied as
+// cycles pointing at the copy, non-objects carried as
+// themselves, since only objects can be mutated (or frozen)
+// in place. The freeze then lands on the record's own copy.
+function snapshotValue(value, seen = new Map()) {
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) return seen.get(value);
+  const copy = Array.isArray(value) ? [] : {};
+  seen.set(value, copy);
+  for (const key of Object.keys(value)) copy[key] = snapshotValue(value[key], seen);
+  return copy;
+}
+
 // A simulated wallet stub. `calls` records every forwarded request in
 // order; each method answers with a canned simulated result. Nothing
 // here signs, proves, submits, or touches a network.
@@ -49,14 +73,16 @@ export function createSimulatedWallet() {
     // e220f4b: a pushed makeTransfer call and a connect call rewritten
     // to signData both landed in the stub's next calls read). Callers
     // get a frozen copy of frozen entries, the mediator-log rule, and
-    // each recorded call is frozen deep at record time (the mediator
-    // forwards a clone, so the caller's own object is never the one
-    // frozen on the mediated path).
+    // each recorded call is frozen deep at record time — on a
+    // snapshot of the request (CLAUDE-SHROUD-118), so the caller's
+    // own object is never the one frozen, on any path.
     get calls() {
       return Object.freeze(calls.slice());
     },
     async handle(req) {
-      calls.push(freezeDeep({ method: req.method, origin: req.origin ?? null, network: req.network ?? null }));
+      // The recorded call is a snapshot (CLAUDE-SHROUD-118): the
+      // caller's own values are never the ones frozen here.
+      calls.push(freezeDeep(snapshotValue({ method: req.method, origin: req.origin ?? null, network: req.network ?? null })));
       return { simulated: true, method: req.method, result: `simulated ${req.method} result — nothing was signed, proved, or submitted` };
     },
   };
@@ -137,7 +163,10 @@ export function createMediator({ wallet, decide } = {}) {
       const entry = {
         method: review.method,
         origin: review.origin,
-        network: review.network,
+        // A snapshot, not the returned review's own value
+        // (CLAUDE-SHROUD-118): the log's freeze must land on the
+        // log's copy, never on the review the caller is handed.
+        network: snapshotValue(review.network),
         risk: review.risk,
         decision: null,
         forwarded: false,
