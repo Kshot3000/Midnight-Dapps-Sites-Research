@@ -1136,3 +1136,126 @@ test("the failure recomputation walks the whole queue in order (CLAUDE-SHROUD-80
   assert.deepEqual(external, ["sealed-B", "sealed-A"], "no stale entry survives the drained queue");
   assert.equal(storage.read(), map.get(POPUP_VAULT_KEY));
 });
+
+// CLAUDE-SHROUD-81: slice 80's recomputation claims two branches
+// its own tests never exercised. (1) "If a later operation fails
+// too, its own failure path re-runs this recomputation from the
+// then-current persisted value" — here a clear fails, a write
+// lands behind it, and a second clear fails too: the second
+// failure must recompute from the value the write landed, the
+// flush must throw that second error, and no echo entry may
+// survive either failure.
+test("a second failure re-runs the echo recomputation from the then-current persisted value (CLAUDE-SHROUD-81)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  const listeners = [];
+  let removeCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      removeCalls++;
+      if (removeCalls <= 2) throw new Error("transient remove boom (simulated)");
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.clear();
+  storage.write("sealed-B");
+  storage.clear();
+  await assert.rejects(() => storage.flush(), /transient remove boom/);
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-B", "the write between the two failed clears landed");
+  assert.equal(storage.read(), "sealed-B", "the flush rollback serves the last persisted value");
+  // No entry survives either failure: another instance's genuine
+  // change is adopted, not swallowed as an own echo.
+  map.set(POPUP_VAULT_KEY, "sealed-A");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-A" } }, "local");
+  assert.equal(storage.read(), "sealed-A", "the genuine external change is adopted after two failures");
+  assert.deepEqual(external, ["sealed-A"]);
+  assert.equal(storage.read(), map.get(POPUP_VAULT_KEY), "cache and area stay in agreement");
+});
+
+// CLAUDE-SHROUD-81: slice 79's transfer, with a CLEAR as the
+// heir. A write gated to fail pushed its entry; the clear queued
+// behind it pushed its own null entry against the write's value.
+// When the write fails, the recomputation walk must keep the
+// clear's entry (against the persisted value the clear still
+// differs), the clear must land and its echo be recognised as
+// this instance's own — and nothing may be left over afterwards.
+test("a clear queued behind a failed write keeps its echo entry and is recognised (CLAUDE-SHROUD-81)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  const listeners = [];
+  let setCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      setCalls++;
+      if (setCalls === 1) throw new Error("transient set boom (simulated)");
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.write("sealed-B");
+  storage.clear();
+  // The failed write is superseded by the successful clear, so
+  // flush resolves; the area ends empty and exactly one echo —
+  // the clear's null — ever fires.
+  await storage.flush();
+  assert.equal(map.has(POPUP_VAULT_KEY), false);
+  assert.equal(storage.read(), null);
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: undefined } }, "local");
+  assert.deepEqual(external, [], "the clear's echo is recognised as this instance's own");
+  map.set(POPUP_VAULT_KEY, "sealed-C");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-C" } }, "local");
+  assert.equal(storage.read(), "sealed-C", "no stale entry survives: a later external change is adopted");
+  assert.deepEqual(external, ["sealed-C"]);
+});
+
+// CLAUDE-SHROUD-81: after a failed write's flush rolls the cache
+// back, a fresh write of the SAME value is a new operation, not
+// a continuation of the failed one: it must push a fresh echo
+// entry (the failed operation's was dropped by the failure
+// path), its echo must be recognised, and no entry may remain
+// once it has been consumed.
+test("a rewrite of the same value after a failed write pushes a fresh echo entry (CLAUDE-SHROUD-81)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  const listeners = [];
+  let setCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      setCalls++;
+      if (setCalls === 1) throw new Error("transient set boom (simulated)");
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.write("sealed-B");
+  await assert.rejects(() => storage.flush(), /transient set boom/);
+  assert.equal(storage.read(), "sealed-A", "the failed flush rolled the cache back to the persisted value");
+  storage.write("sealed-B");
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-B");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-B" } }, "local");
+  assert.deepEqual(external, [], "the rewrite's echo is recognised as this instance's own");
+  map.set(POPUP_VAULT_KEY, "sealed-A");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-A" } }, "local");
+  assert.equal(storage.read(), "sealed-A", "the consumed entry leaves nothing behind to swallow a genuine change");
+  assert.deepEqual(external, ["sealed-A"]);
+});
