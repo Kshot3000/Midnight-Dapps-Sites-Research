@@ -118,7 +118,12 @@ test("slices 34 and 35 still hold the boundaries the brief marks PASS", () => {
   // run — not `persisted`; the no-unechoable-echo rule itself holds.
   const a = code(adapter);
   assert.match(a, /const echoPushed = queued !== null;\s*if \(echoPushed\) pendingEchoes\.push\(null\);/, "C7 clear");
-  assert.match(a, /if \(echoPushed\) \{\s*const at = pendingEchoes\.indexOf\(landed\);\s*if \(at !== -1\) pendingEchoes\.splice\(at, 1\);/, "C7 failed op");
+  // CLAUDE-SHROUD-79: the failed op's entry now TRANSFERS to a
+  // still-queued duplicate carrying the same landed value (that
+  // duplicate's set fires the echo the entry was counting) and
+  // is dropped only when no such operation exists — the C7
+  // no-swallowed-genuine-change rule itself holds either way.
+  assert.match(a, /if \(echoPushed\) \{\s*const heir = opRecords\.find\(\(r\) => r\.landed === landed && !r\.echoPushed\);/, "C7 failed op");
   // C8: the popup Forget reads what is stored before it clears.
   const forget = fn(code(popup), "async function forget()");
   assert.ok(forget.indexOf("hadStoredBlob = storage.read() !== null;") > 0 && forget.indexOf("hadStoredBlob = storage.read() !== null;") < forget.indexOf("storage.clear();"), "C8");
