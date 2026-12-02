@@ -603,3 +603,24 @@ test("a genuine cased testnet string still passes the gate (CLAUDE-SHROUD-95)", 
   assert.equal(cased.risk, "medium");
   assert.ok(!cased.warnings.some((w) => w.includes("not a labelled testnet")), "a cased testnet string draws no blocked warning");
 });
+
+test("the rendered header never names a non-string network as a testnet (CLAUDE-SHROUD-96)", () => {
+  // Slice 95 blocked a non-string network and named it by its JSON
+  // shape in the warning, but formatReview still printed the raw
+  // network through template coercion: ["preview"] and an object
+  // whose toString returns "preview" rendered as "on preview" —
+  // the blocked, malformed request's header was indistinguishable
+  // from a genuine Preview request's (probe on main 69fda3c).
+  const asArray = reviewRequest({ method: "connect", origin: "https://workshop.example", network: ["preview"] });
+  assert.equal(asArray.risk, "blocked");
+  assert.ok(formatReview(asArray).startsWith('Request: connect from https://workshop.example on ["preview"]'), "the array network renders under its JSON shape, not its coercion");
+  const asObject = reviewRequest({ method: "connect", origin: "https://workshop.example", network: { toString: () => "preview" } });
+  assert.equal(asObject.risk, "blocked");
+  assert.ok(!formatReview(asObject).split("\n")[0].endsWith("on preview"), "the object network never renders as the string preview");
+  const asNumber = reviewRequest({ method: "connect", origin: "https://workshop.example", network: 0 });
+  assert.ok(formatReview(asNumber).startsWith("Request: connect from https://workshop.example on 0"));
+  const genuine = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "preview" });
+  assert.ok(formatReview(genuine).startsWith("Request: connect from https://workshop.example on preview"), "a genuine string network still renders as itself");
+  const unset = reviewRequest({ method: "connect", origin: "https://workshop.example" });
+  assert.ok(formatReview(unset).startsWith("Request: connect from https://workshop.example on (no network)"), "an unset network still renders as (no network)");
+});

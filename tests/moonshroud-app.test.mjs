@@ -58,7 +58,7 @@ test("the review-screen UI page carries the byte-exact footer and wires the real
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions, ["storage"]); // CLAUDE-SHROUD-17: storage only, for popup vault persistence
   const ui = read(app + "shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/review\.mjs\?v=4"/);
+  assert.match(ui, /from "\.\/src\/review\.mjs\?v=5"/);
   assert.match(ui, /from "\.\/src\/samples\.mjs\?v=1"/);
   assert.doesNotMatch(ui, /innerHTML/);
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
