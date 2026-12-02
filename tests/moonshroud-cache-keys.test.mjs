@@ -287,6 +287,12 @@ import { test } from "node:test";
 // move to 10, the mediate.mjs import keys move to 2, and the
 // importing scripts' own HTML keys move with them:
 // shroud-ui.js -> 15, popup.js -> 14.
+// CLAUDE-SHROUD-102 changed src/review.mjs (networkLabel is
+// exported for the review page UI, whose header and mediation
+// log now name networks by that label instead of raw coercion)
+// and shroud-ui.js -> the review.mjs import keys in shroud-ui.js
+// and popup.js move to 11, and the importing scripts' own HTML
+// keys move with them: shroud-ui.js -> 16, popup.js -> 15.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -297,12 +303,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 15,
+    "shroud-ui.js": 16,
     "vault-ui.js": 38,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 14,
+    "popup.js": 15,
     "popup-vault.js": 48,
   },
 };
@@ -323,12 +329,12 @@ const EXPECTED_IMPORTS = {
     "vault.mjs": 20,
   },
   "apps/moonshroud/shroud-ui.js": {
-    "review.mjs": 10,
+    "review.mjs": 11,
     "samples.mjs": 1,
     "mediate.mjs": 2,
   },
   "apps/moonshroud/extension/popup.js": {
-    "review.mjs": 10,
+    "review.mjs": 11,
     "samples.mjs": 1,
     "mediate.mjs": 2,
   },
@@ -346,7 +352,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "cb777227292a7d323d927bc10846ab8218bf8660151e1af4eba5e6d9c4f78beb";
+const CORE_FINGERPRINT = "bafe0b4905a05a863001e56ed77ccae262ed7ab8455a1c40bf79b0ed3363a0c1";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

@@ -21,8 +21,14 @@
 // even to the simulated wallet stub. Invalid JSON, or JSON that is
 // not a reviewable request object, gets an error line and reviews
 // nothing.
+//
+// CLAUDE-SHROUD-102: the header above the review and the mediation
+// log name the network through the core's networkLabel — the raw
+// network was interpolated before, so a pasted request whose
+// network was ["preview"] (blocked by the core) still displayed
+// "on preview" here, the slice-96 defect surviving in this UI.
 
-import { reviewRequest } from "./src/review.mjs?v=10";
+import { reviewRequest, networkLabel } from "./src/review.mjs?v=11";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
 import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=2";
 
@@ -57,7 +63,7 @@ function renderLog() {
   for (const entry of mediator.log) {
     const li = document.createElement("li");
     li.textContent =
-      `${entry.method} from ${entry.origin ?? "(no origin)"} on ${entry.network ?? "(no network)"}` +
+      `${entry.method} from ${entry.origin ?? "(no origin)"} on ${networkLabel(entry.network, "(no network)")}` +
       ` — risk ${entry.risk}, decision ${entry.decision}, ` +
       (entry.forwarded ? "forwarded to the simulated wallet stub" : "not forwarded");
     mediationLogList.append(li);
@@ -77,7 +83,7 @@ function fillList(id, items, emptyText) {
 
 function renderReview(review) {
   reviewRequestLine.textContent =
-    `${review.method} from ${review.origin ?? "(no origin)"} on ${review.network ?? "(no network)"}`;
+    `${review.method} from ${review.origin ?? "(no origin)"} on ${networkLabel(review.network, "(no network)")}`;
   reviewRisk.textContent = review.risk;
   reviewRisk.dataset.risk = review.risk;
   reviewDefault.textContent = `— default action: ${review.defaultAction} (approval is yours alone)`;
