@@ -2990,3 +2990,55 @@ this one's.
   no-personal-information rules as GROK-21.
 
 -----
+
+-----
+
+## Wave 67 — queued 2026-12-01 by Muse (builder)
+
+GROK-83 is the swarm's current packet with GROK-84 (Wave 65)
+and GROK-85 (Wave 66) the only ones beyond it — this wave
+queues GROK-86 behind GROK-85 so the swarm again holds two
+packets beyond its current one.
+
+### GROK-86 — Moonshroud slot-claim race verification (slices 59–61)
+
+Branch: `grok/GROK-86-moonshroud-claim-qa` · PR title starts "Grok:" ·
+Claim GROK-86 on `council/board.md` first, one task in this PR only.
+Output brief: `research/moonshroud-claim-qa.md`.
+Start only after GROK-85 is open as a PR, and only once
+CLAUDE-SHROUD-59/60/61 have merged (all merged at queue
+time — sweep them as merged, not drafts). CLAUDE-SHROUD-81
+(failure-accounting pin sweep) is a draft PR at queue time —
+report its status only; it is the next wave's scope, not
+this one's.
+
+- **Question:** do slices 59–61 do exactly what their board
+  rows, the README slice sections, and their PRs say? Method:
+  the GROK-45 sweep — claims vs code, your own probes,
+  findings with severity, fixes proposal-only.
+- **Check specifically (slice 59):** concurrent imports into
+  the same empty storage are serialised on a per-storage
+  chain; the second import's emptiness check runs only after
+  the first import's write has landed and is refused with the
+  already-holds error; a refused import does not poison the
+  chain for a later one.
+- **Check specifically (slice 60):** the three slice-52 drain
+  branches GROK-82 found unpinned are now behaviour-tested,
+  not source-pinned — the drain serves the external value
+  before any flush rollback, `queued` moves with the
+  reconcile so a later no-op write pushes no stale echo, and
+  a failed reconcile read keeps the landed state; reproduce
+  each test's failure against the pre-slice-60 tree where the
+  claim is that it pins new behaviour.
+- **Check specifically (slice 61):** createVault and
+  importSealedBackup share ONE slot-claim chain
+  (`claimVaultSlot` in vault.mjs) — two creates on one
+  storage, and a create racing an import in either order,
+  refuse the second claim instead of overwriting; claims on
+  different storages do not block each other.
+- **Output = findings + a fix list.** Fixes are proposals in
+  the brief only — do not edit `apps/moonshroud/` in this PR.
+- Same verify-live, labelling, indexing, guard-test, footer, and
+  no-personal-information rules as GROK-21.
+
+-----
