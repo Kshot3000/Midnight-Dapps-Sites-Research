@@ -812,7 +812,24 @@ async function buildVault({ storage, iterations }) {
         salt: blob.salt,
         verifier: blob.verifier,
       };
-      entries = new Map(payload.entries.map((entry) => [entry.id, entry]));
+      // CLAUDE-SHROUD-108: the stored origins are normalised on
+      // the way in, by the same storedOrigin rule slice 107
+      // applied at the write boundary. Slice 107 stopped
+      // addEntry/updateEntry SEALING a padded or blank origin,
+      // but a blob sealed before that fix — or by any other
+      // writer of this format — still carries them, and the map
+      // below took the entries verbatim: a padded origin was
+      // listed and handed out with its padding intact (never
+      // matching the trimmed origin a presentation is judged
+      // against), a whitespace-only origin was handed out as a
+      // string instead of the null every other layer reads as
+      // "no origin", and every later persist re-sealed both
+      // verbatim, so the defect survived indefinitely (probe on
+      // main 89d45da, hand-sealed payload in this exact format).
+      // The entries this vault holds are the entries in their
+      // stored form — trimmed, blank as null — and the next
+      // persist seals that form.
+      entries = new Map(payload.entries.map((entry) => [entry.id, { ...entry, origin: storedOrigin(entry.origin) }]));
       lastStoredBlob = raw ?? JSON.stringify(blob);
     },
 
