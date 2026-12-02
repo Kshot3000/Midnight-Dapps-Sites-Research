@@ -73,6 +73,29 @@ function shapeLabel(value) {
   }
 }
 
+// A value the review record holds is snapshotted at review time
+// (CLAUDE-SHROUD-117): the network was the one field reviewRequest
+// stored by reference — `review.network = req.network` itself —
+// so whoever supplied the request could rewrite the record after
+// it was issued by mutating that value in place: a blocked review
+// of the array ["preview"] read ["PREVIEW-LOOKALIKE"] in its own
+// formatted header once the caller rewrote the array (probe on
+// main 041a99a). Every other field the review carries is a string
+// extracted at review time (the origin normalised, the details
+// trimmed, the method labelled); the network is now deep-copied
+// the same way — arrays and plain values copied all the way down,
+// a cycle copied as a cycle pointing at the copy, and anything
+// that is not an object (a string, a BigInt, a function) carried
+// as itself, since only objects can be mutated in place.
+function snapshotValue(value, seen = new Map()) {
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) return seen.get(value);
+  const copy = Array.isArray(value) ? [] : {};
+  seen.set(value, copy);
+  for (const key of Object.keys(value)) copy[key] = snapshotValue(value[key], seen);
+  return copy;
+}
+
 export function networkLabel(network, unsetLabel) {
   if (typeof network === "string") return network;
   if (network == null) return unsetLabel;
@@ -480,7 +503,9 @@ export function reviewRequest(req) {
   if (normalizeOrigin(req.origin) == null) {
     review.warnings.push("no origin supplied: the connector carries none — only the browser can bind a request to its origin");
   }
-  review.network = req.network ?? null;
+  // The network is snapshotted, never held by reference
+  // (CLAUDE-SHROUD-117, see snapshotValue above).
+  review.network = snapshotValue(req.network ?? null);
   review.risk = riskOf(review, req);
   if (review.risk === BLOCKED && !isTestnet(req.network)) {
     // A non-string network is named by its JSON shape, not its

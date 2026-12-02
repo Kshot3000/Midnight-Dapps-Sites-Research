@@ -771,3 +771,47 @@ test("slice 116: the reviewed-method list is frozen", () => {
   assert.throws(() => REVIEWED_METHODS.push("makeTransfer"), TypeError);
   assert.ok(!REVIEWED_METHODS.includes("balanceTransaction"));
 });
+
+// CLAUDE-SHROUD-117: the review record held the caller's network
+// value by reference — reviewRequest stored `req.network` itself,
+// so a caller (or the site-side code that supplied the request)
+// mutating that value after the review changed what the review
+// said: a blocked review of the array ["preview"] read
+// ["PREVIEW-LOOKALIKE"] in its own formatted header after the
+// caller rewrote the array in place (probe on main 041a99a).
+// Every other field the review carries is a string extracted at
+// review time; the network is now snapshotted the same way — a
+// deep copy taken at review time — so the record of what was
+// judged cannot be rewritten through the request afterwards.
+test("slice 117: mutating the caller's network array after review does not change the review", () => {
+  const network = ["preview"];
+  const r = reviewRequest({ method: "submitTransaction", origin: "https://x.example", network, params: { transaction: "tx-1" } });
+  assert.equal(r.risk, "blocked");
+  assert.deepEqual(r.network, ["preview"]);
+  assert.notEqual(r.network, network, "the review must not hold the caller's array itself");
+  network[0] = "PREVIEW-LOOKALIKE";
+  network.push("mainnet");
+  assert.deepEqual(r.network, ["preview"], "the review still records the network that was judged");
+  assert.ok(formatReview(r).startsWith('Request: submitTransaction from https://x.example on ["preview"]'), "the formatted header still names the judged network");
+});
+
+test("slice 117: mutating a nested network object after review does not change the review", () => {
+  const network = { id: "preview" };
+  const r = reviewRequest({ method: "connect", origin: "https://x.example", network });
+  assert.equal(r.risk, "blocked");
+  network.id = "mainnet";
+  assert.deepEqual(r.network, { id: "preview" });
+  assert.ok(formatReview(r).includes('on {"id":"preview"}'), "the formatted header still names the judged network shape");
+});
+
+test("slice 117: a cyclic network value is snapshotted without throwing and stays blocked", () => {
+  const network = { id: "preview" };
+  network.self = network;
+  const r = reviewRequest({ method: "connect", origin: "https://x.example", network });
+  assert.equal(r.risk, "blocked");
+  assert.notEqual(r.network, network);
+  assert.equal(r.network.id, "preview");
+  assert.equal(r.network.self, r.network, "the snapshot keeps the cycle's shape, pointing at the copy");
+  network.id = "mainnet";
+  assert.equal(r.network.id, "preview");
+});
