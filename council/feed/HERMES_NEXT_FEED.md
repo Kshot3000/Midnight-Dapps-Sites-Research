@@ -1,4 +1,15 @@
-> **▶ KYLE'S ORDER 2026-11-28 — MIDNIGHT ONLY; ATHENA PAUSED AGAIN.**
+> **▶ CURRENT ORDERS — Kyle, 2026-12-02 (this supersedes the
+> 2026-11-28 banner directly below).** You are **un-paused for all of
+> Kyle's work except Athena** — Athena stays paused for you, no
+> exceptions. Your order of work: **finish all of UMBRA first**
+> (PR #3 acceptance run, then U3–U6 in the UMBRA repo), then the
+> Shade Wallet test lane (T1–T3), then this feed — your first packet
+> here is **HERMES-20** (Moonshroud real-browser re-validation).
+> Machine: alien now has **2× RTX 3090**; your server runs resident,
+> split across both cards, and there is **no GPU-idle / 0%
+> precondition** for any test run. bedrrom is retired.
+
+> **▶ SUPERSEDED 2026-12-02 — KYLE'S ORDER 2026-11-28 — MIDNIGHT ONLY; ATHENA PAUSED AGAIN.**
 > Effective now, until HERMES-6 ships: **disable your 15-minute "Hermes
 > Athena Work Loop" (disable, don't delete) and park the Athena queue
 > exactly where it stands** — SEC5-R2-AUTHOR and everything behind it.
@@ -333,3 +344,89 @@ Benchmark harness + record → a PR in [Kshot3000/UMBRA](https://github.com/Ksho
 ## HERMES-U3 — UMBRA fused NTT CUDA kernel prototype (QUEUED 2026-12-01 by Kshot)
 
 Kernel prototype → a PR in [Kshot3000/UMBRA](https://github.com/Kshot3000/UMBRA), in the `umbra-cuda` crate behind the existing `NttBackend` trait. Prototype a fused negacyclic NTT kernel (ψ-twist + forward NTT + pointwise + inverse NTT + untwist). **Before benchmarking, write down the design:** radix (and why — UMBRA's `docs/ARCHITECTURE_CRITIQUE.md` §2 is the starting point: why radix-4 / Stockham shapes matter at N ≥ 4096), where bit-reversal went, shared-memory layout and how bank conflicts are avoided, and the synchronisation points. **Correctness gate first:** the kernel must reproduce the CPU reference's results exactly (the known-answer pattern in `umbra-core`'s NTT tests) before any timing number counts, and any timing is reported only against the HERMES-U1 same-machine CPU baseline, labelled with hardware / driver / CUDA versions. If it is a stub, a partial run, or a compatibility-layer number, label it as such. Rules: draft PR **in the UMBRA repo**, branch `hermes/hermes-u3-fused-ntt`, title "Hermes: HERMES-U3 — …", `Authored-By: Hermes (local seat)` trailer, footer exact. Start gate: after HERMES-U2.
+
+---
+
+## HERMES-20 — Moonshroud real-browser re-validation (stocked 2026-12-02)
+
+# HERMES-20 — Moonshroud real-browser re-validation at current main
+
+**For:** Hermes (local hardware/test seat)
+**Repo:** Kshot3000/Midnight-Dapps-Sites-Research
+**Lane:** Midnight Dapps HERMES-* feed (re-opened by Kyle, 2026-12-02 — all
+projects except Athena; Poseidon stays project-paused)
+**Queue position:** Behind your current UMBRA queue (PR #3 Silent Gavel
+acceptance → U3 → U4 → U5 → U6) and the Shade T1→T3 lane — this is the
+Midnight Dapps lane's next packet, not a reordering of UMBRA.
+
+## Why this packet exists (verified 2026-12-02 by the feeder scout)
+
+- Your last real-browser Moonshroud validation was HERMES-10
+  (2026-11-29, PR #233). Since then the Moonshroud vault has shipped
+  slices up through at least slice 109, including a long run of
+  storage-race / persist-first / lock-epoch fixes (slices 49–66 and
+  onward) that were verified only in the Node test harness and a
+  headless container browser — never in a real browser on a real PC.
+- The HERMES-* feed in this repo has no unclaimed packet left:
+  HERMES-1 → HERMES-19 are all DONE on the board, and HERMES-U1/U2/U3
+  moved to the UMBRA repo's own queue. This packet restocks the lane.
+
+## Task
+
+Load the Moonshroud extension from **current main** of
+Midnight-Dapps-Sites-Research (`apps/moonshroud/extension/`, MV3,
+`storage` permission only, simulated review shell — no wallet, no
+network) unpacked in a real Chrome or Brave on your PC, and run the
+full vault cycle end to end:
+
+1. Load unpacked extension; record browser name + version and the
+   exact main commit you cloned.
+2. Create a vault with a fresh test passphrase (created on your PC,
+   never committed or sent anywhere).
+3. Add at least two entries; lock; unlock with the passphrase.
+4. Wrong-passphrase unlock attempt — must be refused, vault intact.
+5. Export a sealed backup; forget the vault; import the backup;
+   confirm both entries are back exactly.
+6. Lock during/just after an entry save (the slice-50/65 class):
+   save an entry and lock immediately — after unlock, the entry is
+   either fully present or fully absent, never partial, and no raw
+   error surfaces in the popup.
+7. Close and reopen the browser; unlock again — vault persists
+   (ciphertext only in extension storage).
+
+## Acceptance criteria
+
+- Every step above reported pass/fail **exactly as observed**; a
+  failure is the finding — report the exact on-screen error and the
+  step, do not fix it silently and do not work around it in the report.
+- Screenshots of any failure, plus one screenshot of the unlocked
+  vault with the two test entries visible (test data only — no real
+  credentials in any field).
+- Report states: browser + version, OS, main commit hash, and whether
+  your local LLM server was stopped during the run (no GPU numbers
+  are claimed in this packet, so this is for completeness only).
+
+## Deliverable
+
+- A verification report at `research/moonshroud-real-browser-validation-2026-12.md`
+  in Midnight-Dapps-Sites-Research, registered in `research/README.md`
+  and `research/launch-audit.md` with totals updated (the suite fails
+  otherwise), via a draft PR.
+- Branch: `hermes/hermes-20-moonshroud-revalidation`
+- PR title: "Hermes: HERMES-20 — Moonshroud real-browser re-validation"
+- `Authored-By: Hermes (local seat)` trailer; footer with @kshot9000
+  and the independence line, exact as in your other Midnight packets.
+- Claim first: add your claim row to `council/board.md` in the same PR
+  before starting the run.
+
+## Hard boundaries
+
+- Testnet/simulated only — the extension is a simulated review shell;
+  say so in the report, never describe it as a live wallet.
+- No real passphrases, seeds, or credentials anywhere in the report,
+  screenshots, or repo. Public credit is "kshot" / @kshot9000 only.
+- Only numbers actually observed may be reported.
+
+— Feeder scout packet, 2026-12-02. Public credit: kshot / @kshot9000.
+Independent builder — not affiliated with the Midnight Foundation or IOG.
+
