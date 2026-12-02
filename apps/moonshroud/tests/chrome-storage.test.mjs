@@ -1259,3 +1259,129 @@ test("a rewrite of the same value after a failed write pushes a fresh echo entry
   assert.equal(storage.read(), "sealed-A", "the consumed entry leaves nothing behind to swallow a genuine change");
   assert.deepEqual(external, ["sealed-A"]);
 });
+
+// CLAUDE-SHROUD-83: adapter pin sweep, continuing slices 81/82 —
+// three branches the chrome-storage code comments claim were
+// exercised by no test. (1) Slice 80's recomputation GAIN case
+// for a queued CLEAR: a second clear queued behind a first
+// clear pushed no echo entry of its own (against `queued` it
+// was a no-op, slice 47), but when the first clear's remove
+// FAILS the second clear's remove is NOT a no-op against the
+// area — it changes the area and fires the one null echo, so
+// the recomputation must GIVE it an entry (slice 79's transfer
+// pinned the gain for a duplicate write; this pins it for a
+// clear). (2) The recomputation LOSE case for a queued clear:
+// a clear behind a write on an empty area pushed its null
+// entry against the write's value, but when the write fails
+// the area never stopped being empty, the clear's remove is a
+// no-op and Chrome fires no onChanged for it — the entry must
+// be dropped, or it swallows another window's genuine Forget.
+// (3) refresh()'s failure path (its doc comment: "Queued
+// writes settle first (a failed one rolls back and throws,
+// exactly like flush)"): a failed queued write makes refresh
+// throw the storage error and roll the cache back to the
+// persisted value instead of reading on. All three probes
+// were run against the adapter on main 9ae6360 before being
+// pinned — they passed unmodified, so this slice is
+// test-only: no app code, no cache keys.
+test("a second clear queued behind a failed clear gains its echo entry (CLAUDE-SHROUD-83)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  const listeners = [];
+  let removeCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      removeCalls++;
+      if (removeCalls === 1) throw new Error("transient remove boom (simulated)");
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.clear();
+  storage.clear();
+  // The first remove fails and the second lands, so flush
+  // resolves; the area ends empty and exactly one echo — the
+  // surviving clear's null — ever fires.
+  await storage.flush();
+  assert.equal(map.has(POPUP_VAULT_KEY), false);
+  assert.equal(storage.read(), null);
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: undefined } }, "local");
+  assert.deepEqual(external, [], "the surviving clear's gained echo entry is recognised as this instance's own");
+  assert.equal(storage.read(), null);
+  map.set(POPUP_VAULT_KEY, "sealed-C");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-C" } }, "local");
+  assert.equal(storage.read(), "sealed-C", "no stale entry survives: a later external change is adopted");
+  assert.deepEqual(external, ["sealed-C"]);
+});
+
+test("a clear queued behind a failed write on an empty area loses its echo entry (CLAUDE-SHROUD-83)", async () => {
+  const map = new Map();
+  const listeners = [];
+  let setCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      setCalls++;
+      if (setCalls === 1) throw new Error("transient set boom (simulated)");
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      map.delete(k);
+    },
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.write("sealed-A");
+  storage.clear();
+  // The write fails and the clear's remove is a no-op against
+  // the still-empty area, so flush resolves, no echo ever
+  // fires for either operation, and no null entry may remain.
+  await storage.flush();
+  assert.equal(map.has(POPUP_VAULT_KEY), false);
+  assert.equal(storage.read(), null);
+  // Another instance's genuine write is adopted, and its
+  // genuine Forget is adopted too — a stale null entry left
+  // by the clear would swallow the Forget as an own echo.
+  map.set(POPUP_VAULT_KEY, "sealed-B");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-B" } }, "local");
+  assert.equal(storage.read(), "sealed-B");
+  map.delete(POPUP_VAULT_KEY);
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: undefined } }, "local");
+  assert.equal(storage.read(), null, "the genuine external Forget is adopted, not swallowed by the stale entry");
+  assert.deepEqual(external, ["sealed-B", null]);
+  assert.equal(storage.read(), map.has(POPUP_VAULT_KEY) ? map.get(POPUP_VAULT_KEY) : null, "cache and area stay in agreement");
+});
+
+test("refresh throws and rolls back when a queued write failed while settling (CLAUDE-SHROUD-83)", async () => {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-A"]]);
+  let setCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      setCalls++;
+      if (setCalls === 1) throw new Error("transient set boom (simulated)");
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => {
+      map.delete(k);
+    },
+  };
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-B");
+  await assert.rejects(() => storage.refresh(), /transient set boom/, "refresh surfaces the queued write's failure, exactly like flush");
+  assert.equal(storage.read(), "sealed-A", "the cache rolls back to the last persisted value");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-A", "the failed write never landed in the area");
+  // The error is consumed by the throw: a later refresh reads
+  // the area normally instead of re-throwing the stale error.
+  assert.equal(await storage.refresh(), false, "a later refresh settles and reports no change");
+  assert.equal(storage.read(), "sealed-A");
+});
