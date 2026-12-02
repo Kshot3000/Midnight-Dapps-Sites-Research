@@ -27,7 +27,13 @@ export const CONNECTOR_VERSION = "4.1.0";
 // Networks this project ever submits to. Anything else is blocked:
 // Midnight mainnet is not deployed for this work, and no slice of this
 // project moves mainnet funds.
-export const TESTNETS = ["preview", "preprod"];
+// The gate list itself is frozen (CLAUDE-SHROUD-116): this array
+// is the very list isTestnet reads, and it was handed out live —
+// any holder of the import could push "mainnet" into it and a
+// mainnet submission stopped being blocked (probe on main
+// 3f217d9: risk blocked -> high after TESTNETS.push("mainnet")).
+// The reviewed-method list below is frozen for the same reason.
+export const TESTNETS = Object.freeze(["preview", "preprod"]);
 
 // A network counts only as the exact string (CLAUDE-SHROUD-95):
 // String() coercion let ["preview"] and an object whose toString
@@ -433,7 +439,7 @@ const REVIEWERS = {
   },
 };
 
-export const REVIEWED_METHODS = Object.keys(REVIEWERS);
+export const REVIEWED_METHODS = Object.freeze(Object.keys(REVIEWERS));
 
 function riskOf(review, req) {
   if (!isTestnet(req.network)) return BLOCKED;

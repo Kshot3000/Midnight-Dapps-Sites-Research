@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CONNECTOR_VERSION, REVIEWED_METHODS, formatReview, networkLabel, reviewRequest } from "../src/review.mjs";
+import { CONNECTOR_VERSION, REVIEWED_METHODS, TESTNETS, formatReview, networkLabel, reviewRequest } from "../src/review.mjs";
 import { SAMPLE_REQUESTS } from "../src/samples.mjs";
 
 test("the reviewed surface is the DApp Connector 4.1.0 methods plus the one invented presentation", () => {
@@ -749,4 +749,25 @@ test("slice 104: an unserializable method takes the unknown-method path under it
     assert.ok(r.method.startsWith("(unserializable "), "the review's method field is the type tag, not a coercion");
     assert.ok(r.warnings.some((w) => w.includes("unknown method") && w.includes("(unserializable")), "the unknown-method warning names the method by its type tag");
   }
+});
+
+// CLAUDE-SHROUD-116: the core's shared constants were handed out
+// live — TESTNETS is the very array the testnet gate reads, so any
+// holder of the import could push "mainnet" into it and a mainnet
+// submission stopped being blocked (probe on main 3f217d9: risk
+// blocked -> high after the push); REVIEWED_METHODS was the same
+// live hand-out. Both are frozen now: a mutation attempt throws
+// and the gate is unchanged.
+test("slice 116: the testnet gate list is frozen — mainnet cannot be pushed into it", () => {
+  assert.ok(Object.isFrozen(TESTNETS));
+  assert.throws(() => TESTNETS.push("mainnet"), TypeError);
+  assert.deepEqual([...TESTNETS], ["preview", "preprod"]);
+  const r = reviewRequest({ method: "submitTransaction", origin: "https://x.example", network: "mainnet" });
+  assert.equal(r.risk, "blocked");
+});
+
+test("slice 116: the reviewed-method list is frozen", () => {
+  assert.ok(Object.isFrozen(REVIEWED_METHODS));
+  assert.throws(() => REVIEWED_METHODS.push("makeTransfer"), TypeError);
+  assert.ok(!REVIEWED_METHODS.includes("balanceTransaction"));
 });

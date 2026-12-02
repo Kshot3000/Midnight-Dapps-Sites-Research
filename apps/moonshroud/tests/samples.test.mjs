@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { SAMPLE_REQUESTS } from "../src/samples.mjs";
+import { reviewRequest } from "../src/review.mjs";
 
 // Slice 87 pin sweep: the fixed sample set every surface, review
 // test and mediation test drives was asserted only in fragments —
@@ -111,4 +112,26 @@ test("mainnet appears only on the must-be-blocked submit sample; the rest name t
       assert.ok(["preview", "preprod"].includes(sample.request.network), sample.id);
     }
   }
+});
+
+// CLAUDE-SHROUD-116: the fixed sample set was handed out live —
+// any holder of the import could rewrite a sample in place, and
+// every surface and suite reads the samples as the fixed record
+// of what each case is (probe on main 3f217d9: setting the
+// replayed-challenge sample's challengeFresh to true flipped its
+// review from high to low risk). The set is frozen all the way
+// down now: a mutation attempt throws and the sample still
+// reviews as the case it names.
+test("slice 116: the sample set is frozen deep — a sample cannot be rewritten in place", () => {
+  assert.ok(Object.isFrozen(SAMPLE_REQUESTS));
+  for (const sample of SAMPLE_REQUESTS) {
+    assert.ok(Object.isFrozen(sample), sample.id);
+    assert.ok(Object.isFrozen(sample.request), sample.id);
+    if (sample.request.params) assert.ok(Object.isFrozen(sample.request.params), sample.id);
+  }
+  const replayed = SAMPLE_REQUESTS.find((s) => s.id === "present-replayed-challenge");
+  assert.throws(() => { replayed.request.params.challengeFresh = true; }, TypeError);
+  assert.throws(() => SAMPLE_REQUESTS.push({ id: "forged", label: "forged", request: {} }), TypeError);
+  assert.equal(replayed.request.params.challengeFresh, false);
+  assert.equal(reviewRequest(replayed.request).risk, "high");
 });

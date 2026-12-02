@@ -51,7 +51,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
   assert.match(html, /src="\.\/popup-vault.js\?v=56"/);
-  assert.match(html, /src="\.\/popup\.js\?v=19"/);
+  assert.match(html, /src="\.\/popup\.js\?v=20"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
   assert.match(html, /id="pv-open"/);

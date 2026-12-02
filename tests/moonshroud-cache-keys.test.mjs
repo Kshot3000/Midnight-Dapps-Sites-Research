@@ -347,6 +347,16 @@ import { test } from "node:test";
 // in popup-vault.js moves to 10, and the importing scripts' own
 // HTML keys move with them: vault-ui.js -> 43, popup-vault.js
 // -> 53.
+// CLAUDE-SHROUD-116 changed src/review.mjs (the TESTNETS gate
+// list and REVIEWED_METHODS are frozen — the gate list was
+// handed out live, so a push of "mainnet" unblocked a mainnet
+// submission) and src/samples.mjs (the fixed sample set is
+// frozen deep — a sample could be rewritten in place, softening
+// the replayed-challenge case from high to low risk) -> the
+// review.mjs import keys in shroud-ui.js and popup.js move to
+// 13, the samples.mjs import keys move to 2, and the importing
+// scripts' own HTML keys move with them: shroud-ui.js -> 20,
+// popup.js -> 20.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -357,12 +367,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 19,
+    "shroud-ui.js": 20,
     "vault-ui.js": 46,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 19,
+    "popup.js": 20,
     "popup-vault.js": 56,
   },
 };
@@ -383,13 +393,13 @@ const EXPECTED_IMPORTS = {
     "vault.mjs": 27,
   },
   "apps/moonshroud/shroud-ui.js": {
-    "review.mjs": 12,
-    "samples.mjs": 1,
+    "review.mjs": 13,
+    "samples.mjs": 2,
     "mediate.mjs": 4,
   },
   "apps/moonshroud/extension/popup.js": {
-    "review.mjs": 12,
-    "samples.mjs": 1,
+    "review.mjs": 13,
+    "samples.mjs": 2,
     "mediate.mjs": 4,
   },
 };
@@ -406,7 +416,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "3d24b214f85fda838edd1e7610d745633a6bf0c79b83350b5b1eee8123c3341b";
+const CORE_FINGERPRINT = "0c8d55405be0fbe2aefe11f24caf2a158c95997cf1ffc75ccf828d7494baa6cf";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
