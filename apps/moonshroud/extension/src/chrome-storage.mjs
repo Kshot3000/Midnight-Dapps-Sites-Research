@@ -230,18 +230,56 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         // operations still queued it names the last one's landed
         // value, not the persisted one those operations have yet
         // to supersede.
+        // CLAUDE-SHROUD-80: the transfer fixed only half of the
+        // accounting — the mirror case survived it. Every queued
+        // operation's echo expectation was computed against
+        // `queued`, which assumed the failed operation WOULD
+        // land; when it does not, a later operation that pushed
+        // an entry can turn into a no-op against the area (its
+        // set re-writes the value the area never stopped holding,
+        // so Chrome fires no onChanged for it), and its entry
+        // then stays in the multiset forever, swallowing the
+        // next genuine external change carrying that value
+        // (probe on main 43775f8: area holds "sealed-A", clear
+        // gated to fail, write "sealed-A" behind it — its entry
+        // pushed against the clear's null — flush, then another
+        // instance's B adopted and its A swallowed as an own
+        // echo: cache "sealed-B", area "sealed-A", permanently,
+        // no surface callback). The failure path therefore now
+        // RECOMPUTES every still-queued operation's expectation
+        // against what the area will actually hold when it runs:
+        // starting from `persisted` (the failed operation never
+        // landed) and applying each queued operation's landed
+        // value in queue order, an operation keeps / gains an
+        // entry exactly when its value differs from the running
+        // expectation, and loses it when it no longer differs.
+        // The slice-79 transfer is the gain case of this walk
+        // (the failed operation's own entry is dropped first;
+        // entries are a value multiset, so drop + re-push is the
+        // transfer), and the slice-35 drop is its no-heir case.
+        // If a later operation fails too, its own failure path
+        // re-runs this recomputation from the then-current
+        // `persisted`.
         const at = opRecords.indexOf(record);
         if (at !== -1) opRecords.splice(at, 1);
-        queued = opRecords.length > 0 ? opRecords[opRecords.length - 1].landed : persisted;
         if (echoPushed) {
-          const heir = opRecords.find((r) => r.landed === landed && !r.echoPushed);
-          if (heir) {
-            heir.echoPushed = true;
-          } else {
-            const echoAt = pendingEchoes.indexOf(landed);
-            if (echoAt !== -1) pendingEchoes.splice(echoAt, 1);
-          }
+          const echoAt = pendingEchoes.indexOf(landed);
+          if (echoAt !== -1) pendingEchoes.splice(echoAt, 1);
         }
+        let expected = persisted;
+        for (const r of opRecords) {
+          const willEcho = r.landed !== expected;
+          if (willEcho && !r.echoPushed) {
+            pendingEchoes.push(r.landed);
+            r.echoPushed = true;
+          } else if (!willEcho && r.echoPushed) {
+            const echoAt = pendingEchoes.indexOf(r.landed);
+            if (echoAt !== -1) pendingEchoes.splice(echoAt, 1);
+            r.echoPushed = false;
+          }
+          expected = r.landed;
+        }
+        queued = opRecords.length > 0 ? opRecords[opRecords.length - 1].landed : persisted;
       }
       // A settled operation is no longer queued behind anything
       // (the failure path already removed its own record).
