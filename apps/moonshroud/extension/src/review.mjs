@@ -359,7 +359,10 @@ export const REVIEWED_METHODS = Object.keys(REVIEWERS);
 
 function riskOf(review, req) {
   if (!TESTNETS.includes(String(req.network ?? "").toLowerCase())) return BLOCKED;
-  if (!Object.hasOwn(REVIEWERS, req.method)) return BLOCKED;
+  // A method counts only as the exact string (CLAUDE-SHROUD-94):
+  // hasOwn coerces its key, so ["connect"] would otherwise count
+  // as the known connect method.
+  if (typeof req.method !== "string" || !Object.hasOwn(REVIEWERS, req.method)) return BLOCKED;
   if (review.warnings.some((w) => w.endsWith("— reject"))) return HIGH;
   if (review.method === "makeTransfer" || review.method === "makeIntent" || review.method === "signData") return HIGH;
   if (review.warnings.length > 0) return MEDIUM;
@@ -375,10 +378,17 @@ function riskOf(review, req) {
 export function reviewRequest(req) {
   if (!req || typeof req !== "object") throw new Error("request must be an object");
   if (!req.method) throw new Error("request.method is required");
-  const reviewer = Object.hasOwn(REVIEWERS, req.method) ? REVIEWERS[req.method] : undefined;
+  // A method counts only as the exact string (CLAUDE-SHROUD-94):
+  // Object.hasOwn coerces its key, so a request whose method is
+  // ["connect"] ran the real connect reviewer and reviewed at
+  // medium risk on a testnet — a malformed request presented as
+  // a genuine connector call (probe on main 6c1c39e). Non-string
+  // methods take the unknown-method path under their string
+  // label, so the review's method field is always a string.
+  const reviewer = typeof req.method === "string" && Object.hasOwn(REVIEWERS, req.method) ? REVIEWERS[req.method] : undefined;
   const review = reviewer
     ? reviewer(req)
-    : { ...base(req.method, req.origin), warnings: [`unknown method "${req.method}" — not a DApp Connector ${CONNECTOR_VERSION} call Moonshroud reviews`] };
+    : { ...base(String(req.method), req.origin), warnings: [`unknown method "${String(req.method)}" — not a DApp Connector ${CONNECTOR_VERSION} call Moonshroud reviews`] };
   review.invented.push(
     "the origin shown is the one the browser would observe; in this simulator it is sample data supplied with the request",
   );

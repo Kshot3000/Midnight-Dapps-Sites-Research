@@ -260,6 +260,12 @@ import { test } from "node:test";
 // -> the vault.mjs import keys in vault-ui.js and popup-vault.js
 // move to 20, and the importing scripts' own HTML keys move
 // with them: vault-ui.js -> 38, popup-vault.js -> 48.
+// CLAUDE-SHROUD-94 changed src/review.mjs (a non-string method
+// no longer coerces through Object.hasOwn into a known reviewer;
+// it takes the unknown-method path under its string label)
+// -> the review.mjs import keys in shroud-ui.js and popup.js
+// move to 3, and the importing scripts' own HTML keys move
+// with them: shroud-ui.js -> 8, popup.js -> 7.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -270,12 +276,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 7,
+    "shroud-ui.js": 8,
     "vault-ui.js": 38,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 6,
+    "popup.js": 7,
     "popup-vault.js": 48,
   },
 };
@@ -296,12 +302,12 @@ const EXPECTED_IMPORTS = {
     "vault.mjs": 20,
   },
   "apps/moonshroud/shroud-ui.js": {
-    "review.mjs": 2,
+    "review.mjs": 3,
     "samples.mjs": 1,
     "mediate.mjs": 1,
   },
   "apps/moonshroud/extension/popup.js": {
-    "review.mjs": 2,
+    "review.mjs": 3,
     "samples.mjs": 1,
     "mediate.mjs": 1,
   },
@@ -319,7 +325,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "dbbfa43bd93192410ad24fd0e79303938f8ad3325fc88951987209edf2d3a248";
+const CORE_FINGERPRINT = "23c90865e0ce39cf47c251723c92a1c4571acc67a5dc66cfbfdf9347ede110fe";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

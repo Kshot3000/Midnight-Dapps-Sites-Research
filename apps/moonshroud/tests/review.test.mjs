@@ -555,3 +555,29 @@ test("the testnet check folds the network's case — Preview and PREPROD review 
   assert.equal(methodBlocked.risk, "blocked");
   assert.ok(!methodBlocked.warnings.some((w) => w.includes("not a labelled testnet")), "a cased testnet draws no network warning even when the review is blocked for another reason");
 });
+
+test("a non-string method never reviews as a known method — it is unknown and blocked (CLAUDE-SHROUD-94)", () => {
+  // Object.hasOwn coerces its key: ["connect"] looked up the real
+  // connect reviewer and reviewed at medium risk on a testnet —
+  // a malformed request presented as a genuine connector call
+  // (probe on main 6c1c39e). A method counts only as the exact
+  // string; anything else takes the unknown-method path.
+  const asArray = reviewRequest({ method: ["connect"], origin: "https://workshop.example", network: "preview" });
+  assert.equal(asArray.risk, "blocked");
+  assert.equal(asArray.method, "connect");
+  assert.ok(asArray.warnings.some((w) => w.startsWith('unknown method "connect"')), "the array method is named as unknown, not reviewed as connect");
+  assert.ok(!asArray.shares.some((s) => s.includes("a wallet is connected")), "no connect shares are listed for a non-string method");
+  const asObject = reviewRequest({ method: { toString: () => "makeTransfer" }, origin: "https://workshop.example", network: "preview" });
+  assert.equal(asObject.risk, "blocked");
+  assert.equal(typeof asObject.method, "string");
+  const asNumber = reviewRequest({ method: 42, origin: "https://workshop.example", network: "preview" });
+  assert.equal(asNumber.risk, "blocked");
+  assert.equal(asNumber.method, "42");
+  assert.equal(typeof asNumber.method, "string");
+});
+
+test("a string method that merely stringifies like a known one still reviews normally (CLAUDE-SHROUD-94)", () => {
+  const real = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "preview" });
+  assert.equal(real.risk, "medium");
+  assert.ok(real.shares.some((s) => s.includes("a wallet is connected")));
+});
