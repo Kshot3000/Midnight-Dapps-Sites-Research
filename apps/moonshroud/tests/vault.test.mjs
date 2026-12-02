@@ -1592,3 +1592,39 @@ test("a decryptable payload carrying a field beside entries is refused as corrup
   storage.write(await sealRawPayload({ entries: [entry], admin: true }));
   await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
 });
+
+test("addEntry refuses a non-object argument and any field it does not write, with the vault's own error (CLAUDE-SHROUD-93)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const blobBefore = storage.read();
+  for (const bad of [null, "kind", 42, []]) {
+    await assert.rejects(() => vault.addEntry(bad), /an entry must be an object carrying only: kind, label, secret, origin/);
+  }
+  // A caller-supplied id was silently dropped pre-fix while a random
+  // id was generated — the caller believed the entry lived under an
+  // id it does not have. Foreign fields are refused, not ignored.
+  await assert.rejects(() => vault.addEntry({ ...SAMPLE, id: "caller-chosen-id" }), /an entry must be an object carrying only/);
+  await assert.rejects(() => vault.addEntry({ ...SAMPLE, admin: true }), /an entry must be an object carrying only/);
+  assert.deepEqual(vault.listEntries(), []);
+  assert.equal(storage.read(), blobBefore);
+});
+
+test("updateEntry refuses a non-object patch and any field it does not write, and seals nothing (CLAUDE-SHROUD-93)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const added = await vault.addEntry(SAMPLE);
+  const blobBefore = storage.read();
+  // A null patch died on a raw TypeError pre-fix; a string patch
+  // "succeeded" as a no-op re-seal.
+  for (const bad of [null, "label", 42, []]) {
+    await assert.rejects(() => vault.updateEntry(added.id, bad), /an entry patch must be an object carrying only: kind, label, secret, origin/);
+  }
+  await assert.rejects(() => vault.updateEntry(added.id, { id: "other-id" }), /an entry patch must be an object carrying only/);
+  await assert.rejects(() => vault.updateEntry(added.id, { foreign: 1 }), /an entry patch must be an object carrying only/);
+  assert.deepEqual(vault.getEntry(added.id), added);
+  assert.equal(storage.read(), blobBefore);
+  // A well-formed patch still applies.
+  const updated = await vault.updateEntry(added.id, { label: "Renamed sample" });
+  assert.equal(updated.label, "Renamed sample");
+  assert.equal(updated.id, added.id);
+});
