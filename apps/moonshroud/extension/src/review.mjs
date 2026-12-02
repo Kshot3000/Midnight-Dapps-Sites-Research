@@ -61,8 +61,13 @@ const LOW = "low";
 // An origin counts only when it is a non-blank string (CLAUDE-SHROUD-16,
 // GROK-61 F1): "" or whitespace is no origin at all, exactly like
 // null / undefined — a blank origin must never review as a real one.
+// The origin that counts is the TRIMMED string (CLAUDE-SHROUD-97):
+// slice 16 judged by the trimmed value but returned the raw one, so
+// a padded origin (" https://x.example ") was displayed, logged and
+// compared with its padding intact — the origin shown was not the
+// origin that had been judged.
 export function normalizeOrigin(origin) {
-  return typeof origin === "string" && origin.trim() ? origin : null;
+  return typeof origin === "string" && origin.trim() ? origin.trim() : null;
 }
 
 // An amount counts as shown only when it carries visible content
