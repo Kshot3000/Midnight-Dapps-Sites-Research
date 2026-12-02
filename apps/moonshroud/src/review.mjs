@@ -46,8 +46,11 @@ function isTestnet(network) {
 // included. formatReview printed the raw network through template
 // coercion, so a blocked malformed network's header still read
 // "on preview", indistinguishable from a genuine Preview request
-// (probe on main 69fda3c).
-function networkLabel(network, unsetLabel) {
+// (probe on main 69fda3c). Exported for the review page UI
+// (CLAUDE-SHROUD-102), which rendered its own header and its
+// mediation log from the raw network and so kept the coercion
+// defect on the page after the core's formatter was fixed.
+export function networkLabel(network, unsetLabel) {
   if (typeof network === "string") return network;
   if (network == null) return unsetLabel;
   return JSON.stringify(network) ?? String(network);

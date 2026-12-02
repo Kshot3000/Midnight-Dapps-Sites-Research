@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CONNECTOR_VERSION, REVIEWED_METHODS, formatReview, reviewRequest } from "../src/review.mjs";
+import { CONNECTOR_VERSION, REVIEWED_METHODS, formatReview, networkLabel, reviewRequest } from "../src/review.mjs";
 import { SAMPLE_REQUESTS } from "../src/samples.mjs";
 
 test("the reviewed surface is the DApp Connector 4.1.0 methods plus the one invented presentation", () => {
@@ -700,4 +700,22 @@ test("slice 99: padded hintUsage method names display trimmed", () => {
   assert.deepEqual(r.shares.slice(0, 1), ["which connector methods the site says it intends to use: connect, signData"]);
   const blank = reviewRequest({ method: "hintUsage", origin: "https://x.example", network: "preview", params: { methods: ["   "] } });
   assert.ok(blank.shares.includes("that the site says it intends to use connector methods — no method list is shown in this request"), "a blank-only method list still counts as no list shown (slice 54)");
+});
+
+// CLAUDE-SHROUD-102: the network label the core formats with is
+// exported for the review page UI — slice 96 fixed formatReview's
+// header, but shroud-ui.js rendered its own header (and the
+// mediation log) from the RAW network through template coercion,
+// so a pasted request with network ["preview"] — blocked by the
+// core — still displayed "on preview" on the page, identical to a
+// genuine Preview request (probe on main e10ba29).
+test("slice 102: networkLabel names a non-string network by its JSON shape, never its coercion", () => {
+  assert.equal(networkLabel(["preview"], "(no network)"), '["preview"]');
+  assert.equal(networkLabel({ toString: () => "preview" }, "(no network)"), "{}");
+  assert.equal(networkLabel("preview", "(no network)"), "preview");
+  assert.equal(networkLabel(null, "(no network)"), "(no network)");
+  assert.equal(networkLabel(undefined, "(unset)"), "(unset)");
+  const r = reviewRequest({ method: "connect", origin: "https://x.example", network: ["preview"] });
+  assert.equal(r.risk, "blocked");
+  assert.equal(`on ${networkLabel(r.network, "(no network)")}`, 'on ["preview"]', "the UI header line built from the label must not read as a genuine testnet");
 });

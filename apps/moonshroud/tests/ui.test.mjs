@@ -40,7 +40,7 @@ test("the page states the simulation and the honesty boundary before any result"
 
 test("the UI wires the real reviewer and samples, rendering with textContent only", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/review\.mjs\?v=10"/);
+  assert.match(ui, /from "\.\/src\/review\.mjs\?v=11"/);
   assert.match(ui, /from "\.\/src\/samples\.mjs\?v=1"/);
   assert.match(ui, /textContent/);
   assert.doesNotMatch(ui, /innerHTML/);
@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=15"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=16"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
@@ -92,4 +92,13 @@ test("the UI runs decisions through the slice-4 mediator and renders its log (CL
   assert.match(html, /id="mediation-log"/);
   assert.match(html, /Mediation log \(simulated\)/);
   assert.match(html, /simulated mediation layer/);
+});
+
+test("the page UI names networks by the core's networkLabel, never raw coercion (CLAUDE-SHROUD-102)", async () => {
+  const ui = await read("../shroud-ui.js");
+  assert.match(ui, /import \{ reviewRequest, networkLabel \} from "\.\/src\/review\.mjs\?v=11"/);
+  assert.match(ui, /on \$\{networkLabel\(review\.network, "\(no network\)"\)\}/, "the review header names the network by its label");
+  assert.match(ui, /on \$\{networkLabel\(entry\.network, "\(no network\)"\)\}/, "the mediation log names the network by its label");
+  assert.doesNotMatch(ui, /\$\{review\.network \?\?/, "the raw network is never interpolated into the header");
+  assert.doesNotMatch(ui, /\$\{entry\.network \?\?/, "the raw network is never interpolated into the log");
 });
