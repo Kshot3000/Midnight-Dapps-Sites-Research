@@ -158,6 +158,32 @@ function requireStorage(storage) {
   }
 }
 
+// Entry-argument shape (CLAUDE-SHROUD-93): the entry methods'
+// arguments are held to the same exact-shape rule slices 89–91
+// applied to what the core READS. Before this slice addEntry
+// destructured its argument blindly — a null argument died on a
+// raw TypeError, and a caller-supplied `id` (or any other field
+// addEntry does not write) was silently dropped while a random
+// id was generated, so the caller believed the entry lived under
+// an id it does not have — and updateEntry's patch was read the
+// same way: a null patch died on a raw TypeError, a string patch
+// "succeeded" as a no-op re-seal, and a patch carrying `id` or
+// other foreign fields silently ignored them. Both methods now
+// refuse a non-object argument and any field outside the four
+// entry fields, with the vault's own errors, before anything is
+// validated or sealed.
+const ENTRY_FIELDS = ["kind", "label", "secret", "origin"];
+
+function requireEntryArgument(value, what) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${what} must be an object carrying only: ${ENTRY_FIELDS.join(", ")}`);
+  }
+  const keys = Object.keys(value);
+  if (!keys.every((k) => ENTRY_FIELDS.includes(k))) {
+    throw new Error(`${what} must be an object carrying only: ${ENTRY_FIELDS.join(", ")}`);
+  }
+}
+
 function validateEntryFields({ kind, label, secret, origin }) {
   if (!ENTRY_KINDS.includes(kind)) {
     throw new Error(`entry kind must be one of: ${ENTRY_KINDS.join(", ")}`);
@@ -763,8 +789,10 @@ async function buildVault({ storage, iterations }) {
     // Add an entry. `kind` is one of ENTRY_KINDS; `secret` is the
     // sensitive value (a password, a credential reference, note text)
     // and only ever exists inside the ciphertext or unlocked memory.
-    async addEntry({ kind, label, secret, origin = null } = {}) { return serialized(async () => {
+    async addEntry(entryArg = {}) { return serialized(async () => {
       requireUnlocked();
+      requireEntryArgument(entryArg, "an entry");
+      const { kind, label, secret, origin = null } = entryArg;
       validateEntryFields({ kind, label, secret, origin });
       const epochAtStart = lockEpoch;
       const entry = {
@@ -805,6 +833,7 @@ async function buildVault({ storage, iterations }) {
 
     async updateEntry(id, patch = {}) { return serialized(async () => {
       requireUnlocked();
+      requireEntryArgument(patch, "an entry patch");
       const entry = entries.get(id);
       if (!entry) {
         throw new Error("no such entry");
