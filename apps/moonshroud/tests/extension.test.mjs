@@ -53,7 +53,7 @@ test("the popup runs decisions through the slice-4 mediator and renders its log 
   assert.doesNotMatch(js, /\bfetch\s*\(/);
   assert.doesNotMatch(js, /chrome\.storage|localStorage|sessionStorage/);
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup\.js\?v=15"/);
+  assert.match(html, /src="\.\/popup\.js\?v=16"/);
   assert.match(html, /id="log"/);
   assert.match(html, /simulated mediation layer/);
 });
