@@ -111,3 +111,15 @@ test("every documented slice from 47 on appears in the Status line (CLAUDE-SHROU
     assert.match(status, new RegExp(`\\(slice ${n}\\)`), `the Status line must name documented slice ${n}`);
   }
 });
+
+test("the documented slices from 47 on are contiguous — no shipped slice is undocumented (CLAUDE-SHROUD-78)", () => {
+  // Slices 68, 72 and 76 shipped with no README section and no
+  // Status-line entry, and the derived pin above could not see
+  // them: it only checks documented slices. Contiguity closes
+  // that class — a slice number with no section now fails here.
+  const documented = new Set([...readme.matchAll(/^## .*\(slice (\d+)\)/gm)].map((m) => Number(m[1])));
+  const latest = Math.max(...documented);
+  for (let n = 47; n <= latest; n += 1) {
+    assert.ok(documented.has(n), `slice ${n} has no README section`);
+  }
+});
