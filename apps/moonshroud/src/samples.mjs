@@ -3,7 +3,21 @@
 // no real wallet, no real site, no real funds. Networks named are
 // Preview / Preprod, which are testnets.
 
-export const SAMPLE_REQUESTS = [
+// The set is frozen all the way down (CLAUDE-SHROUD-116): the
+// samples are the fixed record every surface and suite reads to
+// know what each case is, and the array was handed out live —
+// any holder of the import could rewrite a sample in place
+// (probe on main 3f217d9: setting the replayed-challenge
+// sample's challengeFresh to true flipped its review from high
+// to low risk, silently softening the very case the set exists
+// to exercise).
+function freezeDeep(value) {
+  if (value === null || typeof value !== "object") return value;
+  for (const key of Object.keys(value)) freezeDeep(value[key]);
+  return Object.freeze(value);
+}
+
+export const SAMPLE_REQUESTS = freezeDeep([
   {
     id: "connect-workshop",
     label: "A workshop site asks to connect",
@@ -59,4 +73,4 @@ export const SAMPLE_REQUESTS = [
     label: "A site asks for a data signature",
     request: { method: "signData", origin: "https://forum.example", network: "preprod" },
   },
-];
+]);

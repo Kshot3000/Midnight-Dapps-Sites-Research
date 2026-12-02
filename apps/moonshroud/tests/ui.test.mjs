@@ -40,8 +40,8 @@ test("the page states the simulation and the honesty boundary before any result"
 
 test("the UI wires the real reviewer and samples, rendering with textContent only", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /from "\.\/src\/review\.mjs\?v=12"/);
-  assert.match(ui, /from "\.\/src\/samples\.mjs\?v=1"/);
+  assert.match(ui, /from "\.\/src\/review\.mjs\?v=13"/);
+  assert.match(ui, /from "\.\/src\/samples\.mjs\?v=2"/);
   assert.match(ui, /textContent/);
   assert.doesNotMatch(ui, /innerHTML/);
   assert.doesNotMatch(ui, /\bfetch\s*\(/);
@@ -50,7 +50,7 @@ test("the UI wires the real reviewer and samples, rendering with textContent onl
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/shroud-ui\.js\?v=19"/);
+  assert.match(html, /src="\.\/shroud-ui\.js\?v=20"/);
   assert.match(html, /href="\.\/shroud\.css\?v=4"/);
 });
 
@@ -96,7 +96,7 @@ test("the UI runs decisions through the slice-4 mediator and renders its log (CL
 
 test("the popup UI carries the same identifying header and log line as the page (CLAUDE-SHROUD-103)", async () => {
   const popup = await read("../extension/popup.js");
-  assert.match(popup, /import \{ reviewRequest, networkLabel \} from "\.\/src\/review\.mjs\?v=12"/, "the popup names networks through the core's networkLabel");
+  assert.match(popup, /import \{ reviewRequest, networkLabel \} from "\.\/src\/review\.mjs\?v=13"/, "the popup names networks through the core's networkLabel");
   assert.match(popup, /\$\{r\.method\} from \$\{r\.origin \?\? "\(no origin\)"\} on \$\{networkLabel\(r\.network, "\(no network\)"\)\}/, "the popup review carries a header naming method, origin and network label");
   assert.match(popup, /\$\{e\.method\} from \$\{e\.origin \?\? "\(no origin\)"\} on \$\{networkLabel\(e\.network, "\(no network\)"\)\}/, "the popup mediation log names method, origin and network label");
   assert.doesNotMatch(popup, /\$\{e\.network \?\?/, "the raw network is never interpolated into the popup log");
@@ -105,7 +105,7 @@ test("the popup UI carries the same identifying header and log line as the page 
 
 test("the page UI names networks by the core's networkLabel, never raw coercion (CLAUDE-SHROUD-102)", async () => {
   const ui = await read("../shroud-ui.js");
-  assert.match(ui, /import \{ reviewRequest, networkLabel \} from "\.\/src\/review\.mjs\?v=12"/);
+  assert.match(ui, /import \{ reviewRequest, networkLabel \} from "\.\/src\/review\.mjs\?v=13"/);
   assert.match(ui, /on \$\{networkLabel\(review\.network, "\(no network\)"\)\}/, "the review header names the network by its label");
   assert.match(ui, /on \$\{networkLabel\(entry\.network, "\(no network\)"\)\}/, "the mediation log names the network by its label");
   assert.doesNotMatch(ui, /\$\{review\.network \?\?/, "the raw network is never interpolated into the header");
