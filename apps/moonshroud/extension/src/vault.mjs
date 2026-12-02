@@ -157,7 +157,24 @@ export function createMemoryStorage() {
 // a missing or malformed storage with this same error instead
 // of dying on a raw TypeError inside their first read.
 export function requireStorage(storage) {
-  if (!storage || typeof storage.read !== "function" || typeof storage.write !== "function") {
+  // CLAUDE-SHROUD-113: the check now tests clear too. The
+  // error always named the shape read/write/clear, but only
+  // read and write were tested — an adapter carrying both and
+  // no clear passed every entry point (create, open, and the
+  // backup module's export/import, which rest on this same
+  // check since slice 105), sealed and opened fine, and the
+  // missing member surfaced only later, when a surface's
+  // Forget called storage.clear() directly and died on a raw
+  // TypeError instead of this refusal (probe on main 82dc795).
+  // The adapter contract is the three members every shipped
+  // backend (memory, Web Storage, chrome storage) provides;
+  // it is judged whole, up front.
+  if (
+    !storage ||
+    typeof storage.read !== "function" ||
+    typeof storage.write !== "function" ||
+    typeof storage.clear !== "function"
+  ) {
     throw new Error("the vault requires a storage adapter with read/write/clear");
   }
 }

@@ -487,6 +487,19 @@ test("export and import refuse a missing or malformed storage with the vault's a
   }
 });
 
+test("export and import refuse a storage adapter with no clear, up front (CLAUDE-SHROUD-113)", async () => {
+  // The backup entry points rest on the vault core's
+  // requireStorage (slice 105), whose check tested only read
+  // and write while its error named read/write/clear — a
+  // clear-less adapter was accepted here too, and would only
+  // fail later at a surface's Forget on a raw TypeError.
+  const backup = await exportSealedBackup(await makeVaultStorage());
+  const inner = createMemoryStorage();
+  const bad = { read: inner.read, write: inner.write };
+  await assert.rejects(() => exportSealedBackup(bad), /the vault requires a storage adapter with read\/write\/clear/);
+  await assert.rejects(() => importSealedBackup(bad, backup), /the vault requires a storage adapter with read\/write\/clear/);
+});
+
 test("import reports a bad backup's own error before it judges the storage (CLAUDE-SHROUD-105)", async () => {
   await assert.rejects(() => importSealedBackup(null, "not json at all"), /not valid JSON/);
   await assert.rejects(() => importSealedBackup(null, ""), /a backup must be the sealed-blob text/);
