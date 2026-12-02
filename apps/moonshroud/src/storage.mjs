@@ -45,7 +45,16 @@ export function createWebStorage({ backend, key = VAULT_STORAGE_KEY } = {}) {
   ) {
     throw new Error("the web storage adapter requires a backend with getItem/setItem/removeItem");
   }
-  if (typeof key !== "string" || key.length === 0) {
+  // A blank key is no key (CLAUDE-SHROUD-110): the check measured
+  // raw length, so a whitespace-only key passed and the vault was
+  // stored under "   " — a key no surface names, colliding with
+  // any other blank-keyed value in the same backend and invisible
+  // to anyone inspecting storage by the real key. Blank counts as
+  // none, as with origins (slice 16), amounts (slice 44),
+  // passphrases (slice 106) and entry fields (slice 107); a key
+  // with content keeps its surrounding spaces — the key itself is
+  // never trimmed.
+  if (typeof key !== "string" || key.trim().length === 0) {
     throw new Error("the web storage adapter requires a non-empty key");
   }
   return {

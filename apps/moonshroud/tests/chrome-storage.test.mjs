@@ -43,6 +43,17 @@ test("the adapter refuses an area without the chrome storage shape", async () =>
     () => createChromeStorageCache({ area: fakeArea(), key: "" }),
     /non-empty key/,
   );
+  // A blank key is no key (CLAUDE-SHROUD-110): a whitespace-only
+  // key passed the raw-length check and stored the vault under
+  // "  ", a key no surface names.
+  await assert.rejects(
+    () => createChromeStorageCache({ area: fakeArea(), key: "  " }),
+    /non-empty key/,
+  );
+  await assert.rejects(
+    () => createChromeStorageCache({ area: fakeArea(), key: "\t\n" }),
+    /non-empty key/,
+  );
 });
 
 // The slice-17 promise, exercised end to end: a vault created over
