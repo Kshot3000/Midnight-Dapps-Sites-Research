@@ -38,6 +38,21 @@ function isTestnet(network) {
   return typeof network === "string" && TESTNETS.includes(network.toLowerCase());
 }
 
+// How a network is NAMED anywhere a review is shown (the blocked
+// warning since CLAUDE-SHROUD-95, the rendered header since
+// CLAUDE-SHROUD-96): a string names itself; anything else is named
+// by its JSON shape, never by its coercion — ["preview"] must not
+// read as the string "preview" in ANY line of the review, header
+// included. formatReview printed the raw network through template
+// coercion, so a blocked malformed network's header still read
+// "on preview", indistinguishable from a genuine Preview request
+// (probe on main 69fda3c).
+function networkLabel(network, unsetLabel) {
+  if (typeof network === "string") return network;
+  if (network == null) return unsetLabel;
+  return JSON.stringify(network) ?? String(network);
+}
+
 const BLOCKED = "blocked";
 const HIGH = "high";
 const MEDIUM = "medium";
@@ -410,9 +425,8 @@ export function reviewRequest(req) {
     // A non-string network is named by its JSON shape, not its
     // coercion (CLAUDE-SHROUD-95): ["preview"] must not read as
     // the string "preview" in the warning that blocks it.
-    const networkLabel = typeof req.network === "string" ? req.network : req.network == null ? "(unset)" : JSON.stringify(req.network) ?? String(req.network);
     review.warnings.push(
-      `network "${networkLabel}" is not a labelled testnet (Preview / Preprod) — blocked`,
+      `network "${networkLabel(req.network, "(unset)")}" is not a labelled testnet (Preview / Preprod) — blocked`,
     );
   }
   review.defaultAction = "reject";
@@ -421,7 +435,7 @@ export function reviewRequest(req) {
 
 export function formatReview(review) {
   const lines = [];
-  lines.push(`Request: ${review.method} from ${review.origin ?? "(no origin)"} on ${review.network ?? "(no network)"}`);
+  lines.push(`Request: ${review.method} from ${review.origin ?? "(no origin)"} on ${networkLabel(review.network, "(no network)")}`);
   lines.push(`Risk: ${review.risk} — default action: ${review.defaultAction} (approval is yours alone)`);
   const section = (title, items) => {
     if (items.length === 0) return;
