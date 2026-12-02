@@ -968,3 +968,72 @@ test("flush reports a failure from a write queued while it was already awaiting,
   assert.equal(map.get(POPUP_VAULT_KEY), "sealed-A", "the failed write never landed");
   assert.equal(storage.read(), "sealed-A", "the failed flush rolls the cache back to the persisted value, not the failed write");
 });
+
+// CLAUDE-SHROUD-79: a failed write's echo entry is shared with a
+// duplicate write of the same value queued behind it. The first
+// set fails (no echo ever fires for it), the duplicate's set DOES
+// change the area and fires the one echo — dropping the entry on
+// the failure, as slice 35 did unconditionally, left that echo
+// unrecognised: it was adopted as an external change, the surface
+// callback fired, and the stale value stayed adopted over a later
+// write whose own echo was then consumed as its own.
+test("a duplicate write behind a failed write keeps its echo recognised (CLAUDE-SHROUD-79)", async () => {
+  const map = new Map();
+  const listeners = [];
+  let setCalls = 0;
+  const area = {
+    map,
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      setCalls++;
+      if (setCalls === 1) throw new Error("transient quota boom (simulated)");
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const onChanged = { addListener: (fn) => listeners.push(fn) };
+  const external = [];
+  const storage = await createChromeStorageCache({ area, onChanged, onExternalChange: (v) => external.push(v) });
+  storage.write("sealed-A");
+  storage.write("sealed-A");
+  storage.write("sealed-B");
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-B");
+  assert.equal(storage.read(), "sealed-B");
+  // The echoes arrive in commit order, after the queue drained:
+  // first the surviving duplicate's set of "sealed-A", then B's.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-A" } }, "local");
+  assert.deepEqual(external, [], "the surviving write's own echo never fires the external-change callback");
+  assert.equal(storage.read(), "sealed-B", "the stale echo is not adopted over the later write");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-B" } }, "local");
+  assert.deepEqual(external, []);
+  assert.equal(storage.read(), "sealed-B", "cache and area stay in agreement after both echoes");
+  assert.equal(storage.read(), map.get(POPUP_VAULT_KEY));
+});
+
+// CLAUDE-SHROUD-79 (the slice-35 rule, preserved): with NO
+// duplicate queued behind it, a failed write's echo entry is
+// still dropped — a later genuine external change carrying the
+// same value must be adopted, not swallowed as an own echo.
+test("a failed write with no duplicate behind it still drops its echo entry (CLAUDE-SHROUD-79)", async () => {
+  const hub = fakeHub();
+  let failOnce = true;
+  const flakyArea = {
+    get: hub.area.get,
+    set: async (obj) => {
+      if (failOnce) { failOnce = false; throw new Error("transient quota boom (simulated)"); }
+      return hub.area.set(obj);
+    },
+    remove: hub.area.remove,
+  };
+  const external = [];
+  const a = await createChromeStorageCache({ area: flakyArea, onChanged: hub.onChanged, onExternalChange: (v) => external.push(v) });
+  const b = await createChromeStorageCache({ area: hub.area, onChanged: hub.onChanged });
+  a.write("sealed-shared");
+  await assert.rejects(() => a.flush(), /transient quota boom/);
+  assert.equal(a.read(), null, "the failed write rolled back");
+  b.write("sealed-shared");
+  await b.flush();
+  assert.equal(a.read(), "sealed-shared", "the other instance's genuine write of the same value is adopted, not swallowed");
+  assert.deepEqual(external, ["sealed-shared"]);
+});

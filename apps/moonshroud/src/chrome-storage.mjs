@@ -189,8 +189,16 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // completes, leaving pendingOps back at 0 with the read
   // already stale. refresh() compares generations instead.
   let queueSeq = 0;
+  // CLAUDE-SHROUD-79: one record per queued operation, in queue
+  // order. The failure path below needs to know which operations
+  // are still queued behind the one that failed — until this
+  // slice it accounted for a failure as if the failed operation
+  // were the only one in flight.
+  const opRecords = [];
   const enqueue = (op, landed, echoPushed = false) => {
     pendingOps++;
+    const record = { landed, echoPushed };
+    opRecords.push(record);
     chain = chain.then(async () => {
       try {
         await op();
@@ -198,12 +206,47 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         lastError = null;
       } catch (error) {
         lastError = error;
-        queued = persisted;
+        // CLAUDE-SHROUD-79: the slice-35 accounting assumed the
+        // failed operation's echo entry was the failed
+        // operation's alone. A duplicate write of the SAME value
+        // queued behind it pushed no entry of its own (against
+        // `queued` it was a no-op, slice 47) — but because the
+        // first write never landed, the duplicate's set is NOT a
+        // no-op against the area: it changes the area and fires
+        // the one echo the removed entry was counting. That echo
+        // then arrived unrecognised, was adopted as an external
+        // change (the surface callback fired — a false
+        // external-change lock), and once the queue had drained
+        // the stale value stayed adopted while a later write's
+        // own echo was consumed as its own: cache and area
+        // diverged permanently (probe on main 0c95ea5: write A
+        // gated to fail, write A again, write B, flush, deliver
+        // A's echo then B's — cache "sealed-A", area "sealed-B").
+        // The entry therefore TRANSFERS to the next still-queued
+        // operation carrying the same landed value without an
+        // entry of its own; only when no such operation exists
+        // is it dropped, exactly as slice 35 required. The
+        // `queued` reset gets the same correction: with later
+        // operations still queued it names the last one's landed
+        // value, not the persisted one those operations have yet
+        // to supersede.
+        const at = opRecords.indexOf(record);
+        if (at !== -1) opRecords.splice(at, 1);
+        queued = opRecords.length > 0 ? opRecords[opRecords.length - 1].landed : persisted;
         if (echoPushed) {
-          const at = pendingEchoes.indexOf(landed);
-          if (at !== -1) pendingEchoes.splice(at, 1);
+          const heir = opRecords.find((r) => r.landed === landed && !r.echoPushed);
+          if (heir) {
+            heir.echoPushed = true;
+          } else {
+            const echoAt = pendingEchoes.indexOf(landed);
+            if (echoAt !== -1) pendingEchoes.splice(echoAt, 1);
+          }
         }
       }
+      // A settled operation is no longer queued behind anything
+      // (the failure path already removed its own record).
+      const settledAt = opRecords.indexOf(record);
+      if (settledAt !== -1) opRecords.splice(settledAt, 1);
       pendingOps--;
       while (pendingOps === 0 && midQueueExternal) {
         midQueueExternal = false;
