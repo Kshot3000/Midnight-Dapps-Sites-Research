@@ -18,7 +18,15 @@
 // forwarded, not even to the simulated wallet stub. Invalid JSON, or
 // JSON that is not a reviewable request object, gets an error line
 // and reviews nothing.
-import { reviewRequest } from "./src/review.mjs?v=11";
+// CLAUDE-SHROUD-103: the popup review carries the same identifying
+// header as the review page (method / origin / network), and its
+// mediation log names origin and network too — before this slice the
+// popup showed only the risk badge and a method-only log line, so a
+// pasted request's review in the popup never said which request, from
+// where, on which network it was judging. The network is named
+// through the core's networkLabel, never raw coercion (the page's
+// CLAUDE-SHROUD-102 rule, brought to this surface).
+import { reviewRequest, networkLabel } from "./src/review.mjs?v=11";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
 import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=2";
 
@@ -45,7 +53,7 @@ function renderLog() {
   const ul = document.createElement("ul");
   const entries = mediator.log.length
     ? mediator.log.map((e) =>
-        `${e.method} — risk ${e.risk}, decision ${e.decision}, ` +
+        `${e.method} from ${e.origin ?? "(no origin)"} on ${networkLabel(e.network, "(no network)")} — risk ${e.risk}, decision ${e.decision}, ` +
         (e.forwarded ? "forwarded to the simulated wallet stub" : "not forwarded"))
     : ["No mediated requests yet."];
   for (const text of entries) {
@@ -72,6 +80,9 @@ function section(title, items) {
 
 function renderReview(r) {
   reviewEl.replaceChildren();
+  const header = document.createElement("p");
+  header.textContent = `${r.method} from ${r.origin ?? "(no origin)"} on ${networkLabel(r.network, "(no network)")}`;
+  reviewEl.append(header);
   const badge = document.createElement("p");
   badge.textContent = `Risk: ${r.risk} — default action: ${r.defaultAction}`;
   reviewEl.append(badge);
