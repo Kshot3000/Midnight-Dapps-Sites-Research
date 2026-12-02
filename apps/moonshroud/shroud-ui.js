@@ -22,7 +22,7 @@
 // not a reviewable request object, gets an error line and reviews
 // nothing.
 
-import { reviewRequest } from "./src/review.mjs?v=8";
+import { reviewRequest } from "./src/review.mjs?v=9";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=1";
 import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=1";
 
