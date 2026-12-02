@@ -1553,3 +1553,42 @@ test("a well-formed hand-sealed payload still opens (CLAUDE-SHROUD-89)", async (
   const vault = await openVault({ passphrase: PASS, storage });
   assert.deepEqual(vault.getEntry("entry-1"), entry);
 });
+
+// CLAUDE-SHROUD-91: slices 89/90 made the payload and each entry
+// exact on open, but the layers around them were not — a stored
+// blob carrying a top-level field this core never writes, a
+// sealed part carrying an extra field, or a decryptable payload
+// carrying a field beside `entries` all opened cleanly (probe on
+// main 2e1c2b4). The blob this core writes carries exactly six
+// fields, each sealed part exactly { iv, data }, and the payload
+// exactly { entries }; anything else is refused before any key
+// is derived (blob/part shape) or on the vault's corruption
+// error (payload shape).
+test("a stored blob carrying a field this core never writes is refused as an unsupported format (CLAUDE-SHROUD-91)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, iterations: 1_000 });
+  vault.lock();
+  const blob = JSON.parse(storage.read());
+  blob.comment = "foreign";
+  storage.write(JSON.stringify(blob));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage }), /unsupported vault format/);
+});
+
+test("a stored blob whose sealed part carries an extra field is refused as an unsupported format (CLAUDE-SHROUD-91)", async () => {
+  for (const part of ["verifier", "payload"]) {
+    const storage = createMemoryStorage();
+    const vault = await createVault({ passphrase: PASS, storage, iterations: 1_000 });
+    vault.lock();
+    const blob = JSON.parse(storage.read());
+    blob[part] = { ...blob[part], extra: "foreign" };
+    storage.write(JSON.stringify(blob));
+    await assert.rejects(() => openVault({ passphrase: PASS, storage }), /unsupported vault format/);
+  }
+});
+
+test("a decryptable payload carrying a field beside entries is refused as corrupted (CLAUDE-SHROUD-91)", async () => {
+  const entry = { id: "entry-1", kind: "note", label: "Invented", secret: "invented secret", origin: null };
+  const storage = createMemoryStorage();
+  storage.write(await sealRawPayload({ entries: [entry], admin: true }));
+  await assert.rejects(() => openVault({ passphrase: PASS, storage }), /wrong passphrase or corrupted vault/);
+});
