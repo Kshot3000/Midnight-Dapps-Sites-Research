@@ -83,7 +83,7 @@ test("the brief is proposal-only, numbers findings and fixes, notes later slices
 
 test("slices 16-17 still hold the boundaries the brief marks PASS", () => {
   // C1: blank origins normalise to absent.
-  assert.match(code("apps/moonshroud/src/review.mjs"), /typeof origin === "string" && origin\.trim\(\) \? origin : null/);
+  assert.match(code("apps/moonshroud/src/review.mjs"), /typeof origin === "string" && origin\.trim\(\) \? origin\.trim\(\) : null/);
   // C2 / C4: pre-review error entry, decider and wallet on copies.
   const med = code(mediate);
   assert.match(med, /decision: "error"/);

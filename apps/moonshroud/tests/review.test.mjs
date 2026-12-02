@@ -624,3 +624,23 @@ test("the rendered header never names a non-string network as a testnet (CLAUDE-
   const unset = reviewRequest({ method: "connect", origin: "https://workshop.example" });
   assert.ok(formatReview(unset).startsWith("Request: connect from https://workshop.example on (no network)"), "an unset network still renders as (no network)");
 });
+
+test("a padded origin is normalised to the origin itself — the raw padding never reaches the review (CLAUDE-SHROUD-97)", () => {
+  // normalizeOrigin judged an origin by its trimmed value since
+  // slice 16 (a blank origin is no origin) but returned the RAW
+  // string, so a request whose origin was " https://x.example "
+  // reviewed with that padded string as its origin: the rendered
+  // header showed the padding, the mediation log recorded it,
+  // and the origin a user compared against their tab was not
+  // the origin the core had judged (probe on main 38a65a4).
+  const padded = reviewRequest({ method: "connect", origin: "  https://workshop.example  ", network: "preview" });
+  assert.equal(padded.origin, "https://workshop.example");
+  assert.ok(formatReview(padded).startsWith("Request: connect from https://workshop.example on preview"), "the header names the trimmed origin, not the padded raw string");
+  const tabbed = reviewRequest({ method: "presentCredential", origin: "\thttps://tickets.example\n", network: "preview", params: { claim: "holder is over 21", challenge: "c-1", challengeFresh: true, originMatchesTab: true } });
+  assert.equal(tabbed.origin, "https://tickets.example");
+  assert.ok(!tabbed.warnings.some((w) => w.includes("no origin at all")), "a padded-but-real origin still counts as an origin for the presentation binding");
+  const genuine = reviewRequest({ method: "connect", origin: "https://workshop.example", network: "preview" });
+  assert.equal(genuine.origin, "https://workshop.example", "an unpadded origin is unchanged");
+  const blank = reviewRequest({ method: "connect", origin: "   ", network: "preview" });
+  assert.equal(blank.origin, null, "a whitespace-only origin is still no origin (slice 16)");
+});
