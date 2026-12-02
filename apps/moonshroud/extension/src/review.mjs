@@ -29,6 +29,15 @@ export const CONNECTOR_VERSION = "4.1.0";
 // project moves mainnet funds.
 export const TESTNETS = ["preview", "preprod"];
 
+// A network counts only as the exact string (CLAUDE-SHROUD-95):
+// String() coercion let ["preview"] and an object whose toString
+// returns "preview" pass the testnet gate below, so a malformed
+// request reviewed as if it were genuinely on Preview. Genuine
+// strings still match case-insensitively, as before.
+function isTestnet(network) {
+  return typeof network === "string" && TESTNETS.includes(network.toLowerCase());
+}
+
 const BLOCKED = "blocked";
 const HIGH = "high";
 const MEDIUM = "medium";
@@ -358,7 +367,7 @@ const REVIEWERS = {
 export const REVIEWED_METHODS = Object.keys(REVIEWERS);
 
 function riskOf(review, req) {
-  if (!TESTNETS.includes(String(req.network ?? "").toLowerCase())) return BLOCKED;
+  if (!isTestnet(req.network)) return BLOCKED;
   // A method counts only as the exact string (CLAUDE-SHROUD-94):
   // hasOwn coerces its key, so ["connect"] would otherwise count
   // as the known connect method.
@@ -397,9 +406,13 @@ export function reviewRequest(req) {
   }
   review.network = req.network ?? null;
   review.risk = riskOf(review, req);
-  if (review.risk === BLOCKED && !TESTNETS.includes(String(req.network ?? "").toLowerCase())) {
+  if (review.risk === BLOCKED && !isTestnet(req.network)) {
+    // A non-string network is named by its JSON shape, not its
+    // coercion (CLAUDE-SHROUD-95): ["preview"] must not read as
+    // the string "preview" in the warning that blocks it.
+    const networkLabel = typeof req.network === "string" ? req.network : req.network == null ? "(unset)" : JSON.stringify(req.network) ?? String(req.network);
     review.warnings.push(
-      `network "${req.network ?? "(unset)"}" is not a labelled testnet (Preview / Preprod) — blocked`,
+      `network "${networkLabel}" is not a labelled testnet (Preview / Preprod) — blocked`,
     );
   }
   review.defaultAction = "reject";
