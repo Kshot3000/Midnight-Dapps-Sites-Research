@@ -66,6 +66,25 @@ export function parseSealedBackup(text) {
   if (blob === null || typeof blob !== "object" || Array.isArray(blob)) {
     throw new Error("the backup is not a sealed vault blob");
   }
+  // The backup's shape is exact (CLAUDE-SHROUD-121): slices
+  // 89–91 made the vault core refuse a stored blob carrying a
+  // field it never writes — the alternative is "accepted, then
+  // erased, with no refusal anywhere" — but this parser escaped
+  // the rule: it rebuilt a canonical blob from the six named
+  // fields and ran validateBlob on the REBUILT object, so an
+  // extra field at the top level, or inside the verifier or
+  // payload part, was silently dropped before the core's own
+  // validation could ever see it (probe on main 1916c41: all
+  // three extras accepted and dropped). The file a user
+  // restores from must be the blob that lands, so the backup
+  // is held to the core's exact shape before canonicalising.
+  const blobKeys = Object.keys(blob);
+  if (
+    blobKeys.length !== 6 ||
+    !blobKeys.every((k) => k === "version" || k === "kdf" || k === "iterations" || k === "salt" || k === "verifier" || k === "payload")
+  ) {
+    throw new Error("the backup carries fields a sealed vault blob does not");
+  }
   if (blob.version !== FORMAT_VERSION) {
     throw new Error("unsupported vault format in the backup");
   }
@@ -83,6 +102,18 @@ export function parseSealedBackup(text) {
   }
   if (!isSealedPart(blob.payload)) {
     throw new Error("the backup carries no payload");
+  }
+  // CLAUDE-SHROUD-121 (continued): each sealed part is exact
+  // too — exactly { iv, data }, as slice 91 holds the core's
+  // stored parts. isSealedPart above checks only that the two
+  // fields are present and non-empty; an extra field beside
+  // them rode through and was dropped by the canonical
+  // rebuild below.
+  for (const [part, name] of [[blob.verifier, "verifier"], [blob.payload, "payload"]]) {
+    const partKeys = Object.keys(part);
+    if (partKeys.length !== 2 || !partKeys.every((k) => k === "iv" || k === "data")) {
+      throw new Error(`the backup's ${name} carries fields a sealed part does not`);
+    }
   }
   const canonical = {
     version: blob.version,

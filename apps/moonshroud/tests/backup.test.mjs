@@ -60,9 +60,11 @@ test("export refuses a storage with no vault, and import refuses to overwrite on
 test("parseSealedBackup refuses anything that is not a well-formed sealed blob", async () => {
   const good = JSON.parse(await exportSealedBackup(await makeVaultStorage()));
   assert.equal(parseSealedBackup(JSON.stringify(good)), JSON.stringify(good));
-  // Extra fields are dropped, not carried into vault storage.
-  const withExtra = parseSealedBackup(JSON.stringify({ ...good, note: "drop me" }));
-  assert.ok(!("note" in JSON.parse(withExtra)));
+  // Extra fields are refused, not dropped (CLAUDE-SHROUD-121):
+  // until slice 121 they were silently dropped by the canonical
+  // rebuild; the core's exact-shape rule (slices 89–91) governs
+  // the backup too — see the slice-121 test at the end of this file.
+  assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, note: "drop me" })), /carries fields a sealed vault blob does not/);
 
   assert.throws(() => parseSealedBackup(""), /sealed-blob text/);
   assert.throws(() => parseSealedBackup("not json"), /not valid JSON/);
@@ -444,12 +446,12 @@ test("parseSealedBackup pins the iteration-count and part-shape branches (CLAUDE
   assert.throws(() => parseSealedBackup(JSON.stringify({ ...good, payload: { iv: "x", data: "" } })), /no payload/);
 });
 
-test("parseSealedBackup canonicalises key order and drops extras inside the sealed parts (CLAUDE-SHROUD-88)", async () => {
+test("parseSealedBackup canonicalises key order; extras inside the sealed parts are refused since CLAUDE-SHROUD-121 (pin CLAUDE-SHROUD-88)", async () => {
   const good = JSON.parse(await exportSealedBackup(await makeVaultStorage()));
   const shuffled = JSON.stringify({
-    payload: { data: good.payload.data, iv: good.payload.iv, extra: "drop me" },
+    payload: { data: good.payload.data, iv: good.payload.iv },
     salt: good.salt,
-    verifier: { data: good.verifier.data, iv: good.verifier.iv, zz: 1 },
+    verifier: { data: good.verifier.data, iv: good.verifier.iv },
     iterations: good.iterations,
     kdf: good.kdf,
     version: good.version,
@@ -459,6 +461,19 @@ test("parseSealedBackup canonicalises key order and drops extras inside the seal
   assert.deepEqual(Object.keys(JSON.parse(canonical)), ["version", "kdf", "iterations", "salt", "verifier", "payload"]);
   assert.deepEqual(Object.keys(JSON.parse(canonical).verifier), ["iv", "data"]);
   assert.deepEqual(Object.keys(JSON.parse(canonical).payload), ["iv", "data"]);
+  // Slice 88 pinned the extras in this shuffled blob as dropped;
+  // slice 121 supersedes that pin — the core's exact-shape rule
+  // (slices 89–91, which postdate the slice-88 sweep) refuses
+  // them, at the part level as at the top level.
+  const withExtras = JSON.stringify({
+    payload: { data: good.payload.data, iv: good.payload.iv, extra: "drop me" },
+    salt: good.salt,
+    verifier: { data: good.verifier.data, iv: good.verifier.iv, zz: 1 },
+    iterations: good.iterations,
+    kdf: good.kdf,
+    version: good.version,
+  });
+  assert.throws(() => parseSealedBackup(withExtras), /carries fields a sealed part does not/);
 });
 
 test("export and import treat an undefined read as an empty storage (CLAUDE-SHROUD-88)", async () => {
@@ -503,4 +518,35 @@ test("export and import refuse a storage adapter with no clear, up front (CLAUDE
 test("import reports a bad backup's own error before it judges the storage (CLAUDE-SHROUD-105)", async () => {
   await assert.rejects(() => importSealedBackup(null, "not json at all"), /not valid JSON/);
   await assert.rejects(() => importSealedBackup(null, ""), /a backup must be the sealed-blob text/);
+});
+
+test("parse and import refuse a backup carrying fields a sealed blob does not, at any level (CLAUDE-SHROUD-121)", async () => {
+  // Slices 89–91 made the vault core exact-shape on open: a
+  // stored blob carrying a field this core never writes is
+  // refused, because the alternative is "accepted, then erased,
+  // with no refusal anywhere". The backup parser escaped that
+  // rule — it rebuilt a canonical blob from the six named
+  // fields and ran validateBlob on the REBUILT object, so an
+  // extra field at the top level, or inside the verifier or
+  // payload part, was silently dropped before the core's own
+  // validation could ever see it: the file the user restored
+  // from was not the blob that landed, and nothing said so
+  // (probe on main 1916c41: all three extras accepted and
+  // dropped). A backup is held to the core's exact shape.
+  const backup = await exportSealedBackup(await makeVaultStorage());
+  const blob = JSON.parse(backup);
+  const extraTop = JSON.stringify({ ...blob, note: "a field this core never writes" });
+  assert.throws(() => parseSealedBackup(extraTop), /carries fields a sealed vault blob does not/);
+  const extraVerifier = JSON.parse(backup);
+  extraVerifier.verifier.extra = "x";
+  assert.throws(() => parseSealedBackup(JSON.stringify(extraVerifier)), /verifier carries fields a sealed part does not/);
+  const extraPayload = JSON.parse(backup);
+  extraPayload.payload.extra = "x";
+  assert.throws(() => parseSealedBackup(JSON.stringify(extraPayload)), /payload carries fields a sealed part does not/);
+  // Import refuses them too, and the refused imports write nothing.
+  const target = createMemoryStorage();
+  await assert.rejects(() => importSealedBackup(target, extraTop), /carries fields a sealed vault blob does not/);
+  assert.equal(await target.read(), null);
+  // A genuine backup still parses to itself, byte for byte.
+  assert.equal(parseSealedBackup(backup), backup);
 });
