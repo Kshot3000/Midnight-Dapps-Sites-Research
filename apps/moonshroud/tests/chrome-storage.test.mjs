@@ -2083,3 +2083,121 @@ test("a malformed-area event during the initial load marks the load dirty (CLAUD
   assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value, not its pre-change snapshot");
   assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign event");
 });
+
+test("a non-record changes event arriving mid-queue is treated as mid-queue (CLAUDE-SHROUD-138)", async () => {
+  // Pin sweep, slice 136's mid-queue path: slice 136 pinned
+  // the idle, echo and load-window paths of its foreign
+  // branch, but the mid-queue path — a non-record changes
+  // event arriving while this instance's own write is still
+  // in flight — rested on the code comment alone, exactly
+  // the gap slice 134 closed for the foreign ENTRY. Pinned
+  // here: never adopted and never a removal while the write
+  // is in flight, the surface told with the value that
+  // arrived (a nullish one as undefined, never the removal
+  // null), the queued write still lands and is served after
+  // the drain, and the drain reconcile re-reads the slot
+  // (exactly one drain get) because the event was treated
+  // as mid-queue. Mutation-verified this run: dropping the
+  // branch's mid-queue marking leaves the drain with no
+  // reconcile read and fails this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  seen.length = 0;
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // Another writer commits a new value to the slot while this
+  // instance's write is gated in flight; the events reporting
+  // it carry non-record changes arguments.
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const fn of listeners) fn(["sealed-elsewhere"], "local");
+  for (const fn of listeners) fn(null, "local");
+  assert.equal(storage.read(), "sealed-mine", "a non-record changes event mid-queue is not adopted and is not a removal");
+  assert.deepEqual(seen, [["sealed-elsewhere"], undefined],
+    "the surface is told with the value that arrived, a nullish one as undefined, never the removal null");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 1, "the drain reconcile re-reads the slot exactly once for the mid-queue foreign events");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot, after the external commit it supersedes");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
+
+test("a malformed-area event arriving mid-queue is treated as mid-queue (CLAUDE-SHROUD-138)", async () => {
+  // Pin sweep, slice 137's mid-queue path: slice 137 pinned
+  // the idle, echo and load-window paths of its foreign
+  // branch, but the mid-queue path — an event whose area
+  // argument is not an area name, arriving while this
+  // instance's own write is still in flight — rested on the
+  // code comment alone, the same gap as slice 136's above.
+  // Pinned here: never adopted and never a removal while
+  // the write is in flight, the surface told with the value
+  // the event's entry arrived carrying, the queued write
+  // still lands and is served after the drain, and the
+  // drain reconcile re-reads the slot (exactly one drain
+  // get) because the event was treated as mid-queue.
+  // Mutation-verified this run: dropping the branch's
+  // mid-queue marking leaves the drain with no reconcile
+  // read and fails this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  seen.length = 0;
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // Another writer commits a new value to the slot while this
+  // instance's write is gated in flight; the events reporting
+  // it carry area arguments that are not area names.
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-elsewhere" } }, 42);
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-elsewhere" } }, ["local"]);
+  assert.equal(storage.read(), "sealed-mine", "a malformed-area event mid-queue is not adopted and is not a removal");
+  assert.deepEqual(seen, ["sealed-elsewhere", "sealed-elsewhere"],
+    "the surface is told with the value the entry arrived carrying, never the removal null");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 1, "the drain reconcile re-reads the slot exactly once for the mid-queue foreign events");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot, after the external commit it supersedes");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
