@@ -2631,3 +2631,107 @@ test("a change event naming only another key arriving during the initial load do
   assert.equal(storage.read(), "sealed-v1", "the load adopts its first read");
   assert.equal(map.get(POPUP_VAULT_KEY), "sealed-v1", "cache and area agree after the load");
 });
+
+test("a change event carrying the cached value while idle is a no-change event (CLAUDE-SHROUD-144)", async () => {
+  // Pin sweep, the applyExternal equal-value branch in the
+  // IDLE window: slice 56 pinned an event carrying the cached
+  // value in the refresh window (it invalidates the read) and
+  // slice 141 pinned a superseded-value event mid-queue — but
+  // an event carrying exactly the value the cache already
+  // serves, arriving while nothing is in flight, rested on
+  // the code reading alone. It is a no-change event: the
+  // cache already names the slot's value, so there is nothing
+  // to adopt, nothing to reconcile and — unlike every foreign
+  // branch, where locking is the safe direction — nothing to
+  // tell the surface, because nothing changed. The claim:
+  // read() unchanged, zero surface callbacks, a flush runs no
+  // reconcile read, and a refresh afterwards does exactly one
+  // get and reports no change (a second get would mean the
+  // event was treated as mid-queue and the read re-taken).
+  // Mutation-verified this run: dropping the equal-value
+  // early return lets the event fall through to the adoption
+  // branch, which notifies the surface — failing this test.
+  const area = fakeArea();
+  area.map.set(POPUP_VAULT_KEY, "sealed-good");
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  const countingArea = {
+    get: async (k) => { getCalls++; return area.get(k); },
+    set: area.set,
+    remove: area.remove,
+  };
+  const storage = await createChromeStorageCache({
+    area: countingArea,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-good");
+  const getsAfterLoad = getCalls;
+  // Another instance re-commits the very value the slot
+  // already holds (or this event is a duplicate delivery of
+  // the change that put it there).
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-good" } }, "local");
+  assert.equal(storage.read(), "sealed-good", "the cached value is still served");
+  assert.equal(seen.length, 0, "the surface is not notified about a no-change event");
+  await storage.flush();
+  assert.equal(getCalls, getsAfterLoad, "a flush after a no-change event runs no reconcile read");
+  assert.equal(await storage.refresh(), false, "a refresh after a no-change event reports no change");
+  assert.equal(getCalls, getsAfterLoad + 1, "the refresh re-reads the slot exactly once — the event was not treated as mid-queue");
+  assert.equal(storage.read(), "sealed-good");
+  assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-good", "cache and area agree");
+});
+
+test("a removal event during the initial load of an empty slot still marks the load dirty (CLAUDE-SHROUD-144)", async () => {
+  // Pin sweep, the equal-value branch's ORDER in the load
+  // window: during the initial load the cache is still null,
+  // so a removal event (newValue absent, judged as null) is
+  // carrying the very value the cache "holds" — an
+  // equal-value event by the branch's own terms. It must
+  // still mark the load dirty: applyExternal judges the load
+  // BEFORE it judges the value, because a change that commits
+  // during the load read means the read's snapshot may
+  // predate it, whatever value the event carries — the
+  // slice-58 rule admits no equal-value exception. The claim:
+  // the load re-reads (exactly two gets), adopts the slot's
+  // true state (still empty), and the surface callback never
+  // fires (the adapter has not been returned yet).
+  // Mutation-verified this run: judging the equal-value
+  // branch before the loading branch drops this event in
+  // silence and the load adopts its first read in one get —
+  // failing this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  // A removal of the already-empty slot is committed and
+  // reported while the load read is in flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: {} }, "local");
+  getRelease();
+  const storage = await creating;
+  assert.equal(getCalls, 2, "the load re-reads past a load-window removal event, even one carrying the cached null");
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window event");
+  assert.equal(storage.read(), null, "the load adopts the slot's true state — no vault");
+  assert.equal(map.has(POPUP_VAULT_KEY), false, "the slot is still empty");
+});
