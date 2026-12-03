@@ -1518,3 +1518,47 @@ test("an external change carrying a non-string value is never adopted as a remov
   await assert.rejects(() => storage.refresh(), /not the sealed blob text/);
   assert.equal(storage.read(), "sealed-good");
 });
+
+test("a change event whose entry is not a change object is never adopted as a removal (CLAUDE-SHROUD-131)", async () => {
+  // Slices 122/129 made the listener refuse a foreign VALUE
+  // carried in a well-formed change entry ({ newValue }), but
+  // the entry's own shape was never judged: the listener read
+  // changes[key].newValue unconditionally, so an entry that is
+  // not a change object at all — a bare value, null, undefined
+  // present under the key — had its missing newValue coerced
+  // to the null that means "removed": the cache adopted "no
+  // vault" and the surface was told the vault was removed,
+  // while the slot still held the sealed blob; an undefined
+  // entry threw inside the listener outright (probe on main
+  // b362eda: bare-string entry -> read() null, surface told
+  // null, area untouched; undefined entry -> TypeError). Only
+  // an object entry can report a change: its absent newValue
+  // is a removal, a present one is judged by applyExternal
+  // like any other value. Anything else is a foreign event —
+  // never adopted, never a removal, the surface still told
+  // with the entry that arrived, and the next guarded refresh
+  // re-reads the slot and surfaces the truth.
+  const area = fakeArea();
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  for (const bad of ["sealed-elsewhere", 42, true, null, undefined]) {
+    for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: bad }, "local");
+    assert.equal(storage.read(), "sealed-good", `a ${String(bad)} change entry is not adopted as a removal`);
+    assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-good", "the slot is untouched");
+  }
+  assert.equal(seen.length, 5, "the surface is told about every foreign change entry");
+  assert.ok(seen.every((v) => v !== null), "no foreign entry is reported as a removal");
+  // A well-formed entry still works both ways: a present
+  // newValue is adopted, an absent one is the removal.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-two" } }, "local");
+  assert.equal(storage.read(), "sealed-two", "a genuine change is still adopted");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { oldValue: "sealed-two" } }, "local");
+  assert.equal(storage.read(), null, "a genuine removal is still adopted");
+});
