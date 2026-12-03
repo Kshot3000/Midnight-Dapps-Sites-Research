@@ -401,6 +401,12 @@ import { test } from "node:test";
 // import keys in shroud-ui.js and popup.js move to 6, and the
 // importing scripts' own HTML keys move with them:
 // shroud-ui.js -> 23, popup.js -> 23.
+// CLAUDE-SHROUD-125 changed src/mediate.mjs (the mediator now
+// claims forwarded only once the wallet has handled the request,
+// so a wallet refusal is logged as not forwarded) -> the
+// mediate.mjs import keys in shroud-ui.js and popup.js move
+// to 7, and the importing scripts' own HTML keys move with
+// them: shroud-ui.js -> 24, popup.js -> 24.
 // CLAUDE-SHROUD-123 changed src/vault.mjs (the memory adapter's
 // write now refuses a non-string or blank value instead of
 // silently replacing or erasing the sealed blob) -> the
@@ -417,12 +423,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 23,
+    "shroud-ui.js": 24,
     "vault-ui.js": 49,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 23,
+    "popup.js": 24,
     "popup-vault.js": 60,
   },
 };
@@ -445,12 +451,12 @@ const EXPECTED_IMPORTS = {
   "apps/moonshroud/shroud-ui.js": {
     "review.mjs": 14,
     "samples.mjs": 2,
-    "mediate.mjs": 6,
+    "mediate.mjs": 7,
   },
   "apps/moonshroud/extension/popup.js": {
     "review.mjs": 14,
     "samples.mjs": 2,
-    "mediate.mjs": 6,
+    "mediate.mjs": 7,
   },
 };
 
@@ -466,7 +472,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "f6d79a89e6b3ef95a6005355d10c0caf32c09399c4c5bc3e8dad7db58a3b1f5f";
+const CORE_FINGERPRINT = "5e5eb2c1bd2034c272972801f7fa088bb14cf16dfb82e541638a3930fb20eb31";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {
