@@ -2318,3 +2318,67 @@ test("a foreign-value event arriving mid-queue is treated as mid-queue (CLAUDE-S
   assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
   assert.equal(storage.read(), "sealed-mine");
 });
+
+test("a stale-value event arriving mid-queue is treated as mid-queue (CLAUDE-SHROUD-141)", async () => {
+  // Pin sweep, the applyExternal mid-queue branch for an
+  // event carrying the SUPERSEDED value: slice 52 pinned a
+  // mid-queue event carrying a new value, and slice 56
+  // pinned an event carrying the cached value in the
+  // refresh window — but an event arriving while this
+  // instance's own write is still in flight carrying the
+  // value the slot held BEFORE that write (the value
+  // `persisted` still names, though the write-through cache
+  // already serves the queued write) rested on the code
+  // reading alone. It is a genuine external change, not a
+  // no-change event: another instance re-committed the old
+  // value underneath the queued write. The claim: never
+  // adopted (the cache keeps serving the queued write),
+  // the surface told with the value that arrived, treated
+  // as mid-queue so the drain reconcile re-reads the slot
+  // exactly once, and the queued write still lands and is
+  // served after the drain. Mutation-verified this run:
+  // judging the event against `persisted` instead of the
+  // cache in applyExternal's equal-value branch drops it
+  // in silence and fails exactly this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  // Consume the first write's own echo, so the event below
+  // is judged as an external change and not as an echo.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-good" } }, "local");
+  assert.equal(seen.length, 0, "the first write's echo is recognised as this instance's own");
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // Another instance re-commits the superseded value while
+  // this instance's write is gated in flight.
+  map.set(POPUP_VAULT_KEY, "sealed-good");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-good" } }, "local");
+  assert.equal(storage.read(), "sealed-mine", "a stale-value event mid-queue is not adopted over the queued write");
+  assert.deepEqual(seen, ["sealed-good"], "the surface is told with the value that arrived, even though it is the superseded one");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 1, "the drain reconcile re-reads the slot exactly once for the mid-queue stale-value event");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
