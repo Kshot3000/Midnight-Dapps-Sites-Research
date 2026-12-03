@@ -104,7 +104,31 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // adapter's own error wherever a read would judge by it; the
   // slot and the cache are left exactly as they were.
   const slotValue = (stored) => {
-    if (!stored) return null;
+    // Only a result RECORD can report the slot
+    // (CLAUDE-SHROUD-132): slices 122/129 judged the VALUE a
+    // well-formed result carries, and slice 131 judged the
+    // change ENTRY, but the get result's own shape was never
+    // judged — the load, refresh() and the drain reconcile
+    // each read stored[key] off whatever area.get resolved,
+    // so a result that is not a key→value record at all (a
+    // bare string, a number, an array, null — a differently
+    // shaped backend, a mocked area, corruption in the
+    // plumbing) yielded undefined for the key and was
+    // adopted as null, "no vault": read() served "no vault"
+    // while the slot still held the sealed blob, and a
+    // create or restore then overwrote it with no
+    // already-holds refusal anywhere (probe on main
+    // b362eda: get resolving "sealed-real", 42 and
+    // ["sealed-real"] each loaded as read() = null and
+    // refresh() agreed). A non-record result is a foreign
+    // result like a foreign value (slice 122): refused with
+    // this adapter's own error wherever a read would judge
+    // by it — the load refuses, refresh() surfaces it, the
+    // reconcile treats it as a failed read — leaving the
+    // slot and the cache exactly as they were.
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+      throw new Error("the chrome storage adapter got a storage result that is not the vault slot record");
+    }
     const value = stored[key];
     if (value === undefined || value === null) return null;
     if (typeof value === "string" && value.trim().length > 0) return value;
