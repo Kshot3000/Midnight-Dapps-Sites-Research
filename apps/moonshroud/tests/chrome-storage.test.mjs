@@ -2492,3 +2492,142 @@ test("a foreign-value change event during the initial load does not block a load
   assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value");
   assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after the load");
 });
+
+test("a change event naming only another key is ignored entirely while idle (CLAUDE-SHROUD-143)", async () => {
+  // Pin sweep, the listener's other-key early return: every
+  // foreign branch of this listener is pinned (entries 131/133,
+  // changes records 136, area names 135/137, values 122/129),
+  // but the one branch that is NOT foreign rested on the code
+  // comment alone — a well-formed change record that simply
+  // does not name this adapter's key. Other keys in the same
+  // storage area change all the time (the area is the whole
+  // extension storage, not this adapter's private space), and
+  // such an event is not this adapter's event at all: it is
+  // never adopted, never a removal, never surfaced, and it
+  // must not consume a pending own echo either — the key check
+  // runs before any entry is judged. Verified by mutation
+  // this run: dropping the key check sends the missing entry
+  // down the foreign-entry branch, which surfaces the event
+  // and fails this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  const area = {
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  // Value form, removal form (no newValue), and a record
+  // naming this key's neighbours — none names the vault key.
+  for (const fn of listeners) fn({ "other.key": { newValue: "sealed-elsewhere" } }, "local");
+  for (const fn of listeners) fn({ "other.key": { oldValue: "sealed-elsewhere" } }, "local");
+  for (const fn of listeners) fn({ "other.key": { newValue: "sealed-elsewhere" }, "another.key": { newValue: "sealed-third" } }, "local");
+  assert.equal(storage.read(), "sealed-v1", "an other-key event is never adopted and never a removal");
+  assert.equal(seen.length, 0, "the surface is never told about another key's change");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-v1", "the slot is untouched");
+  assert.equal(await storage.refresh(), false, "a refresh after other-key events is clean");
+  assert.equal(storage.read(), "sealed-v1");
+});
+
+test("a change event naming only another key arriving mid-queue does not mark the queue (CLAUDE-SHROUD-143)", async () => {
+  // Second half of the other-key pin, the mid-queue window —
+  // the mirror of slice 139's foreign-area pin: an other-key
+  // event arriving while this instance's own write is still
+  // in flight is still not this adapter's event, so it never
+  // marks the queue mid-queue and the drain performs NO
+  // reconcile re-read for it (zero drain gets, counted on the
+  // area's `get`), the surface is never told, and the queued
+  // write still lands and is served after the drain.
+  // Verified by mutation this run: dropping the key check
+  // sends the missing entry down the foreign-entry branch,
+  // which marks the queue and leaves the drain reconciling —
+  // exactly one extra get — failing this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  seen.length = 0;
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // Another key in the same area changes while this
+  // instance's write is gated in flight.
+  for (const fn of listeners) fn({ "other.key": { newValue: "sealed-elsewhere" } }, "local");
+  assert.equal(storage.read(), "sealed-mine", "an other-key event mid-queue is not adopted");
+  assert.equal(seen.length, 0, "the surface is never told about another key's change");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 0, "the drain performs no reconcile re-read for an other-key event");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
+
+test("a change event naming only another key arriving during the initial load does not dirty the load (CLAUDE-SHROUD-143)", async () => {
+  // Third window of the other-key pin, the initial load —
+  // again the mirror of slice 139: an other-key event is not
+  // this adapter's event even before the adapter exists, so
+  // it does NOT mark the load dirty: the load adopts its
+  // first read with exactly one get, no re-read, and the
+  // surface callback never fires. Verified by mutation this
+  // run: dropping the key check sends the missing entry down
+  // the foreign-entry branch, whose load special-case marks
+  // the load dirty and forces a second get — failing this
+  // test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  // Another key changes while the load read is in flight.
+  for (const fn of listeners) fn({ "other.key": { newValue: "sealed-elsewhere" } }, "local");
+  getRelease();
+  const storage = await creating;
+  assert.equal(getCalls, 1, "the load does not re-read for another key's change");
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window other-key event");
+  assert.equal(storage.read(), "sealed-v1", "the load adopts its first read");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-v1", "cache and area agree after the load");
+});
