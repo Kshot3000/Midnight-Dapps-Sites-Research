@@ -477,7 +477,7 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     onChanged.addListener((changes) => {
       if (!changes || typeof changes !== "object" || !(key in changes)) return;
       const entry = changes[key];
-      if (!entry || typeof entry !== "object") {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
         // Only a change OBJECT can report a change
         // (CLAUDE-SHROUD-131): slices 122/129 judged the VALUE
         // a well-formed entry carries, but the entry's own
@@ -500,6 +500,15 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         // slot that is still occupied. During the initial
         // load it only marks the load dirty, exactly as
         // applyExternal's own foreign branch does.
+        // CLAUDE-SHROUD-133: an ARRAY entry is foreign the
+        // same way — it passed the typeof check above, so its
+        // missing newValue was coerced to the removal null
+        // while the slot still held the sealed blob (probe on
+        // main 24df176: entry ["sealed-real"] -> read() null,
+        // surface told null, slot untouched). Slice 132
+        // refuses an array as a get result for exactly this
+        // reason; a change entry must be a change RECORD the
+        // same way, so arrays take this foreign branch too.
         if (loading) {
           loadDirty = true;
           return;
