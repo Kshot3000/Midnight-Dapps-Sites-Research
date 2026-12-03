@@ -4148,9 +4148,7 @@ serves after the drain; and the drain reconcile re-reads
 the slot exactly once, counted on the area's `get`.
 Mutation-verified this run: dropping either branch's
 mid-queue marking leaves its drain with no reconcile read
-and fails exactly that branch's new test. Everything
-here is still **simulated**: no live run on Preview
-(testnet) is claimed for this slice.
+and fails exactly that branch's new test. Everything here is still **simulated**: no live run on Preview (testnet) is claimed for this slice.
 
 ## Next slices
 
