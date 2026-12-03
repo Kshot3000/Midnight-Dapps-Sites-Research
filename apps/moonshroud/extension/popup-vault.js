@@ -65,7 +65,7 @@
 //   popup says, in plain text, never to type a real credential here.
 
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=7";
-import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=16";
+import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=17";
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=28";
 
 // Persistent when the extension storage area is there, in-memory
@@ -84,6 +84,11 @@ try {
   if (area) {
     storage = await createChromeStorageCache({
       area,
+      // CLAUDE-SHROUD-135: the area above is chrome.storage.local,
+      // and the global onChanged fires for every area — name this
+      // adapter's area so events from another area (sync, session,
+      // managed) are never judged as this vault's changes.
+      areaName: "local",
       onChanged: globalThis.chrome?.storage?.onChanged,
       onExternalChange: (next) => {
         // CLAUDE-SHROUD-30 (GROK-68 F4): the status must not claim
