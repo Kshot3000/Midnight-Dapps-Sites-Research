@@ -2735,3 +2735,130 @@ test("a removal event during the initial load of an empty slot still marks the l
   assert.equal(storage.read(), null, "the load adopts the slot's true state — no vault");
   assert.equal(map.has(POPUP_VAULT_KEY), false, "the slot is still empty");
 });
+
+test("a change event carrying the queued value arriving mid-queue is consumed as this instance's pending echo (CLAUDE-SHROUD-145)", async () => {
+  // Pin sweep, the echo branch in the MID-QUEUE window: a
+  // write queues its echo entry the moment it is queued
+  // (CLAUDE-SHROUD-35), so while the write is still in flight
+  // an event carrying exactly the queued value is
+  // indistinguishable from this instance's own echo — the
+  // listener cannot tell "another instance committed the same
+  // sealed blob" from "Chrome reporting my own set". The
+  // adapter judges it as the echo: the entry is consumed, the
+  // surface is never told, the queue is not marked (the drain
+  // runs no reconcile re-read), and the queued write lands.
+  // The cost of that judgement is pinned too, because it is
+  // the slice-30 multiset's known edge: the write's GENUINE
+  // echo, delivered after a newer write has moved the cache,
+  // finds no entry left and is judged as an external change —
+  // adopted and surfaced — until a refresh re-reads the area
+  // and heals the cache. Verified by mutation this run:
+  // judging the equal-value branch before the echo branch
+  // leaves the entry unconsumed, the late echo is swallowed
+  // as an echo, and the divergence assertions fail.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-good"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-good");
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // An event carrying the queued value arrives while the
+  // write is gated in flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the queued write");
+  assert.equal(seen.length, 0, "the surface is not notified — the event is consumed as the pending echo");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 0, "the drain performs no reconcile re-read for a consumed echo");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot");
+  // A newer write moves the cache; the first write's genuine
+  // echo is delivered late, after it.
+  storage.write("sealed-two");
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-two");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  assert.deepEqual(seen, ["sealed-mine"], "the late genuine echo is judged external — its entry was already consumed");
+  assert.equal(storage.read(), "sealed-mine", "the late echo is adopted as an external change");
+  assert.equal(await storage.refresh(), true, "a refresh re-reads the area and reports the divergence");
+  assert.equal(storage.read(), "sealed-two", "the refresh heals the cache to the area's true value");
+});
+
+test("a removal event arriving mid-queue while a clear is queued is consumed as the clear's pending echo (CLAUDE-SHROUD-145)", async () => {
+  // Second half of the mid-queue echo pin, the null form: a
+  // clear queues a null echo entry the moment it is queued,
+  // so another instance's removal event (newValue absent,
+  // judged as null) arriving while the clear is in flight is
+  // indistinguishable from this instance's own remove echo
+  // and is consumed the same way — never surfaced, never
+  // marking the queue, the queued clear still landing. The
+  // cost is the same edge in null form: the clear's genuine
+  // echo, delivered after a newer write has landed, finds no
+  // entry and is judged as an external removal — the cache
+  // serves no vault and the surface is told the vault was
+  // removed — until a refresh re-reads the area and heals it.
+  // Verified by mutation this run (same mutation as its
+  // sibling test): judging the equal-value branch before the
+  // echo branch leaves the null entry unconsumed, the late
+  // removal is swallowed as an echo, and the divergence
+  // assertions fail.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-good"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let removeGate = null;
+  let removeRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => {
+      if (removeGate) { const g = removeGate; removeGate = null; await g; }
+      map.delete(k);
+    },
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-good");
+  removeGate = new Promise((r) => { removeRelease = r; });
+  storage.clear();
+  assert.equal(storage.read(), null, "the cache serves the queued clear");
+  // A removal event arrives while the clear is gated in
+  // flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: {} }, "local");
+  assert.equal(storage.read(), null, "the removal event changes nothing — it is consumed as the pending echo");
+  assert.equal(seen.length, 0, "the surface is not notified about a consumed echo");
+  const getsBeforeDrain = getCalls;
+  removeRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 0, "the drain performs no reconcile re-read for a consumed echo");
+  assert.equal(map.has(POPUP_VAULT_KEY), false, "the queued clear still lands in the slot");
+  // A newer write lands; the clear's genuine echo is
+  // delivered late, after it.
+  storage.write("sealed-new");
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-new");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: {} }, "local");
+  assert.deepEqual(seen, [null], "the late genuine removal echo is judged external — its entry was already consumed");
+  assert.equal(storage.read(), null, "the late removal is adopted as an external change");
+  assert.equal(await storage.refresh(), true, "a refresh re-reads the area and reports the divergence");
+  assert.equal(storage.read(), "sealed-new", "the refresh heals the cache to the area's true value");
+});
