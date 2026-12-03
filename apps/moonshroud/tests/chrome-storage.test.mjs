@@ -1974,3 +1974,112 @@ test("a non-record changes event during the initial load marks the load dirty (C
   assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value, not its pre-change snapshot");
   assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign event");
 });
+
+test("a change event whose area argument is not an area name is a foreign event (CLAUDE-SHROUD-137)", async () => {
+  // Slice 135 judged the area name's VALUE, but its check
+  // required a non-empty string before comparing — an event
+  // whose area argument was not a name at all (42, ["local"],
+  // an object, a boolean, a blank string) fell through and was
+  // judged as this area's event: its value was adopted as the
+  // vault while the slot's true state was never established
+  // (probe on main fdb51d5). An event whose area cannot be
+  // named is a foreign event like slice 136's non-record
+  // changes: never adopted, never a removal, treated as
+  // mid-queue so the next refresh() re-reads the slot, and the
+  // surface is still notified with the value that arrived.
+  const area = fakeArea();
+  area.map.set(POPUP_VAULT_KEY, "sealed-real");
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-real");
+  area.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const bad of [42, ["local"], { name: "local" }, true, "", "   ", null]) {
+    for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-elsewhere" } }, bad);
+  }
+  assert.equal(storage.read(), "sealed-real", "no malformed-area event is adopted");
+  assert.deepEqual(seen, ["sealed-elsewhere", "sealed-elsewhere", "sealed-elsewhere", "sealed-elsewhere", "sealed-elsewhere", "sealed-elsewhere", "sealed-elsewhere"],
+    "the surface is notified of each foreign event with the value that arrived");
+  assert.equal(await storage.refresh(), true, "the next refresh re-reads the slot the foreign events pointed at");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the value the slot actually holds");
+  // A malformed-area removal-shaped event is never a removal.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { oldValue: "sealed-elsewhere" } }, 42);
+  assert.equal(storage.read(), "sealed-elsewhere", "a malformed-area event does not remove the cached vault");
+  assert.equal(seen.length, 8);
+  assert.equal(seen[7], undefined, "a value-less foreign event is reported as undefined, never as the removal null");
+  assert.equal(await storage.refresh(), false, "a refresh after a no-change foreign event is clean");
+  assert.equal(storage.read(), "sealed-elsewhere");
+});
+
+test("a malformed-area event does not consume this instance's own pending echo (CLAUDE-SHROUD-137)", async () => {
+  // The foreign branch runs before echo recognition and touches
+  // no echo entries: a malformed-area event carrying this
+  // instance's just-written value must not eat the pending
+  // echo — otherwise the real local echo would arrive
+  // unrecognised and be adopted as an external change, locking
+  // the surface against its own write.
+  const area = fakeArea();
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-mine");
+  await storage.flush();
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, ["local"]);
+  assert.deepEqual(seen, ["sealed-mine"], "the malformed-area event reaches the surface as a foreign event");
+  assert.equal(storage.read(), "sealed-mine");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  assert.equal(seen.length, 1, "the real echo is still recognised as this instance's own");
+  assert.equal(storage.read(), "sealed-mine");
+  assert.equal(await storage.refresh(), false, "a refresh after the echo is clean");
+});
+
+test("a malformed-area event during the initial load marks the load dirty (CLAUDE-SHROUD-137)", async () => {
+  // Slice 58's load loop re-reads when a change arrives during
+  // the load — but a malformed area argument fell through the
+  // slice-135 check entirely, so the load adopted its
+  // pre-change snapshot over a commit it was never told about
+  // (probe on main fdb51d5). A foreign event in the load window
+  // marks the load dirty exactly as slices 131/136 do: the
+  // surface is not notified (the adapter has not been returned
+  // yet) and the load re-reads and adopts the area's true value.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-real"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-elsewhere" } }, 42);
+  getRelease();
+  const storage = await creating;
+  assert.equal(getCalls, 2, "the load re-reads past the load-window malformed-area event");
+  assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value, not its pre-change snapshot");
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign event");
+});

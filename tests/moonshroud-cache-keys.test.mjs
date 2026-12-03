@@ -458,7 +458,7 @@ const EXPECTED = {
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 27,
-    "popup-vault.js": 66,
+    "popup-vault.js": 67,
   },
 };
 
@@ -474,7 +474,7 @@ const EXPECTED_IMPORTS = {
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 7,
-    "chrome-storage.mjs": 18,
+    "chrome-storage.mjs": 19,
     "vault.mjs": 28,
   },
   "apps/moonshroud/shroud-ui.js": {
@@ -501,7 +501,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "f9439ce2ef1f665f099a6dad801ff66d16bc3840cadf36709e6323d69422af01";
+const CORE_FINGERPRINT = "7218a136c178dbc85e9cd0b888220e51193ca27a99843746c8613fc8933c720a";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

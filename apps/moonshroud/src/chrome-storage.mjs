@@ -506,6 +506,56 @@ export async function createChromeStorageCache({ area, areaName = "local", key =
       // area name (an injected fake calling the listener
       // with one argument) is judged as this area's, exactly
       // as before this slice.
+      if (changedArea !== undefined && (typeof changedArea !== "string" || changedArea.trim().length === 0)) {
+        // Only an area NAME can name an area
+        // (CLAUDE-SHROUD-137): slice 135 judged the area
+        // name's VALUE, but never its shape — the check
+        // required a non-empty string before comparing, so
+        // an event whose area argument was not a name at all
+        // (a number, an array, an object, a boolean, a blank
+        // string — a differently shaped backend, a mocked
+        // emitter, corruption in the plumbing) fell through
+        // and was judged as THIS area's event: its value was
+        // adopted as the vault, its removal entry nulled the
+        // cache and told the surface the vault was removed,
+        // and it could consume a pending own echo, while the
+        // slot's true state was never established (probe on
+        // main fdb51d5: events carrying 42, ["local"],
+        // { name: "local" }, "" and true as the area each
+        // replaced read() with the event's value). An event
+        // whose area cannot be named cannot be confirmed as
+        // this adapter's, so it is a foreign event like a
+        // foreign entry (slice 131) or a non-record changes
+        // argument (slice 136): never adopted, never a
+        // removal, never an echo; treated as mid-queue so
+        // the drain reconcile and the next refresh() re-read
+        // the slot, and the surface is still notified with
+        // the value that arrived (undefined when the event
+        // carries none — never the null that means
+        // "removed"). During the initial load it only marks
+        // the load dirty. An event carrying NO area argument
+        // at all (undefined — an injected fake calling the
+        // listener with one argument) is still judged as
+        // this area's, exactly as slice 135 left it.
+        if (loading) {
+          loadDirty = true;
+          return;
+        }
+        midQueueExternal = true;
+        if (typeof onExternalChange === "function") {
+          try {
+            const arrived =
+              changes && typeof changes === "object" && !Array.isArray(changes) &&
+              changes[key] && typeof changes[key] === "object" && !Array.isArray(changes[key])
+                ? changes[key].newValue
+                : undefined;
+            onExternalChange(arrived);
+          } catch {
+            // A surface callback must never break the adapter.
+          }
+        }
+        return;
+      }
       if (typeof changedArea === "string" && changedArea.length > 0 && changedArea !== areaName) return;
       if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
         // Only a change RECORD can report changes
