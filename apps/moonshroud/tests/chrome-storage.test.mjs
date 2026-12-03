@@ -2975,3 +2975,213 @@ test("a change event naming a different storage area arriving during a refresh r
   assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts this area's true value, never the sync area's");
   assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
 });
+
+test("a foreign change entry arriving during a refresh read invalidates the read and is surfaced as itself (CLAUDE-SHROUD-147)", async () => {
+  // Pin sweep, the listener's LOUD branches in the one window
+  // no pin covered — the refresh read. Slice 146 pinned the
+  // two SILENT branches (other-key, different-area) in this
+  // window; the foreign branches are the opposite contrast to
+  // slice 56's real-change rule: a foreign event is not
+  // adopted and never read as a removal, but it DOES
+  // invalidate a refresh read in flight (the branch marks the
+  // event mid-queue, so refresh discards its snapshot and
+  // re-reads), and the surface is told, with the value that
+  // actually arrived. This test takes the foreign-ENTRY form
+  // (slices 131/133, pinned idle; slice 134, pinned load +
+  // mid-queue): the entry under this adapter's key is a bare
+  // value, not a change record. Verified by mutation this
+  // run: dropping the entry branch's mid-queue mark lets
+  // refresh adopt its first read (one get, no re-read) —
+  // failing this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  // The slot moves with its change event missed — the case
+  // refresh() exists for.
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // A foreign entry — a bare value under this adapter's key —
+  // arrives while the refresh read is in flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: "sealed-third" }, "local");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its re-read found");
+  assert.equal(getCalls - getsAtRefreshStart, 2, "the foreign entry invalidates the refresh read — refresh re-reads");
+  assert.deepEqual(seen, ["sealed-third"], "the surface is told the entry that arrived, never the removal null");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value, never the foreign entry");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
+
+test("a non-record changes event arriving during a refresh read invalidates the read and is surfaced as itself (CLAUDE-SHROUD-147)", async () => {
+  // Second form of the refresh-window foreign pin: the
+  // changes argument itself is not a record (slice 136,
+  // pinned idle + load). During a refresh read it takes the
+  // same foreign branch — never adopted, never a removal,
+  // the read invalidated and re-taken, and the surface
+  // notified with the argument that arrived. Verified by
+  // mutation this run: dropping the non-record branch's
+  // mid-queue mark lets refresh adopt its first read —
+  // failing this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // The changes argument is an array, not a change record.
+  for (const fn of listeners) fn(["sealed-third"], "local");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its re-read found");
+  assert.equal(getCalls - getsAtRefreshStart, 2, "the non-record event invalidates the refresh read — refresh re-reads");
+  assert.deepEqual(seen, [["sealed-third"]], "the surface is told the argument that arrived, never the removal null");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value, never the malformed argument");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
+
+test("a malformed-area event arriving during a refresh read invalidates the read and is surfaced with its value (CLAUDE-SHROUD-147)", async () => {
+  // Third form of the refresh-window foreign pin: the event's
+  // area argument is not an area name at all (slice 137,
+  // pinned idle + load) — here a number, so the event cannot
+  // be confirmed as this adapter's. During a refresh read it
+  // takes the foreign branch: never adopted, never a
+  // removal, the read invalidated and re-taken, and the
+  // surface notified with the value the event carried.
+  // Verified by mutation this run: dropping the
+  // malformed-area branch's mid-queue mark lets refresh
+  // adopt its first read — failing this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // A well-formed entry, but the area argument is a number,
+  // not an area name.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-third" } }, 42);
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its re-read found");
+  assert.equal(getCalls - getsAtRefreshStart, 2, "the malformed-area event invalidates the refresh read — refresh re-reads");
+  assert.deepEqual(seen, ["sealed-third"], "the surface is told the value the event carried, never the removal null");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value, never the unnameable area's value");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
+
+test("a foreign-value event arriving during a refresh read invalidates the read and is surfaced as itself (CLAUDE-SHROUD-147)", async () => {
+  // Fourth form of the refresh-window foreign pin: a
+  // well-formed entry carrying a value that is not the
+  // sealed blob text (slices 122/129, pinned idle; slice
+  // 140, pinned mid-queue; slice 142, pinned load). During a
+  // refresh read applyExternal's foreign branch marks the
+  // event mid-queue without adopting it, so refresh discards
+  // its snapshot and re-reads, and the surface is notified
+  // with the value that arrived. Verified by mutation this
+  // run: dropping the foreign branch's mid-queue mark lets
+  // refresh adopt its first read — failing this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // A well-formed entry carrying a non-string value — a
+  // foreign value, not the sealed blob text.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: 42 } }, "local");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its re-read found");
+  assert.equal(getCalls - getsAtRefreshStart, 2, "the foreign value invalidates the refresh read — refresh re-reads");
+  assert.deepEqual(seen, [42], "the surface is told the value that arrived, never the removal null");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value, never the foreign value");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
