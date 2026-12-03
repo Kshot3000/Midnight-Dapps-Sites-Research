@@ -3324,3 +3324,238 @@ test("an external removal arriving during a refresh read invalidates the read an
   assert.equal(storage.read(), null, "refresh adopts the slot's true state — no vault");
   assert.equal(map.has(POPUP_VAULT_KEY), false, "cache and area agree after refresh — the slot is empty");
 });
+
+// CLAUDE-SHROUD-149: the drain reconcile is the adapter's last
+// unpinned read window. Slices 146–148 closed the REFRESH window
+// for every listener branch (silent, foreign, echo, real change);
+// the drain reconcile (slice 52/53) reads under the same
+// `reconciling` guard, but in that window only slice 53's real
+// value change and slice 60's three drain branches were pinned —
+// the silent branches and the four loud foreign branches rested
+// on the code reading alone there. This hub gates both set() and
+// get() (get snapshots at call time, like a read that began
+// before a later commit) and counts gets, so each branch's
+// effect on the reconcile read in flight is provable. Events are
+// delivered by hand, so no write echo arrives on its own.
+function fakeReconcilePinHub() {
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  let getCalls = 0;
+  let setGate = null, setRelease = null, getGate = null, getRelease = null, getStarted = false;
+  return {
+    map,
+    deliver: (changes, areaName) => { for (const fn of listeners) fn(changes, areaName); },
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    blockNextSet: () => { setGate = new Promise((r) => { setRelease = r; }); },
+    releaseSet: () => { if (setRelease) setRelease(); },
+    blockNextGet: () => { getGate = new Promise((r) => { getRelease = r; }); },
+    releaseGet: () => { if (getRelease) getRelease(); },
+    getStarted: () => getStarted,
+    getCalls: () => getCalls,
+    area: {
+      get: async (k) => {
+        getCalls++;
+        const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+        if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+        return snapshot;
+      },
+      set: async (obj) => {
+        if (setGate) { const g = setGate; setGate = null; await g; }
+        for (const [k, v] of Object.entries(obj)) map.set(k, v);
+      },
+      remove: async (k) => map.delete(k),
+    },
+  };
+}
+
+// Drive the adapter into its drain reconcile with the reconcile
+// read gated in flight: this instance's write is gated, another
+// instance's change lands mid-queue (the surface is told, the
+// value is not adopted), and releasing the write lets it land and
+// starts the reconcile, whose get snapshots the landed value.
+async function startReconcile(hub, seen) {
+  const storage = await createChromeStorageCache({
+    area: hub.area,
+    onChanged: hub.onChanged,
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  hub.blockNextSet();
+  storage.write("sealed-mine");
+  hub.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: "sealed-elsewhere" } }, "local");
+  assert.deepEqual(seen, ["sealed-elsewhere"], "the mid-queue change is surfaced, not adopted");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the queued write mid-queue");
+  hub.blockNextGet();
+  hub.releaseSet();
+  for (let i = 0; i < 50 && !hub.getStarted(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hub.getStarted(), true, "the drain reconcile read is in flight");
+  return storage;
+}
+
+test("a change event naming only another key arriving during a drain reconcile does not invalidate the read (CLAUDE-SHROUD-149)", async () => {
+  // Pin sweep, the listener's two SILENT branches in the one
+  // window no pin covered — the drain reconcile read. Slices
+  // 143/146 pinned the other-key return in the idle, mid-queue,
+  // load and refresh windows, and slice 53 pinned that a REAL
+  // change arriving during a reconcile read DOES invalidate it
+  // (the read is re-taken). The silent branches are the contrast
+  // case: an event that is not this adapter's event at all must
+  // not invalidate the reconcile either — the reconcile adopts
+  // its first read with exactly one get and the surface is never
+  // told. This test takes the other-key form. Verified by
+  // mutation this run: dropping the key check sends the missing
+  // entry down the foreign-entry branch, which marks the read
+  // mid-queue — the reconcile re-reads (a second get) and the
+  // surface is told — failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // Another key in the same area changes while the reconcile
+  // read is in flight.
+  hub.deliver({ "other.key": { newValue: "sealed-third" } }, "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 0, "the reconcile adopts its first read — an other-key event does not invalidate it");
+  assert.deepEqual(seen, ["sealed-elsewhere"], "the surface is never told about another key's change");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the landed value");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("a change event naming a different storage area arriving during a drain reconcile does not invalidate the read (CLAUDE-SHROUD-149)", async () => {
+  // Second half of the reconcile-window silent-branch pin, the
+  // different-area form (slices 135/139/146): an event naming a
+  // DIFFERENT storage area — even one carrying this adapter's
+  // own key — is not this adapter's event at all, so during a
+  // reconcile read it is ignored entirely: never adopted, never
+  // surfaced, and it does not invalidate the read (the reconcile
+  // adopts its first read with exactly one get). Verified by
+  // mutation this run: dropping the area check lets the event
+  // reach applyExternal, which judges it mid-queue under the
+  // reconciling guard — the reconcile re-reads (a second get)
+  // and the surface is told the sync area's value — failing
+  // this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // The same key changes in the sync area while the reconcile
+  // read is in flight.
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: "sealed-sync" } }, "sync");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 0, "the reconcile adopts its first read — a different-area event does not invalidate it");
+  assert.deepEqual(seen, ["sealed-elsewhere"], "the surface is never told about another area's change");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts this area's landed value, never the sync area's");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("a foreign change entry arriving during a drain reconcile invalidates the read and is surfaced as itself (CLAUDE-SHROUD-149)", async () => {
+  // Pin sweep, the listener's LOUD foreign branches in the
+  // reconcile window. Slice 149's first two tests pinned the
+  // silent branches there; the foreign branches are the
+  // opposite contrast to slice 53's real-change rule: a foreign
+  // event is not adopted and never read as a removal, but it
+  // DOES invalidate a reconcile read in flight (the branch
+  // marks the event mid-queue, so the reconcile discards its
+  // snapshot and re-reads), and the surface is told, with the
+  // value that actually arrived. This test takes the
+  // foreign-ENTRY form (slices 131/133, pinned idle; slice 134,
+  // pinned load + mid-queue; slice 147, pinned refresh): the
+  // entry under this adapter's key is a bare value, not a
+  // change record. Verified by mutation this run: dropping the
+  // entry branch's mid-queue mark lets the reconcile adopt its
+  // first read (one get, no re-read) — failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // A foreign entry — a bare value under this adapter's key —
+  // arrives while the reconcile read is in flight.
+  hub.deliver({ [POPUP_VAULT_KEY]: "sealed-third" }, "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 1, "the foreign entry invalidates the reconcile read — the reconcile re-reads");
+  assert.deepEqual(seen, ["sealed-elsewhere", "sealed-third"], "the surface is told the entry that arrived, never the removal null");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the slot's true value, never the foreign entry");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("a non-record changes event arriving during a drain reconcile invalidates the read and is surfaced as itself (CLAUDE-SHROUD-149)", async () => {
+  // Second form of the reconcile-window foreign pin: the
+  // changes argument itself is not a record (slice 136, pinned
+  // idle + load; slice 138, pinned mid-queue; slice 147,
+  // pinned refresh). During a reconcile read it takes the same
+  // foreign branch — never adopted, never a removal, the read
+  // invalidated and re-taken, and the surface notified with
+  // the argument that arrived. Verified by mutation this run:
+  // dropping the non-record branch's mid-queue mark lets the
+  // reconcile adopt its first read — failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // The changes argument is an array, not a change record.
+  hub.deliver(["sealed-third"], "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 1, "the non-record event invalidates the reconcile read — the reconcile re-reads");
+  assert.deepEqual(seen, ["sealed-elsewhere", ["sealed-third"]], "the surface is told the argument that arrived, never the removal null");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the slot's true value, never the malformed argument");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("a malformed-area event arriving during a drain reconcile invalidates the read and is surfaced with its value (CLAUDE-SHROUD-149)", async () => {
+  // Third form of the reconcile-window foreign pin: the
+  // event's area argument is not an area name at all (slice
+  // 137, pinned idle + load; slice 138, pinned mid-queue;
+  // slice 147, pinned refresh) — here a number, so the event
+  // cannot be confirmed as this adapter's. During a reconcile
+  // read it takes the foreign branch: never adopted, never a
+  // removal, the read invalidated and re-taken, and the
+  // surface notified with the value the event carried.
+  // Verified by mutation this run: dropping the
+  // malformed-area branch's mid-queue mark lets the reconcile
+  // adopt its first read — failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // A well-formed entry, but the area argument is a number,
+  // not an area name.
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: "sealed-third" } }, 42);
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 1, "the malformed-area event invalidates the reconcile read — the reconcile re-reads");
+  assert.deepEqual(seen, ["sealed-elsewhere", "sealed-third"], "the surface is told the value the event carried, never the removal null");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the slot's true value, never the unnameable area's value");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("a foreign-value event arriving during a drain reconcile invalidates the read and is surfaced as itself (CLAUDE-SHROUD-149)", async () => {
+  // Fourth form of the reconcile-window foreign pin: a
+  // well-formed entry carrying a value that is not the sealed
+  // blob text (slices 122/129, pinned idle; slice 140, pinned
+  // mid-queue; slice 142, pinned load; slice 147, pinned
+  // refresh). During a reconcile read applyExternal's foreign
+  // branch marks the event mid-queue without adopting it, so
+  // the reconcile discards its snapshot and re-reads, and the
+  // surface is notified with the value that arrived. Verified
+  // by mutation this run: dropping the foreign branch's
+  // mid-queue mark lets the reconcile adopt its first read —
+  // failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // A well-formed entry carrying a non-string value — a
+  // foreign value, not the sealed blob text.
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: 42 } }, "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 1, "the foreign value invalidates the reconcile read — the reconcile re-reads");
+  assert.deepEqual(seen, ["sealed-elsewhere", 42], "the surface is told the value that arrived, never the removal null");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the slot's true value, never the foreign value");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
