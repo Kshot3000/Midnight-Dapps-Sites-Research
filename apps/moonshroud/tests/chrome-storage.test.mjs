@@ -1644,3 +1644,111 @@ test("a storage result that is not a slot record is refused, never adopted as no
   assert.equal(await storage.refresh(), false, "a well-formed record refreshes clean again");
   assert.equal(storage.read(), "sealed-good");
 });
+
+test("a foreign change entry arriving during the initial load only marks the load dirty (CLAUDE-SHROUD-134)", async () => {
+  // Pin sweep (the slice-81/83 pattern): slices 131/133 gave
+  // the listener's foreign-entry branch two paths the shipped
+  // tests never drove. During the initial load a foreign entry
+  // must ONLY mark the load dirty — the load re-reads past it
+  // and adopts the area's true value, and the surface callback
+  // does not fire (the adapter has not been returned yet, and
+  // the value the load finally adopts IS the changed value) —
+  // exactly as a genuine load-window change is treated since
+  // slice 58. The slice-58 tests pin that for genuine entries;
+  // this pins it for foreign ones (a bare value, an array, a
+  // null entry arriving while the first read is in flight,
+  // over a slot a foreign writer has just moved). Verified by
+  // mutation this run: dropping the branch's load special-case
+  // fails this test three ways (surface notified during the
+  // load, no re-read, stale snapshot adopted).
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  // A foreign writer commits a new value while the load read
+  // (snapshotted at "sealed-v1") is in flight; its change
+  // events arrive malformed in three different shapes.
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const bad of [42, ["sealed-elsewhere"], null]) {
+    for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: bad }, "local");
+  }
+  getRelease();
+  const storage = await creating;
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign entry");
+  assert.ok(getCalls >= 2, "the load re-reads past the foreign entries instead of adopting its snapshot");
+  assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after the load");
+});
+
+test("a foreign change entry arriving mid-queue is never adopted and never reported as a removal (CLAUDE-SHROUD-134)", async () => {
+  // Pin sweep, second branch: a foreign entry that arrives
+  // while this instance's own write is still in flight takes
+  // the same foreign path — never adopted, never a removal,
+  // the surface still told with the entry that arrived, a
+  // nullish entry reported as undefined (never the null that
+  // means "removed") — and the queued write still lands and
+  // is what the cache serves after the drain. Slices 131/133
+  // pinned the idle case; the mid-queue case rested on the
+  // code comment alone. Verified by mutation this run:
+  // reporting the entry itself instead of
+  // `entry ?? undefined` fails this test (a null entry reaches
+  // the surface as the removal null).
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => (map.has(k) ? { [k]: map.get(k) } : {}),
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  seen.length = 0;
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  for (const bad of [42, ["sealed-mine"], null, undefined]) {
+    for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: bad }, "local");
+  }
+  assert.equal(storage.read(), "sealed-mine", "a foreign entry mid-queue is not adopted as a removal");
+  assert.equal(seen.length, 4, "the surface is told about every mid-queue foreign entry");
+  assert.ok(seen.every((v) => v !== null), "no mid-queue foreign entry is reported as a removal");
+  assert.equal(seen[2], undefined, "a null entry is reported as undefined, never as the removal null");
+  assert.equal(seen[3], undefined, "an undefined entry is reported as undefined, never as the removal null");
+  setRelease();
+  await storage.flush();
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
