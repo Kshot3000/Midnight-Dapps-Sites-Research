@@ -106,8 +106,19 @@ export function createSimulatedWallet() {
       }
       // The recorded call is a snapshot (CLAUDE-SHROUD-118): the
       // caller's own values are never the ones frozen here.
-      calls.push(freezeDeep(snapshotValue({ method: req.method, origin: req.origin ?? null, network: req.network ?? null })));
-      return { simulated: true, method: req.method, result: `simulated ${req.method} result — nothing was signed, proved, or submitted` };
+      // The method recorded and answered is the method that was
+      // judged (CLAUDE-SHROUD-126): the check above counts a
+      // method by its trimmed value, but the record and the
+      // canned answer carried the raw string, so a " connect "
+      // request left a call naming " connect " — padding
+      // included — and a "simulated  connect  result" answer:
+      // the slice-97 defect (judged trimmed, recorded raw) in
+      // the wallet's own record. The calls list is the record
+      // surfaces read to prove what reached the wallet side;
+      // the name it records is the trimmed one that counted.
+      const method = req.method.trim();
+      calls.push(freezeDeep(snapshotValue({ method, origin: req.origin ?? null, network: req.network ?? null })));
+      return { simulated: true, method, result: `simulated ${method} result — nothing was signed, proved, or submitted` };
     },
   };
 }

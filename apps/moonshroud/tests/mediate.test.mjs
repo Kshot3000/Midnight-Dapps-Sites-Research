@@ -434,3 +434,22 @@ test("a request the wallet refuses is logged as not forwarded (CLAUDE-SHROUD-125
   assert.equal(out.outcome, "forwarded");
   assert.equal(ok.log[0].forwarded, true);
 });
+
+test("the wallet stub records and answers the method it judged, trimmed (CLAUDE-SHROUD-126)", async () => {
+  const wallet = createSimulatedWallet();
+  // Slice 124 made the stub judge a method by its trimmed value —
+  // a non-blank string counts — but the recorded call and the
+  // canned answer still carried the RAW string: a " connect "
+  // request was recorded as a call to a method named " connect ",
+  // padding included, and answered "simulated  connect  result",
+  // so the stub's own record named a method that is not the one
+  // it judged — the slice-97 defect (judged trimmed, recorded
+  // raw) in the wallet's record. The calls list is the record
+  // surfaces read to prove what reached the wallet side; the
+  // method it names must be the method that counted.
+  const out = await wallet.handle({ method: " connect ", origin: "https://a.example", network: "preview" });
+  assert.equal(wallet.calls.length, 1);
+  assert.equal(wallet.calls[0].method, "connect", "the recorded call names the trimmed method that was judged");
+  assert.equal(out.method, "connect");
+  assert.equal(out.result, "simulated connect result — nothing was signed, proved, or submitted");
+});

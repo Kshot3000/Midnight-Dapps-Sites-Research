@@ -28,7 +28,7 @@
 // CLAUDE-SHROUD-102 rule, brought to this surface).
 import { reviewRequest, networkLabel } from "./src/review.mjs?v=14";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=2";
-import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=7";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=8";
 
 const samplesEl = document.getElementById("samples");
 const reviewEl = document.getElementById("review");
