@@ -451,12 +451,51 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   };
   if (onChanged && typeof onChanged.addListener === "function") {
     onChanged.addListener((changes) => {
-      if (!changes || !(key in changes)) return;
-      const next = changes[key].newValue;
+      if (!changes || typeof changes !== "object" || !(key in changes)) return;
+      const entry = changes[key];
+      if (!entry || typeof entry !== "object") {
+        // Only a change OBJECT can report a change
+        // (CLAUDE-SHROUD-131): slices 122/129 judged the VALUE
+        // a well-formed entry carries, but the entry's own
+        // shape was never judged — the listener read
+        // entry.newValue unconditionally, so an entry that is
+        // a bare value, null, or undefined present under the
+        // key had its missing newValue coerced to the null
+        // that means "removed": the cache adopted "no vault"
+        // and the surface was told the vault was removed
+        // while the slot still held the sealed blob, and an
+        // undefined entry threw inside the listener outright
+        // (probe on main b362eda). A non-object entry is a
+        // foreign event like a foreign value (slice 122): it
+        // is never adopted and never a removal; it is treated
+        // as mid-queue so the drain reconcile and the next
+        // refresh() re-read the slot and surface the truth,
+        // and the surface is still notified, with the entry
+        // that actually arrived — locking is the safe
+        // direction, and "removed" would be a lie about a
+        // slot that is still occupied. During the initial
+        // load it only marks the load dirty, exactly as
+        // applyExternal's own foreign branch does.
+        if (loading) {
+          loadDirty = true;
+          return;
+        }
+        midQueueExternal = true;
+        if (typeof onExternalChange === "function") {
+          try {
+            // A nullish entry is reported as undefined, never
+            // as the null that means "removed" to the surface.
+            onExternalChange(entry ?? undefined);
+          } catch {
+            // A surface callback must never break the adapter.
+          }
+        }
+        return;
+      }
       // Only an absent value is a removal (CLAUDE-SHROUD-122):
       // a present non-string reaches applyExternal as itself,
       // never coerced to the null that means "removed".
-      applyExternal(next === undefined ? null : next);
+      applyExternal(entry.newValue === undefined ? null : entry.newValue);
     });
   }
 
