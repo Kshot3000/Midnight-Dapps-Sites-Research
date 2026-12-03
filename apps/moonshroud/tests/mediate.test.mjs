@@ -453,3 +453,33 @@ test("the wallet stub records and answers the method it judged, trimmed (CLAUDE-
   assert.equal(out.method, "connect");
   assert.equal(out.result, "simulated connect result — nothing was signed, proved, or submitted");
 });
+
+test("the wallet stub records the origin it judged, normalised (CLAUDE-SHROUD-127)", async () => {
+  const wallet = createSimulatedWallet();
+  // Slice 126 made the stub record the method it judged (trimmed),
+  // but the recorded call still carried the RAW origin: the review
+  // core counts an origin only as a non-blank string and judges its
+  // trimmed value (normalizeOrigin, slice 97), yet a direct handle()
+  // recorded " https://a.example " with its padding, a blank origin
+  // as "   " instead of no origin, and a non-string origin (42) as
+  // itself — so the stub's record named an origin that is not the
+  // one the review judged, and disagreed with the mediation log's
+  // normalised origin for the same request. The calls list is the
+  // record surfaces read to prove what reached the wallet side;
+  // the origin it names must be the origin that counted.
+  await wallet.handle({ method: "connect", origin: " https://a.example ", network: "preview" });
+  await wallet.handle({ method: "connect", origin: "   ", network: "preview" });
+  await wallet.handle({ method: "connect", origin: 42, network: "preview" });
+  await wallet.handle({ method: "connect", network: "preview" });
+  assert.equal(wallet.calls.length, 4);
+  assert.equal(wallet.calls[0].origin, "https://a.example", "the recorded call names the trimmed origin that was judged");
+  assert.equal(wallet.calls[1].origin, null, "a blank origin records as no origin");
+  assert.equal(wallet.calls[2].origin, null, "a non-string origin records as no origin");
+  assert.equal(wallet.calls[3].origin, null, "a missing origin records as no origin");
+  // Through the mediator the stub's record and the log now agree.
+  const mediated = createSimulatedWallet();
+  const mediator = createMediator({ wallet: mediated, decide: () => "approve" });
+  await mediator.request({ method: "connect", origin: " https://a.example ", network: "preview", params: {} });
+  assert.equal(mediated.calls[0].origin, "https://a.example");
+  assert.equal(mediator.log[0].origin, mediated.calls[0].origin, "the two records name the same origin");
+});

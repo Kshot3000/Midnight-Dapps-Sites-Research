@@ -15,7 +15,7 @@
 // separately-claimed build (see the README's honesty boundary: part of
 // the connector surface it would need is invented today).
 
-import { reviewRequest, methodLabel as reviewMethodLabel } from "./review.mjs";
+import { reviewRequest, methodLabel as reviewMethodLabel, normalizeOrigin } from "./review.mjs";
 
 // Freeze an entry all the way down (CLAUDE-SHROUD-114): slice 10
 // froze each log entry itself, but a freeze is shallow — an entry's
@@ -117,7 +117,20 @@ export function createSimulatedWallet() {
       // surfaces read to prove what reached the wallet side;
       // the name it records is the trimmed one that counted.
       const method = req.method.trim();
-      calls.push(freezeDeep(snapshotValue({ method, origin: req.origin ?? null, network: req.network ?? null })));
+      // The origin recorded is the origin that counted
+      // (CLAUDE-SHROUD-127): slice 126 normalised the method the
+      // same way, but the recorded call still carried the RAW
+      // origin — the review core counts an origin only as a
+      // non-blank string and judges its trimmed value
+      // (normalizeOrigin, slice 97), yet a direct handle()
+      // recorded " https://a.example " with its padding, a blank
+      // origin as "   " instead of no origin, and a non-string
+      // origin as itself, so the stub's record named an origin
+      // that is not the one the review judged and disagreed with
+      // the mediation log's normalised origin for the same
+      // request. The record now carries normalizeOrigin's value:
+      // the trimmed string that counted, or null for no origin.
+      calls.push(freezeDeep(snapshotValue({ method, origin: normalizeOrigin(req.origin), network: req.network ?? null })));
       return { simulated: true, method, result: `simulated ${method} result — nothing was signed, proved, or submitted` };
     },
   };
