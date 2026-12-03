@@ -3559,3 +3559,98 @@ test("a foreign-value event arriving during a drain reconcile invalidates the re
   assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the slot's true value, never the foreign value");
   assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
 });
+
+test("an own echo arriving during a drain reconcile is consumed and does not invalidate the read (CLAUDE-SHROUD-150)", async () => {
+  // Pin sweep, the last three forms of the reconcile window.
+  // Slice 149 pinned the silent branches and the loud foreign
+  // branches there; the echo, equal-value and removal forms
+  // remained. This test takes the ECHO form (slices 24/30,
+  // pinned in the refresh window by slice 148): the landed
+  // write's own change event, delivered by hand while the
+  // reconcile read is in flight, is recognised against
+  // pendingEchoes and consumed — it is not an external change,
+  // it does not invalidate the read (the reconcile adopts its
+  // first read, exactly one get in the window), and the surface
+  // is never told. Verified by mutation this run: dropping the
+  // pendingEchoes consumption lets the echo fall through to the
+  // equal-value branch, which marks the read mid-queue — the
+  // reconcile re-reads (a second get) — failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // This instance's own write echo arrives while the reconcile
+  // read is in flight (events are delivered by hand in this
+  // hub, so the echo has not arrived on its own).
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 0, "the reconcile adopts its first read — an own echo does not invalidate it");
+  assert.deepEqual(seen, ["sealed-elsewhere"], "the surface is never told about this instance's own echo");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the landed value");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("an external event carrying the cached value arriving during a drain reconcile invalidates the read without a surface notice (CLAUDE-SHROUD-150)", async () => {
+  // The EQUAL-VALUE form (slice 56, pinned in the refresh
+  // window by slices 146–148's sweep): an external event that
+  // happens to carry the cached value is not adopted and the
+  // surface is NOT told (the value did not change) — but the
+  // area moved during the read, so the read's snapshot may
+  // predate a value the cache has never served, and the branch
+  // marks the read mid-queue under the reconciling guard: the
+  // reconcile discards its snapshot, re-reads (exactly 2 gets
+  // in the window) and adopts the slot's true value. The echo
+  // is delivered first so the second delivery of the same
+  // value is judged as an external event, not consumed as this
+  // instance's echo. Verified by mutation this run: dropping
+  // the branch's reconciling mark lets the reconcile adopt its
+  // first read (one get) — failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // Consume the landed write's own echo, then deliver the same
+  // value again as an external event while the reconcile read
+  // is in flight.
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  hub.deliver({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 1, "the equal-value event invalidates the reconcile read — the reconcile re-reads");
+  assert.deepEqual(seen, ["sealed-elsewhere"], "the surface is never told about an event carrying the value it already serves");
+  assert.equal(storage.read(), "sealed-mine", "the reconcile adopts the slot's true value");
+  assert.equal(hub.map.get(POPUP_VAULT_KEY), "sealed-mine", "cache and area agree after the drain");
+});
+
+test("an external removal arriving during a drain reconcile invalidates the read and is surfaced as a removal (CLAUDE-SHROUD-150)", async () => {
+  // The REMOVAL form (slice 122's absent-value rule, pinned in
+  // the refresh window by slice 148): another instance removes
+  // the slot while the reconcile read is in flight — the event
+  // is a well-formed entry with newValue absent, judged as the
+  // null that means "removed". It is not adopted mid-read, but
+  // it DOES invalidate the read (the branch marks the event
+  // mid-queue under the reconciling guard): the reconcile
+  // discards its pre-removal snapshot, re-reads (exactly 2 gets
+  // in the window), adopts the slot's true state — no vault —
+  // and the surface is told once, with null. Verified by
+  // mutation this run: passing the entry's absent newValue
+  // through unjudged sends the event down the foreign branch —
+  // the surface is told undefined instead of the removal null —
+  // failing this test.
+  const hub = fakeReconcilePinHub();
+  const seen = [];
+  const storage = await startReconcile(hub, seen);
+  const getsAtReconcileStart = hub.getCalls();
+  // Another instance removes the slot while the reconcile read
+  // is in flight (the gated get snapshotted the landed value
+  // before the removal).
+  hub.map.delete(POPUP_VAULT_KEY);
+  hub.deliver({ [POPUP_VAULT_KEY]: { oldValue: "sealed-mine" } }, "local");
+  hub.releaseGet();
+  await storage.flush();
+  assert.equal(hub.getCalls() - getsAtReconcileStart, 1, "the removal invalidates the reconcile read — the reconcile re-reads");
+  assert.deepEqual(seen, ["sealed-elsewhere", null], "the surface is told once, with the null that means removed");
+  assert.equal(storage.read(), null, "the reconcile adopts the slot's true state — no vault");
+  assert.equal(hub.map.has(POPUP_VAULT_KEY), false, "cache and area agree after the drain — the slot is empty");
+});
