@@ -1562,3 +1562,43 @@ test("a change event whose entry is not a change object is never adopted as a re
   for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { oldValue: "sealed-two" } }, "local");
   assert.equal(storage.read(), null, "a genuine removal is still adopted");
 });
+
+test("a storage result that is not a slot record is refused, never adopted as no vault (CLAUDE-SHROUD-132)", async () => {
+  // Slices 122/129 judged the VALUE inside a well-formed get
+  // result and slice 131 judged the change entry, but the get
+  // result's own shape was never judged: slotValue read
+  // stored[key] off whatever area.get resolved, so a result
+  // that is not a key→value record at all — a bare string, a
+  // number, an array, null — yielded undefined for the key and
+  // was adopted as null, "no vault", on the initial load and
+  // on refresh() alike, while the slot still held the sealed
+  // blob (probe on main b362eda: get resolving "sealed-real",
+  // 42 and ["sealed-real"] each loaded as read() = null). A
+  // non-record result is refused with the adapter's own error
+  // wherever a read would judge by it, leaving the slot and
+  // any landed cache exactly as they were.
+  for (const bad of ["sealed-real", 42, true, null, undefined, ["sealed-real"]]) {
+    const area = fakeArea();
+    area.map.set(POPUP_VAULT_KEY, "sealed-real");
+    area.get = async () => bad;
+    await assert.rejects(
+      () => createChromeStorageCache({ area }),
+      /not the vault slot record/,
+      `a ${String(bad)} storage result refuses the load`,
+    );
+    assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-real", "the slot is untouched");
+  }
+  // A cache that loaded well refuses a later non-record
+  // refresh the same way and keeps serving the landed value.
+  const area = fakeArea();
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-good");
+  await storage.flush();
+  const goodGet = area.get;
+  area.get = async () => "sealed-elsewhere";
+  await assert.rejects(() => storage.refresh(), /not the vault slot record/);
+  assert.equal(storage.read(), "sealed-good", "the landed cache is untouched");
+  area.get = goodGet;
+  assert.equal(await storage.refresh(), false, "a well-formed record refreshes clean again");
+  assert.equal(storage.read(), "sealed-good");
+});
