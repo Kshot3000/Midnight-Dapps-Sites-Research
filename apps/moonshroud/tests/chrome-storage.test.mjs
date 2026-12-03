@@ -1752,3 +1752,111 @@ test("a foreign change entry arriving mid-queue is never adopted and never repor
   assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
   assert.equal(storage.read(), "sealed-mine");
 });
+
+test("a change event naming a different storage area is not this vault's change (CLAUDE-SHROUD-135)", async () => {
+  // The popup subscribes to the GLOBAL chrome.storage.onChanged,
+  // which fires for every storage area, but the listener never
+  // looked at the event's area name — a change to the same key
+  // in a different area was adopted as this slot's change, and a
+  // different area's removal entry nulled the cache and told the
+  // surface the vault was removed, while the local slot still
+  // held the sealed blob (probe on main c8be7ba). An event
+  // naming another area is not this adapter's event at all.
+  const area = fakeArea();
+  area.map.set(POPUP_VAULT_KEY, "sealed-real");
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-real");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-sync" } }, "sync");
+  assert.equal(storage.read(), "sealed-real", "a sync-area value is not adopted as the vault");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { oldValue: "sealed-sync" } }, "session");
+  assert.equal(storage.read(), "sealed-real", "a session-area removal does not remove this vault");
+  assert.equal(seen.length, 0, "the surface is never told about another area's events");
+  assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-real", "the slot is untouched");
+  assert.equal(await storage.refresh(), false, "a refresh after the foreign-area events is clean");
+  assert.equal(storage.read(), "sealed-real");
+  // The adapter's own area still reports normally afterwards.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-elsewhere" } }, "local");
+  assert.equal(storage.read(), "sealed-elsewhere", "a local-area change is still followed");
+  assert.deepEqual(seen, ["sealed-elsewhere"]);
+});
+
+test("a different-area event does not consume this instance's own pending echo (CLAUDE-SHROUD-135)", async () => {
+  // The area check runs before echo recognition: an event from
+  // another area carrying the very value this instance just
+  // wrote must not eat the pending echo — otherwise the real
+  // local echo would arrive unrecognised and be adopted as an
+  // external change, locking the surface against its own write.
+  const area = fakeArea();
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-mine");
+  await storage.flush();
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "sync");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  assert.equal(seen.length, 0, "neither the foreign event nor the real echo reaches the surface");
+  assert.equal(storage.read(), "sealed-mine");
+});
+
+test("a different-area event during the initial load does not mark the load dirty (CLAUDE-SHROUD-135)", async () => {
+  // Slice 58's load loop re-reads when a change arrives during
+  // the load — but an event from another area is not a change
+  // to this slot, so it must not force a re-read either: the
+  // load adopts its (true) snapshot in a single read and the
+  // surface is never involved.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-real"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-sync" } }, "sync");
+  getRelease();
+  const storage = await creating;
+  assert.equal(getCalls, 1, "the load does not re-read for another area's event");
+  assert.equal(storage.read(), "sealed-real", "the load adopts its own area's value");
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign-area event");
+});
+
+test("the chrome storage adapter refuses a blank area name (CLAUDE-SHROUD-135)", async () => {
+  // Blank counts as none, as with the key (slice 110): a
+  // whitespace-only area name would match no real event's area
+  // and silently mute the follower.
+  await assert.rejects(
+    () => createChromeStorageCache({ area: fakeArea(), areaName: "  " }),
+    /non-empty area name/,
+  );
+  await assert.rejects(
+    () => createChromeStorageCache({ area: fakeArea(), areaName: 42 }),
+    /non-empty area name/,
+  );
+});

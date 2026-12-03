@@ -66,7 +66,7 @@ export const POPUP_VAULT_KEY = "moonshroud.vault.v1";
 // calls it before Create / Open / Restore, so a guarded decision is
 // never made from a cache known to be stale even if a change event
 // was missed.
-export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, onChanged, onExternalChange } = {}) {
+export async function createChromeStorageCache({ area, areaName = "local", key = POPUP_VAULT_KEY, onChanged, onExternalChange } = {}) {
   if (
     !area ||
     typeof area.get !== "function" ||
@@ -74,6 +74,15 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     typeof area.remove !== "function"
   ) {
     throw new Error("the chrome storage adapter requires an area with get/set/remove");
+  }
+  // The change events this adapter follows belong to ONE
+  // storage area (CLAUDE-SHROUD-135): the caller names it with
+  // `areaName` — "local", the popup's area, by default — and
+  // the listener below ignores any event that names a
+  // different one (see the listener note). A blank name is no
+  // name, as with the key below.
+  if (typeof areaName !== "string" || areaName.trim().length === 0) {
+    throw new Error("the chrome storage adapter requires a non-empty area name");
   }
   // A blank key is no key (CLAUDE-SHROUD-110): the check measured
   // raw length, so a whitespace-only key passed and the vault was
@@ -474,7 +483,30 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     }
   };
   if (onChanged && typeof onChanged.addListener === "function") {
-    onChanged.addListener((changes) => {
+    onChanged.addListener((changes, changedArea) => {
+      // Only this adapter's own area can report its slot
+      // (CLAUDE-SHROUD-135): the popup subscribes to the
+      // GLOBAL chrome.storage.onChanged, which fires for
+      // every storage area (local, sync, session, managed),
+      // but the listener never looked at the event's area
+      // name — so a change to the same key in a DIFFERENT
+      // area was judged as this slot's change: its value was
+      // adopted as the vault, its removal entry nulled the
+      // cache and told the surface the vault was removed,
+      // and it could even consume one of this instance's own
+      // pending echoes — while the local slot still held the
+      // sealed blob untouched (probe on main c8be7ba: a
+      // "sync"-area value event replaced read() with the
+      // sync value, then a "session"-area removal event
+      // nulled it, the slot still holding the real blob).
+      // An event naming a different area is not this
+      // adapter's event at all: it is not adopted, not a
+      // removal, not an echo, never reported to the surface
+      // and never marks the load dirty. An event carrying no
+      // area name (an injected fake calling the listener
+      // with one argument) is judged as this area's, exactly
+      // as before this slice.
+      if (typeof changedArea === "string" && changedArea.length > 0 && changedArea !== areaName) return;
       if (!changes || typeof changes !== "object" || !(key in changes)) return;
       const entry = changes[key];
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
