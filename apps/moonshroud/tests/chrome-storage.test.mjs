@@ -2382,3 +2382,113 @@ test("a stale-value event arriving mid-queue is treated as mid-queue (CLAUDE-SHR
   assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
   assert.equal(storage.read(), "sealed-mine");
 });
+
+test("a foreign-value change event arriving during the initial load only marks the load dirty, and the re-read refuses the foreign slot (CLAUDE-SHROUD-142)", async () => {
+  // Pin sweep (the slice-134 pattern, one branch over): slices
+  // 134/136/137 pinned the load-window paths of the listener's
+  // foreign-entry, foreign-changes and malformed-area branches,
+  // and slices 122/129 pinned the applyExternal foreign-value
+  // branch's idle paths — but a change event carrying a foreign
+  // VALUE (a non-string, a blank string) that arrives while the
+  // initial load read is in flight rested on the code reading
+  // alone. applyExternal checks the load first, so such an
+  // event must ONLY mark the load dirty: no surface callback
+  // (the adapter has not been returned yet), no adoption, and
+  // the load re-reads — and because the foreign writer's commit
+  // is what the slot now holds, the re-read judges it by
+  // slotValue and the load REFUSES with the adapter's own
+  // error, leaving the slot exactly as the foreign writer left
+  // it. Verified by mutation this run: judging the foreign
+  // value before the load check in applyExternal fails this
+  // test (the surface is notified during the load and the
+  // stale snapshot is adopted, so no refusal ever happens).
+  for (const foreign of [42, "   "]) {
+    const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+    const listeners = [];
+    const seen = [];
+    let getCalls = 0;
+    let getGate = null;
+    let getRelease = null;
+    let getStarted = false;
+    const area = {
+      get: async (k) => {
+        getCalls++;
+        const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+        if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+        return snapshot;
+      },
+      set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+      remove: async (k) => map.delete(k),
+    };
+    getGate = new Promise((r) => { getRelease = r; });
+    const creating = createChromeStorageCache({
+      area,
+      onChanged: { addListener: (fn) => listeners.push(fn) },
+      onExternalChange: (next) => seen.push(next),
+    });
+    // Attach the rejection expectation before the load can settle.
+    const refused = assert.rejects(creating, /not the sealed blob text/);
+    for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(getStarted, true, "the initial load read is in flight");
+    // A foreign writer commits a foreign value while the load
+    // read (snapshotted at "sealed-v1") is in flight, and its
+    // change event arrives as a well-formed entry carrying it.
+    map.set(POPUP_VAULT_KEY, foreign);
+    for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: foreign } }, "local");
+    getRelease();
+    await refused;
+    assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign value");
+    assert.ok(getCalls >= 2, "the load re-reads past the foreign value instead of adopting its snapshot");
+    assert.equal(map.get(POPUP_VAULT_KEY), foreign, "the refused load leaves the slot exactly as it was");
+  }
+});
+
+test("a foreign-value change event during the initial load does not block a load whose re-read finds the true value (CLAUDE-SHROUD-142)", async () => {
+  // Second half of the load-window pin: the foreign-value
+  // event only marks the load dirty — it is the RE-READ, not
+  // the event, that decides what the load adopts. When a
+  // genuine commit lands behind the foreign one before the
+  // re-read runs, the slot holds a valid sealed blob again:
+  // the load adopts that true value, the surface callback
+  // never fires, and cache and area agree. Verified by
+  // mutation this run (same mutation as its sibling test):
+  // judging the foreign value before the load check fires the
+  // surface callback during the load and fails this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  // A foreign value commits and its event arrives during the
+  // load; a genuine commit from another instance then lands
+  // behind it, so the slot holds a valid blob by re-read time.
+  map.set(POPUP_VAULT_KEY, 42);
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: 42 } }, "local");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getRelease();
+  const storage = await creating;
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign value");
+  assert.ok(getCalls >= 2, "the load re-reads past the foreign value instead of adopting its snapshot");
+  assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after the load");
+});
