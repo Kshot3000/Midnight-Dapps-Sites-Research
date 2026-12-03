@@ -1414,3 +1414,56 @@ test("the cache refuses a non-string or blank write and queues nothing (CLAUDE-S
   assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-good", "a refused write queues nothing to the area");
   assert.equal(area.map.size, 1);
 });
+
+test("the cache refuses a slot holding a non-string value instead of treating it as no vault (CLAUDE-SHROUD-122)", async () => {
+  // Slice 120 stopped this adapter WRITING a non-string into the
+  // slot, but every READ path still coerced one away: the initial
+  // load, refresh() and the onChanged listener each mapped a
+  // present non-string value to null — "no vault" — so a value
+  // another writer (or corruption) left in the slot was silently
+  // discarded, and a create or restore then overwrote it with no
+  // already-holds refusal anywhere (probe on main 24c8b12: a
+  // numeric slot read back null and a later write replaced it).
+  for (const bad of [42, true, { blob: "object" }, ["sealed"]]) {
+    const area = fakeArea();
+    area.map.set(POPUP_VAULT_KEY, bad);
+    await assert.rejects(() => createChromeStorageCache({ area }), /not the sealed blob text/, `load over ${String(bad)} refused`);
+    assert.equal(area.map.get(POPUP_VAULT_KEY), bad, "a refused load leaves the slot untouched");
+  }
+  // Refresh judges the same way, and a refused refresh leaves
+  // the cache serving the vault it already held.
+  const area = fakeArea();
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-good");
+  await storage.flush();
+  area.map.set(POPUP_VAULT_KEY, 42);
+  await assert.rejects(() => storage.refresh(), /not the sealed blob text/);
+  assert.equal(storage.read(), "sealed-good", "a refused refresh leaves the cache untouched");
+  assert.equal(area.map.get(POPUP_VAULT_KEY), 42, "a refused refresh leaves the slot untouched");
+});
+
+test("an external change carrying a non-string value is never adopted as a removal (CLAUDE-SHROUD-122)", async () => {
+  const area = fakeArea();
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  // Another writer leaves a non-string in the slot and the change
+  // event reports it: the listener coerced it to null, so the
+  // cache adopted "removed" and the surface was told the vault
+  // was gone — while the slot still held the foreign value.
+  area.map.set(POPUP_VAULT_KEY, 42);
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: 42 } }, "local");
+  assert.equal(storage.read(), "sealed-good", "a non-string change is not adopted");
+  assert.equal(seen.length, 1, "the surface is still told the stored vault changed");
+  assert.notEqual(seen[0], null, "the change is not reported as a removal");
+  // And the next guarded refresh surfaces the adapter's own
+  // error instead of adopting the foreign value.
+  await assert.rejects(() => storage.refresh(), /not the sealed blob text/);
+  assert.equal(storage.read(), "sealed-good");
+});

@@ -87,6 +87,29 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   if (typeof key !== "string" || key.trim().length === 0) {
     throw new Error("the chrome storage adapter requires a non-empty key");
   }
+  // The slot holds the sealed blob text or nothing
+  // (CLAUDE-SHROUD-122): slice 120 stopped this adapter WRITING
+  // a non-string into the slot, but every read path still
+  // coerced one away — the initial load, refresh() and the
+  // drain reconcile each mapped a present non-string value to
+  // null ("no vault"), and the onChanged listener did the same
+  // to a change event, so a value another writer (or corruption)
+  // left in the slot was silently discarded: the cache adopted
+  // "removed", and a create or restore then overwrote the
+  // foreign value with no already-holds refusal anywhere (probe
+  // on main 24c8b12: a numeric slot read back null on load and
+  // on refresh, and a later write replaced it). chrome.storage
+  // — unlike Web Storage — really can hold non-strings, so a
+  // present value that is not a string is refused with the
+  // adapter's own error wherever a read would judge by it; the
+  // slot and the cache are left exactly as they were.
+  const slotValue = (stored) => {
+    if (!stored) return null;
+    const value = stored[key];
+    if (value === undefined || value === null) return null;
+    if (typeof value === "string") return value;
+    throw new Error("the chrome storage adapter found a value in the vault slot that is not the sealed blob text");
+  };
   // CLAUDE-SHROUD-58: the initial load is a storage-area read
   // like any other, and it used to run BEFORE the onChanged
   // listener below was registered — so an external change that
@@ -301,7 +324,10 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
         let actual;
         try {
           const storedNow = await area.get(key);
-          actual = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
+          // CLAUDE-SHROUD-122: a non-string slot value fails
+          // this read like a failed get — the landed state is
+          // kept and the next refresh() surfaces the error.
+          actual = slotValue(storedNow);
         } catch {
           // A failed reconcile read keeps the landed state; the
           // next refresh() re-reads the area on demand.
@@ -354,6 +380,27 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       pendingEchoes.splice(own, 1);
       return;
     }
+    if (next !== null && typeof next !== "string") {
+      // CLAUDE-SHROUD-122: a change event carrying a non-string
+      // value is not a removal and is never adopted — the slot
+      // holds a foreign value this adapter cannot represent.
+      // It is treated as mid-queue (the drain reconcile and the
+      // next refresh() re-read and surface the adapter's error)
+      // and the surface is still notified below, with the value
+      // that actually arrived: locking is the safe direction,
+      // and the popup's changed-elsewhere wording is the true
+      // one — "removed" would be a lie about a slot that is
+      // still occupied.
+      midQueueExternal = true;
+      if (typeof onExternalChange === "function") {
+        try {
+          onExternalChange(next);
+        } catch {
+          // A surface callback must never break the adapter.
+        }
+      }
+      return;
+    }
     if (next === cache) {
       // CLAUDE-SHROUD-56: an external event that happens to carry
       // the cached value still invalidates a reconcile/refresh
@@ -388,7 +435,10 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     onChanged.addListener((changes) => {
       if (!changes || !(key in changes)) return;
       const next = changes[key].newValue;
-      applyExternal(typeof next === "string" ? next : null);
+      // Only an absent value is a removal (CLAUDE-SHROUD-122):
+      // a present non-string reaches applyExternal as itself,
+      // never coerced to the null that means "removed".
+      applyExternal(next === undefined ? null : next);
     });
   }
 
@@ -402,7 +452,9 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     loadDirty = false;
     const stored = await area.get(key);
     if (loadDirty) continue;
-    cache = stored && typeof stored[key] === "string" ? stored[key] : null;
+    // CLAUDE-SHROUD-122: the load judges by slotValue — a
+    // present non-string refuses the load outright.
+    cache = slotValue(stored);
     persisted = cache;
     queued = cache;
     break;
@@ -559,7 +611,10 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
           midQueueExternal = false;
           continue;
         }
-        const next = storedNow && typeof storedNow[key] === "string" ? storedNow[key] : null;
+        // CLAUDE-SHROUD-122: refresh judges by slotValue — a
+        // present non-string throws the adapter's error here,
+        // before any of cache/persisted/queued moves.
+        const next = slotValue(storedNow);
         const changed = next !== cache;
         cache = next;
         persisted = next;
