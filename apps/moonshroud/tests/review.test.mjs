@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CONNECTOR_VERSION, REVIEWED_METHODS, TESTNETS, formatReview, networkLabel, reviewRequest } from "../src/review.mjs";
+import { CONNECTOR_VERSION, REVIEWED_METHODS, TESTNETS, formatReview, methodLabel, networkLabel, reviewRequest } from "../src/review.mjs";
 import { SAMPLE_REQUESTS } from "../src/samples.mjs";
 
 test("the reviewed surface is the DApp Connector 4.1.0 methods plus the one invented presentation", () => {
@@ -814,4 +814,29 @@ test("slice 117: a cyclic network value is snapshotted without throwing and stay
   assert.equal(r.network.self, r.network, "the snapshot keeps the cycle's shape, pointing at the copy");
   network.id = "mainnet";
   assert.equal(r.network.id, "preview");
+});
+
+test("an unknown string method is named trimmed, the name that counted (CLAUDE-SHROUD-128)", () => {
+  // Every other string the review SHOWS is shown as judged:
+  // the origin trimmed (slice 97), the shown details trimmed
+  // (slice 98), a usage hint's method names trimmed (slice 99),
+  // and the wallet stub records and answers the trimmed method
+  // (slice 126). The one shown string still carrying padding the
+  // judgement discarded was the unknown method's own name:
+  // methodLabel returned a string method as itself, so a
+  // " connect " request was headed "Request:  connect  from ...",
+  // warned as unknown method " connect ", and recorded in the
+  // mediation log under " connect " — a name with padding no
+  // other layer keeps (probe on main dde8306). A string method
+  // is named by its trimmed value; a non-string keeps its JSON
+  // shape (slice 100), and an unserializable value its type tag
+  // (slice 104).
+  assert.equal(methodLabel(" connect "), "connect");
+  assert.equal(methodLabel("  signEverything  "), "signEverything");
+  assert.equal(methodLabel("connect"), "connect");
+  const r = reviewRequest({ method: " connect ", origin: "https://a.example", network: "preview", params: {} });
+  assert.equal(r.method, "connect", "the review names the trimmed method that counted");
+  assert.equal(r.risk, "blocked", "a padded known name is still not the exact known method — blocked, as slice 94 held");
+  assert.ok(r.warnings.some((w) => w.startsWith('unknown method "connect"')), "the warning names the trimmed method");
+  assert.ok(formatReview(r).startsWith("Request: connect from https://a.example on preview"), "the header names the trimmed method");
 });
