@@ -382,6 +382,14 @@ import { test } from "node:test";
 // popup-vault.js moves to 11, and the importing scripts' own
 // HTML keys move with them: vault-ui.js -> 47,
 // popup-vault.js -> 57.
+// CLAUDE-SHROUD-121 changed src/backup.mjs (parseSealedBackup
+// now holds a backup to the core's exact shape — six top-level
+// fields, { iv, data } parts — instead of silently dropping
+// extra fields in its canonical rebuild before validateBlob
+// could see them) -> the backup.mjs import keys in vault-ui.js
+// and popup-vault.js move to 7, and the importing scripts' own
+// HTML keys move with them: vault-ui.js -> 48,
+// popup-vault.js -> 58.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -393,12 +401,12 @@ const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
     "shroud-ui.js": 22,
-    "vault-ui.js": 47,
+    "vault-ui.js": 48,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
     "popup.js": 22,
-    "popup-vault.js": 57,
+    "popup-vault.js": 58,
   },
 };
 
@@ -410,10 +418,10 @@ const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
     "vault.mjs": 27,
     "storage.mjs": 3,
-    "backup.mjs": 6,
+    "backup.mjs": 7,
   },
   "apps/moonshroud/extension/popup-vault.js": {
-    "backup.mjs": 6,
+    "backup.mjs": 7,
     "chrome-storage.mjs": 11,
     "vault.mjs": 27,
   },
@@ -441,7 +449,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "e81da16fb52fa4f1be184b5d987acbf28c689f42f782c98af1dc2f5ac28e01b4";
+const CORE_FINGERPRINT = "38f1748451355f1cdc9c7d07390286f07b2394997c1ba29629af2097515d5563";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

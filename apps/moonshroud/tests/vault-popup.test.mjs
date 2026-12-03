@@ -50,7 +50,7 @@ test("the popup vault surface flow works end to end through the real core", asyn
 
 test("the popup loads the vault surface as a local module with a cache-bust key", async () => {
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup-vault.js\?v=57"/);
+  assert.match(html, /src="\.\/popup-vault.js\?v=58"/);
   assert.match(html, /src="\.\/popup\.js\?v=22"/);
   assert.match(html, /id="pv-passphrase"/);
   assert.match(html, /id="pv-create"/);
@@ -317,7 +317,7 @@ test("the popup restore never unlocks and the backup box only ever holds the sea
 
 test("the popup wires the sealed backup surface over the bundled backup core (CLAUDE-SHROUD-15)", async () => {
   const ui = await read("../extension/popup-vault.js");
-  assert.match(ui, /from "\.\/src\/backup\.mjs\?v=6"/);
+  assert.match(ui, /from "\.\/src\/backup\.mjs\?v=7"/);
   assert.match(ui, /exportSealedBackup\(storage\)/);
   assert.match(ui, /importSealedBackup\(storage, backupText\.value\)/);
   assert.doesNotMatch(ui, /localStorage|sessionStorage|indexedDB/);
