@@ -1,3 +1,17 @@
+> **▶ STANDING RULE — GPU TEST RUNS WITH THE LLM RESIDENT (Kyle,
+> 2026-12-03, restated for the relaunched session).** Keep your
+> llama-server **loaded, split across both RTX 3090s**, while running
+> test suites and benches. The old wait-for-idle-GPUs gate is REMOVED —
+> do not unload the model and do not wait for idle cards. Run alongside
+> it, and state the machine layout + server state in every evidence
+> report (e.g. "alien, 2x RTX 3090, llama-server resident split across
+> both cards"). If a specific bench genuinely cannot fit in the
+> remaining VRAM, say exactly that in the evidence — never unload
+> silently, and never label a resident run as server-off. This applies
+> to the UMBRA console acceptance (PRs #28–#32, incl. the per-UUID
+> probes and #30's GPU bench suite) and the suite gates on UMBRA PRs
+> #36, #39 and #41. The same rule is posted on UMBRA PR #28.
+
 > **▶ CURRENT ORDERS — Kyle, 2026-12-02 (this supersedes the
 > 2026-11-28 banner directly below).** You are **un-paused for all of
 > Kyle's work except Athena** — Athena stays paused for you, no
