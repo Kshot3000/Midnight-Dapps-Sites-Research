@@ -3185,3 +3185,142 @@ test("a foreign-value event arriving during a refresh read invalidates the read 
   assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value, never the foreign value");
   assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
 });
+
+test("an own echo arriving during a refresh read is consumed and does not invalidate the read (CLAUDE-SHROUD-148)", async () => {
+  // Pin sweep, the listener's ECHO branch in the one window
+  // no pin covered — the refresh read. Slices 146/147 closed
+  // the refresh window for the silent branches (other-key,
+  // different-area) and the loud foreign branches (entry,
+  // changes, area, value), and slice 56 pinned the real-change
+  // and equal-value forms there — but an event carrying one
+  // of this instance's own written values, its echo still
+  // undelivered when refresh starts, rested on the code
+  // reading alone in this window. The echo branch judges
+  // BEFORE the mid-queue branches: the entry is consumed,
+  // the surface is never told, and the read is NOT
+  // invalidated — refresh adopts its first read with exactly
+  // one get. The consumption is pinned too: the entry is
+  // gone, so a later genuine external event carrying the
+  // same value is judged as the external change it is.
+  // Verified by mutation this run: dropping the echo
+  // consumption lets the event fall to the equal-value
+  // branch, which marks the read mid-queue under the
+  // reconciling guard — refresh re-reads (a second get) —
+  // failing this test (0 pass / 1 fail on the targeted test).
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  // This instance writes and lands a new blob; Chrome's echo
+  // of that write has not been delivered yet, so its entry
+  // is still pending when refresh starts.
+  storage.write("sealed-v2");
+  await storage.flush();
+  assert.equal(storage.read(), "sealed-v2");
+  // Another instance then moves the slot, its change event
+  // missed — the case refresh() exists for.
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // This instance's own echo is delivered while the refresh
+  // read is in flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-v2" } }, "local");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its first read found");
+  assert.equal(getCalls - getsAtRefreshStart, 1, "the refresh adopts its first read — an own echo does not invalidate it");
+  assert.equal(seen.length, 0, "the surface is never told about this instance's own echo");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value");
+  // The echo entry was consumed, not left pending: a later
+  // genuine external event carrying the same value is
+  // surfaced and adopted as an external change.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-v2" } }, "local");
+  assert.deepEqual(seen, ["sealed-v2"], "a later genuine event carrying the echoed value is surfaced, not swallowed as an echo");
+  assert.equal(storage.read(), "sealed-v2", "the genuine external change is adopted");
+});
+
+test("an external removal arriving during a refresh read invalidates the read and is surfaced as a removal (CLAUDE-SHROUD-148)", async () => {
+  // Second half of the refresh-window completion, the real
+  // change in its NULL form: slice 56 pinned an external
+  // VALUE change arriving during a refresh read (invalidates
+  // the read, surface told the value) and the equal-value
+  // form, and slice 58 pinned a removal in the load window —
+  // but an external REMOVAL during a refresh read (a
+  // well-formed entry with newValue absent, judged as null
+  // against a non-null cache) rested on the code reading
+  // alone. It takes applyExternal's bottom branch under the
+  // reconciling guard exactly like the value form: treated
+  // as mid-queue, never adopted over the read, the surface
+  // told once with the null that means "removed" — and
+  // refresh discards its snapshot, re-reads (exactly 2
+  // gets), adopts the slot's true state (no vault) and
+  // reports the change. Verified by mutation this run:
+  // dropping the reconciling half of the bottom branch's
+  // mid-queue condition lets refresh adopt its first read —
+  // failing this test (0 pass / 1 fail targeted; 81 pass /
+  // 3 fail on the whole file, the other two being slice
+  // 56's refresh pins that share the same branch).
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  // Another instance removes the vault; the removal lands in
+  // the area before refresh reads, so the read's snapshot is
+  // already the empty slot — what is pinned is what the
+  // removal EVENT does to the read in flight.
+  map.delete(POPUP_VAULT_KEY);
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // The removal event is delivered while the refresh read
+  // is in flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: {} }, "local");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its re-read found");
+  assert.equal(getCalls - getsAtRefreshStart, 2, "the removal invalidates the refresh read — refresh re-reads");
+  assert.deepEqual(seen, [null], "the surface is told once, with the removal null");
+  assert.equal(storage.read(), null, "refresh adopts the slot's true state — no vault");
+  assert.equal(map.has(POPUP_VAULT_KEY), false, "cache and area agree after refresh — the slot is empty");
+});
