@@ -65,7 +65,7 @@
 //   popup says, in plain text, never to type a real credential here.
 
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=6";
-import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=10";
+import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=11";
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=27";
 
 // Persistent when the extension storage area is there, in-memory

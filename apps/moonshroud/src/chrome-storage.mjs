@@ -412,6 +412,19 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   return {
     read: () => cache,
     write: (next) => {
+      // Only the sealed blob text can be stored (CLAUDE-SHROUD-120):
+      // the write put its value into the cache and the queued
+      // area.set unchecked, so a non-string or blank write replaced
+      // the sealed blob in both places with a value no open could
+      // ever read. The one value this adapter ever stores is the
+      // vault core's sealed-blob string; anything else is refused
+      // before the cache or the queue is touched (blank counts as
+      // none, as with the key above), leaving the stored vault
+      // untouched. The web storage adapter is fixed in the same
+      // slice.
+      if (typeof next !== "string" || next.trim().length === 0) {
+        throw new Error("the chrome storage adapter can only store the sealed blob text");
+      }
       queueSeq++;
       cache = next;
       // Skip the echo push when the value equals what the area
