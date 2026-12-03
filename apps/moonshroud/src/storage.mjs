@@ -58,7 +58,30 @@ export function createWebStorage({ backend, key = VAULT_STORAGE_KEY } = {}) {
     throw new Error("the web storage adapter requires a non-empty key");
   }
   return {
-    read: () => backend.getItem(key),
+    read: () => {
+      const value = backend.getItem(key);
+      if (value === null || value === undefined) return null;
+      // Only the sealed blob text can be read back
+      // (CLAUDE-SHROUD-130): slice 120 stopped this adapter
+      // WRITING a non-string or blank value, and slices
+      // 122/129 made the chrome adapter refuse one on every
+      // read path, but this adapter's read still passed
+      // whatever the backend held straight through as the
+      // blob — a slot holding "" or "   " (a value another
+      // writer, or corruption, left there) was served as
+      // the vault, so openVault misreported it as
+      // "unsupported vault format" and createVault refused
+      // over it as "already holds a vault" (probe on main
+      // a3d3794). No write path in this project can produce
+      // a non-string or a blank — so a present value that
+      // is not a non-blank string is a foreign value like
+      // any other, refused with this adapter's own error,
+      // leaving the slot exactly as it was.
+      if (typeof value !== "string" || value.trim().length === 0) {
+        throw new Error("the web storage adapter found a value in the vault slot that is not the sealed blob text");
+      }
+      return value;
+    },
     write: (next) => {
       // Only the sealed blob text can be stored (CLAUDE-SHROUD-120):
       // the write passed its value straight to the backend, whose
