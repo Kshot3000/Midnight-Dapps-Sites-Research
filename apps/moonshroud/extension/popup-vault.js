@@ -66,7 +66,7 @@
 
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=7";
 import { createChromeStorageCache } from "./src/chrome-storage.mjs?v=12";
-import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=27";
+import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=28";
 
 // Persistent when the extension storage area is there, in-memory
 // fallback (with the fallback stated on screen) when it is not.

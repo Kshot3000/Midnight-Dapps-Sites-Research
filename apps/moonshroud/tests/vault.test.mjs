@@ -17,6 +17,19 @@ test("a new vault starts unlocked and empty, and seals a blob to storage", async
   assert.equal(typeof storage.read(), "string");
 });
 
+test("the memory adapter refuses a non-string or blank write and keeps the stored vault (CLAUDE-SHROUD-123)", async () => {
+  const storage = createMemoryStorage();
+  const vault = await createVault({ passphrase: PASS, storage, ...FAST });
+  const added = await vault.addEntry(SAMPLE);
+  const sealed = storage.read();
+  for (const bad of [undefined, null, 42, true, {}, [], "", "   "]) {
+    assert.throws(() => storage.write(bad), /can only store the sealed blob text/);
+    assert.equal(storage.read(), sealed, "a refused write must leave the stored vault untouched");
+  }
+  const reopened = await openVault({ passphrase: PASS, storage });
+  assert.deepEqual(reopened.getEntry(added.id), added);
+});
+
 test("entries round-trip through the sealed blob across instances", async () => {
   const storage = createMemoryStorage();
   const vault = await createVault({ passphrase: PASS, storage, ...FAST });
