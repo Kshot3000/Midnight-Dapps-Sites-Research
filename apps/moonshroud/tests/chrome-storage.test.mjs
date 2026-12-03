@@ -1860,3 +1860,117 @@ test("the chrome storage adapter refuses a blank area name (CLAUDE-SHROUD-135)",
     /non-empty area name/,
   );
 });
+
+test("a change event whose changes argument is not a record is a foreign event (CLAUDE-SHROUD-136)", async () => {
+  // Slices 131/133 judged the change ENTRY and slice 132 the
+  // get result, but the changes argument's own shape was never
+  // judged — a non-record changes (null, a bare value, an
+  // array) failed the key check and was dropped in silence, so
+  // when the slot really had changed underneath, the cache kept
+  // serving the superseded blob permanently and the surface was
+  // never told to lock (probe on main c2699c7). A non-record
+  // changes argument is a foreign event like a foreign entry:
+  // never adopted, never a removal, treated as mid-queue so the
+  // next refresh() re-reads the slot, and the surface is still
+  // notified with the value that arrived.
+  const area = fakeArea();
+  area.map.set(POPUP_VAULT_KEY, "sealed-real");
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-real");
+  // Another writer commits a new value to the slot; the events
+  // that report it carry malformed changes arguments.
+  area.map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const fn of listeners) fn(["sealed-elsewhere"], "local");
+  for (const fn of listeners) fn("sealed-elsewhere", "local");
+  for (const fn of listeners) fn(42, "local");
+  for (const fn of listeners) fn(null, "local");
+  assert.equal(storage.read(), "sealed-real", "no malformed event is adopted or read as a removal");
+  assert.deepEqual(seen, [["sealed-elsewhere"], "sealed-elsewhere", 42, undefined],
+    "the surface is notified of each foreign event, a nullish one as undefined, never as the removal null");
+  assert.equal(await storage.refresh(), true, "the next refresh re-reads the slot the foreign events pointed at");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the value the slot actually holds");
+  // A malformed event with the slot unchanged is still foreign
+  // — notified, never adopted — and the refresh after it is clean.
+  for (const fn of listeners) fn(null, "local");
+  assert.equal(seen.length, 5);
+  assert.equal(storage.read(), "sealed-elsewhere");
+  assert.equal(await storage.refresh(), false, "a refresh after a no-change foreign event is clean");
+  assert.equal(storage.read(), "sealed-elsewhere");
+});
+
+test("a non-record changes event does not consume this instance's own pending echo (CLAUDE-SHROUD-136)", async () => {
+  // The foreign branch runs before echo recognition and touches
+  // no echo entries: a malformed event landing while this
+  // instance's write echo is still outstanding must not eat it —
+  // otherwise the real echo would arrive unrecognised and be
+  // adopted as an external change, locking the surface against
+  // its own write. Nor is the malformed event a removal: the
+  // cache keeps serving the write.
+  const area = fakeArea();
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-mine");
+  await storage.flush();
+  for (const fn of listeners) fn(null, "local");
+  assert.deepEqual(seen, [undefined], "the malformed event reaches the surface as a foreign event, not as a removal");
+  assert.equal(storage.read(), "sealed-mine", "the malformed event does not remove the cached vault");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-mine" } }, "local");
+  assert.equal(seen.length, 1, "the real echo is still recognised as this instance's own");
+  assert.equal(storage.read(), "sealed-mine");
+  assert.equal(await storage.refresh(), false, "a refresh after the echo is clean");
+});
+
+test("a non-record changes event during the initial load marks the load dirty (CLAUDE-SHROUD-136)", async () => {
+  // Slice 58's load loop re-reads when a change arrives during
+  // the load — but a malformed changes argument was dropped
+  // before it could mark anything, so the load adopted its
+  // pre-change snapshot over a commit it was never told about
+  // (probe on main c2699c7). A foreign event in the load window
+  // marks the load dirty exactly as the foreign-entry branch
+  // does: the surface is not notified (the adapter has not been
+  // returned yet) and the load re-reads and adopts the area's
+  // true value.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-real"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  getGate = new Promise((r) => { getRelease = r; });
+  const creating = createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the initial load read is in flight");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  for (const fn of listeners) fn(["sealed-elsewhere"], "local");
+  getRelease();
+  const storage = await creating;
+  assert.equal(getCalls, 2, "the load re-reads past the load-window foreign event");
+  assert.equal(storage.read(), "sealed-elsewhere", "the load adopts the area's true value, not its pre-change snapshot");
+  assert.equal(seen.length, 0, "the surface is not notified about a load-window foreign event");
+});
