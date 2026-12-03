@@ -2201,3 +2201,60 @@ test("a malformed-area event arriving mid-queue is treated as mid-queue (CLAUDE-
   assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
   assert.equal(storage.read(), "sealed-mine");
 });
+
+test("a different-area event arriving mid-queue is ignored entirely, with no drain reconcile (CLAUDE-SHROUD-139)", async () => {
+  // Pin sweep, slice 135's mid-queue path: slice 135 pinned
+  // the idle, echo and load-window paths of its foreign-area
+  // branch, and slices 136/137 pinned their branches'
+  // mid-queue paths in slice 138 — but a different-area event
+  // arriving while this instance's own write is still in
+  // flight rested on the code comment alone. Its claim is the
+  // OPPOSITE of the slice-136/137 branches': a foreign-area
+  // event is not this adapter's event at all, so it is not
+  // adopted and not a removal, the surface is NEVER told, and
+  // it does NOT mark the queue mid-queue — the drain performs
+  // no reconcile re-read for it (zero drain gets) — while the
+  // queued write still lands and is served after the drain.
+  // Mutation-verified this run: making the foreign-area
+  // branch mark the queue mid-queue like the other foreign
+  // branches leaves the drain reconciling and fails exactly
+  // this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  seen.length = 0;
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // The same key changes in OTHER areas while this instance's
+  // write is gated in flight; this adapter's slot is untouched.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-sync" } }, "sync");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { oldValue: "sealed-good" } }, "session");
+  assert.equal(storage.read(), "sealed-mine", "a different-area event mid-queue is not adopted and is not a removal");
+  assert.equal(seen.length, 0, "the surface is never told about another area's events, even mid-queue");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 0, "the drain performs no reconcile re-read for another area's events");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
