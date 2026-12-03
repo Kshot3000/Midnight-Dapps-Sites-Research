@@ -148,7 +148,9 @@ test("a throwing decider or wallet still leaves a log entry (CLAUDE-SHROUD-10, G
   const m2 = createMediator({ wallet: throwingWallet, decide: () => "approve" });
   await assert.rejects(() => m2.request(structuredClone(SAMPLE_REQUESTS[0].request)), /wallet boom/);
   assert.equal(m2.log.length, 1);
-  assert.equal(m2.log[0].forwarded, true);
+  // forwarded is false since CLAUDE-SHROUD-125 (was true here):
+  // the wallet handled nothing, so the log must not claim it did.
+  assert.equal(m2.log[0].forwarded, false);
 });
 
 test("the log cannot be rewritten from outside (CLAUDE-SHROUD-10, GROK-58 F7)", async () => {
@@ -320,9 +322,13 @@ test("error log entries carry the failure text and the review's fields (CLAUDE-S
   const throwingWallet = { async handle() { throw new Error("wallet boom"); } };
   const m2 = createMediator({ wallet: throwingWallet, decide: () => "approve" });
   await assert.rejects(() => m2.request(structuredClone(sample)), /wallet boom/);
+  // forwarded is false here since CLAUDE-SHROUD-125: this pin
+  // originally expected true (the flag was set before the wallet
+  // call), which let the log claim a forwarding the wallet's own
+  // record contradicts; the pin is superseded, not silently moved.
   assert.deepEqual(m2.log[0], {
     method: sample.method, origin: sample.origin, network: sample.network,
-    risk: "medium", decision: "approve", forwarded: true, error: "wallet boom",
+    risk: "medium", decision: "approve", forwarded: false, error: "wallet boom",
   });
   const m3 = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   await assert.rejects(() => m3.request({ method: "connect", network: "preview", params: { fn: () => {} } }));
@@ -405,4 +411,26 @@ test("the wallet stub refuses a request it cannot name, and records nothing for 
   assert.equal(out.simulated, true);
   assert.equal(wallet.calls.length, 1);
   assert.deepEqual(wallet.calls[0], { method: "connect", origin: "https://a.example", network: "preview" });
+});
+
+test("a request the wallet refuses is logged as not forwarded (CLAUDE-SHROUD-125)", async () => {
+  // The mediator set entry.forwarded = true BEFORE calling the
+  // wallet, so a wallet whose handle() threw — it handled nothing
+  // and recorded nothing — still left a log entry claiming the
+  // request was forwarded, contradicting the wallet's own record.
+  // The log and the wallet's calls are the two records surfaces
+  // read to prove what reached the wallet side; they must agree.
+  const sample = structuredClone(SAMPLE_REQUESTS[0].request);
+  const refusingWallet = { async handle() { throw new Error("wallet refused"); } };
+  const mediator = createMediator({ wallet: refusingWallet, decide: () => "approve" });
+  await assert.rejects(() => mediator.request(structuredClone(sample)), /wallet refused/);
+  assert.equal(mediator.log.length, 1);
+  assert.equal(mediator.log[0].decision, "approve");
+  assert.equal(mediator.log[0].forwarded, false, "a refused request was never forwarded");
+  assert.equal(mediator.log[0].error, "wallet refused");
+  // The success path is unchanged: a handled request logs forwarded.
+  const ok = createMediator({ wallet: createSimulatedWallet(), decide: () => "approve" });
+  const out = await ok.request(structuredClone(sample));
+  assert.equal(out.outcome, "forwarded");
+  assert.equal(ok.log[0].forwarded, true);
 });

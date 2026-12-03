@@ -220,9 +220,20 @@ export function createMediator({ wallet, decide } = {}) {
         record();
         return { outcome: "rejected", review };
       }
-      entry.forwarded = true;
       try {
         const result = await wallet.handle(structuredClone(reviewed));
+        // Forwarded is claimed only once the wallet has handled
+        // the request (CLAUDE-SHROUD-125): slice 4 set the flag
+        // before the call, so a wallet whose handle() threw — it
+        // handled nothing and recorded nothing — still left a log
+        // entry claiming the request was forwarded, contradicting
+        // the wallet's own record. The log and the wallet's calls
+        // are the two records surfaces read to prove what reached
+        // the wallet side; a refused request is logged with its
+        // error and forwarded stays false. (Supersedes the
+        // slice-86 error-entry pin, which expected forwarded: true
+        // for a wallet error.)
+        entry.forwarded = true;
         record();
         return { outcome: "forwarded", review, result };
       } catch (err) {
