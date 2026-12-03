@@ -1563,6 +1563,48 @@ test("a change event whose entry is not a change object is never adopted as a re
   assert.equal(storage.read(), null, "a genuine removal is still adopted");
 });
 
+test("a change event whose entry is an array is never adopted as a removal (CLAUDE-SHROUD-133)", async () => {
+  // Slice 131 judged the change entry's shape — but only
+  // against non-objects: an ARRAY entry passes its
+  // `typeof entry === "object"` check, so the listener read
+  // entry.newValue off the array, got undefined, and coerced
+  // it to the null that means "removed": the cache adopted
+  // "no vault" and the surface was told the vault was removed
+  // while the slot still held the sealed blob (probe on main
+  // 24df176: entry ["sealed-real"] -> read() null, surface
+  // told null, slot untouched). Slice 132 already refuses an
+  // array as a get RESULT for exactly this reason — a change
+  // entry must be a change RECORD the same way: an array
+  // entry is a foreign event like any other non-object entry
+  // (slice 131) — never adopted, never a removal, the surface
+  // still told with the entry that arrived, and the next
+  // guarded refresh re-reads the slot and surfaces the truth.
+  const area = fakeArea();
+  const listeners = [];
+  const seen = [];
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  for (const bad of [["sealed-good"], [], [{ newValue: "sealed-two" }]]) {
+    for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: bad }, "local");
+    assert.equal(storage.read(), "sealed-good", "an array change entry is not adopted as a removal");
+    assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-good", "the slot is untouched");
+  }
+  assert.equal(seen.length, 3, "the surface is told about every array change entry");
+  assert.ok(seen.every((v) => v !== null), "no array entry is reported as a removal");
+  // A well-formed entry still works both ways after the
+  // foreign ones: a present newValue is adopted, an absent
+  // one is the removal.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-two" } }, "local");
+  assert.equal(storage.read(), "sealed-two", "a genuine change is still adopted");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { oldValue: "sealed-two" } }, "local");
+  assert.equal(storage.read(), null, "a genuine removal is still adopted");
+});
+
 test("a storage result that is not a slot record is refused, never adopted as no vault (CLAUDE-SHROUD-132)", async () => {
   // Slices 122/129 judged the VALUE inside a well-formed get
   // result and slice 131 judged the change entry, but the get
