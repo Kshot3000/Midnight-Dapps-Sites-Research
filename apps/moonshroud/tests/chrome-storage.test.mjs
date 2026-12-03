@@ -2258,3 +2258,63 @@ test("a different-area event arriving mid-queue is ignored entirely, with no dra
   assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
   assert.equal(storage.read(), "sealed-mine");
 });
+
+test("a foreign-value event arriving mid-queue is treated as mid-queue (CLAUDE-SHROUD-140)", async () => {
+  // Pin sweep, the applyExternal foreign-value branch's
+  // mid-queue path (slices 122/129): those slices pinned the
+  // idle paths — a change event carrying a non-string or a
+  // blank string is never adopted as the vault or as a
+  // removal — and slices 134/138/139 pinned the mid-queue
+  // paths of the foreign-entry, foreign-changes,
+  // malformed-area and foreign-area branches, but THIS
+  // branch's mid-queue claim rested on the code comment
+  // alone: arriving while this instance's own write is
+  // still in flight, the event is treated as mid-queue —
+  // never adopted, the surface told with the value that
+  // actually arrived (never the removal null), and the
+  // drain reconcile re-reads the slot (exactly one drain
+  // get) — while the queued write still lands and is
+  // served after the drain. Mutation-verified this run:
+  // dropping the branch's mid-queue marking leaves the
+  // drain with no reconcile read and fails this test.
+  const map = new Map();
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let setGate = null;
+  let setRelease = null;
+  const area = {
+    get: async (k) => { getCalls++; return map.has(k) ? { [k]: map.get(k) } : {}; },
+    set: async (obj) => {
+      if (setGate) { const g = setGate; setGate = null; await g; }
+      for (const [k, v] of Object.entries(obj)) map.set(k, v);
+    },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  storage.write("sealed-good");
+  await storage.flush();
+  seen.length = 0;
+  setGate = new Promise((r) => { setRelease = r; });
+  storage.write("sealed-mine");
+  // Another writer leaves foreign values in the slot while
+  // this instance's write is gated in flight; the events
+  // reporting them carry a number and a blank string.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: 42 } }, "local");
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "   " } }, "local");
+  assert.equal(storage.read(), "sealed-mine", "a foreign-value event mid-queue is not adopted and is not a removal");
+  assert.deepEqual(seen, [42, "   "],
+    "the surface is told with the values that arrived, never the removal null");
+  const getsBeforeDrain = getCalls;
+  setRelease();
+  await storage.flush();
+  assert.equal(getCalls - getsBeforeDrain, 1, "the drain reconcile re-reads the slot exactly once for the mid-queue foreign-value events");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-mine", "the queued write still lands in the slot");
+  assert.equal(storage.read(), "sealed-mine", "the cache serves the landed write after the drain");
+  assert.equal(await storage.refresh(), false, "a refresh after the drain is clean");
+  assert.equal(storage.read(), "sealed-mine");
+});
