@@ -144,6 +144,24 @@ export function createMemoryStorage() {
   return {
     read: () => blob,
     write: (next) => {
+      // Only the sealed blob text can be stored (CLAUDE-SHROUD-123):
+      // slice 120 guarded the web and chrome adapters' writes, but
+      // this adapter — the third under the same { read, write,
+      // clear } contract, and the popup's own fallback storage —
+      // assigned whatever it was handed, so a non-string or blank
+      // write silently replaced the sealed blob with a value no
+      // open could ever read, and a write of undefined or null
+      // silently erased the vault record altogether, with no error
+      // anywhere (probe on main 55faf9f: write(undefined) left the
+      // storage reading "no vault", write(42) left it reading a
+      // number, the vault gone in both cases). The one value this
+      // adapter ever stores is the sealed-blob string; anything
+      // else is refused before the slot is touched (blank counts
+      // as none, as with the other adapters), leaving the stored
+      // vault untouched. Erasing is clear()'s job, never write's.
+      if (typeof next !== "string" || next.trim().length === 0) {
+        throw new Error("the memory storage adapter can only store the sealed blob text");
+      }
       blob = next;
     },
     clear: () => {
