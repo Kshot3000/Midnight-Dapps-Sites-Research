@@ -120,3 +120,19 @@ test("the adapter's write returns nothing and its read passes the backend value 
   backend.map.set(VAULT_STORAGE_KEY, "changed elsewhere");
   assert.equal(storage.read(), "changed elsewhere", "read is a live pass-through, not a cache");
 });
+
+test("the adapter refuses a non-string or blank write and stores nothing (CLAUDE-SHROUD-120)", () => {
+  const backend = fakeBackend();
+  const storage = createWebStorage({ backend });
+  storage.write("sealed-good");
+  // Until slice 120 the write passed its value straight to the
+  // backend, whose Web Storage coercion stored "[object Object]",
+  // "null" or "42" in the vault slot — the sealed blob was gone,
+  // replaced by text no open could ever read, with no error.
+  for (const bad of [{ iv: "x" }, null, undefined, 42, true, "", "   ", "\t\n"]) {
+    assert.throws(() => storage.write(bad), /sealed blob text/, `write of ${String(bad)} refused`);
+  }
+  assert.equal(storage.read(), "sealed-good", "a refused write leaves the stored vault untouched");
+  assert.equal(backend.map.size, 1);
+  assert.equal(backend.map.get(VAULT_STORAGE_KEY), "sealed-good");
+});

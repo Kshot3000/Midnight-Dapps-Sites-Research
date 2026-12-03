@@ -1396,3 +1396,21 @@ test("refresh throws and rolls back when a queued write failed while settling (C
   assert.equal(await storage.refresh(), false, "a later refresh settles and reports no change");
   assert.equal(storage.read(), "sealed-A");
 });
+
+test("the cache refuses a non-string or blank write and queues nothing (CLAUDE-SHROUD-120)", async () => {
+  const area = fakeArea();
+  const storage = await createChromeStorageCache({ area });
+  storage.write("sealed-good");
+  await storage.flush();
+  // The chrome adapter's write had the same hole as the web
+  // adapter's: the value went into the cache and the queued
+  // area.set unchecked, so a non-string write replaced the sealed
+  // blob in both places with a value no open could ever read.
+  for (const bad of [{ iv: "x" }, null, undefined, 42, true, "", "   ", "\t\n"]) {
+    assert.throws(() => storage.write(bad), /sealed blob text/, `write of ${String(bad)} refused`);
+  }
+  assert.equal(storage.read(), "sealed-good", "a refused write leaves the cache untouched");
+  await storage.flush();
+  assert.equal(area.map.get(POPUP_VAULT_KEY), "sealed-good", "a refused write queues nothing to the area");
+  assert.equal(area.map.size, 1);
+});

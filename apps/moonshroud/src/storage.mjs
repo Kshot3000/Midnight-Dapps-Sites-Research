@@ -60,6 +60,19 @@ export function createWebStorage({ backend, key = VAULT_STORAGE_KEY } = {}) {
   return {
     read: () => backend.getItem(key),
     write: (next) => {
+      // Only the sealed blob text can be stored (CLAUDE-SHROUD-120):
+      // the write passed its value straight to the backend, whose
+      // Web Storage coercion stored "[object Object]", "null" or
+      // "42" in the vault slot — the sealed blob was gone, replaced
+      // by text no open could ever read, with no error anywhere.
+      // The one value this adapter ever stores is the vault core's
+      // sealed-blob string; anything else — a non-string, or a
+      // blank string, which is no blob at all (blank counts as
+      // none, as with the key above) — is refused before the
+      // backend is touched, leaving the stored vault untouched.
+      if (typeof next !== "string" || next.trim().length === 0) {
+        throw new Error("the web storage adapter can only store the sealed blob text");
+      }
       backend.setItem(key, next);
     },
     clear: () => {
