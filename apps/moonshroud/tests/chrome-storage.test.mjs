@@ -2862,3 +2862,116 @@ test("a removal event arriving mid-queue while a clear is queued is consumed as 
   assert.equal(await storage.refresh(), true, "a refresh re-reads the area and reports the divergence");
   assert.equal(storage.read(), "sealed-new", "the refresh heals the cache to the area's true value");
 });
+
+test("a change event naming only another key arriving during a refresh read does not invalidate the read (CLAUDE-SHROUD-146)", async () => {
+  // Pin sweep, the listener's two SILENT branches in the one
+  // window no pin covered — the refresh read. Slices 135/139
+  // pinned the different-area return and slice 143 the
+  // other-key return in the idle, mid-queue and load windows,
+  // and slice 56 pinned that a REAL change arriving during a
+  // refresh read DOES invalidate it (the read re-taken). The
+  // silent branches are the contrast case: an event that is
+  // not this adapter's event at all must not invalidate the
+  // read either — refresh adopts its first read with exactly
+  // one get, reports what that read found, and the surface is
+  // never told. This test takes the other-key form: another
+  // key in the same area changes while the refresh read
+  // (snapshotted at the slot's new value, its own change
+  // event missed) is gated in flight. Verified by mutation
+  // this run: dropping the key check sends the missing entry
+  // down the foreign-entry branch, which marks the read
+  // mid-queue — refresh re-reads (a second get) and the
+  // surface is told — failing this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  // The slot moves with its change event missed — the case
+  // refresh() exists for.
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // Another key in the same area changes while the refresh
+  // read is in flight.
+  for (const fn of listeners) fn({ "other.key": { newValue: "sealed-third" } }, "local");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its first read found");
+  assert.equal(getCalls - getsAtRefreshStart, 1, "the refresh adopts its first read — an other-key event does not invalidate it");
+  assert.equal(seen.length, 0, "the surface is never told about another key's change");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts the slot's true value");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
+
+test("a change event naming a different storage area arriving during a refresh read does not invalidate the read (CLAUDE-SHROUD-146)", async () => {
+  // Second half of the refresh-window silent-branch pin, the
+  // different-area form (slices 135/139): an event naming a
+  // DIFFERENT storage area — even one carrying this adapter's
+  // own key — is not this adapter's event at all, so during a
+  // refresh read it is ignored entirely: never adopted, never
+  // surfaced, and it does not invalidate the read (refresh
+  // adopts its first read with exactly one get). Verified by
+  // mutation this run: dropping the area check lets the event
+  // reach applyExternal, which judges it mid-queue during the
+  // read — refresh re-reads (a second get) and the surface is
+  // told the sync area's value — failing this test.
+  const map = new Map([[POPUP_VAULT_KEY, "sealed-v1"]]);
+  const listeners = [];
+  const seen = [];
+  let getCalls = 0;
+  let getGate = null;
+  let getRelease = null;
+  let getStarted = false;
+  const area = {
+    get: async (k) => {
+      getCalls++;
+      const snapshot = map.has(k) ? { [k]: map.get(k) } : {};
+      if (getGate) { const g = getGate; getGate = null; getStarted = true; await g; }
+      return snapshot;
+    },
+    set: async (obj) => { for (const [k, v] of Object.entries(obj)) map.set(k, v); },
+    remove: async (k) => map.delete(k),
+  };
+  const storage = await createChromeStorageCache({
+    area,
+    onChanged: { addListener: (fn) => listeners.push(fn) },
+    onExternalChange: (next) => seen.push(next),
+  });
+  assert.equal(storage.read(), "sealed-v1");
+  map.set(POPUP_VAULT_KEY, "sealed-elsewhere");
+  getGate = new Promise((r) => { getRelease = r; });
+  const getsAtRefreshStart = getCalls;
+  const refreshing = storage.refresh();
+  for (let i = 0; i < 50 && !getStarted; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getStarted, true, "the refresh read is in flight");
+  // The same key changes in the sync area while the refresh
+  // read is in flight.
+  for (const fn of listeners) fn({ [POPUP_VAULT_KEY]: { newValue: "sealed-sync" } }, "sync");
+  getRelease();
+  assert.equal(await refreshing, true, "refresh reports the change its first read found");
+  assert.equal(getCalls - getsAtRefreshStart, 1, "the refresh adopts its first read — a different-area event does not invalidate it");
+  assert.equal(seen.length, 0, "the surface is never told about another area's change");
+  assert.equal(storage.read(), "sealed-elsewhere", "refresh adopts this area's true value, never the sync area's");
+  assert.equal(map.get(POPUP_VAULT_KEY), "sealed-elsewhere", "cache and area agree after refresh");
+});
