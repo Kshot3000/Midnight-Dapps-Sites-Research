@@ -107,7 +107,21 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     if (!stored) return null;
     const value = stored[key];
     if (value === undefined || value === null) return null;
-    if (typeof value === "string") return value;
+    if (typeof value === "string" && value.trim().length > 0) return value;
+    // A blank string is not the sealed blob text either
+    // (CLAUDE-SHROUD-129): slice 122 refused a present
+    // non-string, but a present BLANK string — "", "   " — still
+    // passed as the blob, so the load, refresh() and the drain
+    // reconcile each adopted it as the vault: read() served
+    // "   ", the surface was told a vault had arrived, and the
+    // slot's foreign content was legitimised instead of refused
+    // (probe on main dbb6a5b: a blank slot loaded as read()=
+    // "   " and a blank change event was adopted the same way).
+    // No write path in this project can produce a blank — the
+    // write side of every adapter refuses one (slices 120/123:
+    // blank counts as none) — so a blank in the slot is a
+    // foreign value like any other, refused with this adapter's
+    // own error, leaving the slot and the cache untouched.
     throw new Error("the chrome storage adapter found a value in the vault slot that is not the sealed blob text");
   };
   // CLAUDE-SHROUD-58: the initial load is a storage-area read
@@ -380,10 +394,14 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       pendingEchoes.splice(own, 1);
       return;
     }
-    if (next !== null && typeof next !== "string") {
+    if (next !== null && (typeof next !== "string" || next.trim().length === 0)) {
       // CLAUDE-SHROUD-122: a change event carrying a non-string
       // value is not a removal and is never adopted — the slot
       // holds a foreign value this adapter cannot represent.
+      // CLAUDE-SHROUD-129: a BLANK string is the same foreign
+      // value — slice 122's branch tested only the type, so a
+      // change event carrying "   " fell through and was
+      // adopted below as the vault itself (see slotValue).
       // It is treated as mid-queue (the drain reconcile and the
       // next refresh() re-read and surface the adapter's error)
       // and the surface is still notified below, with the value
