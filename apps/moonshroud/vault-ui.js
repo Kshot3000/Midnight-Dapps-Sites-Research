@@ -85,7 +85,7 @@
 //   page says, in plain text, never to type a real credential here.
 
 import { createMemoryStorage, createVault, openVault } from "./src/vault.mjs?v=28";
-import { createWebStorage } from "./src/storage.mjs?v=3";
+import { createWebStorage } from "./src/storage.mjs?v=4";
 import { exportSealedBackup, importSealedBackup } from "./src/backup.mjs?v=7";
 
 const memoryStorage = createMemoryStorage();
