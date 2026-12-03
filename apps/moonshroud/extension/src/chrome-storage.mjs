@@ -507,7 +507,59 @@ export async function createChromeStorageCache({ area, areaName = "local", key =
       // with one argument) is judged as this area's, exactly
       // as before this slice.
       if (typeof changedArea === "string" && changedArea.length > 0 && changedArea !== areaName) return;
-      if (!changes || typeof changes !== "object" || !(key in changes)) return;
+      if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
+        // Only a change RECORD can report changes
+        // (CLAUDE-SHROUD-136): slices 131/133 judged the
+        // change ENTRY and slice 132 the get RESULT, but the
+        // changes argument's own shape was never judged — the
+        // listener read the key off whatever it was handed,
+        // so a changes argument that is not a key→change
+        // record at all (null, a bare value, an array — a
+        // differently shaped backend, a mocked emitter,
+        // corruption in the plumbing) failed the key check
+        // and was dropped in silence: no adoption, but also
+        // no reconcile and no surface notice, so when the
+        // slot really had changed underneath, the cache kept
+        // serving the superseded blob permanently and the
+        // surface was never told to lock (probe on main
+        // c2699c7: slot moved to a new value, events carrying
+        // ["sealed-elsewhere"], "sealed-elsewhere", 42 and
+        // null each left read() serving the old value with
+        // zero surface callbacks; the same event during the
+        // initial load did not even mark the load dirty, so
+        // the load adopted its pre-change snapshot). A
+        // non-record changes argument is a foreign event
+        // like a foreign entry (slice 131): it is never
+        // adopted and never a removal; it is treated as
+        // mid-queue so the drain reconcile and the next
+        // refresh() re-read the slot and surface the truth,
+        // and the surface is still notified, with the value
+        // that actually arrived — locking is the safe
+        // direction, and "removed" would be a lie about a
+        // slot that may still be occupied. During the
+        // initial load it only marks the load dirty, exactly
+        // as the foreign-entry branch does. A well-formed
+        // record that simply does not name this key is a
+        // different matter — other keys change all the time
+        // — and stays silently ignored below.
+        if (loading) {
+          loadDirty = true;
+          return;
+        }
+        midQueueExternal = true;
+        if (typeof onExternalChange === "function") {
+          try {
+            // A nullish changes argument is reported as
+            // undefined, never as the null that means
+            // "removed" to the surface.
+            onExternalChange(changes ?? undefined);
+          } catch {
+            // A surface callback must never break the adapter.
+          }
+        }
+        return;
+      }
+      if (!(key in changes)) return;
       const entry = changes[key];
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
         // Only a change OBJECT can report a change
