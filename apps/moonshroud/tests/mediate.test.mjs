@@ -387,3 +387,22 @@ test("a request that fails before review is logged under its method's JSON shape
     assert.equal(entry.forwarded, false);
   }
 });
+
+test("the wallet stub refuses a request it cannot name, and records nothing for it (CLAUDE-SHROUD-124)", async () => {
+  const wallet = createSimulatedWallet();
+  // The stub's calls are the record surfaces read to prove what did
+  // and did not reach the wallet side, but handle() read req.method
+  // blindly: null/undefined died on a raw TypeError, and a string,
+  // number or array "request" was recorded as a call with NO method
+  // and answered "simulated undefined result" — a call in the record
+  // that names nothing, indistinguishable from a real one at a glance.
+  for (const bad of [null, undefined, "connect", 42, [], {}, { method: ["connect"] }, { method: "" }, { method: "   " }, { method: 42 }]) {
+    await assert.rejects(() => wallet.handle(bad), /the simulated wallet can only handle a request object with a method name/);
+  }
+  assert.equal(wallet.calls.length, 0, "a refused request is never recorded as a call");
+  // A genuine request still records and answers exactly as before.
+  const out = await wallet.handle({ method: "connect", origin: "https://a.example", network: "preview" });
+  assert.equal(out.simulated, true);
+  assert.equal(wallet.calls.length, 1);
+  assert.deepEqual(wallet.calls[0], { method: "connect", origin: "https://a.example", network: "preview" });
+});

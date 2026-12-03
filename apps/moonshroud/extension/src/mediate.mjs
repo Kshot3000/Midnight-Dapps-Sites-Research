@@ -80,6 +80,30 @@ export function createSimulatedWallet() {
       return Object.freeze(calls.slice());
     },
     async handle(req) {
+      // The stub handles only a request it can name
+      // (CLAUDE-SHROUD-124): handle() read req.method blindly —
+      // a null or undefined request died on a raw TypeError, and
+      // a string, number or array "request" (or an object whose
+      // method is missing, blank or not a string) was recorded
+      // as a call with NO method and answered "simulated
+      // undefined result". The calls list is the record surfaces
+      // read to prove what did and did not reach the wallet
+      // side; a call that names nothing falsifies it. A request
+      // is an object carrying a non-blank string method — the
+      // review core's own rule for what counts as a method
+      // (slices 94/100) — and anything else is refused with the
+      // stub's own error before anything is recorded. Through
+      // the mediator this changes nothing: reviewRequest has
+      // already refused a methodless request before forwarding.
+      if (
+        req === null ||
+        typeof req !== "object" ||
+        Array.isArray(req) ||
+        typeof req.method !== "string" ||
+        req.method.trim().length === 0
+      ) {
+        throw new Error("the simulated wallet can only handle a request object with a method name");
+      }
       // The recorded call is a snapshot (CLAUDE-SHROUD-118): the
       // caller's own values are never the ones frozen here.
       calls.push(freezeDeep(snapshotValue({ method: req.method, origin: req.origin ?? null, network: req.network ?? null })));

@@ -46,14 +46,14 @@ test("the popup wires the real core and samples, textContent only, no network or
 
 test("the popup runs decisions through the slice-4 mediator and renders its log (CLAUDE-SHROUD-5)", async () => {
   const js = await read("../extension/popup.js");
-  assert.match(js, /from "\.\/src\/mediate\.mjs\?v=5"/);
+  assert.match(js, /from "\.\/src\/mediate\.mjs\?v=6"/);
   assert.match(js, /createMediator/);
   assert.match(js, /createSimulatedWallet/);
   assert.match(js, /mediator\.log/);
   assert.doesNotMatch(js, /\bfetch\s*\(/);
   assert.doesNotMatch(js, /chrome\.storage|localStorage|sessionStorage/);
   const html = await read("../extension/popup.html");
-  assert.match(html, /src="\.\/popup\.js\?v=22"/);
+  assert.match(html, /src="\.\/popup\.js\?v=23"/);
   assert.match(html, /id="log"/);
   assert.match(html, /simulated mediation layer/);
 });
