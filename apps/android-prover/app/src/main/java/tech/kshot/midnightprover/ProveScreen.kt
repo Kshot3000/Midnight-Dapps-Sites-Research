@@ -121,7 +121,7 @@ fun FlowSteps(current: Int) {
             steps.forEachIndexed { i, label ->
                 val color = when {
                     i == current -> MidnightPalette.ProofGlow
-                    i < current -> MidnightPalette.VioletText
+                    i < current -> MidnightPalette.Moonlight
                     else -> MidnightPalette.DimStar
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
