@@ -59,44 +59,53 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * A deterministic starfield with a crescent moon behind every screen.
- * Stars twinkle on a slow transition — frozen when reduced motion is on.
+ * A quiet starfield and orbital lines. Only the stars animate.
  */
 @Composable
 fun StarfieldBackground(modifier: Modifier = Modifier, animate: Boolean = true) {
     val reduce = LocalReduceMotion.current || !animate
     val stars = remember {
         val rnd = Random(20261124)
-        List(110) { Triple(rnd.nextFloat(), rnd.nextFloat(), 0.6f + rnd.nextFloat() * 1.9f) }
+        List(52) { Triple(rnd.nextFloat(), rnd.nextFloat(), 0.45f + rnd.nextFloat() * 0.55f) }
     }
+    val orbitScales = remember { listOf(0.48f, 0.72f, 0.96f) }
     val phase = if (reduce) 1.2f else {
         val transition = rememberInfiniteTransition(label = "twinkle")
-        val p by transition.animateFloat(
+        transition.animateFloat(
             0f, 6.28318f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "phase"
         )
-        p
     }
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MidnightPalette.Abyss, MidnightPalette.DeepSpace, Color(0xFF111111))))
+            .background(MidnightPalette.Abyss)
             .clearAndSetSemantics { }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            stars.forEachIndexed { i, (fx, fy, r) ->
-                val tw = 0.22f + 0.25f * sin(phase + i * 1.7f)
-                drawCircle(Color.White.copy(alpha = tw.coerceIn(0.04f, 0.5f)), r, Offset(fx * size.width, fy * size.height))
-            }
-            // Wide (unfolded) windows: smaller moon tucked into the corner so it stays clear of the second pane.
-            val wide = size.width > size.height
-            val moonR = size.minDimension * (if (wide) 0.035f else 0.055f)
-            val cx = size.width * (if (wide) 0.955f else 0.88f)
-            val cy = size.height * (if (wide) 0.035f else 0.07f)
+            val orbitCenter = Offset(size.width * 0.91f, 92.dp.toPx())
+            val orbitRadius = size.minDimension * 0.48f
             drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBFBFBF)), center = Offset(cx, cy), radius = moonR),
-                radius = moonR, center = Offset(cx, cy)
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFF222222), Color.Transparent),
+                    center = orbitCenter,
+                    radius = orbitRadius
+                ),
+                radius = orbitRadius,
+                center = orbitCenter
             )
-            drawCircle(MidnightPalette.Abyss, moonR * 0.88f, Offset(cx + moonR * 0.42f, cy - moonR * 0.18f))
+            for (scale in orbitScales) {
+                drawCircle(
+                    Color.White.copy(alpha = 0.08f),
+                    radius = orbitRadius * scale,
+                    center = orbitCenter,
+                    style = Stroke(1.dp.toPx())
+                )
+            }
+            val angle = phase?.value ?: 1.2f
+            stars.forEachIndexed { i, (fx, fy, r) ->
+                val opacity = 0.15f + 0.09f * sin(angle + i * 1.7f)
+                drawCircle(Color.White.copy(alpha = opacity), r.dp.toPx(), Offset(fx * size.width, fy * size.height))
+            }
         }
     }
 }
@@ -130,13 +139,16 @@ fun ProvingRing(elapsedLabel: String, modifier: Modifier = Modifier) {
     }
     Box(modifier.size(148.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(6.dp)) {
-            val stroke = 10.dp.toPx()
-            val inset = stroke / 2
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(MidnightPalette.Hairline, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            val stroke = 5.dp.toPx()
+            val radius = (size.minDimension - stroke) / 2
+            if (radius <= 12.dp.toPx()) return@Canvas
+            val arcOrigin = center - Offset(radius, radius)
+            val arcSize = Size(radius * 2, radius * 2)
+            drawCircle(MidnightPalette.Hairline, radius = radius, style = Stroke(stroke))
+            drawCircle(MidnightPalette.Hairline, radius = radius - 10.dp.toPx(), style = Stroke(1.dp.toPx()))
             drawArc(
-                Brush.sweepGradient(listOf(MidnightPalette.Violet, MidnightPalette.ProofGlow, MidnightPalette.Violet)),
-                angle, if (reduce) 300f else 110f, false, Offset(inset, inset), arcSize,
+                MidnightPalette.ProofGlow,
+                angle - 90f, 110f, false, arcOrigin, arcSize,
                 style = Stroke(stroke, cap = StrokeCap.Round)
             )
         }
@@ -223,7 +235,7 @@ fun LinkButton(
     }
 }
 
-/** Near-black card with a hairline border. */
+/** Near-black card with a subtle surface gradient and hairline border. */
 @Composable
 fun MidnightCard(
     modifier: Modifier = Modifier,
@@ -231,12 +243,13 @@ fun MidnightCard(
     contentPadding: Dp = 20.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = MaterialTheme.shapes.large
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(MidnightPalette.Nebula.copy(alpha = 0.9f))
-            .border(1.dp, borderColor, RoundedCornerShape(24.dp))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(MidnightPalette.NebulaHigh, MidnightPalette.Nebula)))
+            .border(1.dp, borderColor, shape)
             .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content
@@ -280,13 +293,27 @@ fun MidnightTokenMark(modifier: Modifier = Modifier, tint: Color = MidnightPalet
 /** Screen title block. */
 @Composable
 fun ScreenHeader(overline: String, title: String, subtitle: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MidnightTokenMark(Modifier.size(16.dp))
-            SectionLabel(overline)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val shape = MaterialTheme.shapes.small
+            Box(
+                Modifier.size(48.dp)
+                    .clip(shape)
+                    .background(MidnightPalette.NebulaHigh)
+                    .border(1.dp, MidnightPalette.Hairline, shape),
+                contentAlignment = Alignment.Center
+            ) {
+                MidnightTokenMark(Modifier.size(30.dp))
+            }
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                SectionLabel(overline)
+                Text(title, style = MaterialTheme.typography.headlineLarge, color = MidnightPalette.Starlight,
+                    modifier = Modifier.semantics { heading() })
+            }
         }
-        Text(title, style = MaterialTheme.typography.headlineLarge, color = MidnightPalette.Starlight,
-            modifier = Modifier.semantics { heading() })
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MidnightPalette.Moonlight)
         MidnightChip(Copy.TESTNET_CHIP, MidnightPalette.WarningAmber, Modifier.testTag("testnet-chip"))
     }
