@@ -91,11 +91,7 @@ class ProveService : Service() {
     }
 
     private fun notifyFinished(s: ProveSession) {
-        val (title, text) = when (s.state) {
-            JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to "${JobHistoryFormat.formatBytes(s.proofBytes)} proof. Tap to copy or share it."
-            JobState.CANCELLED -> return
-            else -> (s.failure?.title ?: "Proof failed") to (s.failure?.message ?: "")
-        }
+        val (title, text) = finishedNotificationText(s) ?: return
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(if (s.state == JobState.DONE) android.R.drawable.stat_sys_upload_done else android.R.drawable.stat_notify_error)
             .setContentTitle(title)
@@ -156,4 +152,21 @@ class ProveService : Service() {
             }
         }
     }
+}
+
+/**
+ * What the completion notification says for a finished session, as
+ * (title, text) — or null when no notification may be posted at all.
+ * A user-cancelled job stays silent: the user already knows, and the
+ * pre-extraction code returned early for exactly this case. Every other
+ * terminal state speaks: DONE with its duration and proof size, anything
+ * else with the stored failure's title/message, falling back to a generic
+ * "Proof failed" title and an empty body when no failure was recorded.
+ * Pure so the JVM tests can pin it (CLAUDE-AP-22).
+ */
+internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
+    JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
+        "${JobHistoryFormat.formatBytes(s.proofBytes)} proof. Tap to copy or share it."
+    JobState.CANCELLED -> null
+    else -> (s.failure?.title ?: "Proof failed") to (s.failure?.message ?: "")
 }
