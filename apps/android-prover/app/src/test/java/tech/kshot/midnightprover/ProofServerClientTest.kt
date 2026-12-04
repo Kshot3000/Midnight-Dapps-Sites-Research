@@ -65,6 +65,49 @@ class ProofServerClientTest {
         assertTrue(s.failure is ProveException.Unreachable)
     }
 
+    /** A server that answers but errors (e.g. /version 500) is reachable with an
+     *  Http failure — it must never be reported as offline/unreachable. */
+    @Test fun statusHttpErrorIsReachableWithHttpFailure() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/version" -> MockResponse().setResponseCode(500).setBody("boom")
+                else -> MockResponse().setBody("9.0.2")
+            }
+        }
+        val s = client().status()
+        assertTrue(s.reachable); assertFalse(s.ready)
+        val f = s.failure
+        assertTrue("expected Http failure, got $f", f is ProveException.Http)
+        assertEquals(500, (f as ProveException.Http).code)
+    }
+
+    /** statusWithRetry stops at once on an HTTP error: the server is answering,
+     *  so retrying cannot fix it (unlike busy/unreachable, which do retry). */
+    @Test fun statusRetryStopsImmediatelyOnHttpError() = runBlocking {
+        var versionCalls = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/version" -> { versionCalls++; MockResponse().setResponseCode(500).setBody("boom") }
+                else -> MockResponse().setBody("9.0.2")
+            }
+        }
+        val attempts = mutableListOf<Int>()
+        val s = client().statusWithRetry(RetryPolicy(maxAttempts = 4, initialDelayMs = 5, maxDelayMs = 10)) { a, _ -> attempts += a }
+        assertEquals(listOf(1), attempts)
+        assertEquals(1, versionCalls)
+        assertTrue(s.failure is ProveException.Http)
+    }
+
+    /** A 200 /ready whose body is not the expected JSON is not "ready":
+     *  the status text falls back to the HTTP code and ready stays false. */
+    @Test fun readyGarbageBodyIsNotReady() = runBlocking {
+        route(MockResponse().setBody("not json"))
+        val s = client().status()
+        assertTrue(s.reachable); assertFalse(s.ready)
+        assertEquals("HTTP 200", s.readyStatus)
+        assertEquals(null, s.jobCapacity)
+    }
+
     @Test fun statusRetriesWithBackoffUntilReady() = runBlocking {
         var readyCalls = 0
         server.dispatcher = object : Dispatcher() {
