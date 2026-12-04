@@ -121,8 +121,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         documentImport?.cancel()
         documentImport = null
         local.update { it.copy(draft = text, importMessage = "") }
-        // Bundles are size-limited; very large payloads are kept only in memory/engine files.
-        saved[KEY_DRAFT] = if (text.length <= MAX_SAVED_DRAFT) text else null
+        saved[KEY_DRAFT] = savedDraft(text)
     }
 
     /** Imports bytes from a file/share: raw proving payloads become hex; hex text is kept. */
@@ -340,6 +339,21 @@ internal fun allowOffPhoneDecision(on: Boolean, currentBaseUrl: String, isRunnin
  */
 internal fun proveDraft(draft: String, lastPayloadHex: String): String =
     if (draft.isBlank() && lastPayloadHex.isNotEmpty()) lastPayloadHex else draft
+
+/**
+ * What a draft edit leaves in the [SavedStateHandle], in the
+ * pre-extraction form: the draft itself, verbatim (no cleaning — the
+ * editor's text is what process-death recovery must restore), while
+ * it fits the bundle size limit; above [ProverViewModel.MAX_SAVED_DRAFT]
+ * chars nothing is saved (null removes the key), so a very large
+ * payload survives only in memory and the engine's files and a
+ * process death loses the editor copy rather than crashing the save.
+ * An empty draft is saved as an empty string, not dropped — clearing
+ * the editor is itself a state recovery must honour. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-29).
+ */
+internal fun savedDraft(text: String): String? =
+    if (text.length <= ProverViewModel.MAX_SAVED_DRAFT) text else null
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
