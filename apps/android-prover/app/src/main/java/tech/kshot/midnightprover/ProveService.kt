@@ -99,10 +99,12 @@ class ProveService : Service() {
             .setAutoCancel(true)
             .setContentIntent(openApp())
             .build()
-        val allowed = Build.VERSION.SDK_INT < 33 ||
-            androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (allowed) runCatching { NotificationManagerCompat.from(this).notify(DONE_ID, n) }
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.POST_NOTIFICATIONS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (canPostCompletionNotification(Build.VERSION.SDK_INT, granted)) {
+            runCatching { NotificationManagerCompat.from(this).notify(DONE_ID, n) }
+        }
     }
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
@@ -190,6 +192,20 @@ internal fun ongoingNotificationText(s: ProveSession): Pair<String, String> {
  * gets the grace). Pure so the JVM tests can pin it (CLAUDE-AP-33).
  */
 internal fun wakeLockTimeoutMs(timeoutMinutes: Int): Long = timeoutMinutes * 60_000L + 30_000L
+
+/**
+ * Whether the completion notification may be posted, in the
+ * pre-extraction form: POST_NOTIFICATIONS only became a runtime
+ * permission in API 33 (Android 13), so below 33 the notification is
+ * always allowed — the permission check's result is irrelevant there,
+ * exactly as the old short-circuit `||` behaved. On API 33 and above
+ * the notification posts only when the user has granted the
+ * permission; a denied permission means the finished proof stays
+ * silent rather than the app posting against the user's choice.
+ * Pure so the JVM tests can pin it (CLAUDE-AP-34).
+ */
+internal fun canPostCompletionNotification(sdkInt: Int, permissionGranted: Boolean): Boolean =
+    sdkInt < 33 || permissionGranted
 
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
