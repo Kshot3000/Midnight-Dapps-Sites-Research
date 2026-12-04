@@ -218,10 +218,13 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** Commits the URL draft if valid. Returns false (and keeps the draft) when invalid. */
     fun saveUrl(): Boolean {
-        val draft = local.value.urlDraft
-        if (ProofJobInput.baseUrlError(draft, local.value.settings.allowOffPhone) != null) return false
-        if (engine.session.value.isRunning) return false
-        val url = ProofJobInput.normaliseBaseUrl(draft)
+        val decision = saveUrlDecision(
+            local.value.urlDraft,
+            local.value.settings.allowOffPhone,
+            engine.session.value.isRunning
+        )
+        if (decision !is SaveUrlDecision.Commit) return false
+        val url = decision.url
         updateSettings { it.copy(baseUrl = url) }
         local.update { it.copy(urlDraft = url, health = ServerHealth()) }
         saved[KEY_URL_DRAFT] = url
@@ -276,6 +279,29 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         const val MAX_SAVED_DRAFT = 200_000
         const val SAMPLE_ASSET = "sample-dust-spend-payload.hex"
     }
+}
+
+/** What committing the server-URL draft becomes: the normalised URL to commit, or a refusal. */
+internal sealed interface SaveUrlDecision {
+    data object Invalid : SaveUrlDecision
+    data object Running : SaveUrlDecision
+    data class Commit(val url: String) : SaveUrlDecision
+}
+
+/**
+ * The decision behind [ProverViewModel.saveUrl], in the pre-extraction
+ * order: an invalid draft is refused first (checked before the running
+ * case — a job in flight must not mask a bad address the user typed),
+ * a valid draft is refused while a proof is running, and anything else
+ * commits the draft's normalised form (scheme added when missing,
+ * trailing slash dropped, host lower-cased, path/query/fragment already
+ * refused by the validity check). Pure so the JVM tests can pin it
+ * (CLAUDE-AP-26).
+ */
+internal fun saveUrlDecision(draft: String, allowOffPhone: Boolean, isRunning: Boolean): SaveUrlDecision {
+    if (ProofJobInput.baseUrlError(draft, allowOffPhone) != null) return SaveUrlDecision.Invalid
+    if (isRunning) return SaveUrlDecision.Running
+    return SaveUrlDecision.Commit(ProofJobInput.normaliseBaseUrl(draft))
 }
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
