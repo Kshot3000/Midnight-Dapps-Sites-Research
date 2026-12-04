@@ -108,6 +108,57 @@ class ProofServerClientTest {
         assertEquals(null, s.jobCapacity)
     }
 
+    /** A status check that times out is OFFLINE with a Timeout failure — the
+     *  server may exist but did not answer in time, so it is never reported
+     *  reachable, and the health card gets its own TIMEOUT state. */
+    @Test fun statusTimeoutIsOfflineWithTimeoutFailure() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/version" -> MockResponse().setHeadersDelay(2, TimeUnit.SECONDS).setBody("9.0.2")
+                else -> MockResponse().setBody("9.0.2")
+            }
+        }
+        val s = client(ClientTimeouts(connectMs = 2000, statusReadMs = 300, proveReadMs = 3000)).status()
+        assertFalse(s.reachable); assertFalse(s.ready)
+        assertTrue("expected Timeout failure, got ${s.failure}", s.failure is ProveException.Timeout)
+        assertEquals(HealthKind.TIMEOUT, ServerHealth.from(s).kind)
+    }
+
+    /** A 503 on /version itself is a Busy failure (not /ready busy): the server
+     *  IS answering, so the status stays reachable, and statusWithRetry keeps
+     *  trying — unlike an HTTP error, which stops it at once (AP-11) — until
+     *  the server recovers and reports ready. */
+    @Test fun statusBusyFailureRetriesUntilReady() = runBlocking {
+        var versionCalls = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/version" -> if (++versionCalls < 3) MockResponse().setResponseCode(503).setBody("busy")
+                              else MockResponse().setBody("9.0.2")
+                "/proof-versions" -> MockResponse().setBody("[\"V2\", \"V3\"]")
+                "/ready" -> MockResponse().setBody("""{"status":"ok","jobCapacity":10}""")
+                else -> MockResponse().setResponseCode(404)
+            }
+        }
+        val attempts = mutableListOf<Int>()
+        val s = client().statusWithRetry(RetryPolicy(maxAttempts = 4, initialDelayMs = 5, maxDelayMs = 10)) { a, _ -> attempts += a }
+        assertEquals(listOf(1, 2, 3), attempts)
+        assertEquals(3, versionCalls)
+        assertTrue(s.reachable); assertTrue(s.ready); assertEquals(null, s.failure)
+    }
+
+    /** Proving against an address where nothing listens fails as Unreachable
+     *  (connection refused), never as a Timeout — the two states give the user
+     *  different advice, so the prove path must keep them distinct. */
+    @Test fun proveNothingListeningIsUnreachable() = runBlocking {
+        val port = ServerSocket(0).use { it.localPort }
+        try {
+            ProofServerClient("http://127.0.0.1:$port").prove(byteArrayOf(1, 2))
+            fail("expected failure")
+        } catch (e: ProveException) {
+            assertTrue("expected Unreachable, got $e", e is ProveException.Unreachable)
+        }
+    }
+
     @Test fun statusRetriesWithBackoffUntilReady() = runBlocking {
         var readyCalls = 0
         server.dispatcher = object : Dispatcher() {
