@@ -116,7 +116,7 @@ class ProveService : Service() {
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MidnightProver:prove").apply {
             setReferenceCounted(false)
-            acquire(timeoutMinutes * 60_000L + 30_000L)
+            acquire(wakeLockTimeoutMs(timeoutMinutes))
         }
     }
 
@@ -177,6 +177,19 @@ internal fun ongoingNotificationText(s: ProveSession): Pair<String, String> {
     val host = runCatching { java.net.URI(s.serverUrl).host }.getOrNull() ?: "proof server"
     return Copy.notificationTitle(host) to "$circuit · keep the proof server running"
 }
+
+/**
+ * How long the prove wake lock is held, in the pre-extraction form:
+ * the prove timeout converted to milliseconds, plus a fixed 30-second
+ * grace so the lock outlives the HTTP wait it protects — a lock that
+ * expired exactly with the read timeout could let the device sleep in
+ * the gap between the proof returning and the completion notification
+ * posting. The conversion does not clamp: clamping happens when the
+ * timeout choice is made ([clampedProveTimeoutMinutes], CLAUDE-AP-30),
+ * so a stored value converts exactly (and even a zero timeout still
+ * gets the grace). Pure so the JVM tests can pin it (CLAUDE-AP-33).
+ */
+internal fun wakeLockTimeoutMs(timeoutMinutes: Int): Long = timeoutMinutes * 60_000L + 30_000L
 
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
