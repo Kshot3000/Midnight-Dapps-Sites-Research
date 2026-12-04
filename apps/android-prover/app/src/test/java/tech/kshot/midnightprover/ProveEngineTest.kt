@@ -30,11 +30,22 @@ class ProveEngineTest {
     }
     @After fun tearDown() { server.shutdown() }
 
-    private val url get() = server.url("/").toString().trimEnd('/')
+    /** The mainnet candidate accepts numeric loopback only, so its URL is 127.0.0.1, not localhost. */
+    private val url get() = if (BuildConfig.MAINNET_CANDIDATE) "http://127.0.0.1:${server.port}"
+        else server.url("/").toString().trimEnd('/')
+
+    /** In the mainnet variant prove() preflights /version, /proof-versions and /ready first. */
+    private fun enqueuePreflight() {
+        if (!BuildConfig.MAINNET_CANDIDATE) return
+        server.enqueue(MockResponse().setBody("9.0.2"))
+        server.enqueue(MockResponse().setBody("[\"V3\"]"))
+        server.enqueue(MockResponse().setBody("""{"status":"ok","jobsProcessing":0,"jobsPending":0,"jobCapacity":10}"""))
+    }
 
     private fun ProveEngine.awaitDone() = runBlocking { withTimeout(5_000) { session.first { !it.isRunning } } }
 
     @Test fun successIsRecordedAndPersisted() {
+        enqueuePreflight()
         server.enqueue(MockResponse().setBody(Buffer().write(proof)))
         val engine = ProveEngine(store)
         assertTrue(engine.start(Fixtures.dustSpendHex, url, ClientTimeouts()))
@@ -43,11 +54,18 @@ class ProveEngineTest {
         assertEquals(proof.size, done.proofBytes)
         assertEquals("midnight/dust/spend", engine.history.value.first().circuit)
         assertTrue(engine.history.value.first().success)
-        // A fresh engine (new process) still has the result and the history.
+        // A fresh engine (new process) still has the result and the history —
+        // except in the mainnet candidate, which persists nothing at all:
+        // a fresh process there starts clean, and that is the boundary.
         val again = ProveEngine(store)
-        assertEquals(JobState.DONE, again.session.value.state)
-        assertEquals(done.proofHex, again.session.value.proofHex)
-        assertEquals(1, again.history.value.size)
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            assertEquals(JobState.IDLE, again.session.value.state)
+            assertEquals(0, again.history.value.size)
+        } else {
+            assertEquals(JobState.DONE, again.session.value.state)
+            assertEquals(done.proofHex, again.session.value.proofHex)
+            assertEquals(1, again.history.value.size)
+        }
     }
 
     @Test fun failureKeepsItsKind() {
@@ -75,6 +93,18 @@ class ProveEngineTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val engine = ProveEngine(store)
         engine.start(Fixtures.dustSpendHex, url, ClientTimeouts(proveReadMs = 60_000))
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // The candidate persists nothing, so a process death loses the
+            // job entirely: no session on disk, nothing to mark interrupted,
+            // no payload kept for a retry. That loss is the stated boundary.
+            assertEquals(JobState.IDLE, store.loadSession().state)
+            val revived = ProveEngine(store)
+            assertEquals(JobState.IDLE, revived.session.value.state)
+            assertEquals("", revived.session.value.payloadHex)
+            assertTrue(revived.history.value.isEmpty())
+            engine.cancel()
+            return
+        }
         assertEquals(JobState.PROVING, store.loadSession().state) // persisted synchronously
         // Simulate the process being killed: a new engine reads the same store.
         val revived = ProveEngine(store)
@@ -133,6 +163,7 @@ class ProveEngineTest {
     /** clearHistory() empties the history in memory AND on disk, and does
      *  not touch the finished session or its proof. */
     @Test fun clearHistoryEmptiesPersistedHistoryButKeepsSession() {
+        enqueuePreflight()
         server.enqueue(MockResponse().setBody(Buffer().write(proof)))
         val engine = ProveEngine(store)
         engine.start(Fixtures.dustSpendHex, url, ClientTimeouts())
@@ -144,7 +175,11 @@ class ProveEngineTest {
         assertEquals(done.proofHex, engine.session.value.proofHex)
         val again = ProveEngine(store)
         assertTrue(again.history.value.isEmpty())
-        assertEquals(JobState.DONE, again.session.value.state)
+        // In the mainnet candidate the session was never persisted either.
+        assertEquals(
+            if (BuildConfig.MAINNET_CANDIDATE) JobState.IDLE else JobState.DONE,
+            again.session.value.state
+        )
     }
 
     /** History is capped at MAX_HISTORY when saved: the newest records
@@ -156,6 +191,12 @@ class ProveEngineTest {
         }
         store.saveHistory(records)
         val loaded = store.loadHistory()
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // The candidate never writes history to disk, so there is
+            // nothing to cap: a save is a no-op and a load is empty.
+            assertTrue(loaded.isEmpty())
+            return
+        }
         assertEquals(ProverStore.MAX_HISTORY, loaded.size)
         assertEquals("tx1", loaded.first().txPreview)
         assertEquals("tx50", loaded.last().txPreview)
@@ -179,6 +220,7 @@ class ProveEngineTest {
         idle.cancel()
         assertEquals(JobState.IDLE, idle.session.value.state)
         assertTrue(idle.history.value.isEmpty())
+        enqueuePreflight()
         server.enqueue(MockResponse().setBody(Buffer().write(proof)))
         val engine = ProveEngine(store)
         engine.start(Fixtures.dustSpendHex, url, ClientTimeouts())
@@ -230,6 +272,14 @@ class ProveEngineTest {
             failure = FailureInfo("QueueFull", "Queue is full", "try again later")
         ))
         val s = store.loadSession()
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // saveSession is a no-op in the candidate and loadSession never
+            // reads the disk: the stored failure simply does not exist.
+            assertEquals(JobState.IDLE, s.state)
+            assertEquals("", s.payloadHex)
+            assertEquals(null, s.failure)
+            return
+        }
         assertEquals(JobState.FAILED, s.state)
         assertEquals("00ff", s.payloadHex); assertEquals(url, s.serverUrl)
         assertEquals("QueueFull", s.failure?.kind)

@@ -153,9 +153,18 @@ class ProofServerClient(
                 throw ProveException.BadResponse("Expected a complete Midnight proving payload up to 2 MiB.")
             }
             val preflight = status()
+            // Keep the distinct failure kinds distinct: an unreachable
+            // server, a timeout, a 429/503 from the status sweep are the
+            // same failures the testnet path reports, not a generic
+            // bad response. Only a reachable server that fails the
+            // mainnet gate itself (wrong version, not ready, no V3)
+            // collapses to BadResponse below. Failures that carry a raw
+            // server body (Http, Rejected) keep their kind but not the
+            // body — the same hiding the /prove path below applies.
+            preflight.failure?.let { throw hideServerBody(it) }
+            if (preflight.queueFull) throw ProveException.QueueFull()
             val versions = preflight.proofVersions.orEmpty().trim()
-            if (!preflight.versionMatches || !preflight.ready || preflight.queueFull ||
-                preflight.failure != null ||
+            if (!preflight.versionMatches || !preflight.ready ||
                 !versions.matches(Regex("""\[\s*"V[0-9]+"(?:\s*,\s*"V[0-9]+")*\s*]""")) ||
                 !versions.removeSurrounding("[", "]").split(",").any { it.trim() == "\"V3\"" }) {
                 throw ProveException.BadResponse("Expected a ready local proof server 9.0.2 with V3 support.")
@@ -182,7 +191,7 @@ class ProofServerClient(
                     }
                     bytes
                 } else {
-                    val body = if (mainnetCandidate) "Server details hidden for private inputs." else conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    val body = if (mainnetCandidate) SERVER_DETAILS_HIDDEN else conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                     throw classifyHttp(code, body)
                 }
             }
@@ -192,6 +201,17 @@ class ProofServerClient(
             if (proveConnection === conn) proveConnection = null
             conn.disconnect()
         }
+    }
+
+    /**
+     * Mainnet mode never surfaces a raw server error body (it can echo
+     * private inputs). The failure KIND is preserved; only the body a
+     * kind carries is replaced with the fixed hidden-details text.
+     */
+    private fun hideServerBody(e: ProveException): ProveException = when (e) {
+        is ProveException.Http -> ProveException.Http(e.code, SERVER_DETAILS_HIDDEN)
+        is ProveException.Rejected -> ProveException.Rejected(SERVER_DETAILS_HIDDEN)
+        else -> e
     }
 
     /** Runs blocking I/O so coroutine cancellation disconnects the socket at once. */
@@ -239,6 +259,9 @@ class ProofServerClient(
     }
 
     companion object {
+        /** Fixed replacement for server error bodies in mainnet mode. */
+        const val SERVER_DETAILS_HIDDEN = "Server details hidden for private inputs."
+
         /** Joe nit 4: drop non-printable bytes the server sometimes puts in 400 bodies. */
         fun sanitizeServerMessage(body: String): String =
             body.filter { it == '\t' || it == '\n' || it == '\r' || it.code in 32..126 }
