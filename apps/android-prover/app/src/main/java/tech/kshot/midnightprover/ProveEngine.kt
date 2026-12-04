@@ -43,6 +43,26 @@ data class ProveSession(
     val isRunning: Boolean get() = state == JobState.PROVING
 }
 
+/**
+ * What a session loaded from disk becomes on launch, in the
+ * pre-extraction form: a session still PROVING when the process died
+ * is INTERRUPTED — finished at the recovery moment, with the
+ * interrupted failure (kind "Interrupted", title "Proof interrupted",
+ * the [Copy.ERR_INTERRUPTED] message) replacing any stored failure —
+ * while its payload, server, start time and any proof are kept so the
+ * job can be retried with one tap. Every other state (IDLE, DONE,
+ * FAILED, CANCELLED, and an already-INTERRUPTED session) is returned
+ * unchanged, its finish time and failure untouched. The history
+ * record and the re-save stay in [ProveEngine]'s recover step. Pure
+ * (the clock is passed in) so the JVM tests can pin it (CLAUDE-AP-32).
+ */
+internal fun recoveredSession(s: ProveSession, nowMillis: Long): ProveSession =
+    if (s.state == JobState.PROVING) s.copy(
+        state = JobState.INTERRUPTED,
+        finishedAtMillis = nowMillis,
+        failure = FailureInfo("Interrupted", "Proof interrupted", Copy.ERR_INTERRUPTED)
+    ) else s
+
 /** User settings, persisted. */
 data class ProverSettings(
     val baseUrl: String = ProofJobInput.DEFAULT_BASE_URL,
@@ -181,13 +201,7 @@ class ProveEngine(
 
     private fun recover(s: ProveSession): ProveSession =
         if (s.state == JobState.PROVING) {
-            val r = s.copy(
-                state = JobState.INTERRUPTED,
-                finishedAtMillis = System.currentTimeMillis(),
-                failure = FailureInfo(
-                    "Interrupted", "Proof interrupted", Copy.ERR_INTERRUPTED
-                )
-            )
+            val r = recoveredSession(s, System.currentTimeMillis())
             recordHistory(r, success = false, detail = r.failure?.title ?: "Proof interrupted")
             store.saveSession(r)
             r
