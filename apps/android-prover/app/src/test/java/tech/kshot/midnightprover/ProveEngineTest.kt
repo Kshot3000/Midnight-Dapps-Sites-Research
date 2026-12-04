@@ -171,6 +171,72 @@ class ProveEngineTest {
         assertTrue(ProveEngine(store).history.value.isEmpty())
     }
 
+    /** cancel() only acts on a running job: on an idle engine it changes
+     *  nothing and records nothing, and after a job finishes it must not
+     *  rewrite the terminal state or add a second history row. */
+    @Test fun cancelWhenNotProvingIsNoOp() {
+        val idle = ProveEngine(store)
+        idle.cancel()
+        assertEquals(JobState.IDLE, idle.session.value.state)
+        assertTrue(idle.history.value.isEmpty())
+        server.enqueue(MockResponse().setBody(Buffer().write(proof)))
+        val engine = ProveEngine(store)
+        engine.start(Fixtures.dustSpendHex, url, ClientTimeouts())
+        val done = engine.awaitDone()
+        assertEquals(JobState.DONE, done.state); assertEquals(1, engine.history.value.size)
+        engine.cancel()
+        assertEquals(JobState.DONE, engine.session.value.state)
+        assertEquals(done.proofHex, engine.session.value.proofHex)
+        assertEquals(1, engine.history.value.size)
+        assertEquals("PROVEN", engine.history.value.first().outcome)
+    }
+
+    /** The P0-5 settings guard on load: an off-phone http URL is reset to
+     *  the loopback default even WITH the off-phone opt-in on — off-phone
+     *  must be https, and the opt-in alone never makes plain http usable. */
+    @Test fun storedOffPhoneHttpWithOptInStillResetsToDefault() {
+        store.saveSettings(ProverSettings(baseUrl = "http://192.168.1.20:6300", allowOffPhone = true))
+        assertEquals(ProofJobInput.DEFAULT_BASE_URL, store.loadSettings().baseUrl)
+    }
+
+    /** The same guard honours what it should: an off-phone https URL with
+     *  the opt-in on survives a reload, and a loopback http URL needs no
+     *  opt-in at all. */
+    @Test fun storedHonouredUrlsSurviveLoad() {
+        store.saveSettings(ProverSettings(baseUrl = "https://prover.example.org:6300", allowOffPhone = true))
+        assertEquals("https://prover.example.org:6300", store.loadSettings().baseUrl)
+        store.saveSettings(ProverSettings(baseUrl = "http://localhost:6300", allowOffPhone = false))
+        assertEquals("http://localhost:6300", store.loadSettings().baseUrl)
+    }
+
+    /** A stored URL that is not a usable address at all (spaces, no host)
+     *  is reset to the default on load instead of reaching the client. */
+    @Test fun storedGarbageUrlResetsToDefault() {
+        store.saveSettings(ProverSettings(baseUrl = "http://host name:6300", allowOffPhone = true))
+        assertEquals(ProofJobInput.DEFAULT_BASE_URL, store.loadSettings().baseUrl)
+    }
+
+    /** Session persistence edges: an unknown stored job.state (written by
+     *  a newer/older build or damaged prefs) loads as IDLE instead of
+     *  crashing, and a stored failure reconstructs kind/title/message. */
+    @Test fun corruptSessionStateLoadsAsIdleAndFailureReconstructs() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.getSharedPreferences("prover", android.content.Context.MODE_PRIVATE)
+            .edit().putString("job.state", "BOGUS").commit()
+        assertEquals(JobState.IDLE, store.loadSession().state)
+        store.saveSession(ProveSession(
+            state = JobState.FAILED, payloadHex = "00ff", serverUrl = url,
+            startedAtMillis = 10, finishedAtMillis = 20,
+            failure = FailureInfo("QueueFull", "Queue is full", "try again later")
+        ))
+        val s = store.loadSession()
+        assertEquals(JobState.FAILED, s.state)
+        assertEquals("00ff", s.payloadHex); assertEquals(url, s.serverUrl)
+        assertEquals("QueueFull", s.failure?.kind)
+        assertEquals("Queue is full", s.failure?.title)
+        assertEquals("try again later", s.failure?.message)
+    }
+
     @Test fun settingsRoundTrip() {
         store.saveSettings(ProverSettings(baseUrl = "https://10.0.0.2:6300", proveTimeoutMinutes = 30, reduceMotion = true, keepScreenOn = false, onboardingDone = true, allowOffPhone = true))
         val s = store.loadSettings()
