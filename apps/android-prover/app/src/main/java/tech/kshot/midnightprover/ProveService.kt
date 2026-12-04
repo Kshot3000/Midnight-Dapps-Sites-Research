@@ -63,8 +63,7 @@ class ProveService : Service() {
     }
 
     private fun startInForeground(n: Notification) {
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
-        ServiceCompat.startForeground(this, ONGOING_ID, n, type)
+        ServiceCompat.startForeground(this, ONGOING_ID, n, foregroundServiceType(Build.VERSION.SDK_INT))
     }
 
     private fun ongoing(s: ProveSession): Notification {
@@ -206,6 +205,18 @@ internal fun wakeLockTimeoutMs(timeoutMinutes: Int): Long = timeoutMinutes * 60_
  */
 internal fun canPostCompletionNotification(sdkInt: Int, permissionGranted: Boolean): Boolean =
     sdkInt < 33 || permissionGranted
+
+/**
+ * Which foreground-service type the ongoing prove notification is
+ * posted with, in the pre-extraction form: typed foreground services
+ * arrived in API 29 (Android 10, Q), so on 29 and above the service
+ * declares DATA_SYNC — the type its manifest entry and Android 14's
+ * requirements expect for a long network wait — and below 29 it
+ * passes 0, the only value older Android accepts for an untyped
+ * foreground service. Pure so the JVM tests can pin it (CLAUDE-AP-35).
+ */
+internal fun foregroundServiceType(sdkInt: Int): Int =
+    if (sdkInt >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
 
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
