@@ -80,7 +80,7 @@ class ProveService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setUsesChronometer(true)
-            .setWhen(if (s.startedAtMillis > 0) s.startedAtMillis else System.currentTimeMillis())
+            .setWhen(ongoingNotificationWhen(s.startedAtMillis, System.currentTimeMillis()))
             .setProgress(0, 0, true)
             .setContentIntent(openApp())
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, Copy.CANCEL, cancel)
@@ -238,6 +238,18 @@ internal fun proveServiceStartDecision(action: String?, isRunning: Boolean): Pro
     !isRunning -> ProveServiceStartDecision.STOP
     else -> ProveServiceStartDecision.RUN
 }
+
+/**
+ * What timestamp the ongoing notification's chronometer counts from,
+ * in the pre-extraction form: the session's recorded start time when
+ * it carries one (strictly positive — a real prove stamps it when the
+ * job starts), otherwise the current time supplied by the caller, so
+ * a session with no recorded start (0, or a negative placeholder)
+ * counts from "now" instead of from the epoch. Pure so the JVM tests
+ * can pin it (CLAUDE-AP-37).
+ */
+internal fun ongoingNotificationWhen(startedAtMillis: Long, nowMillis: Long): Long =
+    if (startedAtMillis > 0) startedAtMillis else nowMillis
 
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
