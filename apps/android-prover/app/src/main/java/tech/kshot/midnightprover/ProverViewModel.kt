@@ -89,7 +89,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     private val local = MutableStateFlow(
         LocalState(
             settings = store.loadSettings(),
-            draft = saved.get<String>(KEY_DRAFT) ?: "",
+            draft = if (BuildConfig.MAINNET_CANDIDATE) "" else saved.get<String>(KEY_DRAFT) ?: "",
             urlDraft = saved.get<String>(KEY_URL_DRAFT) ?: store.loadSettings().baseUrl
         )
     )
@@ -122,7 +122,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         documentImport = null
         local.update { it.copy(draft = text, importMessage = "") }
         // Bundles are size-limited; very large payloads are kept only in memory/engine files.
-        saved[KEY_DRAFT] = if (text.length <= MAX_SAVED_DRAFT) text else null
+        saved[KEY_DRAFT] = if (!BuildConfig.MAINNET_CANDIDATE && text.length <= MAX_SAVED_DRAFT) text else null
     }
 
     /** Imports bytes from a file/share: raw proving payloads become hex; hex text is kept. */
@@ -164,6 +164,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     fun loadSample() {
+        if (BuildConfig.MAINNET_CANDIDATE) return
         val bytes = getApplication<Application>().assets.open(SAMPLE_ASSET).use { it.readBytes() }
         importPayload(bytes, "the bundled sample")
         local.update { it.copy(importMessage = "Loaded the sample DUST-spend payload (captured on a local devnet, not testnet or mainnet). Proving it tests your server end to end.") }
@@ -219,6 +220,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** Commits the URL draft if valid. Returns false (and keeps the draft) when invalid. */
     fun saveUrl(): Boolean {
         val draft = local.value.urlDraft
+        if (BuildConfig.MAINNET_CANDIDATE && ProofJobInput.mainnetBaseUrlError(draft) != null) return false
         if (ProofJobInput.baseUrlError(draft, local.value.settings.allowOffPhone) != null) return false
         if (engine.session.value.isRunning) return false
         val url = ProofJobInput.normaliseBaseUrl(draft)
@@ -248,6 +250,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** P0-5 opt-in. Turning it off snaps the server back to this phone. */
     fun setAllowOffPhone(on: Boolean) {
+        if (BuildConfig.MAINNET_CANDIDATE) return
         if (engine.session.value.isRunning) return
         updateSettings { it.copy(allowOffPhone = on) }
         if (!on && !ProofJobInput.isLocalhost(local.value.settings.baseUrl)) resetUrl()

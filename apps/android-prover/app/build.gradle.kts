@@ -15,6 +15,7 @@ android {
         targetSdk = 35
         versionCode = 13
         versionName = "0.8.2"
+        buildConfigField("boolean", "MAINNET_CANDIDATE", "false")
     }
 
     // CLAUDE-AP-9: every build signs with the project's committed
@@ -40,6 +41,17 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("sideload")
+        }
+    }
+    buildTypes {
+        create("mainnet") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".mainnet"
+            versionNameSuffix = "-mainnet-candidate"
+            buildConfigField("boolean", "MAINNET_CANDIDATE", "true")
+            signingConfig = null
+            isDebuggable = false
         }
     }
     buildFeatures {

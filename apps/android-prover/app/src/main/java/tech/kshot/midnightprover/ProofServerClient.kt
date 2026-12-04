@@ -145,8 +145,23 @@ class ProofServerClient(
      * Throws a [ProveException] on failure, or CancellationException when the
      * calling coroutine is cancelled (the connection is dropped immediately).
      */
-    suspend fun prove(payload: ByteArray): ByteArray = withContext(Dispatchers.IO) {
-        val conn = URL("$baseUrl/prove").openConnection() as HttpURLConnection
+    suspend fun prove(payload: ByteArray, mainnetCandidate: Boolean = false): ByteArray = withContext(Dispatchers.IO) {
+        if (mainnetCandidate) {
+            ProofJobInput.mainnetBaseUrlError(baseUrl)?.let { throw ProveException.BadResponse(it) }
+            if (payload.size > 2 * 1024 * 1024 || !PayloadInspector.inspect(payload).headerOk ||
+                payload.size <= PayloadInspector.PROVE_HEADER.length) {
+                throw ProveException.BadResponse("Expected a complete Midnight proving payload up to 2 MiB.")
+            }
+            val preflight = status()
+            val versions = preflight.proofVersions.orEmpty().trim()
+            if (!preflight.versionMatches || !preflight.ready || preflight.queueFull ||
+                preflight.failure != null ||
+                !versions.matches(Regex("""\[\s*"V[0-9]+"(?:\s*,\s*"V[0-9]+")*\s*]""")) ||
+                !versions.removeSurrounding("[", "]").split(",").any { it.trim() == "\"V3\"" }) {
+                throw ProveException.BadResponse("Expected a ready local proof server 9.0.2 with V3 support.")
+            }
+        }
+        val conn = openConnection("/prove")
         proveConnection = conn
         try {
             runInterruptible(conn) {
@@ -167,7 +182,7 @@ class ProofServerClient(
                     }
                     bytes
                 } else {
-                    val body = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                    val body = if (mainnetCandidate) "Server details hidden for private inputs." else conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                     throw classifyHttp(code, body)
                 }
             }
@@ -194,8 +209,15 @@ class ProofServerClient(
             worker.start()
         }
 
+    private fun openConnection(path: String): HttpURLConnection {
+        val url = URL(baseUrl + path)
+        val connection = if (ProofJobInput.isLocalhost(baseUrl)) url.openConnection(java.net.Proxy.NO_PROXY)
+            else url.openConnection()
+        return (connection as HttpURLConnection).apply { instanceFollowRedirects = false; useCaches = false }
+    }
+
     private fun getRaw(path: String): Pair<Int, String> {
-        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
+        val conn = openConnection(path)
         try {
             conn.requestMethod = "GET"
             conn.connectTimeout = timeouts.connectMs

@@ -271,7 +271,7 @@ private fun JobEditor(
                     }
                 }, icon = Icons.Filled.Create, modifier = Modifier.testTag("paste"))
                 GhostButton("Import file", onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.testTag("import-file"))
-                GhostButton("Try sample", onClick = {
+                if (!BuildConfig.MAINNET_CANDIDATE) GhostButton("Try sample", onClick = {
                     editHex = false
                     showSources = false
                     vm.loadSample()

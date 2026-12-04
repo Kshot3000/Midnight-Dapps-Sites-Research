@@ -110,6 +110,7 @@ class ProverStore(context: Context) {
     }.getOrDefault(emptyList())
 
     fun saveHistory(history: List<JobRecord>) {
+        if (BuildConfig.MAINNET_CANDIDATE) return
         val arr = JSONArray()
         history.take(MAX_HISTORY).forEach { r ->
             arr.put(JSONObject().apply {
@@ -124,6 +125,7 @@ class ProverStore(context: Context) {
     /** Written synchronously (commit) so a kill right after start still finds the job. */
     @android.annotation.SuppressLint("ApplySharedPref") // commit(): the job must be on disk before Android can kill the process.
     fun saveSession(s: ProveSession) {
+        if (BuildConfig.MAINNET_CANDIDATE) return
         if (s.payloadHex.isNotEmpty()) payloadFile.writeText(s.payloadHex) else payloadFile.delete()
         if (s.proofHex.isNotEmpty()) proofFile.writeText(s.proofHex) else proofFile.delete()
         val f = s.failure
@@ -139,6 +141,7 @@ class ProverStore(context: Context) {
     }
 
     fun loadSession(): ProveSession {
+        if (BuildConfig.MAINNET_CANDIDATE) return ProveSession()
         val state = runCatching { JobState.valueOf(prefs.getString("job.state", "IDLE")!!) }.getOrDefault(JobState.IDLE)
         val kind = prefs.getString("job.failKind", null)
         return ProveSession(
@@ -214,7 +217,7 @@ class ProveEngine(
         client = c
         set(ProveSession(JobState.PROVING, clean, baseUrl, startedAt))
         job = scope.launch {
-            val result = runCatching { c.prove(HexCodec.hexToBytes(clean)) }
+            val result = runCatching { c.prove(HexCodec.hexToBytes(clean), BuildConfig.MAINNET_CANDIDATE) }
             val now = System.currentTimeMillis()
             val current = _session.value
             if (current.state != JobState.PROVING) return@launch // cancelled meanwhile

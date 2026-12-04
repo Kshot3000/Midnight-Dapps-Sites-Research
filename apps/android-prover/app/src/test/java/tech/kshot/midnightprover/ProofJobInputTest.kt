@@ -30,6 +30,14 @@ class ProofJobInputTest {
         assertEquals("00ffaa", ProofJobInput.cleanHex(" 00 FF\naA "))
     }
 
+    @Test fun mainnetRequiresNumericLoopback() {
+        assertNull(ProofJobInput.mainnetBaseUrlError("http://127.0.0.1:6300"))
+        assertNull(ProofJobInput.mainnetBaseUrlError("http://[::1]:6300"))
+        assertNotNull(ProofJobInput.mainnetBaseUrlError("https://example.org"))
+        assertNotNull(ProofJobInput.mainnetBaseUrlError("http://localhost:6300"))
+        assertNotNull(ProofJobInput.mainnetBaseUrlError("http://127.0.0.1:6300/prove"))
+    }
+
     @Test fun baseUrlNormalisation() {
         assertEquals("http://127.0.0.1:6300", ProofJobInput.normaliseBaseUrl("127.0.0.1:6300/"))
         assertEquals("http://127.0.0.1:6300", ProofJobInput.normaliseBaseUrl("http://127.0.0.1:6300"))

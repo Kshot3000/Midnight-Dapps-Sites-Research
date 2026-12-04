@@ -288,7 +288,7 @@ fun ScreenHeader(overline: String, title: String, subtitle: String? = null) {
         Text(title, style = MaterialTheme.typography.headlineLarge, color = MidnightPalette.Starlight,
             modifier = Modifier.semantics { heading() })
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MidnightPalette.Moonlight)
-        MidnightChip(Copy.TESTNET_CHIP, MidnightPalette.WarningAmber, Modifier.testTag("testnet-chip"))
+        MidnightChip(if (BuildConfig.MAINNET_CANDIDATE) "Mainnet candidate · Ledger 9" else Copy.TESTNET_CHIP, MidnightPalette.WarningAmber, Modifier.testTag("testnet-chip"))
     }
 }
 
