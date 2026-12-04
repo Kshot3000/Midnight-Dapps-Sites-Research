@@ -174,8 +174,8 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     // ---- Proving ----
     /** Proves the draft; on a retry with an empty draft, re-proves the last job's payload. */
     fun prove() {
-        val last = engine.session.value.payloadHex
-        if (local.value.draft.isBlank() && last.isNotEmpty()) onDraftChange(last)
+        val resolved = proveDraft(local.value.draft, engine.session.value.payloadHex)
+        if (resolved != local.value.draft) onDraftChange(resolved)
         val started = engine.start(local.value.draft, local.value.settings.baseUrl, timeouts())
         if (started) {
             documentImport?.let {
@@ -326,6 +326,20 @@ internal fun allowOffPhoneDecision(on: Boolean, currentBaseUrl: String, isRunnin
     !on && !ProofJobInput.isLocalhost(currentBaseUrl) -> AllowOffPhoneDecision.SnapBack
     else -> AllowOffPhoneDecision.Keep
 }
+
+/**
+ * What pressing Prove actually proves, in the pre-extraction order: a
+ * blank draft (empty or whitespace-only — the editor may hold stray
+ * whitespace from an import) falls back to the last job's payload, so
+ * a retry after a result re-proves that payload; any non-blank draft
+ * is proved exactly as typed, even when a last payload exists; and
+ * with no last payload a blank draft stays blank (the engine then
+ * refuses it as empty). The last payload counts when it is merely
+ * non-empty — a whitespace-only stored payload is restored verbatim.
+ * Pure so the JVM tests can pin it (CLAUDE-AP-28).
+ */
+internal fun proveDraft(draft: String, lastPayloadHex: String): String =
+    if (draft.isBlank() && lastPayloadHex.isNotEmpty()) lastPayloadHex else draft
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
