@@ -37,16 +37,17 @@ class ProveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = application as ProverApplication
-        if (intent?.action == ACTION_CANCEL) {
-            app.engine.cancel()
-            return START_NOT_STICKY
-        }
         val session = app.engine.session.value
-        // A start while idle (or after the job already finished) must not
-        // post a spurious "Proof failed" notification.
-        if (!session.isRunning) {
-            stopSelf()
-            return START_NOT_STICKY
+        when (proveServiceStartDecision(intent?.action, session.isRunning)) {
+            ProveServiceStartDecision.CANCEL -> {
+                app.engine.cancel()
+                return START_NOT_STICKY
+            }
+            ProveServiceStartDecision.STOP -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ProveServiceStartDecision.RUN -> Unit
         }
         startInForeground(ongoing(session))
         acquireWakeLock(app.store.loadSettings().proveTimeoutMinutes)
@@ -217,6 +218,26 @@ internal fun canPostCompletionNotification(sdkInt: Int, permissionGranted: Boole
  */
 internal fun foregroundServiceType(sdkInt: Int): Int =
     if (sdkInt >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
+
+/** What a start command delivered to [ProveService] becomes. */
+internal enum class ProveServiceStartDecision { CANCEL, STOP, RUN }
+
+/**
+ * The decision behind [ProveService.onStartCommand], in the
+ * pre-extraction order: the cancel action is honoured first — it wins
+ * whether or not a job is running, because the notification's Cancel
+ * action must always reach the engine; a start while idle (or after
+ * the job already finished) stops the service instead of running, so
+ * it cannot post a spurious "Proof failed" notification; and any
+ * other start (a null action, or any action that is not the cancel
+ * action) runs only while a job is running. Pure so the JVM tests
+ * can pin it (CLAUDE-AP-36).
+ */
+internal fun proveServiceStartDecision(action: String?, isRunning: Boolean): ProveServiceStartDecision = when {
+    action == ProveService.ACTION_CANCEL -> ProveServiceStartDecision.CANCEL
+    !isRunning -> ProveServiceStartDecision.STOP
+    else -> ProveServiceStartDecision.RUN
+}
 
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
