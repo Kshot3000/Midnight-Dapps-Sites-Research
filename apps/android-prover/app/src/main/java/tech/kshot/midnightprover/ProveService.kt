@@ -72,12 +72,11 @@ class ProveService : Service() {
             this, 1, Intent(this, ProveService::class.java).setAction(ACTION_CANCEL),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val circuit = s.info?.keyLocation ?: "proving payload"
-        val host = runCatching { java.net.URI(s.serverUrl).host }.getOrNull() ?: "proof server"
+        val (title, text) = ongoingNotificationText(s)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_sync)
-            .setContentTitle(Copy.notificationTitle(host))
-            .setContentText("$circuit · keep the proof server running")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setUsesChronometer(true)
@@ -164,6 +163,21 @@ class ProveService : Service() {
  * "Proof failed" title and an empty body when no failure was recorded.
  * Pure so the JVM tests can pin it (CLAUDE-AP-22).
  */
+/**
+ * What the ongoing (in-progress) notification says for a running session,
+ * as (title, text). The title names the proof server's host, parsed from
+ * the session's server URL; an unparseable URL or one with no host falls
+ * back to a generic "proof server". The body names the payload's circuit
+ * key location when the payload carries one, and falls back to a generic
+ * "proving payload" when there is no payload (or none can be read from
+ * it). Pure so the JVM tests can pin it (CLAUDE-AP-23).
+ */
+internal fun ongoingNotificationText(s: ProveSession): Pair<String, String> {
+    val circuit = s.info?.keyLocation ?: "proving payload"
+    val host = runCatching { java.net.URI(s.serverUrl).host }.getOrNull() ?: "proof server"
+    return Copy.notificationTitle(host) to "$circuit · keep the proof server running"
+}
+
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
         "${JobHistoryFormat.formatBytes(s.proofBytes)} proof. Tap to copy or share it."
