@@ -251,9 +251,14 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** P0-5 opt-in. Turning it off snaps the server back to this phone. */
     fun setAllowOffPhone(on: Boolean) {
-        if (engine.session.value.isRunning) return
-        updateSettings { it.copy(allowOffPhone = on) }
-        if (!on && !ProofJobInput.isLocalhost(local.value.settings.baseUrl)) resetUrl()
+        when (allowOffPhoneDecision(on, local.value.settings.baseUrl, engine.session.value.isRunning)) {
+            AllowOffPhoneDecision.Ignored -> return
+            AllowOffPhoneDecision.Keep -> updateSettings { it.copy(allowOffPhone = on) }
+            AllowOffPhoneDecision.SnapBack -> {
+                updateSettings { it.copy(allowOffPhone = on) }
+                resetUrl()
+            }
+        }
     }
 
     /** One quiet status read (no "checking" flicker) for periodic refresh. */
@@ -302,6 +307,24 @@ internal fun saveUrlDecision(draft: String, allowOffPhone: Boolean, isRunning: B
     if (ProofJobInput.baseUrlError(draft, allowOffPhone) != null) return SaveUrlDecision.Invalid
     if (isRunning) return SaveUrlDecision.Running
     return SaveUrlDecision.Commit(ProofJobInput.normaliseBaseUrl(draft))
+}
+
+/** What toggling the off-phone opt-in becomes. */
+internal enum class AllowOffPhoneDecision { Ignored, Keep, SnapBack }
+
+/**
+ * The decision behind [ProverViewModel.setAllowOffPhone], in the
+ * pre-extraction order: while a proof is running the toggle is ignored
+ * entirely (no settings write at all); turning the opt-in ON never
+ * moves the server; turning it OFF keeps an on-phone (loopback) server
+ * as-is but snaps an off-phone server back to the loopback default, so
+ * private inputs cannot keep flowing off the phone after the opt-in is
+ * withdrawn. Pure so the JVM tests can pin it (CLAUDE-AP-27).
+ */
+internal fun allowOffPhoneDecision(on: Boolean, currentBaseUrl: String, isRunning: Boolean): AllowOffPhoneDecision = when {
+    isRunning -> AllowOffPhoneDecision.Ignored
+    !on && !ProofJobInput.isLocalhost(currentBaseUrl) -> AllowOffPhoneDecision.SnapBack
+    else -> AllowOffPhoneDecision.Keep
 }
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
