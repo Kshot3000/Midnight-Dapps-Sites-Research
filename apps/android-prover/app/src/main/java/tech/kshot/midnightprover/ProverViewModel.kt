@@ -243,7 +243,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         local.update { it.copy(settings = next) }
     }
 
-    fun setProveTimeout(minutes: Int) = updateSettings { it.copy(proveTimeoutMinutes = minutes.coerceIn(1, 120)) }
+    fun setProveTimeout(minutes: Int) = updateSettings { it.copy(proveTimeoutMinutes = clampedProveTimeoutMinutes(minutes)) }
     fun setReduceMotion(on: Boolean) = updateSettings { it.copy(reduceMotion = on) }
     fun setKeepScreenOn(on: Boolean) = updateSettings { it.copy(keepScreenOn = on) }
     fun setPrivacyCloak(on: Boolean) = updateSettings { it.copy(privacyCloak = on) }
@@ -354,6 +354,18 @@ internal fun proveDraft(draft: String, lastPayloadHex: String): String =
  */
 internal fun savedDraft(text: String): String? =
     if (text.length <= ProverViewModel.MAX_SAVED_DRAFT) text else null
+
+/**
+ * What a prove-timeout choice becomes, in the pre-extraction form:
+ * the chosen minutes clamped into 1..120 — at least one minute (a
+ * zero or negative wait would abandon every proof instantly) and at
+ * most two hours (the Settings radio choices 5/11/30/60 all sit
+ * inside the range, as does the 11-minute default, which sits just
+ * above proof server 9.0.2's own 600 s job timeout). Values inside
+ * the range pass through verbatim. Pure so the JVM tests can pin it
+ * (CLAUDE-AP-30).
+ */
+internal fun clampedProveTimeoutMinutes(minutes: Int): Int = minutes.coerceIn(1, 120)
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
