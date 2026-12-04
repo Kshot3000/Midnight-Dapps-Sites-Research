@@ -113,7 +113,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         val importMessage: String = ""
     )
 
-    private fun timeouts() = ClientTimeouts(proveReadMs = local.value.settings.proveTimeoutMinutes * 60_000)
+    private fun timeouts() = clientTimeoutsFor(local.value.settings.proveTimeoutMinutes)
 
     // ---- Draft / import ----
     fun onDraftChange(text: String) {
@@ -366,6 +366,20 @@ internal fun savedDraft(text: String): String? =
  * (CLAUDE-AP-30).
  */
 internal fun clampedProveTimeoutMinutes(minutes: Int): Int = minutes.coerceIn(1, 120)
+
+/**
+ * What a stored prove-timeout becomes for the HTTP client, in the
+ * pre-extraction form: the minutes converted to milliseconds as the
+ * prove read timeout, with the connect and status-read timeouts left
+ * at the [ClientTimeouts] defaults (a slow proof must not make the
+ * health check slow to notice a dead server). The conversion itself
+ * does not clamp — clamping happens when the choice is made
+ * ([clampedProveTimeoutMinutes], CLAUDE-AP-30), so a value already in
+ * settings converts exactly. Pure so the JVM tests can pin it
+ * (CLAUDE-AP-31).
+ */
+internal fun clientTimeoutsFor(proveTimeoutMinutes: Int): ClientTimeouts =
+    ClientTimeouts(proveReadMs = proveTimeoutMinutes * 60_000)
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
