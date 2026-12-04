@@ -69,7 +69,7 @@ fun StarfieldBackground(modifier: Modifier = Modifier, animate: Boolean = true) 
         List(52) { Triple(rnd.nextFloat(), rnd.nextFloat(), 0.45f + rnd.nextFloat() * 0.55f) }
     }
     val orbitScales = remember { listOf(0.48f, 0.72f, 0.96f) }
-    val phase = if (reduce) 1.2f else {
+    val phase = if (reduce) null else {
         val transition = rememberInfiniteTransition(label = "twinkle")
         transition.animateFloat(
             0f, 6.28318f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "phase"
