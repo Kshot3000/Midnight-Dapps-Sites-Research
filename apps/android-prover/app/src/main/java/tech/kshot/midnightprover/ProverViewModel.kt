@@ -128,17 +128,9 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** Imports bytes from a file/share: raw proving payloads become hex; hex text is kept. */
     fun importPayload(bytes: ByteArray, source: String) {
         if (engine.session.value.isRunning) return
-        val asText = runCatching { String(bytes, Charsets.US_ASCII) }.getOrDefault("")
-        val hex = if (ProofJobInput.validationError(asText) == null) ProofJobInput.cleanHex(asText) else HexCodec.bytesToHex(bytes)
+        val (hex, message) = importedPayload(bytes, source)
         onDraftChange(hex)
-        val info = PayloadInspector.inspectHex(hex)
-        local.update {
-            it.copy(importMessage = when {
-                info == null -> "Imported from $source, but it isn't a usable payload."
-                info.headerOk -> "Imported ${JobHistoryFormat.formatBytes(info.sizeBytes)} from $source."
-                else -> "Imported from $source — it doesn't start with a Midnight proving-payload header, so the server may reject it."
-            })
-        }
+        local.update { it.copy(importMessage = message) }
     }
 
     fun importFailed(message: String) {
@@ -293,3 +285,26 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
+
+/**
+ * What an imported byte blob becomes, as (draft hex, user message).
+ * Bytes that are themselves valid hex text are kept as hex (cleaned:
+ * whitespace and any 0x prefix stripped, lower-cased); anything else is
+ * treated as a raw proving payload and hex-encoded byte for byte. The
+ * message then follows what can be read from the resulting payload:
+ * nothing usable (not even valid hex after the conversion), a payload
+ * with the Midnight proving-payload header (named with its size), or a
+ * payload without that header (imported, but the server may reject it).
+ * Pure so the JVM tests can pin it (CLAUDE-AP-24).
+ */
+internal fun importedPayload(bytes: ByteArray, source: String): Pair<String, String> {
+    val asText = runCatching { String(bytes, Charsets.US_ASCII) }.getOrDefault("")
+    val hex = if (ProofJobInput.validationError(asText) == null) ProofJobInput.cleanHex(asText) else HexCodec.bytesToHex(bytes)
+    val info = PayloadInspector.inspectHex(hex)
+    val message = when {
+        info == null -> "Imported from $source, but it isn't a usable payload."
+        info.headerOk -> "Imported ${JobHistoryFormat.formatBytes(info.sizeBytes)} from $source."
+        else -> "Imported from $source — it doesn't start with a Midnight proving-payload header, so the server may reject it."
+    }
+    return hex to message
+}
