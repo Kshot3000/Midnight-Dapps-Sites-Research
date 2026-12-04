@@ -1,4 +1,4 @@
-# Midnight Prover — Android app (v0.8.1)
+# Midnight Prover — Android app (v0.8.2)
 
 An Android client for Midnight's official proof server: it sends one
 proving payload to the server and gets the proof back. The goal is to run
@@ -8,7 +8,7 @@ Mission context: help take the Midnight ZK prover mobile, building on the
 same proof-server line this team verified on Windows (Proof Station) and
 in the cloud.
 
-This is the Fold7 sideload build (versionCode 12). Sideloading and the
+This is the Fold7 sideload build (versionCode 13). Sideloading and the
 first on-device run stay the owner's supervised step.
 
 ## Design — Route 3 (CLAUDE-AP-1 verdict)
@@ -81,6 +81,31 @@ The app stores no cloud backup (`android:allowBackup="false"`, with
 - TalkBack labels on the tab icons, live announcements, a starfield that
   pauses during proofs, and "Check server" no longer hiding the proof.
 - Android Gradle Plugin 8.7.3 (Gradle 8.9, compileSdk 35).
+
+## What v0.8.2 changes (GROK-23)
+
+Import-surface hardening by the Grok swarm (Victor), merged in
+PR #131 — this release ships that already-merged work; the
+proof-server client and circuit protocol are unchanged:
+
+- Payload imports accept `content://` only. The `file` scheme and
+  the `BROWSABLE` category are gone from both `ACTION_VIEW`
+  intent-filters, and `importDocument` refuses any non-`content://`
+  URI in code as well — another app can no longer point a `file://`
+  view at this app's own private files (shared preferences, drafts).
+  A refused import explains itself and leaves the current draft
+  intact. Covered by a new Kotlin unit test (`ImportSchemeTest`)
+  and a root guard test (`tests/android-prover-import-surface.test.mjs`).
+- The off-phone wording is finished: no copy in the app or the
+  READMEs describes an off-phone server as a "cloud" server any
+  more. An off-phone server is still an explicit Settings opt-in
+  and must use https; the setup README now correctly points at the
+  Settings tab for that opt-in.
+
+v0.8.2 installs in place over v0.8.1 (same stable sideload key,
+CLAUDE-AP-9) — no uninstall needed. Proof server **9.0.2** is
+still required. No phone timings are claimed: this release is
+verified by CI and the JVM (Robolectric/Compose) test suite only.
 
 ## What v0.8.1 fixes (CLAUDE-AP-9)
 
