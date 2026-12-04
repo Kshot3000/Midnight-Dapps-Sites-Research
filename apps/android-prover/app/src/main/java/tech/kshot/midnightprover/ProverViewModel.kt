@@ -156,14 +156,9 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
                 }
             }
             documentImport = null
-            val bytes = result.getOrNull()
-            when {
-                result.isFailure -> importFailed("Couldn't read $source.")
-                bytes == null -> importFailed("Couldn't open $source.")
-                bytes.size > MainActivity.MAX_IMPORT_BYTES -> importFailed(
-                    "That file from $source is larger than ${MainActivity.MAX_IMPORT_BYTES / (1024 * 1024)} MB, so it wasn't imported."
-                )
-                else -> importPayload(bytes, source)
+            when (val outcome = importReadOutcome(result, source)) {
+                is ImportReadOutcome.Failed -> importFailed(outcome.message)
+                is ImportReadOutcome.Ready -> importPayload(outcome.bytes, source)
             }
         }
     }
@@ -285,6 +280,33 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)
+
+/** What a finished document read becomes: bytes to import, or the failure message to show. */
+internal sealed interface ImportReadOutcome {
+    data class Ready(val bytes: ByteArray) : ImportReadOutcome
+    data class Failed(val message: String) : ImportReadOutcome
+}
+
+/**
+ * The decision after a document import's stream read finishes, in the
+ * pre-extraction order: a read that threw is "couldn't read" (checked
+ * first — a failed read also yields no bytes, so it must win over the
+ * null case), a stream that opened to nothing is "couldn't open", a
+ * read past the import cap is refused with the cap named in MB, and
+ * anything at or under the cap is imported byte for byte. Pure so the
+ * JVM tests can pin it (CLAUDE-AP-25).
+ */
+internal fun importReadOutcome(result: Result<ByteArray?>, source: String): ImportReadOutcome {
+    val bytes = result.getOrNull()
+    return when {
+        result.isFailure -> ImportReadOutcome.Failed("Couldn't read $source.")
+        bytes == null -> ImportReadOutcome.Failed("Couldn't open $source.")
+        bytes.size > MainActivity.MAX_IMPORT_BYTES -> ImportReadOutcome.Failed(
+            "That file from $source is larger than ${MainActivity.MAX_IMPORT_BYTES / (1024 * 1024)} MB, so it wasn't imported."
+        )
+        else -> ImportReadOutcome.Ready(bytes)
+    }
+}
 
 /**
  * What an imported byte blob becomes, as (draft hex, user message).
