@@ -94,6 +94,83 @@ class ProveEngineTest {
         assertEquals(0, server.requestCount)
     }
 
+    /** A second start while a job is running is refused BEFORE payload
+     *  validation: even an invalid second payload must not replace the
+     *  running session with a FAILED one, and no second request is sent. */
+    @Test fun secondStartWhileProvingIsIgnored() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val engine = ProveEngine(store)
+        assertTrue(engine.start(Fixtures.dustSpendHex, url, ClientTimeouts(proveReadMs = 60_000)))
+        Thread.sleep(200)
+        assertFalse(engine.start("zz", url, ClientTimeouts()))
+        assertEquals(JobState.PROVING, engine.session.value.state)
+        assertEquals(Fixtures.dustSpendHex, engine.session.value.payloadHex)
+        assertEquals(1, server.requestCount)
+        engine.cancel()
+    }
+
+    /** dismiss() never disturbs a running job; once the job is terminal it
+     *  clears the session (persisted) but keeps the recorded history. */
+    @Test fun dismissWhileProvingIsNoOpAndAfterCancelClearsSessionOnly() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val engine = ProveEngine(store)
+        engine.start(Fixtures.dustSpendHex, url, ClientTimeouts(proveReadMs = 60_000))
+        Thread.sleep(200)
+        engine.dismiss()
+        assertEquals(JobState.PROVING, engine.session.value.state)
+        assertEquals(Fixtures.dustSpendHex, engine.session.value.payloadHex)
+        engine.cancel()
+        assertEquals(1, engine.history.value.size)
+        engine.dismiss()
+        val s = engine.session.value
+        assertEquals(JobState.IDLE, s.state); assertEquals("", s.payloadHex); assertEquals("", s.proofHex)
+        assertEquals(null, s.failure)
+        assertEquals(1, engine.history.value.size)
+        // The cleared session is what a fresh process would see, too.
+        assertEquals(JobState.IDLE, ProveEngine(store).session.value.state)
+    }
+
+    /** clearHistory() empties the history in memory AND on disk, and does
+     *  not touch the finished session or its proof. */
+    @Test fun clearHistoryEmptiesPersistedHistoryButKeepsSession() {
+        server.enqueue(MockResponse().setBody(Buffer().write(proof)))
+        val engine = ProveEngine(store)
+        engine.start(Fixtures.dustSpendHex, url, ClientTimeouts())
+        val done = engine.awaitDone()
+        assertEquals(JobState.DONE, done.state); assertEquals(1, engine.history.value.size)
+        engine.clearHistory()
+        assertTrue(engine.history.value.isEmpty())
+        assertEquals(JobState.DONE, engine.session.value.state)
+        assertEquals(done.proofHex, engine.session.value.proofHex)
+        val again = ProveEngine(store)
+        assertTrue(again.history.value.isEmpty())
+        assertEquals(JobState.DONE, again.session.value.state)
+    }
+
+    /** History is capped at MAX_HISTORY when saved: the newest records
+     *  (the head of the list) survive, the oldest beyond the cap are dropped. */
+    @Test fun historyIsCappedAtFiftyOnSave() {
+        val records = (1..55).map { i ->
+            JobRecord(finishedAtMillis = i.toLong(), serverUrl = url, txPreview = "tx$i",
+                success = true, durationSeconds = 1.0, detail = "d$i")
+        }
+        store.saveHistory(records)
+        val loaded = store.loadHistory()
+        assertEquals(ProverStore.MAX_HISTORY, loaded.size)
+        assertEquals("tx1", loaded.first().txPreview)
+        assertEquals("tx50", loaded.last().txPreview)
+    }
+
+    /** A corrupt stored history (damaged prefs, a partial write) loads as
+     *  empty instead of crashing the engine on launch. */
+    @Test fun corruptStoredHistoryLoadsAsEmpty() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.getSharedPreferences("prover", android.content.Context.MODE_PRIVATE)
+            .edit().putString("history", "not json[{").commit()
+        assertTrue(store.loadHistory().isEmpty())
+        assertTrue(ProveEngine(store).history.value.isEmpty())
+    }
+
     @Test fun settingsRoundTrip() {
         store.saveSettings(ProverSettings(baseUrl = "https://10.0.0.2:6300", proveTimeoutMinutes = 30, reduceMotion = true, keepScreenOn = false, onboardingDone = true, allowOffPhone = true))
         val s = store.loadSettings()
