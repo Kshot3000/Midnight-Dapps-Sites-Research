@@ -17,6 +17,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
@@ -227,6 +229,58 @@ class ProofServerClientTest {
         withTimeout(2_000) { job.join() }
         assertTrue("cancel took too long", (System.nanoTime() - t0) / 1_000_000 < 2_000)
         assertTrue(job.isCancelled)
+    }
+
+    /** A plain InterruptedIOException (not a SocketTimeoutException, which is
+     *  its subclass and must keep winning the Timeout branch — GROK-17) is an
+     *  interruption: Unreachable with the interrupted detail, never a Timeout. */
+    @Test fun classifyIoInterruptedIsUnreachable() {
+        val e = ProofServerClient.classifyIo(InterruptedIOException("interrupted"), "x", 60_000)
+        assertTrue("expected Unreachable, got $e", e is ProveException.Unreachable)
+        assertEquals("The request was interrupted.", e.message)
+    }
+
+    /** Any other IOException falls back to Unreachable carrying its own
+     *  message; with no message it carries the exception's class name, so the
+     *  user-facing detail is never blank or "null". */
+    @Test fun classifyIoGenericIoFallback() {
+        val withMsg = ProofServerClient.classifyIo(IOException("socket closed"), "x", 1)
+        assertTrue(withMsg is ProveException.Unreachable)
+        assertEquals("socket closed", withMsg.message)
+        val noMsg = ProofServerClient.classifyIo(IOException(), "x", 1)
+        assertTrue(noMsg is ProveException.Unreachable)
+        assertEquals("IOException", noMsg.message)
+    }
+
+    /** A 400 whose body sanitises to nothing (blank / non-printables only)
+     *  keeps an empty serverMessage but its displayed message falls back to
+     *  "HTTP 400 with no message." — the user never sees an empty rejection. */
+    @Test fun rejectedBlankBodyUsesFallbackMessage() {
+        val e = ProofServerClient.classifyHttp(400, "  \u0000\u0007 ")
+        assertTrue("expected Rejected, got $e", e is ProveException.Rejected)
+        assertEquals("", (e as ProveException.Rejected).serverMessage)
+        assertEquals("HTTP 400 with no message.", e.message)
+    }
+
+    /** The Http failure's detail is the body capped at 300 characters, or
+     *  "no message" when the body is blank — a huge error page must not flood
+     *  the failure card, and an empty one must not read as a blank detail. */
+    @Test fun httpErrorBodyBlankAndTruncated() {
+        val blank = ProofServerClient.classifyHttp(500, "")
+        assertTrue(blank is ProveException.Http)
+        assertTrue("expected no-message fallback, got: ${blank.message}", blank.message!!.endsWith("no message"))
+        val long = ProofServerClient.classifyHttp(502, "x".repeat(400))
+        assertTrue(long is ProveException.Http)
+        assertEquals(300, long.message!!.count { it == 'x' })
+    }
+
+    /** sanitizeServerMessage also strips non-ASCII (>126) characters, trims,
+     *  and caps the result at 400 characters, while keeping tab/newline —
+     *  the control-character stripping itself is pinned in RejectedBodyTest. */
+    @Test fun sanitizeStripsNonAsciiTrimsAndCaps() {
+        assertEquals("caf  ok", ProofServerClient.sanitizeServerMessage("  café ☃ ok  "))
+        assertEquals("a\tb\nc", ProofServerClient.sanitizeServerMessage("a\tb\nc"))
+        assertEquals(400, ProofServerClient.sanitizeServerMessage("a".repeat(500)).length)
     }
 
     @Test fun cancelProveDisconnects() = runBlocking {
