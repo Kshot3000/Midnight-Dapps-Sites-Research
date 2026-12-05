@@ -44,7 +44,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,12 +59,46 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sign
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
+private const val FullTurn = 6.2831855f
+
 /**
- * A quiet starfield and orbital lines. Only the stars animate.
+ * Compact component of y² = x³ − x, centered and scaled for the canvas.
+ * Internal (not private) so Ap41EllipticPointTest can pin the geometry
+ * the launch background's curve path and orbiting dot are built from.
  */
+internal fun ellipticPoint(angle: Float): Offset {
+    val x = -(1f + cos(angle)) / 2f
+    val y = sign(sin(angle)) * sqrt((x * x * x - x).coerceAtLeast(0f))
+    return Offset(2f * (x + .5f), y * 1.6f)
+}
+
+private fun DrawScope.drawOrbit(
+    curve: Path,
+    origin: Offset,
+    radius: Float,
+    angle: Float,
+    phase: Float,
+    color: Color
+) {
+    if (radius <= 0f) return
+    withTransform({
+        translate(origin.x, origin.y)
+        rotate(angle, Offset.Zero)
+        scale(radius, radius * .57f, Offset.Zero)
+    }) {
+        drawPath(curve, color.copy(alpha = .08f), style = Stroke(5.dp.toPx() / radius))
+        drawPath(curve, color.copy(alpha = .24f), style = Stroke(1.dp.toPx() / radius))
+        drawCircle(color.copy(alpha = .65f), 2.2.dp.toPx() / radius, center = ellipticPoint(phase))
+    }
+}
+
+/** Quiet elliptic traces behind the controls. Motion follows the app's accessibility setting. */
 @Composable
 fun StarfieldBackground(modifier: Modifier = Modifier, animate: Boolean = true) {
     val reduce = LocalReduceMotion.current || !animate
@@ -68,11 +106,20 @@ fun StarfieldBackground(modifier: Modifier = Modifier, animate: Boolean = true) 
         val rnd = Random(20261124)
         List(52) { Triple(rnd.nextFloat(), rnd.nextFloat(), 0.45f + rnd.nextFloat() * 0.55f) }
     }
-    val orbitScales = remember { listOf(0.48f, 0.72f, 0.96f) }
+    val curve = remember {
+        Path().apply {
+            moveTo(-1f, 0f)
+            for (step in 1..96) {
+                val point = ellipticPoint(FullTurn * step / 96)
+                lineTo(point.x, point.y)
+            }
+            close()
+        }
+    }
     val phase = if (reduce) null else {
-        val transition = rememberInfiniteTransition(label = "twinkle")
+        val transition = rememberInfiniteTransition(label = "orbit")
         transition.animateFloat(
-            0f, 6.28318f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "phase"
+            0f, FullTurn, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart), label = "phase"
         )
     }
     Box(
@@ -82,35 +129,29 @@ fun StarfieldBackground(modifier: Modifier = Modifier, animate: Boolean = true) 
             .clearAndSetSemantics { }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val orbitCenter = Offset(size.width * 0.91f, 92.dp.toPx())
-            val orbitRadius = size.minDimension * 0.48f
+            val orbitCenter = Offset(size.width * .9f, size.height * .18f)
+            val orbitRadius = size.minDimension * .66f
+            val angle = phase?.value ?: 1.2f
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Color(0xFF222222), Color.Transparent),
+                    listOf(MidnightPalette.Violet.copy(alpha = .17f), Color.Transparent),
                     center = orbitCenter,
                     radius = orbitRadius
                 ),
                 radius = orbitRadius,
                 center = orbitCenter
             )
-            for (scale in orbitScales) {
-                drawCircle(
-                    Color.White.copy(alpha = 0.08f),
-                    radius = orbitRadius * scale,
-                    center = orbitCenter,
-                    style = Stroke(1.dp.toPx())
-                )
-            }
-            val angle = phase?.value ?: 1.2f
+            drawOrbit(curve, orbitCenter + Offset(0f, sin(angle) * 8.dp.toPx()), orbitRadius, -32f, angle, MidnightPalette.ProofGlow)
+            drawOrbit(curve, Offset(size.width * .1f, size.height * .66f), orbitRadius * .74f, 31f, FullTurn - angle, MidnightPalette.Violet)
             stars.forEachIndexed { i, (fx, fy, r) ->
-                val opacity = 0.15f + 0.09f * sin(angle + i * 1.7f)
-                drawCircle(Color.White.copy(alpha = opacity), r.dp.toPx(), Offset(fx * size.width, fy * size.height))
+                val opacity = .12f + .04f * sin(angle + i * 1.7f)
+                drawCircle(MidnightPalette.ProofGlow.copy(alpha = opacity), r.dp.toPx(), Offset(fx * size.width, fy * size.height))
             }
         }
     }
 }
 
-/** Status orb: white when live, gray steps for degraded/failure (icons and labels carry the meaning). Pulses unless reduced motion. */
+/** Status orb adds a glow to the status icon and label. Pulses unless reduced motion. */
 @Composable
 fun StatusOrb(color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
     val reduce = LocalReduceMotion.current
@@ -128,6 +169,15 @@ fun StatusOrb(color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * CLAUDE-AP-40: sweep of the proving ring's arc, in degrees. Reduced
+ * motion gets the near-full 300° static arc the ring had before the
+ * PR #653 graphics polish (which hardcoded 110° for both modes, so a
+ * static ring looked like a frozen spinner); animated mode keeps the
+ * polish's 110° travelling arc.
+ */
+internal fun provingRingSweepDegrees(reduceMotion: Boolean): Float = if (reduceMotion) 300f else 110f
+
 /** Indeterminate proving ring with the elapsed time in the middle. Static arc when reduced motion. */
 @Composable
 fun ProvingRing(elapsedLabel: String, modifier: Modifier = Modifier) {
@@ -137,20 +187,58 @@ fun ProvingRing(elapsedLabel: String, modifier: Modifier = Modifier) {
         val a by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "angle")
         a
     }
-    Box(modifier.size(148.dp), contentAlignment = Alignment.Center) {
+    val ticks = remember {
+        List(40) { tick ->
+            val theta = FullTurn * tick / 40
+            Offset(cos(theta), sin(theta))
+        }
+    }
+    Box(modifier.size(152.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(6.dp)) {
-            val stroke = 5.dp.toPx()
-            val radius = (size.minDimension - stroke) / 2
+            val stroke = 4.dp.toPx()
+            val radius = size.minDimension / 2 - 8.dp.toPx()
             if (radius <= 12.dp.toPx()) return@Canvas
             val arcOrigin = center - Offset(radius, radius)
             val arcSize = Size(radius * 2, radius * 2)
-            drawCircle(MidnightPalette.Hairline, radius = radius, style = Stroke(stroke))
-            drawCircle(MidnightPalette.Hairline, radius = radius - 10.dp.toPx(), style = Stroke(1.dp.toPx()))
-            drawArc(
-                MidnightPalette.ProofGlow,
-                angle - 90f, 110f, false, arcOrigin, arcSize,
-                style = Stroke(stroke, cap = StrokeCap.Round)
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(MidnightPalette.ActiveSurface, Color.Transparent), center, radius
+                ),
+                radius = radius,
+                center = center
             )
+            drawCircle(MidnightPalette.Hairline, radius = radius, style = Stroke(stroke))
+            drawCircle(MidnightPalette.Violet.copy(alpha = .24f), radius = radius - 8.dp.toPx(), style = Stroke(1.dp.toPx()))
+            ticks.forEachIndexed { index, direction ->
+                val inset = (if (index % 5 == 0) 2 else 4).dp.toPx()
+                drawLine(
+                    MidnightPalette.ProofGlow.copy(alpha = if (index % 5 == 0) .64f else .28f),
+                    center + direction * (radius + inset),
+                    center + direction * (radius + 7.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+            val sweep = provingRingSweepDegrees(reduce)
+            rotate(angle - 90f, pivot = center) {
+                drawArc(
+                    MidnightPalette.ProofGlow.copy(alpha = .16f),
+                    0f, sweep, false, arcOrigin, arcSize,
+                    style = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
+                )
+                drawArc(
+                    Brush.sweepGradient(
+                        0f to MidnightPalette.Violet,
+                        .3f to MidnightPalette.ProofGlow,
+                        .83f to MidnightPalette.ProofGlow,
+                        1f to MidnightPalette.Violet,
+                        center = center
+                    ),
+                    0f, sweep, false, arcOrigin, arcSize,
+                    style = Stroke(stroke, cap = StrokeCap.Round)
+                )
+                val end = FullTurn * sweep / 360f
+                drawCircle(MidnightPalette.WarningAmber, 2.8.dp.toPx(), center + Offset(cos(end), sin(end)) * radius)
+            }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(elapsedLabel, style = MaterialTheme.typography.headlineSmall, color = MidnightPalette.Starlight)
@@ -170,7 +258,7 @@ fun rememberTicker(running: Boolean, periodMs: Long = 250): Long {
     return now
 }
 
-/** Primary call-to-action: solid white, black text (monochrome system). At least 52dp tall. */
+/** Primary call-to-action with a cyan-to-violet gradient. At least 52dp tall. */
 @Composable
 fun GradientButton(
     text: String,
@@ -184,7 +272,7 @@ fun GradientButton(
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
-            contentColor = Color.Black, disabledContentColor = MidnightPalette.DimStar
+            contentColor = MidnightPalette.ActionInk, disabledContentColor = MidnightPalette.DimStar
         ),
         contentPadding = ButtonDefaults.ContentPadding,
         modifier = modifier
@@ -302,11 +390,11 @@ fun ScreenHeader(overline: String, title: String, subtitle: String? = null) {
             Box(
                 Modifier.size(48.dp)
                     .clip(shape)
-                    .background(MidnightPalette.NebulaHigh)
+                    .background(MidnightPalette.BadgeGradient)
                     .border(1.dp, MidnightPalette.Hairline, shape),
                 contentAlignment = Alignment.Center
             ) {
-                MidnightTokenMark(Modifier.size(30.dp))
+                MidnightTokenMark(Modifier.size(30.dp), tint = MidnightPalette.ProofGlow)
             }
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 SectionLabel(overline)

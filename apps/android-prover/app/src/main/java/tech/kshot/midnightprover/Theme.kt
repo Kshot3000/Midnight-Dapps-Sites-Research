@@ -17,40 +17,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.pow
 
-/**
- * Midnight design system — monochrome (CLAUDE-AP-8, Kyle's direction
- * 2026-11-26: black and white, the Midnight token mark, professional).
- *
- * True black surfaces, white primary actions and text, and a grayscale
- * ramp for everything else. No hue anywhere: state is carried by icon,
- * label and lightness, never by colour. Dark only.
- *
- * Contrast invariants are unchanged and enforced by PaletteContrastTest:
- * every text colour meets WCAG AA (4.5:1) on the card surface [Nebula]
- * and on [DeepSpace]; the primary button is white with black text
- * (16:1+), replacing the old indigo/violet gradient with white text.
- */
+/** Dark launch-site palette. Status colors accompany a label or icon. */
 object MidnightPalette {
-    val Abyss = Color(0xFF000000)        // app background, deepest layer
-    val DeepSpace = Color(0xFF000000)    // screen background
-    val Nebula = Color(0xFF101010)       // card surface
-    val NebulaHigh = Color(0xFF1C1C1C)   // raised surface / variant
-    val Starlight = Color(0xFFFFFFFF)    // primary text
-    val Moonlight = Color(0xFFC9C9C9)    // secondary text
-    val DimStar = Color(0xFFA3A3A3)      // tertiary text (AA on Nebula)
-    val Indigo = Color(0xFFEDEDED)       // accent ramp (was brand indigo)
-    val Violet = Color(0xFFCFCFCF)       // accent ramp (was brand violet)
-    val VioletText = Color(0xFFFFFFFF)   // accent text = white
-    val ButtonStart = Color(0xFFFFFFFF)  // primary button: white
-    val ButtonEnd = Color(0xFFE8E8E8)    // primary button gradient foot
-    val ProofGlow = Color(0xFFFFFFFF)    // live status / success = white
-    val WarningAmber = Color(0xFFD6D6D6) // warning = light gray + icon/label
-    val ErrorRose = Color(0xFFF5F5F5)    // error = near-white + icon/label
-    val Hairline = Color(0xFF262626)     // decorative card borders
-    val FieldBorder = Color(0xFF8A8A8A)  // input borders, >= 3:1 (WCAG 1.4.11)
+    val Abyss = Color(0xFF060910)
+    val DeepSpace = Abyss
+    val Nebula = Color(0xFF101722)
+    val NebulaHigh = Color(0xFF192535)
+    val ActiveSurface = Color(0xFF173641)
+    val Starlight = Color(0xFFEFF6F7)
+    val Moonlight = Color(0xFFBDCCD8)
+    val DimStar = Color(0xFFA2B4C4)
+    val Violet = Color(0xFFA8A0FF)
+    val VioletText = Color(0xFFCBC3FF)
+    val ButtonStart = Color(0xFFA5FFF3)
+    val ButtonEnd = Color(0xFFAFB8FF)
+    val ActionInk = Color(0xFF08131C)
+    val ProofGlow = Color(0xFF83FFF1)
+    val WarningAmber = Color(0xFFF9CA85)
+    val ErrorRose = Color(0xFFFFB4C3)
+    val Hairline = Color(0xFF304359)
+    val FieldBorder = Color(0xFF778BA4)
 
     val BrandGradient = Brush.linearGradient(listOf(ButtonStart, ButtonEnd))
-    val GlowGradient = Brush.linearGradient(listOf(ProofGlow, Indigo))
+    val BadgeGradient = Brush.linearGradient(listOf(ActiveSurface, NebulaHigh))
 }
 
 /** WCAG 2.x contrast ratio. Pure + tested. */
@@ -67,13 +56,14 @@ object Contrast {
 }
 
 private val MidnightScheme = darkColorScheme(
-    primary = MidnightPalette.VioletText,
-    onPrimary = Color.Black,
+    primary = MidnightPalette.ProofGlow,
+    onPrimary = MidnightPalette.ActionInk,
     primaryContainer = MidnightPalette.ButtonEnd,
-    onPrimaryContainer = Color.Black,
-    secondary = MidnightPalette.ProofGlow,
-    onSecondary = Color.Black,
+    onPrimaryContainer = MidnightPalette.ActionInk,
+    secondary = MidnightPalette.VioletText,
+    onSecondary = MidnightPalette.ActionInk,
     tertiary = MidnightPalette.WarningAmber,
+    onTertiary = MidnightPalette.ActionInk,
     background = MidnightPalette.DeepSpace,
     onBackground = MidnightPalette.Starlight,
     surface = MidnightPalette.Nebula,
@@ -85,7 +75,7 @@ private val MidnightScheme = darkColorScheme(
     outline = MidnightPalette.FieldBorder,
     outlineVariant = MidnightPalette.Hairline,
     error = MidnightPalette.ErrorRose,
-    onError = Color.Black
+    onError = MidnightPalette.ActionInk
 )
 
 private val base = Typography()

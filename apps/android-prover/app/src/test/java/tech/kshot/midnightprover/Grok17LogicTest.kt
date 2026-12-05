@@ -250,24 +250,23 @@ class PaletteContrastTest {
             "ProofGlow" to MidnightPalette.ProofGlow, "WarningAmber" to MidnightPalette.WarningAmber,
             "ErrorRose" to MidnightPalette.ErrorRose
         )
-        for (bg in listOf(MidnightPalette.Nebula, MidnightPalette.DeepSpace)) {
+        for (bg in listOf(MidnightPalette.Nebula, MidnightPalette.NebulaHigh, MidnightPalette.DeepSpace, MidnightPalette.ActiveSurface)) {
             texts.forEach { (name, c) -> assertTrue("$name ${Contrast.ratio(c, bg)}", Contrast.ratio(c, bg) >= 4.5) }
         }
     }
 
-    /** Pinned design values (CLAUDE-AP-8 monochrome system; were Bob P1-14's navy values). */
-    @Test fun usesPinnedValues() {
-        assertEquals(Color(0xFFFFFFFF), MidnightPalette.ButtonStart)
-        assertEquals(Color(0xFFE8E8E8), MidnightPalette.ButtonEnd)
-        assertEquals(Color(0xFFA3A3A3), MidnightPalette.DimStar)
-        assertEquals(Color(0xFF8A8A8A), MidnightPalette.FieldBorder)
-        assertTrue(Contrast.ratio(MidnightPalette.FieldBorder, MidnightPalette.Nebula) >= 3.0)
+    @Test fun usesLaunchPaletteAndKeepsFieldBordersVisible() {
+        assertEquals(Color(0xFF060910), MidnightPalette.Abyss)
+        assertEquals(Color(0xFF83FFF1), MidnightPalette.ProofGlow)
+        assertEquals(Color(0xFFF9CA85), MidnightPalette.WarningAmber)
+        for (bg in listOf(MidnightPalette.Nebula, MidnightPalette.NebulaHigh)) {
+            assertTrue(Contrast.ratio(MidnightPalette.FieldBorder, bg) >= 3.0)
+        }
     }
 
-    /** The primary button is white with black text in the monochrome system. */
     @Test fun buttonTextMeetsAA() {
-        assertTrue(Contrast.ratio(Color.Black, MidnightPalette.ButtonStart) >= 4.5)
-        assertTrue(Contrast.ratio(Color.Black, MidnightPalette.ButtonEnd) >= 4.5)
+        assertTrue(Contrast.ratio(MidnightPalette.ActionInk, MidnightPalette.ButtonStart) >= 4.5)
+        assertTrue(Contrast.ratio(MidnightPalette.ActionInk, MidnightPalette.ButtonEnd) >= 4.5)
     }
 }
 

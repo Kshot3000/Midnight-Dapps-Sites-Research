@@ -102,20 +102,46 @@ class MainActivity : ComponentActivity() {
     /** Receives a job from another app: shared text, a shared file, or an opened file. */
     private fun handleIntent(intent: Intent?) {
         intent ?: return
-        when (intent.action) {
-            Intent.ACTION_SEND -> {
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
-                if (text != null) { vm.importPayload(text.toByteArray(), "a shared text"); return }
-                @Suppress("DEPRECATION")
-                val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                else intent.getParcelableExtra(Intent.EXTRA_STREAM)
-                uri?.let { vm.importDocument(it, "a shared file") }
-            }
-            Intent.ACTION_VIEW -> intent.data?.let { vm.importDocument(it, "an opened file") }
+        val text = if (intent.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        @Suppress("DEPRECATION")
+        val stream: Uri? = if (intent.action == Intent.ACTION_SEND && text == null) {
+            if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        } else null
+        when (incomingImport(intent.action, text != null, stream != null, intent.data != null)) {
+            IncomingImport.TEXT -> text?.let { vm.importPayload(it.toByteArray(), "a shared text") }
+            IncomingImport.STREAM -> stream?.let { vm.importDocument(it, "a shared file") }
+            IncomingImport.VIEW_DATA -> intent.data?.let { vm.importDocument(it, "an opened file") }
+            IncomingImport.NONE -> Unit
         }
     }
 
     companion object { const val MAX_IMPORT_BYTES = 2 * 1024 * 1024 }
+}
+
+/** What an incoming intent from another app becomes. */
+internal enum class IncomingImport { TEXT, STREAM, VIEW_DATA, NONE }
+
+/**
+ * The decision behind [MainActivity.handleIntent], in the
+ * pre-extraction order: a SEND intent's shared text wins — it is
+ * imported even when the same intent also carries a stream or a data
+ * URI, and even when the text is empty (presence, not content, is the
+ * test, exactly as the old `text != null` check behaved); with no
+ * text, a SEND intent's stream is imported as a shared file; a VIEW
+ * intent's data URI is imported as an opened file; and every other
+ * action — and a SEND/VIEW intent carrying nothing usable — imports
+ * nothing. The stream extra is only read when the decision can use
+ * it (SEND with no text), as before. What an imported document may
+ * be is decided later: [ProverViewModel.importDocument] still
+ * refuses every non-content:// URI (GROK-23). Pure so the JVM tests
+ * can pin it (CLAUDE-AP-39).
+ */
+internal fun incomingImport(action: String?, hasText: Boolean, hasStream: Boolean, hasData: Boolean): IncomingImport = when {
+    action == Intent.ACTION_SEND && hasText -> IncomingImport.TEXT
+    action == Intent.ACTION_SEND && hasStream -> IncomingImport.STREAM
+    action == Intent.ACTION_VIEW && hasData -> IncomingImport.VIEW_DATA
+    else -> IncomingImport.NONE
 }
 
 internal fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
@@ -145,6 +171,17 @@ fun widthClassOf(width: Dp): WidthClass = when {
     else -> WidthClass.EXPANDED
 }
 
+/**
+ * Whether the screen stays on, in the pre-extraction form: only while
+ * a proof is running AND the user enabled the keep-screen-on setting.
+ * Either condition alone is not enough — the setting must not pin the
+ * screen on while the app sits idle, and a running proof must not
+ * override a user who turned the setting off. Pure so the JVM tests
+ * can pin it (CLAUDE-AP-43).
+ */
+internal fun keepScreenOnWhileProving(isRunning: Boolean, keepScreenOnSetting: Boolean): Boolean =
+    isRunning && keepScreenOnSetting
+
 val LocalWidthClass = staticCompositionLocalOf { WidthClass.COMPACT }
 val LocalSnackbar = staticCompositionLocalOf<(String) -> Unit> { {} }
 
@@ -157,7 +194,7 @@ fun ProverApp(vm: ProverViewModel, state: ProverUiState, initialTab: Tab = Tab.P
 
     // Keep the screen on while proving, if the user wants it.
     val view = LocalView.current
-    val keepOn = state.session.isRunning && state.settings.keepScreenOn
+    val keepOn = keepScreenOnWhileProving(state.session.isRunning, state.settings.keepScreenOn)
     DisposableEffect(keepOn) {
         view.keepScreenOn = keepOn
         onDispose { view.keepScreenOn = false }
@@ -192,7 +229,7 @@ fun ProverApp(vm: ProverViewModel, state: ProverUiState, initialTab: Tab = Tab.P
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MidnightPalette.ProofGlow,
                                         selectedTextColor = MidnightPalette.ProofGlow,
-                                        indicatorColor = MidnightPalette.NebulaHigh,
+                                        indicatorColor = MidnightPalette.ActiveSurface,
                                         unselectedIconColor = MidnightPalette.Moonlight,
                                         unselectedTextColor = MidnightPalette.Moonlight
                                     )
@@ -218,7 +255,7 @@ fun ProverApp(vm: ProverViewModel, state: ProverUiState, initialTab: Tab = Tab.P
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = MidnightPalette.ProofGlow,
                                         selectedTextColor = MidnightPalette.ProofGlow,
-                                        indicatorColor = MidnightPalette.NebulaHigh,
+                                        indicatorColor = MidnightPalette.ActiveSurface,
                                         unselectedIconColor = MidnightPalette.Moonlight,
                                         unselectedTextColor = MidnightPalette.Moonlight
                                     )
