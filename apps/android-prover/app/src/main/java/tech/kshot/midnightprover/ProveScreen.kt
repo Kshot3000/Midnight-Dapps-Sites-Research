@@ -198,6 +198,25 @@ fun ProveScreen(state: ProverUiState, vm: ProverViewModel, onOpenServer: () -> U
     )
 }
 
+/**
+ * The compact server summary's location label on the Prove
+ * screen: an off-phone (opted-in remote/LAN) server is named as
+ * such, everything else is the on-phone server. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-52).
+ */
+fun proveServerSummaryLabel(offPhone: Boolean): String =
+    if (offPhone) "Off-phone server" else "On-phone server"
+
+/**
+ * Whether the compact server summary's check button is enabled:
+ * never while a check is already in flight (CHECKING) and never
+ * while a proof is running — a manual re-check would race both.
+ * Every other health kind allows it. Pure so the JVM tests can
+ * pin it (CLAUDE-AP-52).
+ */
+fun proveServerCheckEnabled(kind: HealthKind, isRunning: Boolean): Boolean =
+    kind != HealthKind.CHECKING && !isRunning
+
 @Composable
 private fun ProveServerSummary(state: ProverUiState, onCheck: () -> Unit, onOpen: () -> Unit) {
     val health = state.health
@@ -214,7 +233,7 @@ private fun ProveServerSummary(state: ProverUiState, onCheck: () -> Unit, onOpen
                 Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
                     Text(health.headline, style = MaterialTheme.typography.titleSmall, color = MidnightPalette.Starlight)
                     Text(
-                        if (state.offPhone) "Off-phone server" else "On-phone server",
+                        proveServerSummaryLabel(state.offPhone),
                         style = MaterialTheme.typography.bodySmall,
                         color = MidnightPalette.Moonlight
                     )
@@ -223,7 +242,7 @@ private fun ProveServerSummary(state: ProverUiState, onCheck: () -> Unit, onOpen
             }
             IconButton(
                 onClick = onCheck,
-                enabled = health.kind != HealthKind.CHECKING && !state.session.isRunning,
+                enabled = proveServerCheckEnabled(health.kind, state.session.isRunning),
                 modifier = Modifier.size(48.dp).testTag("check-server")
             ) { Icon(Icons.Filled.Refresh, contentDescription = "Check server", tint = MidnightPalette.Starlight) }
         }
