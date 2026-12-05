@@ -90,9 +90,10 @@ test("project Markdown carries both addresses and the builder handle", () => {
   }
 });
 
-test("the ten projects appear in backlog order with status and primitive descriptions", () => {
+test("the eleven projects appear in backlog order with status and primitive descriptions", () => {
   const expected = [
     ["nightattest", "NightAttest", "spec"],
+    ["umbra", "UMBRA", "live-testnet"],
     ["private-voting", "Private Voting", "idea"],
     ["sealed-bid-auction", "Sealed-Bid Auction", "idea"],
     ["confidential-freelance-escrow", "Confidential Freelance Escrow", "idea"],
@@ -103,7 +104,7 @@ test("the ten projects appear in backlog order with status and primitive descrip
     ["compact-playground", "Compact Playground + Snippet Library", "idea"],
     ["dust-planner-pro", "DUST Planner Pro", "local-tool"],
   ];
-  const statusLabels = { idea: "Idea", spec: "Spec", "local-tool": "Local tool" };
+  const statusLabels = { idea: "Idea", spec: "Spec", "local-tool": "Local tool", "live-testnet": "Live on testnet" };
   const cards = [...hub.matchAll(/<li\b[^>]*\bdata-project="([^"]+)"[^>]*\bdata-category="([^"]+)"[^>]*\bdata-status="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.equal(cards.length, expected.length);
   for (const [index, [, slug, category, status, card]] of cards.entries()) {
@@ -133,7 +134,7 @@ test("the hub shows Proof Station and links to the gated Android mainnet launch"
   assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
   assert.match(launchPage, /tech\.kshot\.midnightprover\.mainnet/);
   assert.match(card, /research\/in-app-prove-verification\.md/);
-  assert.match(card, /Android emulator capture · testnet v0\.7\.1/);
+  assert.match(card, /Holographic Android artwork · Sol/);
 });
 
 test("hub links and assets resolve from a GitHub Pages project path", async (t) => {
