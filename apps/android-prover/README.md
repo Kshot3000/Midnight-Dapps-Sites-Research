@@ -104,8 +104,24 @@ proof-server client and circuit protocol are unchanged:
 
 v0.8.2 installs in place over v0.8.1 (same stable sideload key,
 CLAUDE-AP-9) — no uninstall needed. Proof server **9.0.2** is
-still required. No phone timings are claimed: this release is
-verified by CI and the JVM (Robolectric/Compose) test suite only.
+still required. At release time no phone timings were claimed
+(this release was verified by CI and the JVM (Robolectric/Compose)
+test suite only); the release has since been run on a real device
+— see **Device verification (2026-12-05)** below.
+
+## Device verification (2026-12-05)
+
+On 2026-12-05 the owner ran the full stack on a real **Samsung
+Galaxy Z Fold7**: this release (v0.8.2) plus proof server 9.0.2
+installed on the phone via `server-setup/setup-proof-server.sh`
+(Termux + proot Debian, arm64 image). The app imported the
+1,509-byte DUST-spend fixture and generated its proof against the
+on-phone server: **proof returned in 1.9 s as timed by the app**
+(network included; not a benchmark), 2.9 KB, Midnight proof
+header check passed. The mainnet candidate build (PR #633 head
+`9b8f5f89`) was proven on the same device the same day (proof
+2,944 bytes, header verified). Evidence:
+`research/evidence/fold7-2026-12-05/`.
 
 ## What v0.8.1 fixes (CLAUDE-AP-9)
 

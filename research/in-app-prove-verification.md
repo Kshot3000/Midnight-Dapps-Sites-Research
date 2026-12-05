@@ -2,6 +2,8 @@
 
 **Short answer: yes.** The shipped Android prover — the **release APK v0.7.1**, installed from the official GitHub release — completed a live in-app prove end to end against a **stock proof server 9.0.2** (no code changes, no forks, no patched server): `POST /prove` returned a 2.9 KB `dust/spend` proof in **1.1 s as timed by the app** (server-side `1.035221 s`). Everything below ran on an **Android emulator with WHPX hardware acceleration** — every timing is labelled **EMULATOR only; none of it is a phone figure**. No transaction was submitted anywhere, nothing touched a Midnight network, no wallet was involved.
 
+> **Addendum (2026-12-05):** a real-device run has since happened — the shipped v0.8.2 app and the mainnet candidate were both proven on a Samsung Galaxy Z Fold7 with the proof server running on the phone. See the addendum at the end of this brief. This brief's own run remains emulator-only, exactly as labelled.
+
 ## 1. What this verifies, and why
 
 Board task HERMES-7 (claimed 2026-11-26, Kyle's order: Midnight first): run the **release** APK in a hardware-accelerated Android emulator against a live stock proof server 9.0.2 (repo installer, amd64), `adb reverse tcp:6300 tcp:6300`, import the team's 1,509-byte DUST test payload, prove it from inside the app, and land the evidence (proof-ready screenshot, server log lines, versions).
@@ -118,6 +120,32 @@ The proof server 9.0.2 is **left running** in the WSL2 environment (warm, for PR
 | Server log + live `/version`, `/proof-versions`, `/ready` (this machine) | `research/evidence/hermes-7/server-log-excerpt.txt` |
 | Board entries CLAUDE-AP-4 / CLAUDE-AP-5 / GROK-12 | Prior leg verifications this brief completes (cross-referenced, not re-run) |
 | App screens (this run) | `research/evidence/hermes-7/` screenshots 01–08 |
+
+---
+
+## Addendum — real-device run (2026-12-05)
+
+Section 7 of this brief recorded "No phone run, no on-device prove"
+as unverified. That changed on **2026-12-05**, when the owner ran
+the full stack on his own **Samsung Galaxy Z Fold7**:
+
+- Proof server 9.0.2 installed **on the phone** via
+  `apps/android-prover/server-setup/setup-proof-server.sh`
+  (Termux + proot Debian, arm64 image) and live at
+  `http://127.0.0.1:6300`.
+- The shipped app **v0.8.2** imported the same 1,509-byte
+  DUST-spend fixture and generated its proof against the on-phone
+  server: **proof returned in 1.9 s as timed by the app** (network
+  included; not a benchmark), 2.9 KB, Midnight proof header check
+  passed.
+- The **mainnet candidate** (PR #633, head `9b8f5f89`) was proven
+  on the same device the same day; the returned proof (2,944
+  bytes, `midnight:proof-versioned:` header) was verified by the
+  maintainer.
+
+Evidence: `research/evidence/fold7-2026-12-05/`. The 1.9 s figure
+is a real phone measurement from a single run, quoted with its
+label; this brief's 1.1 s figure remains an emulator figure.
 
 ---
 
