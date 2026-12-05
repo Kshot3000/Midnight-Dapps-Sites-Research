@@ -107,6 +107,29 @@ fun serverChips(s: ServerStatus?, offPhone: Boolean): List<Pair<String, Color>> 
 fun serverCardHeadline(h: ServerHealth): String =
     if (h.kind == HealthKind.CHECKING && h.attempt <= 1) Copy.STATUS_CHECKING else h.headline
 
+/**
+ * The server card's check button: (label, enabled). Before the
+ * first check the button invites one ("Check server"); once any
+ * result exists it offers a re-check ("Check again") — including
+ * while CHECKING, where the label already reads "Check again" but
+ * the button is disabled, so a check already in flight cannot be
+ * stacked. Every other state is enabled. Pure so the JVM tests
+ * can pin it (CLAUDE-AP-50).
+ */
+fun serverCheckButton(kind: HealthKind): Pair<String, Boolean> =
+    (if (kind == HealthKind.UNKNOWN) "Check server" else "Check again") to (kind != HealthKind.CHECKING)
+
+/**
+ * Whether the server card's status orb pulses. Only the two live
+ * states pulse: ONLINE (the server is there and answering) and
+ * CHECKING (a check is in flight). Every settled or not-yet-run
+ * state is still — including the warning and error states, whose
+ * colour and text already carry the signal. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-50).
+ */
+fun serverOrbPulsing(kind: HealthKind): Boolean =
+    kind == HealthKind.ONLINE || kind == HealthKind.CHECKING
+
 /** Server status hero. [compact] = the summary pill used on the Prove tab. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -127,7 +150,7 @@ fun ServerStatusCard(state: ProverUiState, onCheck: () -> Unit, modifier: Modifi
                 liveRegion = LiveRegionMode.Polite
             }
         ) {
-            StatusOrb(color = color, pulsing = h.kind == HealthKind.ONLINE || h.kind == HealthKind.CHECKING)
+            StatusOrb(color = color, pulsing = serverOrbPulsing(h.kind))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     serverCardHeadline(h),
@@ -142,10 +165,11 @@ fun ServerStatusCard(state: ProverUiState, onCheck: () -> Unit, modifier: Modifi
                 chips.forEach { (text, chipColor) -> MidnightChip(text, chipColor) }
             }
         }
+        val (checkLabel, checkEnabled) = serverCheckButton(h.kind)
         GhostButton(
-            text = if (h.kind == HealthKind.UNKNOWN) "Check server" else "Check again",
+            text = checkLabel,
             onClick = onCheck,
-            enabled = h.kind != HealthKind.CHECKING,
+            enabled = checkEnabled,
             icon = Icons.Filled.Refresh,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("check-server")
         )
