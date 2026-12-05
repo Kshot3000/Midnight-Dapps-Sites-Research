@@ -186,14 +186,20 @@ async function verify() {
     await launchPage.goto(new URL(await launch.getAttribute("href"), origin).href);
     assert.equal(await launchPage.getByRole("heading", { name: "Midnight Prover", exact: true }).count(), 1);
     await launchPage.locator(".hero-art img").evaluate((image) => image.decode());
+    await launchPage.locator(".chip img").evaluate((image) => image.decode());
     await launchPage.getByRole("link", { name: "Mainnet release in verification" }).click();
     assert.equal(new URL(launchPage.url()).hash, "#release");
     assert.equal(await launchPage.locator('a[href$=".apk"]').count(), 0);
     await launchPage.locator(".captures img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     await launchPage.getByRole("button", { name: "Lattice", exact: true }).click();
     assert.equal(await launchPage.locator("#field-equation").innerText(), "m(2, 0) + n(1, 1)");
+    const backdrop = launchPage.locator("#floating-curves");
+    const stillFrame = await backdrop.evaluate((canvas) => canvas.toDataURL());
     await launchPage.getByRole("button", { name: "Play motion" }).click();
+    await launchPage.waitForFunction((previous) => document.getElementById("floating-curves").toDataURL() !== previous, stillFrame);
+    assert.equal(await launchPage.locator(".signal-in").evaluate((signal) => getComputedStyle(signal).animationName), "signal-in");
     await launchPage.getByRole("button", { name: "Pause motion" }).click();
+    assert.equal(await launchPage.locator(".signal-in").evaluate((signal) => getComputedStyle(signal).animationName), "none");
     await launchPage.getByRole("button", { name: "Elliptic curve", exact: true }).click();
     assert.equal(await launchPage.locator("#field-equation").innerText(), "y² = x³ − x + 1");
     await launchPage.screenshot({ path: path.join(previews, "midnight-prover-launch-desktop.png"), fullPage: true });
@@ -465,6 +471,7 @@ async function verify() {
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
     await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
     assert.equal(await staticPage.getByRole("link", { name: "Mainnet release in verification" }).isVisible(), true);
+    await staticPage.locator(".chip img").evaluate((image) => image.decode());
     assert.equal(await staticPage.locator(".address code:visible").count(), 3);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
   } finally {
