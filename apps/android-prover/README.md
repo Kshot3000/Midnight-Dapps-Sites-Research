@@ -1,15 +1,16 @@
-# Midnight Prover — Android app (v0.8.2)
+# Midnight Prover — Android app (v0.8.3)
 
 An Android client for Midnight's official proof server: it sends one
 proving payload to the server and gets the proof back. The goal is to run
-that server on the phone itself; that phone run hasn't happened yet.
+that server on the phone itself; that phone run happened on 2026-12-05
+(see **Device verification** below).
 **Testnet only** (Preview and Preprod are testnets).
 Mission context: help take the Midnight ZK prover mobile, building on the
 same proof-server line this team verified on Windows (Proof Station) and
 in the cloud.
 
-This is the Fold7 sideload build (versionCode 13). Sideloading and the
-first on-device run stay the owner's supervised step.
+This is the Fold7 sideload build (versionCode 14). The first on-device
+run was completed by the owner on 2026-12-05.
 
 ## Design — Route 3 (CLAUDE-AP-1 verdict)
 
@@ -81,6 +82,18 @@ The app stores no cloud backup (`android:allowBackup="false"`, with
 - TalkBack labels on the tab icons, live announcements, a starfield that
   pauses during proofs, and "Check server" no longer hiding the proof.
 - Android Gradle Plugin 8.7.3 (Gradle 8.9, compileSdk 35).
+
+## What v0.8.3 changes
+
+The headline change is the look: **Sol's holographic GUI** (PR #653 —
+the holographic theme and logo treatment, with the committed
+screenshots re-recorded for it in CLAUDE-AP-45) reaches a shipped
+build for the first time; v0.8.2 predated it. Also included: the
+CLAUDE-AP-44 status-redaction and `/ready` classification fix, and
+the CLAUDE-AP-40…53 hardening and test work merged since v0.8.2.
+The proving code path is unchanged from the device-verified v0.8.2
+below. Same sideload key — installs in place over v0.8.2, no
+uninstall needed. Proof server **9.0.2** is still required.
 
 ## What v0.8.2 changes (GROK-23)
 
@@ -215,15 +228,16 @@ file can open the app.
 
 ## Honest status
 
-- **Not yet benchmarked on a phone.** No proving-time, thermal, or battery
-  numbers exist for on-device proving, and this app claims none. The first
-  device measurements will come from a supervised run on the owner's
-  phone (a later, owner-gated step). Timings below are from the build box.
+- **One on-device run, not a benchmark.** The owner ran the full stack
+  on a Galaxy Z Fold7 on 2026-12-05 (see **Device verification**):
+  a single app-timed prove of 1.9 s. No thermal or battery numbers
+  exist for on-device proving, and this app claims none.
 - The proof server fetches the public proving parameters from
   `srs.midnight.network` on first boot. On this build box a first start
   of 9.0.2 landed about 33 MB in the params cache (k=10–15, plus proving
-  and verifying keys and ZKIR sources). Use Wi-Fi. A phone's first-boot
-  download has not been measured.
+  and verifying keys and ZKIR sources). Use Wi-Fi. The 2026-12-05
+  Fold7 run completed the on-phone first boot; its download size was
+  not separately measured.
 - **Wi-Fi warning: the proof-server port is open to your network.** Proof
   server 9.0.2 has no bind-address option and listens on `0.0.0.0` (every
   interface), so anyone on the same Wi-Fi can reach it and send it
