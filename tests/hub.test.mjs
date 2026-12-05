@@ -129,7 +129,8 @@ test("the hub shows Proof Station and links to the launched Android mainnet rele
   assert.match(card, /href="\.\/android-prover\/"[^>]*>Explore Midnight Prover/);
   assert.match(card, /Mainnet live on Android/);
   assert.match(launchPage, /Mainnet live on Android/);
-  assert.match(launchPage, /\/releases\/download\/v0\.8\.2-mainnet\/midnight-prover-mainnet\.apk/);
+  assert.match(launchPage, /\/releases\/tag\/v0\.8\.2-mainnet/);
+  assert.doesNotMatch(launchPage, /href="[^"]*\.apk"/);
   assert.match(launchPage, /prover\.kshot\.tech\/whitepaper\//);
   assert.match(launchPage, /\/releases\/tag\/v0\.8\.3">Testnet developer preview v0\.8\.3/);
   assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
