@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d12">
+  <meta name="theme-color" content="#060910">
   <meta name="description" content="Midnight Prover is an open-source Android client for generating zero-knowledge proofs with Midnight’s official proof server on the same device.">
   <meta property="og:title" content="Midnight Prover for Android">
   <meta property="og:description" content="Generate Midnight zero-knowledge proofs with a local proof server. Follow the Android mainnet release.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/android-prover/media/holographic-android.webp">
   <title>Midnight Prover for Android</title>
   <link rel="icon" type="image/png" href="../assets/favicon.png">
-  <link rel="stylesheet" href="./launch.css?v=1">
-  <script defer src="./launch.js?v=1"></script>
+  <link rel="stylesheet" href="./launch.css?v=2">
+  <script defer src="./launch.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -20,6 +21,7 @@
       <a class="wordmark" href="#top"><span class="mark" aria-hidden="true"></span> Midnight Prover</a>
       <nav aria-label="Page sections">
         <a href="#setup">Setup</a>
+        <a href="#cryptography">Cryptography</a>
         <a href="#release">Release status</a>
         <a href="#support">Support</a>
       </nav>
@@ -28,30 +30,23 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="hero shell" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="rule"></span> Midnight mainnet <span class="separator">/</span> Android</p>
-        <h1 id="title">Midnight<br><em>Prover</em></h1>
-        <p class="hero-intro">Generate zero-knowledge proofs with Midnight’s official proof server. The app and proof server run on the same Android device.</p>
-        <div class="actions">
-          <a class="button primary" href="#release" aria-describedby="availability"><span class="dot" aria-hidden="true"></span> Mainnet release in verification</a>
-          <a class="button secondary" href="#setup">View setup</a>
-        </div>
-        <p class="availability" id="availability">The signed APK will be published on GitHub Releases.</p>
-      </div>
+    <section class="hero" aria-labelledby="title">
       <div class="hero-art" aria-hidden="true">
-        <div class="chart"></div>
-        <div class="orbit">
-          <div class="orbit-guide"></div>
-          <div class="orbit-ticks"></div>
-          <div class="orbit-outer"></div>
-          <div class="orbit-track"></div>
-          <div class="orbit-sweep"></div>
-          <div class="orbit-core"><span class="core-mark"></span></div>
-          <span class="orbit-node"></span>
+        <img src="./media/holographic-android.webp" width="1672" height="941" alt="" fetchpriority="high">
+        <div class="hologram-scan"></div>
+      </div>
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="rule"></span> Midnight mainnet <span class="separator">/</span> Android</p>
+          <h1 id="title">Midnight<br><em>Prover</em></h1>
+          <p class="hero-intro">Generate zero-knowledge proofs with Midnight’s official proof server. The app and proof server run on the same Android device.</p>
+          <div class="actions">
+            <a class="button primary" href="#release" aria-describedby="availability"><span class="dot" aria-hidden="true"></span> Mainnet release in verification</a>
+            <a class="button secondary" href="#setup">View setup</a>
+          </div>
+          <p class="availability" id="availability">The signed APK will be published on GitHub Releases.</p>
         </div>
-        <div class="art-edge art-north"><span></span> LOOPBACK</div>
-        <div class="art-edge art-south">127.0.0.1 <span></span></div>
+        <button class="motion-control" type="button" id="motion-control" hidden>Pause motion</button>
       </div>
     </section>
 
@@ -89,6 +84,27 @@
         </div>
         <figcaption>Real Android UI from repository tests. Testnet build shown.</figcaption>
       </figure>
+    </section>
+
+    <section class="cryptography section" id="cryptography" aria-labelledby="cryptography-title">
+      <div class="shell split field-inner">
+        <div class="field-copy">
+          <p class="eyebrow"><span class="rule"></span> Zero-knowledge cryptography</p>
+          <h2 id="cryptography-title">The shape<br>of cryptography</h2>
+          <p>A zero-knowledge proof lets someone verify a claim while keeping its private inputs hidden. Explore two mathematical structures used in cryptography.</p>
+        </div>
+        <figure class="field-view">
+          <div class="field-controls">
+            <div class="field-modes" role="group" aria-label="Mathematical structure" hidden>
+              <button type="button" data-structure="curve" aria-pressed="true">Elliptic curve</button>
+              <button type="button" data-structure="lattice" aria-pressed="false">Lattice</button>
+            </div>
+            <code id="field-equation">y² = x³ − x + 1</code>
+          </div>
+          <canvas id="field-canvas" width="700" height="310" aria-hidden="true" hidden></canvas>
+          <figcaption id="field-caption" aria-live="polite">An elliptic curve plotted over the real numbers. Cryptographic schemes commonly use curves over finite fields.</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="release section" id="release" aria-labelledby="release-title">
