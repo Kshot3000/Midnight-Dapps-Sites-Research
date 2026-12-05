@@ -4,7 +4,15 @@ An Android client for Midnight's official proof server: it sends one
 proving payload to the server and gets the proof back. The goal is to run
 that server on the phone itself; that phone run happened on 2026-12-05
 (see **Device verification** below).
-**Testnet only** (Preview and Preprod are testnets).
+**The public v0.8.3 APK is testnet only** (Preview and Preprod are testnets).
+
+The mainnet build (`gradle assembleMainnet`, package
+`tech.kshot.midnightprover.mainnet`) is signed with the owner's private
+release key — never the public testnet sideload key. Its proving was
+verified on a real device on 2026-12-05: a mainnet DUST spend proven on
+a Galaxy Z Fold7 and confirmed on-chain in block 3,754,184. The proof
+payload does not identify its originating network. The wallet must
+verify, balance, sign and submit the transaction.
 Mission context: help take the Midnight ZK prover mobile, building on the
 same proof-server line this team verified on Windows (Proof Station) and
 in the cloud.

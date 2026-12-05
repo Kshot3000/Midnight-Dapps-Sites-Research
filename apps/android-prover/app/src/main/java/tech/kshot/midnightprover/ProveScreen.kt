@@ -273,8 +273,12 @@ private fun JobEditor(
         SectionLabel(if (info == null) "New proof job" else "Review payload")
         if (info == null) {
             Text("Load a proving payload", style = MaterialTheme.typography.titleLarge, color = MidnightPalette.Starlight)
-            Text("Import a file, paste hex, or try the bundled sample.",
-                style = MaterialTheme.typography.bodyMedium, color = MidnightPalette.Moonlight)
+            Text(
+                if (BuildConfig.MAINNET_CANDIDATE) "Import a trusted Ledger 9 payload or paste its hex."
+                else "Import a file, paste hex, or try the bundled sample.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MidnightPalette.Moonlight
+            )
         } else if (showCircuit) {
             PayloadSummary(info)
         }
@@ -290,7 +294,7 @@ private fun JobEditor(
                     }
                 }, icon = Icons.Filled.Create, modifier = Modifier.testTag("paste"))
                 GhostButton("Import file", onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.testTag("import-file"))
-                GhostButton("Try sample", onClick = {
+                if (!BuildConfig.MAINNET_CANDIDATE) GhostButton("Try sample", onClick = {
                     editHex = false
                     showSources = false
                     vm.loadSample()

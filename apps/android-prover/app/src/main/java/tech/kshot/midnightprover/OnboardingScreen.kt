@@ -67,7 +67,7 @@ fun OnboardingScreen(state: ProverUiState, vm: ProverViewModel, startPage: Int =
     val pages = listOf(
         Page(Icons.Filled.Star, Copy.ONBOARD_WELCOME_TITLE, Copy.ONBOARD_WELCOME, R.drawable.holographic_android),
         Page(Icons.Filled.Build, Copy.ONBOARD_WHERE_TITLE, Copy.ONBOARD_WHERE, R.drawable.phone_proof_chip),
-        Page(Icons.Filled.Lock, Copy.ONBOARD_TESTNET_TITLE, Copy.ONBOARD_TESTNET),
+        Page(Icons.Filled.Lock, if (BuildConfig.MAINNET_CANDIDATE) "Mainnet candidate" else Copy.ONBOARD_TESTNET_TITLE, if (BuildConfig.MAINNET_CANDIDATE) "Import a trusted Ledger 9 payload. Only local proving is permitted. Your wallet verifies and submits the transaction. Mainnet acceptance remains unverified." else Copy.ONBOARD_TESTNET),
         Page(Icons.Filled.Build, Copy.ONBOARD_SETUP_TITLE, ""),
         Page(Icons.Filled.Refresh, Copy.ONBOARD_CONNECT_TITLE, "")
     )

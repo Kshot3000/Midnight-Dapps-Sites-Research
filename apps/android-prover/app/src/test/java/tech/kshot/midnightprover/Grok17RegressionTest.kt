@@ -128,14 +128,30 @@ class Grok17RegressionTest {
             assertEquals(partial, vm.state.value.urlDraft)
             assertEquals(ProofJobInput.DEFAULT_BASE_URL, vm.state.value.settings.baseUrl)
         }
-        vm.onUrlDraftChange("http://localhost:6300/"); pump()
+        // The mainnet candidate refuses named loopback — numeric only —
+        // so it saves the same address in its numeric form instead.
+        val typed = if (BuildConfig.MAINNET_CANDIDATE) "http://127.0.0.1:6300/" else "http://localhost:6300/"
+        val saved = if (BuildConfig.MAINNET_CANDIDATE) "http://127.0.0.1:6300" else "http://localhost:6300"
+        vm.onUrlDraftChange(typed); pump()
         assertTrue(vm.saveUrl()); pump()
-        assertEquals("http://localhost:6300", vm.state.value.settings.baseUrl)
+        assertEquals(saved, vm.state.value.settings.baseUrl)
     }
 
     // ---- P0-5: off-phone servers need the opt-in AND https ----
     @Test fun p0_5_offPhoneNeedsOptInAndHttps() {
         val vm = vm()
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // The candidate has no off-phone path at all: the opt-in
+            // toggle is inert and an off-phone URL can never be saved.
+            vm.onUrlDraftChange("http://192.168.1.20:6300"); pump()
+            assertFalse(vm.saveUrl())
+            vm.setAllowOffPhone(true); pump()
+            assertFalse(vm.state.value.settings.allowOffPhone)
+            vm.onUrlDraftChange("https://prover.example.org"); pump()
+            assertFalse(vm.saveUrl())
+            assertEquals(ProofJobInput.DEFAULT_BASE_URL, vm.state.value.settings.baseUrl)
+            return
+        }
         vm.onUrlDraftChange("http://192.168.1.20:6300"); pump()
         assertEquals(Copy.URL_OFF_PHONE_DISABLED, vm.state.value.urlError)
         assertFalse(vm.saveUrl())
@@ -214,7 +230,13 @@ class Grok17RegressionTest {
             MidnightProverTheme(reduceMotion = true) { ProverApp(vm, state) }
         }
         compose.onNodeWithTag("testnet-chip").assertExists()
-        compose.onNodeWithText(Copy.TESTNET_CHIP).assertExists()
+        // The chip is the honest-network label: testnet on the public
+        // build, the candidate label on the mainnet candidate.
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            compose.onNodeWithText("Mainnet candidate · Ledger 9").assertExists()
+        } else {
+            compose.onNodeWithText(Copy.TESTNET_CHIP).assertExists()
+        }
         compose.onNodeWithText(Copy.HEADER_SUBTITLE).assertExists()
         compose.onNodeWithText("Prove Midnight transactions on this device", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Prove transaction").assertDoesNotExist()

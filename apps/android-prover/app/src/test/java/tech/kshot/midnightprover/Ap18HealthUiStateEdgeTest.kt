@@ -130,7 +130,15 @@ class Ap18ProverUiStateDerivedTest {
         assertFalse(info.headerOk)
     }
 
-    @Test fun urlErrorFollowsTheOptIn() {
+    @Test fun urlErrorFollowsTheBuildPolicy() {
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            val settings = loopbackSettings.copy(allowOffPhone = true)
+            assertNotNull(ProverUiState(settings = settings, urlDraft = "https://192.168.1.20:6300").urlError)
+            assertNotNull(ProverUiState(settings = settings, urlDraft = "http://localhost:6300").urlError)
+            assertNull(ProverUiState(settings = settings, urlDraft = "http://127.0.0.1:6300").urlError)
+            assertNull(ProverUiState(settings = settings, urlDraft = "http://[::1]:6300").urlError)
+            return
+        }
         val offPhoneDraft = "http://192.168.1.20:6300"
         assertEquals(
             Copy.URL_OFF_PHONE_DISABLED,

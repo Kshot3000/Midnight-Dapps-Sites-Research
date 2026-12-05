@@ -215,7 +215,7 @@ fun ServerScreen(state: ProverUiState, vm: ProverViewModel) {
                 )
             }
             StateMessage(Icons.Filled.Warning, "The proof-server port is open on your Wi-Fi", Copy.OPEN_PORT_NOTE, tone = Tone.WARN)
-            StateMessage(Icons.Filled.Info, "Testnet only", Copy.TESTNET_NOTE, tone = Tone.INFO)
+            StateMessage(Icons.Filled.Info, if (BuildConfig.MAINNET_CANDIDATE) "Mainnet candidate" else "Testnet only", if (BuildConfig.MAINNET_CANDIDATE) "Local proof generation only. Mainnet acceptance remains unverified." else Copy.TESTNET_NOTE, tone = Tone.INFO)
         },
         secondary = { SetupGuideCard(onReplay = vm::reopenOnboarding) }
     )
@@ -287,7 +287,7 @@ fun SettingsScreen(state: ProverUiState, vm: ProverViewModel) {
                 SwitchRow("Reduce motion", "Freezes the starfield and pulsing animations. The system's \"Remove animations\" setting also does this.", state.settings.reduceMotion, onChange = vm::setReduceMotion)
                 SwitchRow("Privacy cloak", "Masks proof and payload hex on screen — for screenshots and screen sharing. Copy, share and save still use the real proof.", state.settings.privacyCloak, onChange = vm::setPrivacyCloak)
             }
-            OffPhoneCard(state, vm)
+            if (!BuildConfig.MAINNET_CANDIDATE) OffPhoneCard(state, vm)
         },
         secondary = { AboutCard() }
     )
