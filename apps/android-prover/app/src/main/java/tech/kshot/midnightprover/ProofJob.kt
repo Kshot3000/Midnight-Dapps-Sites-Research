@@ -91,6 +91,13 @@ object ProofJobInput {
         return host in LOOPBACK_HOSTS
     }
 
+    fun mainnetBaseUrlError(raw: String): String? {
+        baseUrlError(raw)?.let { return it }
+        val host = URI(normaliseBaseUrl(raw)).host.removePrefix("[").removeSuffix("]")
+        return if (host == "127.0.0.1" || host == "::1") null
+        else "Mainnet candidate requires a numeric loopback address."
+    }
+
     const val DEFAULT_BASE_URL = "http://127.0.0.1:6300"
     const val EXPECTED_SERVER_VERSION = "9.0.2"
 }

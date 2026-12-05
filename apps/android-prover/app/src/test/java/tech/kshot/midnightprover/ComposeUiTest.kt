@@ -88,6 +88,12 @@ class ComposeUiTest {
 
     @Test fun sampleLoadsAndShowsCircuit() {
         launch(onboarded())
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // The candidate ships no sample and loadSample() is inert:
+            // there is no bundled payload to prove with on mainnet.
+            rule.onNodeWithTag("sample").assertDoesNotExist()
+            return
+        }
         rule.onNodeWithTag("sample").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithTag("payload-field").assertDoesNotExist()
         rule.onNodeWithText("dust/spend").assertExists()
@@ -110,12 +116,21 @@ class ComposeUiTest {
         MockWebServer().use { server ->
             server.start()
             val proof = ProofFormat.PROOF_HEADER_TEXT.toByteArray() + ByteArray(40)
+            // The mainnet variant preflights /version, /proof-versions and
+            // /ready before /prove, and accepts numeric loopback only.
+            if (BuildConfig.MAINNET_CANDIDATE) {
+                server.enqueue(MockResponse().setBody("9.0.2"))
+                server.enqueue(MockResponse().setBody("[\"V3\"]"))
+                server.enqueue(MockResponse().setBody("""{"status":"ok","jobsProcessing":0,"jobsPending":0,"jobCapacity":10}"""))
+            }
             server.enqueue(MockResponse().setBody(Buffer().write(proof)))
             val vm = onboarded()
             launch(vm)
+            val url = if (BuildConfig.MAINNET_CANDIDATE) "http://127.0.0.1:${server.port}"
+                else server.url("/").toString().trimEnd('/')
             rule.runOnIdle {
                 vm.loadSample()
-                assertTrue(app.engine.start(Fixtures.dustSpendHex, server.url("/").toString().trimEnd('/'), ClientTimeouts()))
+                assertTrue(app.engine.start(Fixtures.dustSpendHex, url, ClientTimeouts()))
             }
             rule.waitUntil(20_000) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -183,7 +198,12 @@ class ComposeUiTest {
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val vm = onboarded()
         launch(vm)
-        rule.onNodeWithTag("sample").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // No sample in the candidate: the payload arrives as a draft.
+            rule.runOnIdle { vm.onDraftChange(Fixtures.dustSpendHex) }
+        } else {
+            rule.onNodeWithTag("sample").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        }
         rule.waitUntil(10_000) { vm.state.value.draft.isNotEmpty() }
         rule.waitForIdle()
         rule.onNodeWithTag("prove").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
@@ -212,6 +232,11 @@ class ComposeUiTest {
     @Test fun offPhoneNeedsOptInAndHttps() {
         val vm = onboarded()
         launch(vm, Tab.SETTINGS)
+        if (BuildConfig.MAINNET_CANDIDATE) {
+            // The candidate has no off-phone card at all: local proving only.
+            rule.onNodeWithText("Allow a server off this phone").assertDoesNotExist()
+            return
+        }
         rule.onNodeWithText("Allow a server off this phone").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText("Send private inputs off this phone?").assertIsDisplayed()
         rule.onNodeWithTag("confirm-off-phone").performClick()
@@ -243,16 +268,21 @@ class ComposeUiTest {
         assertEquals("192.168.1.20:6300", vm.state.value.urlDraft) // not normalised mid-typing (P0-3)
         rule.onNodeWithText(Copy.URL_OFF_PHONE_DISABLED).assertExists() // P0-5: off-phone refused by default
         rule.onNodeWithTag("save-url").assertIsNotEnabled()
-        rule.onNodeWithTag("url-field").performTextReplacement("localhost:6300")
+        // The mainnet candidate refuses named loopback (numeric only), so
+        // it completes the same flow with the numeric form of the address.
+        val typed = if (BuildConfig.MAINNET_CANDIDATE) "127.0.0.1:6300" else "localhost:6300"
+        val saved = if (BuildConfig.MAINNET_CANDIDATE) "http://127.0.0.1:6300" else "http://localhost:6300"
+        rule.onNodeWithTag("url-field").performTextReplacement(typed)
         rule.onNodeWithTag("save-url").performScrollTo().assertIsEnabled().performClick()
         rule.waitForIdle()
-        assertEquals("http://localhost:6300", vm.state.value.settings.baseUrl)
+        assertEquals(saved, vm.state.value.settings.baseUrl)
     }
 
     @Test fun touchTargetsAreAtLeast48dp() {
         launch(onboarded())
         rule.onNodeWithTag("prove").performScrollTo().assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithTag("sample").assertHeightIsAtLeast(48.dp)
+        // No sample button exists in the mainnet candidate.
+        if (!BuildConfig.MAINNET_CANDIDATE) rule.onNodeWithTag("sample").assertHeightIsAtLeast(48.dp)
         rule.onNodeWithTag("check-server").assertHeightIsAtLeast(48.dp)
         rule.onNodeWithTag("tab-PROVE").assertHeightIsAtLeast(48.dp)
     }
@@ -261,7 +291,9 @@ class ComposeUiTest {
     @Test fun expandedWidthUsesRailAndTwoPanes() {
         launch(onboarded())
         // Both panes visible at once: input controls and server card without scrolling.
-        rule.onNodeWithTag("sample").assertIsDisplayed()
+        // (The candidate has no sample button; its input control is the prove button.)
+        if (BuildConfig.MAINNET_CANDIDATE) rule.onNodeWithTag("prove").assertIsDisplayed()
+        else rule.onNodeWithTag("sample").assertIsDisplayed()
         rule.onNodeWithTag("server-card").assertIsDisplayed()
         rule.onNodeWithTag("tab-SETTINGS").assertIsDisplayed()
     }

@@ -71,7 +71,9 @@ data class ProverUiState(
 ) {
     val draftError: String? get() = if (draft.isBlank()) null else ProofJobInput.validationError(draft)
     val draftInfo: PayloadInfo? get() = PayloadInspector.inspectHex(draft)
-    val urlError: String? get() = ProofJobInput.baseUrlError(urlDraft, settings.allowOffPhone)
+    val urlError: String?
+        get() = if (BuildConfig.MAINNET_CANDIDATE) ProofJobInput.mainnetBaseUrlError(urlDraft)
+        else ProofJobInput.baseUrlError(urlDraft, settings.allowOffPhone)
     val offPhone: Boolean get() = !ProofJobInput.isLocalhost(settings.baseUrl)
     val urlDirty: Boolean get() = ProofJobInput.normaliseBaseUrl(urlDraft) != settings.baseUrl
 }
@@ -89,7 +91,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     private val local = MutableStateFlow(
         LocalState(
             settings = store.loadSettings(),
-            draft = saved.get<String>(KEY_DRAFT) ?: "",
+            draft = if (BuildConfig.MAINNET_CANDIDATE) "" else saved.get<String>(KEY_DRAFT) ?: "",
             urlDraft = saved.get<String>(KEY_URL_DRAFT) ?: store.loadSettings().baseUrl
         )
     )
@@ -121,7 +123,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         documentImport?.cancel()
         documentImport = null
         local.update { it.copy(draft = text, importMessage = "") }
-        saved[KEY_DRAFT] = savedDraft(text)
+        saved[KEY_DRAFT] = if (BuildConfig.MAINNET_CANDIDATE) null else savedDraft(text)
     }
 
     /** Imports bytes from a file/share: raw proving payloads become hex; hex text is kept. */
@@ -163,6 +165,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     fun loadSample() {
+        if (BuildConfig.MAINNET_CANDIDATE) return
         val bytes = getApplication<Application>().assets.open(SAMPLE_ASSET).use { it.readBytes() }
         importPayload(bytes, "the bundled sample")
         local.update { it.copy(importMessage = "Loaded the sample DUST-spend payload (captured on a local devnet, not testnet or mainnet). Proving it tests your server end to end.") }
@@ -217,9 +220,13 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** Commits the URL draft if valid. Returns false (and keeps the draft) when invalid. */
     fun saveUrl(): Boolean {
+        val current = local.value
+        if (BuildConfig.MAINNET_CANDIDATE && ProofJobInput.mainnetBaseUrlError(current.urlDraft) != null) {
+            return false
+        }
         val decision = saveUrlDecision(
-            local.value.urlDraft,
-            local.value.settings.allowOffPhone,
+            current.urlDraft,
+            current.settings.allowOffPhone,
             engine.session.value.isRunning
         )
         if (decision !is SaveUrlDecision.Commit) return false
@@ -250,6 +257,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** P0-5 opt-in. Turning it off snaps the server back to this phone. */
     fun setAllowOffPhone(on: Boolean) {
+        if (BuildConfig.MAINNET_CANDIDATE) return
         when (allowOffPhoneDecision(on, local.value.settings.baseUrl, engine.session.value.isRunning)) {
             AllowOffPhoneDecision.Ignored -> return
             AllowOffPhoneDecision.Keep -> updateSettings { it.copy(allowOffPhone = on) }

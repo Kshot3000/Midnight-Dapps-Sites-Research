@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        if (BuildConfig.MAINNET_CANDIDATE) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()

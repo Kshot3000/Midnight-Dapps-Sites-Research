@@ -46,3 +46,19 @@ jobs:
           name: midnight-prover-screenshots
           path: ${{ runner.temp }}/android-prover-screenshots
           if-no-files-found: error
+      - name: Test and assemble the unsigned mainnet candidate
+        env:
+          PROVER_SCREENSHOT_DIR: ${{ runner.temp }}/android-prover-mainnet-screenshots
+        run: |
+          mkdir -p "$PROVER_SCREENSHOT_DIR"
+          gradle testMainnetUnitTest assembleMainnet --console=plain -Proborazzi.test.record=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midnight-prover-mainnet-unsigned
+          path: apps/android-prover/app/build/outputs/apk/mainnet/*-unsigned.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midnight-prover-mainnet-screenshots
+          path: ${{ runner.temp }}/android-prover-mainnet-screenshots
+          if-no-files-found: error
