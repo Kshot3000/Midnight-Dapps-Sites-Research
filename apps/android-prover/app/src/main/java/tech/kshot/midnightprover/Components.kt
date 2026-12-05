@@ -67,8 +67,12 @@ import kotlin.random.Random
 
 private const val FullTurn = 6.2831855f
 
-/** Compact component of y² = x³ − x, centered and scaled for the canvas. */
-private fun ellipticPoint(angle: Float): Offset {
+/**
+ * Compact component of y² = x³ − x, centered and scaled for the canvas.
+ * Internal (not private) so Ap41EllipticPointTest can pin the geometry
+ * the launch background's curve path and orbiting dot are built from.
+ */
+internal fun ellipticPoint(angle: Float): Offset {
     val x = -(1f + cos(angle)) / 2f
     val y = sign(sin(angle)) * sqrt((x * x * x - x).coerceAtLeast(0f))
     return Offset(2f * (x + .5f), y * 1.6f)
