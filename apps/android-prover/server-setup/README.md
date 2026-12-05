@@ -48,8 +48,9 @@ its own image.
    like this one, and battery optimisation can too. Before a long
    session, exempt Termux from battery optimisation and, on Android 14
    and later, turn on
-   **Developer options → Disable child process restrictions**. Samsung phones may also slow Termux down; that is
-   unverified on the Fold7.
+   **Developer options → Disable child process restrictions**. (The
+   full flow ran on a Samsung Galaxy Z Fold7 on 2026-12-05 with no
+   Termux slowdown observed in that session.)
 
 ## Wi-Fi warning: port 6300 is open to your network
 
@@ -116,11 +117,16 @@ option on the proof server itself.
   real failure. Re-checked as uid 1000 after the exposure check was
   added: install exit 0 with no tar errors, server live on a custom
   port, and the post-start check printed the `0.0.0.0` warning.
-- arm64/phone: the script's steps are identical and the official image
-  ships the arm64 variant, but **no phone run has happened yet** — the
-  first on-device install + measurements will come from a supervised
-  test on the developer's own phone. See step 4 for keeping the server
-  alive (phantom process killer, battery optimisation).
+- arm64/phone: **verified on a real device 2026-12-05** — the full
+  flow (Termux + proot Debian + this script, arm64 image) ran on the
+  owner's Samsung Galaxy Z Fold7: server LIVE (`/version` 9.0.2), and
+  the shipped app (v0.8.2) proved the 1,509-byte DUST-spend fixture
+  against the on-phone server in **1.9 s as timed by the app** (network
+  included; not a benchmark), returning the 2.9 KB proof. The mainnet
+  candidate build was also proven on the same device the same day.
+  Evidence: `research/evidence/fold7-2026-12-05/`. See step 4 for
+  keeping the server alive (phantom process killer, battery
+  optimisation).
 
 ## Follow-ups
 
