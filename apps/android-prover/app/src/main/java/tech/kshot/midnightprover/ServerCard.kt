@@ -66,6 +66,33 @@ fun healthDetail(h: ServerHealth, url: String): String = when (h.kind) {
     HealthKind.ERROR -> h.status?.failure?.message ?: ""
 }
 
+/**
+ * The chip row under the server card's headline: (text, colour)
+ * pairs in display order. Shown only for a status that actually
+ * answered — reachable with no failure; a missing, unreachable or
+ * failed status yields no chips at all, so the card never decorates
+ * a server it could not read. Inside the row: the version chip is
+ * the proof glow only when the version matches 9.0.2 (amber
+ * otherwise, "?" when none was reported), the proofs chip is always
+ * violet, the capacity and latency chips appear only when the
+ * server reported those values, the queue chip totals processing +
+ * pending and turns amber only when the queue is full, and the
+ * REMOTE chip (amber) appears only for an off-phone server — the
+ * warning that private inputs leave this phone. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-48).
+ */
+fun serverChips(s: ServerStatus?, offPhone: Boolean): List<Pair<String, Color>> {
+    if (s == null || !s.reachable || s.failure != null) return emptyList()
+    return buildList {
+        add("v${s.version ?: "?"}" to if (s.versionMatches) MidnightPalette.ProofGlow else MidnightPalette.WarningAmber)
+        add(Copy.chipProofs(Copy.formatProofVersions(s.proofVersions)) to MidnightPalette.VioletText)
+        s.jobCapacity?.let { add(Copy.chipJobs(it) to MidnightPalette.Moonlight) }
+        add("Queue ${s.jobsProcessing + s.jobsPending}" to if (s.queueFull) MidnightPalette.WarningAmber else MidnightPalette.Moonlight)
+        s.latencyMs?.let { add("$it ms" to MidnightPalette.Moonlight) }
+        if (offPhone) add("REMOTE" to MidnightPalette.WarningAmber)
+    }
+}
+
 /** Server status hero. [compact] = the summary pill used on the Prove tab. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,15 +122,10 @@ fun ServerStatusCard(state: ProverUiState, onCheck: () -> Unit, modifier: Modifi
                 Text(healthDetail(h, state.settings.baseUrl), style = MaterialTheme.typography.bodySmall, color = MidnightPalette.Moonlight)
             }
         }
-        val s = h.status
-        if (s != null && s.reachable && s.failure == null) {
+        val chips = serverChips(h.status, state.offPhone)
+        if (chips.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                MidnightChip("v${s.version ?: "?"}", if (s.versionMatches) MidnightPalette.ProofGlow else MidnightPalette.WarningAmber)
-                MidnightChip(Copy.chipProofs(Copy.formatProofVersions(s.proofVersions)), MidnightPalette.VioletText)
-                s.jobCapacity?.let { MidnightChip(Copy.chipJobs(it), MidnightPalette.Moonlight) }
-                MidnightChip("Queue ${s.jobsProcessing + s.jobsPending}", if (s.queueFull) MidnightPalette.WarningAmber else MidnightPalette.Moonlight)
-                s.latencyMs?.let { MidnightChip("$it ms", MidnightPalette.Moonlight) }
-                if (state.offPhone) MidnightChip("REMOTE", MidnightPalette.WarningAmber)
+                chips.forEach { (text, chipColor) -> MidnightChip(text, chipColor) }
             }
         }
         GhostButton(
