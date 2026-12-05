@@ -217,7 +217,7 @@ fun ProverApp(vm: ProverViewModel, state: ProverUiState, initialTab: Tab = Tab.P
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MidnightPalette.ProofGlow,
                                         selectedTextColor = MidnightPalette.ProofGlow,
-                                        indicatorColor = MidnightPalette.NebulaHigh,
+                                        indicatorColor = MidnightPalette.ActiveSurface,
                                         unselectedIconColor = MidnightPalette.Moonlight,
                                         unselectedTextColor = MidnightPalette.Moonlight
                                     )
@@ -243,7 +243,7 @@ fun ProverApp(vm: ProverViewModel, state: ProverUiState, initialTab: Tab = Tab.P
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = MidnightPalette.ProofGlow,
                                         selectedTextColor = MidnightPalette.ProofGlow,
-                                        indicatorColor = MidnightPalette.NebulaHigh,
+                                        indicatorColor = MidnightPalette.ActiveSurface,
                                         unselectedIconColor = MidnightPalette.Moonlight,
                                         unselectedTextColor = MidnightPalette.Moonlight
                                     )
