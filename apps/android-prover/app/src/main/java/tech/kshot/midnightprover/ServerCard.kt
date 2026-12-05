@@ -42,7 +42,17 @@ fun healthColor(kind: HealthKind): Color = when (kind) {
     HealthKind.UNKNOWN -> MidnightPalette.DimStar
 }
 
-/** One-line explanation under the headline for each health state. */
+/**
+ * One-line explanation under the headline for each health state;
+ * also half of the card's accessibility content description, so it
+ * is what a screen reader announces. CHECKING shows the URL on the
+ * first attempt and switches to the backoff wording only on
+ * retries; WRONG_VERSION names the reported version ("?" when no
+ * status was captured); ERROR surfaces the failure's own message
+ * and is an empty line when there is no status (the headline still
+ * carries the title). Pure so the JVM tests can pin it
+ * (CLAUDE-AP-47).
+ */
 fun healthDetail(h: ServerHealth, url: String): String = when (h.kind) {
     HealthKind.UNKNOWN -> Copy.STATUS_NOT_CHECKED
     HealthKind.CHECKING -> if (h.attempt <= 1) url else "No answer yet — retrying with backoff."
