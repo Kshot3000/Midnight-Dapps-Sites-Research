@@ -34,6 +34,16 @@ const server = http.createServer((request, response) => {
   fs.createReadStream(filename).pipe(response);
 });
 
+async function verifyDonationCopy(page, feedbackId) {
+  for (const network of ["cardano", "bitcoin", "usdc"]) {
+    const id = network + "-address";
+    const address = await page.locator("#" + id).innerText();
+    await page.locator('[data-copy="' + id + '"]').click();
+    await page.waitForFunction((id) => document.getElementById(id).textContent.endsWith("address copied."), feedbackId);
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), address);
+  }
+}
+
 async function verifyBlackBox(desktop, phone, origin) {
   const appUrl = new URL("blackbox/", origin).href;
   async function role(page, name) {
@@ -187,6 +197,7 @@ async function verify() {
     await launchPage.getByRole("button", { name: "Elliptic curve", exact: true }).click();
     assert.equal(await launchPage.locator("#field-equation").innerText(), "y² = x³ − x + 1");
     await launchPage.screenshot({ path: path.join(previews, "midnight-prover-launch-desktop.png"), fullPage: true });
+    await verifyDonationCopy(launchPage, "copy-status");
     await launchPage.close();
     console.log("Android Prover: hero navigation, launch page link, release status and emulator screenshot verified.");
 
@@ -255,14 +266,9 @@ async function verify() {
       assert.equal(await credit.getAttribute("href"), url);
     }
     await footer.screenshot({ path: path.join(previews, "hub-credits.png") });
-    for (const network of ["cardano", "midnight"]) {
-      const address = await page.locator("#" + network + "-address").innerText();
-      await page.locator('[data-copy="' + network + '-address"]').click();
-      await page.waitForFunction(() => document.querySelector("#copy-feedback").textContent.endsWith("address copied."));
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), address);
-    }
+    await verifyDonationCopy(page, "copy-feedback");
     assert.deepEqual(errors, []);
-    console.log("Desktop: 10 cards, keyboard skip link, combined filters, Local tool status, footer credits, and both clipboards verified.");
+    console.log("Desktop: 10 cards, keyboard skip link, combined filters, Local tool status, footer credits, and all tip addresses verified.");
 
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -444,22 +450,22 @@ async function verify() {
     });
     const fallback = await rejected.newPage();
     await fallback.goto(origin);
-    await fallback.getByRole("button", { name: "Copy address for the Midnight shielded donation" }).click();
-    assert.equal(await fallback.evaluate(() => window.getSelection().toString()), await fallback.locator("#midnight-address").innerText());
+    await fallback.getByRole("button", { name: "Copy address for the USDC donation" }).click();
+    assert.equal(await fallback.evaluate(() => window.getSelection().toString()), await fallback.locator("#usdc-address").innerText());
     assert.match(await fallback.locator("#copy-feedback").innerText(), /address selected/);
 
     const staticContext = await browser.newContext({ javaScriptEnabled: false });
     const staticPage = await staticContext.newPage();
     await staticPage.goto(origin);
     assert.equal(await staticPage.locator("[data-project]:visible").count(), 10);
-    assert.equal(await staticPage.locator(".wallet code:visible").count(), 2);
+    assert.equal(await staticPage.locator(".wallet code:visible").count(), 3);
     assert.equal(await staticPage.locator("#catalogue-filters").isVisible(), false);
     assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
     assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
     await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
     assert.equal(await staticPage.getByRole("link", { name: "Mainnet release in verification" }).isVisible(), true);
-    assert.equal(await staticPage.locator("#cardano-address").isVisible(), true);
+    assert.equal(await staticPage.locator(".address code:visible").count(), 3);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
   } finally {
     await browser.close();

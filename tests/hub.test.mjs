@@ -26,10 +26,16 @@ const addresses = {
   cardano: "addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",
   midnight: "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
 };
+const launchAddresses = {
+  cardano: addresses.cardano,
+  bitcoin: "3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK",
+  usdc: "0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0",
+};
+const launchPages = new Set(["sites/hub/index.html", "sites/hub/android-prover/index.html"]);
 const affiliation = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
 
-function assertAttribution(content, path) {
-  for (const [network, address] of Object.entries(addresses)) {
+function assertAttribution(content, path, expectedAddresses = addresses) {
+  for (const [network, address] of Object.entries(expectedAddresses)) {
     const exactAddress = new RegExp("(?<![\\w-])" + address + "(?![\\w-])");
     assert.match(content, exactAddress, path + " must show the complete " + network + " address");
   }
@@ -51,22 +57,26 @@ test("each authored HTML page has exact donation addresses and attribution in it
   assert.ok(pages.includes("sites/hub/index.html"));
 
   for (const path of pages) {
-    const footer = read(path).match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1];
+    const html = read(path);
+    const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1];
     assert.ok(footer, path + " is missing a footer");
     const footerText = footer.replace(/<[^>]*>/g, " ");
-    assertAttribution(footerText, path);
+    assertAttribution(footerText, path, launchPages.has(path) ? launchAddresses : addresses);
+    if (launchPages.has(path)) assert.ok(!html.includes(addresses.midnight), path + " still shows the retired address");
     assert.ok(footerText.includes(affiliation), path + " is missing the independence line");
   }
 });
 
-test("both hub copy buttons reference the exact visible address text", () => {
-  for (const [network, address] of Object.entries(addresses)) {
-    const codeId = network + "-address";
-    const code = hub.match(new RegExp('<code id="' + codeId + '">([^<]*)</code>'))?.[1];
-    assert.equal(code, address);
-    assert.match(hub, new RegExp('<button[^>]*data-copy="' + codeId + '"[^>]*>'));
+test("the hub and launch page copy buttons reference the exact visible address text", () => {
+  for (const html of [hub, launchPage]) {
+    for (const [network, address] of Object.entries(launchAddresses)) {
+      const codeId = network + "-address";
+      const code = html.match(new RegExp('<code id="' + codeId + '">([^<]*)</code>'))?.[1];
+      assert.equal(code, address);
+      assert.match(html, new RegExp('<button[^>]*data-copy="' + codeId + '"[^>]*>'));
+    }
+    assert.match(html, /<a href="https:\/\/x\.com\/kshot9000">@kshot9000<\/a>/);
   }
-  assert.match(hub, /<a href="https:\/\/x\.com\/kshot9000">@kshot9000<\/a>/);
 });
 
 test("project Markdown carries both addresses and the builder handle", () => {
