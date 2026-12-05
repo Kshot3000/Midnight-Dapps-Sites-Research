@@ -58,6 +58,8 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Robolectric retrieves its Android runtime separately from Gradle dependencies.
+                it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
                 // Live proof-server test runs only when PROOF_SERVER_URL is set.
                 System.getenv("PROOF_SERVER_URL")?.let { url -> it.environment("PROOF_SERVER_URL", url) }
                 it.maxHeapSize = "2g"
