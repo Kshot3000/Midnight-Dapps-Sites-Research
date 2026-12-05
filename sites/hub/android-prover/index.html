@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060910">
   <meta name="description" content="Midnight Prover is an open-source Android client for generating zero-knowledge proofs with Midnight’s official proof server on the same device.">
   <meta property="og:title" content="Midnight Prover for Android">
-  <meta property="og:description" content="Generate Midnight zero-knowledge proofs with a local proof server. Follow the Android mainnet release.">
+  <meta property="og:description" content="Generate Midnight zero-knowledge proofs with a local proof server. Now live on Midnight mainnet.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://midnight.kshot.tech/android-prover/">
   <meta property="og:image" content="https://midnight.kshot.tech/android-prover/media/og-card.png">
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="Midnight Prover — prove anything, reveal nothing. Zero-knowledge proving on your Android phone.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Midnight Prover for Android">
-  <meta name="twitter:description" content="Generate Midnight zero-knowledge proofs with a local proof server. Follow the Android mainnet release.">
+  <meta name="twitter:description" content="Generate Midnight zero-knowledge proofs with a local proof server. Now live on Midnight mainnet.">
   <meta name="twitter:image" content="https://midnight.kshot.tech/android-prover/media/og-card.png">
   <meta name="twitter:image:alt" content="Midnight Prover — prove anything, reveal nothing. Zero-knowledge proving on your Android phone.">
   <title>Midnight Prover for Android</title>
@@ -53,10 +53,10 @@
           <h1 id="title">Midnight<br><em>Prover</em></h1>
           <p class="hero-intro">Generate zero-knowledge proofs with Midnight’s official proof server. The app and proof server run on the same Android device.</p>
           <div class="actions">
-            <a class="button primary" href="#release" aria-describedby="availability"><span class="dot" aria-hidden="true"></span> Mainnet release in verification</a>
+            <a class="button primary" href="#release" aria-describedby="availability"><span class="dot" aria-hidden="true"></span> Mainnet live on Android</a>
             <a class="button secondary" href="#setup">View setup</a>
           </div>
-          <p class="availability" id="availability">The signed APK will be published on GitHub Releases.</p>
+          <p class="availability" id="availability">The signed APK is published on GitHub Releases.</p>
         </div>
         <button class="motion-control" type="button" id="motion-control" hidden>Pause motion</button>
       </div>
@@ -98,7 +98,7 @@
         <p class="eyebrow"><span class="rule"></span> Setup</p>
         <h2 id="setup-title">Run the server.<br>Generate a proof.</h2>
         <ol class="steps">
-          <li><div><h3>Install the signed mainnet APK</h3><p>Use the project’s GitHub Release when it becomes available. Requires Android 8.0 or later.</p></div></li>
+          <li><div><h3>Install the signed mainnet APK</h3><p><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.2-mainnet">Get midnight-prover-mainnet.apk</a> from the GitHub Release (v0.8.2-mainnet). Requires Android 8.0 or later.</p></div></li>
           <li><div><h3>Start the proof server</h3><p>Run <code>midnight-proof-server</code> 9.0.2 with V3 support on the same Android device. See the <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/android-prover/server-setup">Android proof-server setup</a>.</p></div></li>
           <li><div><h3>Connect over loopback</h3><p>In the Server tab, set the base URL to the numeric loopback address.</p>
             <div class="endpoint"><code id="endpoint">http://127.0.0.1:6300</code><button class="copy" type="button" data-copy="endpoint" aria-label="Copy proof server URL" hidden>Copy</button></div></div></li>
@@ -147,13 +147,15 @@
         <div>
           <p class="eyebrow"><span class="rule"></span> Release status</p>
           <h2 id="release-title">Mainnet launch</h2>
-          <p class="release-intro">The signed mainnet APK is pending. Proof-server error handling must be re-verified before release.</p>
-          <a class="button secondary" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases">Watch GitHub Releases</a>
+          <p class="release-intro">Midnight mainnet is live on Android: on 2026-12-05 a DUST spend was proven on a Galaxy Z Fold7 and confirmed on Midnight mainnet in block 3,754,184 (tx 0xddba0de3&hellip;26e9476). The signed release APK is <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.2-mainnet">published on GitHub Releases</a>.</p>
+          <a class="button secondary" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.2-mainnet">Get the mainnet APK</a>
+          <a class="button secondary" href="https://prover.kshot.tech/whitepaper/">Read the white paper</a>
         </div>
         <dl class="status-list">
           <div><dt>DUST designation</dt><dd class="status good">On-chain</dd><dd>The designation transaction has been recorded on Cardano.</dd></div>
-          <div><dt>Candidate code review</dt><dd class="status held">Changes required</dd><dd><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/633#issuecomment-7430564029">Read the re-verification verdict on PR #633.</a></dd></div>
-          <div><dt>Candidate device evidence</dt><dd class="status good">Proven on a real device</dd><dd>The mainnet candidate generated a proof on a Samsung Galaxy Z Fold7 on 2026-12-05 — the app and the proof server both running on the phone. Evidence is recorded on <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/633">PR #633</a>.</dd></div>
+          <div><dt>Candidate code review</dt><dd class="status good">Passed</dd><dd>Independent re-verification passed all seven checks. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/633#issuecomment-7440734690">Read the re-verification verdict on PR #633.</a></dd></div>
+          <div><dt>Candidate device evidence</dt><dd class="status good">Proven on a real device</dd><dd>The mainnet candidate proved a live Midnight mainnet DUST spend on a Samsung Galaxy Z Fold7 on 2026-12-05 — 1.6 seconds, the app and the proof server both running on the phone. Evidence is recorded on <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/633">PR #633</a>.</dd></div>
+          <div><dt>Mainnet transaction</dt><dd class="status good">Confirmed on-chain</dd><dd>Tx 0xddba0de34d858fc4ed297ec97629f8596efc4b7151b4baf49a1eca61a26e9476 — the proven DUST spend, confirmed in Midnight mainnet block 3,754,184 on 2026-12-05.</dd></div>
           <div id="testers"><dt>Google Play closed test</dt><dd class="status planned">Planned</dd><dd>Want to join the testers? The opt-in link will appear here when available. The closed test needs <a href="https://support.google.com/googleplay/android-developer/answer/14151465">12 testers opted in for 14 consecutive days</a>.</dd></div>
         </dl>
       </div>

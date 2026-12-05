@@ -178,7 +178,7 @@ async function verify() {
     const launch = android.getByRole("link", { name: "Explore Midnight Prover" });
     assert.equal(await launch.getAttribute("href"), "./android-prover/");
     assert.equal(await launch.getAttribute("aria-describedby"), "android-install-note");
-    await android.getByText("Mainnet release in verification.", { exact: false }).waitFor();
+    await android.getByText("Mainnet live on Android.", { exact: false }).waitFor();
     await android.locator("img").evaluate((image) => image.decode());
     await android.screenshot({ path: path.join(previews, "android-prover-desktop.png") });
     const launchPage = await context.newPage();
@@ -187,7 +187,7 @@ async function verify() {
     assert.equal(await launchPage.getByRole("heading", { name: "Midnight Prover", exact: true }).count(), 1);
     await launchPage.locator(".hero-art img").evaluate((image) => image.decode());
     await launchPage.locator(".chip img").evaluate((image) => image.decode());
-    await launchPage.getByRole("link", { name: "Mainnet release in verification" }).click();
+    await launchPage.getByRole("link", { name: "Mainnet live on Android" }).click();
     assert.equal(new URL(launchPage.url()).hash, "#release");
     assert.equal(await launchPage.locator('a[href$=".apk"]').count(), 0);
     await launchPage.locator(".captures img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
@@ -470,7 +470,7 @@ async function verify() {
     assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
     await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
-    assert.equal(await staticPage.getByRole("link", { name: "Mainnet release in verification" }).isVisible(), true);
+    assert.equal(await staticPage.getByRole("link", { name: "Mainnet live on Android" }).isVisible(), true);
     await staticPage.locator(".chip img").evaluate((image) => image.decode());
     assert.equal(await staticPage.locator(".address code:visible").count(), 3);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");

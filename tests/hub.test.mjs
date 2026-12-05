@@ -120,16 +120,18 @@ test("the eleven projects appear in backlog order with status and primitive desc
   }
 });
 
-test("the hub shows Proof Station and links to the gated Android mainnet launch", () => {
+test("the hub shows Proof Station and links to the launched Android mainnet release", () => {
   assert.match(hub, /Windows x64 · v0\.2\.0/);
   assert.doesNotMatch(hub, /v0\.1\.2/);
   const android = hub.match(/<section\b[^>]*\bid="android-prover"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(android, "hub needs an #android-prover section");
   const card = android[1];
   assert.match(card, /href="\.\/android-prover\/"[^>]*>Explore Midnight Prover/);
-  assert.match(card, /Mainnet release in verification/);
-  assert.match(launchPage, /Mainnet release in verification/);
-  assert.doesNotMatch(card + launchPage, /\/releases\/download\//);
+  assert.match(card, /Mainnet live on Android/);
+  assert.match(launchPage, /Mainnet live on Android/);
+  assert.match(launchPage, /\/releases\/tag\/v0\.8\.2-mainnet/);
+  assert.doesNotMatch(launchPage, /href="[^"]*\.apk"/);
+  assert.match(launchPage, /prover\.kshot\.tech\/whitepaper\//);
   assert.match(launchPage, /\/releases\/tag\/v0\.8\.3">Testnet developer preview v0\.8\.3/);
   assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
   assert.match(launchPage, /tech\.kshot\.midnightprover\.mainnet/);
