@@ -130,7 +130,7 @@ test("the hub shows Proof Station and links to the gated Android mainnet launch"
   assert.match(card, /Mainnet release in verification/);
   assert.match(launchPage, /Mainnet release in verification/);
   assert.doesNotMatch(card + launchPage, /\/releases\/download\//);
-  assert.match(launchPage, /\/releases\/tag\/v0\.8\.2">Testnet developer preview v0\.8\.2/);
+  assert.match(launchPage, /\/releases\/tag\/v0\.8\.3">Testnet developer preview v0\.8\.3/);
   assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
   assert.match(launchPage, /tech\.kshot\.midnightprover\.mainnet/);
   assert.match(card, /research\/in-app-prove-verification\.md/);
