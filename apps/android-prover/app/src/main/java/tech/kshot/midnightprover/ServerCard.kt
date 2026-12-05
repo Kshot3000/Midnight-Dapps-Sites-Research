@@ -23,6 +23,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+/**
+ * The colour the server card's orb and border carry for a health
+ * state. The groups are the meaning: only ONLINE gets the proof
+ * glow, only CHECKING violet, the degraded-but-reachable states
+ * (BUSY / NOT_READY / WRONG_VERSION / UNENCRYPTED / TIMEOUT) share
+ * the warning amber, OFFLINE and ERROR share the error rose, and
+ * UNKNOWN — not checked yet — is the dim neutral. The colour is
+ * never the only signal (headline and detail text accompany it),
+ * but a state in the wrong group would contradict that text at a
+ * glance. Pure so the JVM tests can pin it (CLAUDE-AP-46).
+ */
 fun healthColor(kind: HealthKind): Color = when (kind) {
     HealthKind.ONLINE -> MidnightPalette.ProofGlow
     HealthKind.CHECKING -> MidnightPalette.VioletText
