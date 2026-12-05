@@ -170,6 +170,17 @@ fun widthClassOf(width: Dp): WidthClass = when {
     else -> WidthClass.EXPANDED
 }
 
+/**
+ * Whether the screen stays on, in the pre-extraction form: only while
+ * a proof is running AND the user enabled the keep-screen-on setting.
+ * Either condition alone is not enough — the setting must not pin the
+ * screen on while the app sits idle, and a running proof must not
+ * override a user who turned the setting off. Pure so the JVM tests
+ * can pin it (CLAUDE-AP-43).
+ */
+internal fun keepScreenOnWhileProving(isRunning: Boolean, keepScreenOnSetting: Boolean): Boolean =
+    isRunning && keepScreenOnSetting
+
 val LocalWidthClass = staticCompositionLocalOf { WidthClass.COMPACT }
 val LocalSnackbar = staticCompositionLocalOf<(String) -> Unit> { {} }
 
@@ -182,7 +193,7 @@ fun ProverApp(vm: ProverViewModel, state: ProverUiState, initialTab: Tab = Tab.P
 
     // Keep the screen on while proving, if the user wants it.
     val view = LocalView.current
-    val keepOn = state.session.isRunning && state.settings.keepScreenOn
+    val keepOn = keepScreenOnWhileProving(state.session.isRunning, state.settings.keepScreenOn)
     DisposableEffect(keepOn) {
         view.keepScreenOn = keepOn
         onDispose { view.keepScreenOn = false }
