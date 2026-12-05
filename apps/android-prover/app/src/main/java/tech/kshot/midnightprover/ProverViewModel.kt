@@ -71,7 +71,9 @@ data class ProverUiState(
 ) {
     val draftError: String? get() = if (draft.isBlank()) null else ProofJobInput.validationError(draft)
     val draftInfo: PayloadInfo? get() = PayloadInspector.inspectHex(draft)
-    val urlError: String? get() = ProofJobInput.baseUrlError(urlDraft, settings.allowOffPhone)
+    val urlError: String?
+        get() = if (BuildConfig.MAINNET_CANDIDATE) ProofJobInput.mainnetBaseUrlError(urlDraft)
+        else ProofJobInput.baseUrlError(urlDraft, settings.allowOffPhone)
     val offPhone: Boolean get() = !ProofJobInput.isLocalhost(settings.baseUrl)
     val urlDirty: Boolean get() = ProofJobInput.normaliseBaseUrl(urlDraft) != settings.baseUrl
 }
@@ -113,7 +115,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         val importMessage: String = ""
     )
 
-    private fun timeouts() = ClientTimeouts(proveReadMs = local.value.settings.proveTimeoutMinutes * 60_000)
+    private fun timeouts() = clientTimeoutsFor(local.value.settings.proveTimeoutMinutes)
 
     // ---- Draft / import ----
     fun onDraftChange(text: String) {
@@ -121,8 +123,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         documentImport?.cancel()
         documentImport = null
         local.update { it.copy(draft = text, importMessage = "") }
-        // Bundles are size-limited; very large payloads are kept only in memory/engine files.
-        saved[KEY_DRAFT] = if (!BuildConfig.MAINNET_CANDIDATE && text.length <= MAX_SAVED_DRAFT) text else null
+        saved[KEY_DRAFT] = if (BuildConfig.MAINNET_CANDIDATE) null else savedDraft(text)
     }
 
     /** Imports bytes from a file/share: raw proving payloads become hex; hex text is kept. */
@@ -175,8 +176,8 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     // ---- Proving ----
     /** Proves the draft; on a retry with an empty draft, re-proves the last job's payload. */
     fun prove() {
-        val last = engine.session.value.payloadHex
-        if (local.value.draft.isBlank() && last.isNotEmpty()) onDraftChange(last)
+        val resolved = proveDraft(local.value.draft, engine.session.value.payloadHex)
+        if (resolved != local.value.draft) onDraftChange(resolved)
         val started = engine.start(local.value.draft, local.value.settings.baseUrl, timeouts())
         if (started) {
             documentImport?.let {
@@ -219,11 +220,17 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** Commits the URL draft if valid. Returns false (and keeps the draft) when invalid. */
     fun saveUrl(): Boolean {
-        val draft = local.value.urlDraft
-        if (BuildConfig.MAINNET_CANDIDATE && ProofJobInput.mainnetBaseUrlError(draft) != null) return false
-        if (ProofJobInput.baseUrlError(draft, local.value.settings.allowOffPhone) != null) return false
-        if (engine.session.value.isRunning) return false
-        val url = ProofJobInput.normaliseBaseUrl(draft)
+        val current = local.value
+        if (BuildConfig.MAINNET_CANDIDATE && ProofJobInput.mainnetBaseUrlError(current.urlDraft) != null) {
+            return false
+        }
+        val decision = saveUrlDecision(
+            current.urlDraft,
+            current.settings.allowOffPhone,
+            engine.session.value.isRunning
+        )
+        if (decision !is SaveUrlDecision.Commit) return false
+        val url = decision.url
         updateSettings { it.copy(baseUrl = url) }
         local.update { it.copy(urlDraft = url, health = ServerHealth()) }
         saved[KEY_URL_DRAFT] = url
@@ -243,7 +250,7 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         local.update { it.copy(settings = next) }
     }
 
-    fun setProveTimeout(minutes: Int) = updateSettings { it.copy(proveTimeoutMinutes = minutes.coerceIn(1, 120)) }
+    fun setProveTimeout(minutes: Int) = updateSettings { it.copy(proveTimeoutMinutes = clampedProveTimeoutMinutes(minutes)) }
     fun setReduceMotion(on: Boolean) = updateSettings { it.copy(reduceMotion = on) }
     fun setKeepScreenOn(on: Boolean) = updateSettings { it.copy(keepScreenOn = on) }
     fun setPrivacyCloak(on: Boolean) = updateSettings { it.copy(privacyCloak = on) }
@@ -251,9 +258,14 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** P0-5 opt-in. Turning it off snaps the server back to this phone. */
     fun setAllowOffPhone(on: Boolean) {
         if (BuildConfig.MAINNET_CANDIDATE) return
-        if (engine.session.value.isRunning) return
-        updateSettings { it.copy(allowOffPhone = on) }
-        if (!on && !ProofJobInput.isLocalhost(local.value.settings.baseUrl)) resetUrl()
+        when (allowOffPhoneDecision(on, local.value.settings.baseUrl, engine.session.value.isRunning)) {
+            AllowOffPhoneDecision.Ignored -> return
+            AllowOffPhoneDecision.Keep -> updateSettings { it.copy(allowOffPhone = on) }
+            AllowOffPhoneDecision.SnapBack -> {
+                updateSettings { it.copy(allowOffPhone = on) }
+                resetUrl()
+            }
+        }
     }
 
     /** One quiet status read (no "checking" flicker) for periodic refresh. */
@@ -280,6 +292,102 @@ class ProverViewModel(app: Application, private val saved: SavedStateHandle) : A
         const val SAMPLE_ASSET = "sample-dust-spend-payload.hex"
     }
 }
+
+/** What committing the server-URL draft becomes: the normalised URL to commit, or a refusal. */
+internal sealed interface SaveUrlDecision {
+    data object Invalid : SaveUrlDecision
+    data object Running : SaveUrlDecision
+    data class Commit(val url: String) : SaveUrlDecision
+}
+
+/**
+ * The decision behind [ProverViewModel.saveUrl], in the pre-extraction
+ * order: an invalid draft is refused first (checked before the running
+ * case — a job in flight must not mask a bad address the user typed),
+ * a valid draft is refused while a proof is running, and anything else
+ * commits the draft's normalised form (scheme added when missing,
+ * trailing slash dropped, host lower-cased, path/query/fragment already
+ * refused by the validity check). Pure so the JVM tests can pin it
+ * (CLAUDE-AP-26).
+ */
+internal fun saveUrlDecision(draft: String, allowOffPhone: Boolean, isRunning: Boolean): SaveUrlDecision {
+    if (ProofJobInput.baseUrlError(draft, allowOffPhone) != null) return SaveUrlDecision.Invalid
+    if (isRunning) return SaveUrlDecision.Running
+    return SaveUrlDecision.Commit(ProofJobInput.normaliseBaseUrl(draft))
+}
+
+/** What toggling the off-phone opt-in becomes. */
+internal enum class AllowOffPhoneDecision { Ignored, Keep, SnapBack }
+
+/**
+ * The decision behind [ProverViewModel.setAllowOffPhone], in the
+ * pre-extraction order: while a proof is running the toggle is ignored
+ * entirely (no settings write at all); turning the opt-in ON never
+ * moves the server; turning it OFF keeps an on-phone (loopback) server
+ * as-is but snaps an off-phone server back to the loopback default, so
+ * private inputs cannot keep flowing off the phone after the opt-in is
+ * withdrawn. Pure so the JVM tests can pin it (CLAUDE-AP-27).
+ */
+internal fun allowOffPhoneDecision(on: Boolean, currentBaseUrl: String, isRunning: Boolean): AllowOffPhoneDecision = when {
+    isRunning -> AllowOffPhoneDecision.Ignored
+    !on && !ProofJobInput.isLocalhost(currentBaseUrl) -> AllowOffPhoneDecision.SnapBack
+    else -> AllowOffPhoneDecision.Keep
+}
+
+/**
+ * What pressing Prove actually proves, in the pre-extraction order: a
+ * blank draft (empty or whitespace-only — the editor may hold stray
+ * whitespace from an import) falls back to the last job's payload, so
+ * a retry after a result re-proves that payload; any non-blank draft
+ * is proved exactly as typed, even when a last payload exists; and
+ * with no last payload a blank draft stays blank (the engine then
+ * refuses it as empty). The last payload counts when it is merely
+ * non-empty — a whitespace-only stored payload is restored verbatim.
+ * Pure so the JVM tests can pin it (CLAUDE-AP-28).
+ */
+internal fun proveDraft(draft: String, lastPayloadHex: String): String =
+    if (draft.isBlank() && lastPayloadHex.isNotEmpty()) lastPayloadHex else draft
+
+/**
+ * What a draft edit leaves in the [SavedStateHandle], in the
+ * pre-extraction form: the draft itself, verbatim (no cleaning — the
+ * editor's text is what process-death recovery must restore), while
+ * it fits the bundle size limit; above [ProverViewModel.MAX_SAVED_DRAFT]
+ * chars nothing is saved (null removes the key), so a very large
+ * payload survives only in memory and the engine's files and a
+ * process death loses the editor copy rather than crashing the save.
+ * An empty draft is saved as an empty string, not dropped — clearing
+ * the editor is itself a state recovery must honour. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-29).
+ */
+internal fun savedDraft(text: String): String? =
+    if (text.length <= ProverViewModel.MAX_SAVED_DRAFT) text else null
+
+/**
+ * What a prove-timeout choice becomes, in the pre-extraction form:
+ * the chosen minutes clamped into 1..120 — at least one minute (a
+ * zero or negative wait would abandon every proof instantly) and at
+ * most two hours (the Settings radio choices 5/11/30/60 all sit
+ * inside the range, as does the 11-minute default, which sits just
+ * above proof server 9.0.2's own 600 s job timeout). Values inside
+ * the range pass through verbatim. Pure so the JVM tests can pin it
+ * (CLAUDE-AP-30).
+ */
+internal fun clampedProveTimeoutMinutes(minutes: Int): Int = minutes.coerceIn(1, 120)
+
+/**
+ * What a stored prove-timeout becomes for the HTTP client, in the
+ * pre-extraction form: the minutes converted to milliseconds as the
+ * prove read timeout, with the connect and status-read timeouts left
+ * at the [ClientTimeouts] defaults (a slow proof must not make the
+ * health check slow to notice a dead server). The conversion itself
+ * does not clamp — clamping happens when the choice is made
+ * ([clampedProveTimeoutMinutes], CLAUDE-AP-30), so a value already in
+ * settings converts exactly. Pure so the JVM tests can pin it
+ * (CLAUDE-AP-31).
+ */
+internal fun clientTimeoutsFor(proveTimeoutMinutes: Int): ClientTimeouts =
+    ClientTimeouts(proveReadMs = proveTimeoutMinutes * 60_000)
 
 /** Document imports accept `content://` only; `file://` (and anything else) is refused. */
 internal fun isImportableUriScheme(scheme: String?): Boolean = scheme.equals("content", ignoreCase = true)

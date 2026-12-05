@@ -121,7 +121,7 @@ fun FlowSteps(current: Int) {
             steps.forEachIndexed { i, label ->
                 val color = when {
                     i == current -> MidnightPalette.ProofGlow
-                    i < current -> MidnightPalette.VioletText
+                    i < current -> MidnightPalette.Moonlight
                     else -> MidnightPalette.DimStar
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
@@ -254,8 +254,12 @@ private fun JobEditor(
         SectionLabel(if (info == null) "New proof job" else "Review payload")
         if (info == null) {
             Text("Load a proving payload", style = MaterialTheme.typography.titleLarge, color = MidnightPalette.Starlight)
-            Text("Import a file, paste hex, or try the bundled sample.",
-                style = MaterialTheme.typography.bodyMedium, color = MidnightPalette.Moonlight)
+            Text(
+                if (BuildConfig.MAINNET_CANDIDATE) "Import a trusted Ledger 9 payload or paste its hex."
+                else "Import a file, paste hex, or try the bundled sample.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MidnightPalette.Moonlight
+            )
         } else if (showCircuit) {
             PayloadSummary(info)
         }
