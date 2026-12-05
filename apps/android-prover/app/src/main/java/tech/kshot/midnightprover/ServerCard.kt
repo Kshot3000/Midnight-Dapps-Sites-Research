@@ -93,6 +93,20 @@ fun serverChips(s: ServerStatus?, offPhone: Boolean): List<Pair<String, Color>> 
     }
 }
 
+/**
+ * The headline text the server card actually displays. It differs
+ * from [ServerHealth.headline] in exactly one place: on the first
+ * CHECKING attempt the card shows the generic [Copy.STATUS_CHECKING]
+ * ("Checking the server…") instead of the headline's "Checking
+ * proof server…". Retries (attempt > 1) and every other state show
+ * the headline itself — including ERROR, which surfaces the
+ * failure's own title. The card's accessibility description keeps
+ * using [ServerHealth.headline] directly; this function is only the
+ * visible text. Pure so the JVM tests can pin it (CLAUDE-AP-49).
+ */
+fun serverCardHeadline(h: ServerHealth): String =
+    if (h.kind == HealthKind.CHECKING && h.attempt <= 1) Copy.STATUS_CHECKING else h.headline
+
 /** Server status hero. [compact] = the summary pill used on the Prove tab. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -116,7 +130,7 @@ fun ServerStatusCard(state: ProverUiState, onCheck: () -> Unit, modifier: Modifi
             StatusOrb(color = color, pulsing = h.kind == HealthKind.ONLINE || h.kind == HealthKind.CHECKING)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    if (h.kind == HealthKind.CHECKING && h.attempt <= 1) Copy.STATUS_CHECKING else h.headline,
+                    serverCardHeadline(h),
                     style = MaterialTheme.typography.titleMedium, color = MidnightPalette.Starlight
                 )
                 Text(healthDetail(h, state.settings.baseUrl), style = MaterialTheme.typography.bodySmall, color = MidnightPalette.Moonlight)
