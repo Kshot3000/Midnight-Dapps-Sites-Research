@@ -28,9 +28,9 @@
 // network was ["preview"] (blocked by the core) still displayed
 // "on preview" here, the slice-96 defect surviving in this UI.
 
-import { reviewRequest, networkLabel } from "./src/review.mjs?v=14";
+import { reviewRequest, networkLabel } from "./src/review.mjs?v=15";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=2";
-import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=6";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=9";
 
 const sampleList = document.querySelector("#sample-list");
 const resultsBox = document.querySelector("#results");

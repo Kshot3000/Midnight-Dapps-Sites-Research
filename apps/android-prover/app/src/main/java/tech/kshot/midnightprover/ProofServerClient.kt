@@ -100,7 +100,21 @@ class ProofServerClient(
             val version = getText("/version").trim()
             val proofVersions = getText("/proof-versions").trim()
             val (readyCode, readyBody) = getRaw("/ready")
+            // Classify /ready errors like every other route (CLAUDE-AP-44,
+            // Sol's PR #633 item-4 FAIL): when an error body parses to no
+            // ready status at all — a bare 429 or 500 — it may not fall
+            // through as a parsed body with no failure attached: 429 is the
+            // queue-full state and any other code is an Http failure. When
+            // the body DOES carry a ready status (the server's 503 busy
+            // report, or a non-2xx answer with diagnostic fields — AP-21),
+            // the parsed fields surface and ready stays code-gated below.
+            // Error bodies are never carried as text: the status card
+            // renders the failure message, and a server body is not the
+            // app's text to show (fixed text only).
             val ready = ReadyFields.parse(readyBody)
+            if (readyCode !in 200..299 && ready.status.isBlank()) {
+                throw if (readyCode == 429) ProveException.QueueFull() else ProveException.Http(readyCode, "")
+            }
             ServerStatus(
                 reachable = true,
                 version = version,
@@ -113,7 +127,7 @@ class ProofServerClient(
                 latencyMs = (System.nanoTime() - started) / 1_000_000
             )
         } catch (e: ProveException) {
-            ServerStatus(reachable = e !is ProveException.Unreachable && e !is ProveException.Timeout, failure = e)
+            ServerStatus(reachable = e !is ProveException.Unreachable && e !is ProveException.Timeout, failure = redactStatusFailure(e))
         } catch (e: IOException) {
             ServerStatus(reachable = false, failure = classifyIo(e, "the status check", timeouts.statusReadMs))
         }
@@ -145,8 +159,32 @@ class ProofServerClient(
      * Throws a [ProveException] on failure, or CancellationException when the
      * calling coroutine is cancelled (the connection is dropped immediately).
      */
-    suspend fun prove(payload: ByteArray): ByteArray = withContext(Dispatchers.IO) {
-        val conn = URL("$baseUrl/prove").openConnection() as HttpURLConnection
+    suspend fun prove(payload: ByteArray, mainnetCandidate: Boolean = false): ByteArray = withContext(Dispatchers.IO) {
+        if (mainnetCandidate) {
+            ProofJobInput.mainnetBaseUrlError(baseUrl)?.let { throw ProveException.BadResponse(it) }
+            if (payload.size > 2 * 1024 * 1024 || !PayloadInspector.inspect(payload).headerOk ||
+                payload.size <= PayloadInspector.PROVE_HEADER.length) {
+                throw ProveException.BadResponse("Expected a complete Midnight proving payload up to 2 MiB.")
+            }
+            val preflight = status()
+            // Keep the distinct failure kinds distinct: an unreachable
+            // server, a timeout, a 429/503 from the status sweep are the
+            // same failures the testnet path reports, not a generic
+            // bad response. Only a reachable server that fails the
+            // mainnet gate itself (wrong version, not ready, no V3)
+            // collapses to BadResponse below. Failures that carry a raw
+            // server body (Http, Rejected) keep their kind but not the
+            // body — the same hiding the /prove path below applies.
+            preflight.failure?.let { throw hideServerBody(it) }
+            if (preflight.queueFull) throw ProveException.QueueFull()
+            val versions = preflight.proofVersions.orEmpty().trim()
+            if (!preflight.versionMatches || !preflight.ready ||
+                !versions.matches(Regex("""\[\s*"V[0-9]+"(?:\s*,\s*"V[0-9]+")*\s*]""")) ||
+                !versions.removeSurrounding("[", "]").split(",").any { it.trim() == "\"V3\"" }) {
+                throw ProveException.BadResponse("Expected a ready local proof server 9.0.2 with V3 support.")
+            }
+        }
+        val conn = openConnection("/prove")
         proveConnection = conn
         try {
             runInterruptible(conn) {
@@ -167,7 +205,7 @@ class ProofServerClient(
                     }
                     bytes
                 } else {
-                    val body = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                    val body = if (mainnetCandidate) SERVER_DETAILS_HIDDEN else conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                     throw classifyHttp(code, body)
                 }
             }
@@ -177,6 +215,17 @@ class ProofServerClient(
             if (proveConnection === conn) proveConnection = null
             conn.disconnect()
         }
+    }
+
+    /**
+     * Mainnet mode never surfaces a raw server error body (it can echo
+     * private inputs). The failure KIND is preserved; only the body a
+     * kind carries is replaced with the fixed hidden-details text.
+     */
+    private fun hideServerBody(e: ProveException): ProveException = when (e) {
+        is ProveException.Http -> ProveException.Http(e.code, SERVER_DETAILS_HIDDEN)
+        is ProveException.Rejected -> ProveException.Rejected(SERVER_DETAILS_HIDDEN)
+        else -> e
     }
 
     /** Runs blocking I/O so coroutine cancellation disconnects the socket at once. */
@@ -194,8 +243,15 @@ class ProofServerClient(
             worker.start()
         }
 
+    private fun openConnection(path: String): HttpURLConnection {
+        val url = URL(baseUrl + path)
+        val connection = if (ProofJobInput.isLocalhost(baseUrl)) url.openConnection(java.net.Proxy.NO_PROXY)
+            else url.openConnection()
+        return (connection as HttpURLConnection).apply { instanceFollowRedirects = false; useCaches = false }
+    }
+
     private fun getRaw(path: String): Pair<Int, String> {
-        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
+        val conn = openConnection(path)
         try {
             conn.requestMethod = "GET"
             conn.connectTimeout = timeouts.connectMs
@@ -217,6 +273,25 @@ class ProofServerClient(
     }
 
     companion object {
+        /** Fixed replacement for server error bodies in mainnet mode. */
+        const val SERVER_DETAILS_HIDDEN = "Server details hidden for private inputs."
+
+        /**
+         * Status-path redaction (CLAUDE-AP-44): failures the server card can
+         * render must not carry a server-supplied body. An [ProveException.Http]
+         * keeps its code but drops the body (the message falls back to
+         * "no message"); a [ProveException.Rejected] — a payload verdict, which
+         * a status route never issued — becomes a plain Http with no body.
+         * Fixed-text failures (queue full, busy, unreachable, timeout) pass
+         * through unchanged. The prove path does NOT use this: its 400
+         * rejection message is the server's own parser feedback to the user.
+         */
+        fun redactStatusFailure(e: ProveException): ProveException = when (e) {
+            is ProveException.Http -> ProveException.Http(e.code, "")
+            is ProveException.Rejected -> ProveException.Http(400, "")
+            else -> e
+        }
+
         /** Joe nit 4: drop non-printable bytes the server sometimes puts in 400 bodies. */
         fun sanitizeServerMessage(body: String): String =
             body.filter { it == '\t' || it == '\n' || it == '\r' || it.code in 32..126 }

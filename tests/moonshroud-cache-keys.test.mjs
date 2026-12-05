@@ -401,12 +401,47 @@ import { test } from "node:test";
 // import keys in shroud-ui.js and popup.js move to 6, and the
 // importing scripts' own HTML keys move with them:
 // shroud-ui.js -> 23, popup.js -> 23.
+// CLAUDE-SHROUD-125 changed src/mediate.mjs (the mediator now
+// claims forwarded only once the wallet has handled the request,
+// so a wallet refusal is logged as not forwarded) -> the
+// mediate.mjs import keys in shroud-ui.js and popup.js move
+// to 7, and the importing scripts' own HTML keys move with
+// them: shroud-ui.js -> 24, popup.js -> 24.
+// CLAUDE-SHROUD-126 changed src/mediate.mjs (the wallet stub
+// now records and answers the trimmed method it judged, not
+// the raw padded string) -> the mediate.mjs import keys in
+// shroud-ui.js and popup.js move to 8, and the importing
+// scripts' own HTML keys move with them:
+// shroud-ui.js -> 25, popup.js -> 25.
 // CLAUDE-SHROUD-123 changed src/vault.mjs (the memory adapter's
 // write now refuses a non-string or blank value instead of
 // silently replacing or erasing the sealed blob) -> the
 // vault.mjs import keys in vault-ui.js and popup-vault.js move
 // to 28, and the importing scripts' own HTML keys move with
 // them: vault-ui.js -> 49, popup-vault.js -> 60.
+// CLAUDE-SHROUD-129 changed src/chrome-storage.mjs (every read
+// path now refuses a present blank-string slot value instead of
+// adopting it as the vault) -> the chrome-storage.mjs import
+// key in popup-vault.js moves to 13, and the importing script's
+// own HTML key moves with it: popup-vault.js -> 61.
+// CLAUDE-SHROUD-131 changed src/chrome-storage.mjs (the
+// onChanged listener now judges the change entry's own shape —
+// a non-object entry is a foreign event, never a removal) ->
+// the chrome-storage.mjs import key in popup-vault.js moves
+// to 14, and the importing script's own HTML key moves with
+// it: popup-vault.js -> 62.
+// CLAUDE-SHROUD-132 changed src/chrome-storage.mjs (every
+// read path now judges the get result's own shape — a
+// non-record result is refused, never adopted as "no
+// vault") -> the chrome-storage.mjs import key in
+// popup-vault.js moves to 15, and the importing script's
+// own HTML key moves with it: popup-vault.js -> 63.
+// CLAUDE-SHROUD-133 changed src/chrome-storage.mjs (the
+// onChanged listener now judges the change entry as a
+// record — an array entry is a foreign event, never a
+// removal) -> the chrome-storage.mjs import key in
+// popup-vault.js moves to 16, and the importing script's
+// own HTML key moves with it: popup-vault.js -> 64.
 // The EXPECTED table below is the guard: it pins every ?v= reference
 // in both HTML files. Any change to one of these assets MUST bump its
 // key in the HTML and in this table in the same PR — a mismatch in
@@ -417,13 +452,13 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const EXPECTED = {
   "apps/moonshroud/index.html": {
     "shroud.css": 4,
-    "shroud-ui.js": 23,
-    "vault-ui.js": 49,
+    "shroud-ui.js": 27,
+    "vault-ui.js": 50,
   },
   "apps/moonshroud/extension/popup.html": {
     "popup.css": 4,
-    "popup.js": 23,
-    "popup-vault.js": 60,
+    "popup.js": 27,
+    "popup-vault.js": 67,
   },
 };
 
@@ -434,23 +469,23 @@ const EXPECTED = {
 const EXPECTED_IMPORTS = {
   "apps/moonshroud/vault-ui.js": {
     "vault.mjs": 28,
-    "storage.mjs": 3,
+    "storage.mjs": 4,
     "backup.mjs": 7,
   },
   "apps/moonshroud/extension/popup-vault.js": {
     "backup.mjs": 7,
-    "chrome-storage.mjs": 12,
+    "chrome-storage.mjs": 19,
     "vault.mjs": 28,
   },
   "apps/moonshroud/shroud-ui.js": {
-    "review.mjs": 14,
+    "review.mjs": 15,
     "samples.mjs": 2,
-    "mediate.mjs": 6,
+    "mediate.mjs": 9,
   },
   "apps/moonshroud/extension/popup.js": {
-    "review.mjs": 14,
+    "review.mjs": 15,
     "samples.mjs": 2,
-    "mediate.mjs": 6,
+    "mediate.mjs": 9,
   },
 };
 
@@ -466,7 +501,7 @@ const EXPECTED_IMPORTS = {
 // This is also what closes the cache-validation brief's F1:
 // the guard no longer pins key numbers only — an asset change
 // without a key bump now fails here.
-const CORE_FINGERPRINT = "f6d79a89e6b3ef95a6005355d10c0caf32c09399c4c5bc3e8dad7db58a3b1f5f";
+const CORE_FINGERPRINT = "7218a136c178dbc85e9cd0b888220e51193ca27a99843746c8613fc8933c720a";
 
 for (const [htmlPath, assets] of Object.entries(EXPECTED)) {
   test(`${htmlPath} carries the pinned cache keys`, () => {

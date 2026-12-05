@@ -114,7 +114,21 @@ export function networkLabel(network, unsetLabel) {
 // mediation layer's error log (CLAUDE-SHROUD-101), which names a
 // request that failed before review by this same rule.
 export function methodLabel(method) {
-  if (typeof method === "string") return method;
+  // A string method is named trimmed (CLAUDE-SHROUD-128): every
+  // other string the review shows is shown as judged — the origin
+  // trimmed (slice 97), the shown details trimmed (slice 98), a
+  // usage hint's method names trimmed (slice 99) — and the wallet
+  // stub records and answers the trimmed method (slice 126), but
+  // this label returned a string method as itself, so a padded
+  // unknown method (" connect ") was headed "Request:  connect
+  // from ...", warned as unknown method " connect ", and recorded
+  // in the mediation log under " connect " — a name carrying
+  // padding no other layer keeps (probe on main dde8306). The
+  // name shown is the name that counted: the trimmed string. A
+  // padded known name still takes the unknown-method path and
+  // stays blocked (the exact-string rule, slice 94) — only its
+  // naming is normalised, never its judgement.
+  if (typeof method === "string") return method.trim();
   return shapeLabel(method);
 }
 

@@ -1,15 +1,24 @@
-# Midnight Prover — Android app (v0.8.1)
+# Midnight Prover — Android app (v0.8.3)
 
 An Android client for Midnight's official proof server: it sends one
 proving payload to the server and gets the proof back. The goal is to run
-that server on the phone itself; that phone run hasn't happened yet.
-**Testnet only** (Preview and Preprod are testnets).
+that server on the phone itself; that phone run happened on 2026-12-05
+(see **Device verification** below).
+**The public v0.8.3 APK is testnet only** (Preview and Preprod are testnets).
+
+The mainnet build (`gradle assembleMainnet`, package
+`tech.kshot.midnightprover.mainnet`) is signed with the owner's private
+release key — never the public testnet sideload key. Its proving was
+verified on a real device on 2026-12-05: a mainnet DUST spend proven on
+a Galaxy Z Fold7 and confirmed on-chain in block 3,754,184. The proof
+payload does not identify its originating network. The wallet must
+verify, balance, sign and submit the transaction.
 Mission context: help take the Midnight ZK prover mobile, building on the
 same proof-server line this team verified on Windows (Proof Station) and
 in the cloud.
 
-This is the Fold7 sideload build (versionCode 12). Sideloading and the
-first on-device run stay the owner's supervised step.
+This is the Fold7 sideload build (versionCode 14). The first on-device
+run was completed by the owner on 2026-12-05.
 
 ## Design — Route 3 (CLAUDE-AP-1 verdict)
 
@@ -81,6 +90,59 @@ The app stores no cloud backup (`android:allowBackup="false"`, with
 - TalkBack labels on the tab icons, live announcements, a starfield that
   pauses during proofs, and "Check server" no longer hiding the proof.
 - Android Gradle Plugin 8.7.3 (Gradle 8.9, compileSdk 35).
+
+## What v0.8.3 changes
+
+The headline change is the look: **Sol's holographic GUI** (PR #653 —
+the holographic theme and logo treatment, with the committed
+screenshots re-recorded for it in CLAUDE-AP-45) reaches a shipped
+build for the first time; v0.8.2 predated it. Also included: the
+CLAUDE-AP-44 status-redaction and `/ready` classification fix, and
+the CLAUDE-AP-40…53 hardening and test work merged since v0.8.2.
+The proving code path is unchanged from the device-verified v0.8.2
+below. Same sideload key — installs in place over v0.8.2, no
+uninstall needed. Proof server **9.0.2** is still required.
+
+## What v0.8.2 changes (GROK-23)
+
+Import-surface hardening by the Grok swarm (Victor), merged in
+PR #131 — this release ships that already-merged work; the
+proof-server client and circuit protocol are unchanged:
+
+- Payload imports accept `content://` only. The `file` scheme and
+  the `BROWSABLE` category are gone from both `ACTION_VIEW`
+  intent-filters, and `importDocument` refuses any non-`content://`
+  URI in code as well — another app can no longer point a `file://`
+  view at this app's own private files (shared preferences, drafts).
+  A refused import explains itself and leaves the current draft
+  intact. Covered by a new Kotlin unit test (`ImportSchemeTest`)
+  and a root guard test (`tests/android-prover-import-surface.test.mjs`).
+- The off-phone wording is finished: no copy in the app or the
+  READMEs describes an off-phone server as a "cloud" server any
+  more. An off-phone server is still an explicit Settings opt-in
+  and must use https; the setup README now correctly points at the
+  Settings tab for that opt-in.
+
+v0.8.2 installs in place over v0.8.1 (same stable sideload key,
+CLAUDE-AP-9) — no uninstall needed. Proof server **9.0.2** is
+still required. At release time no phone timings were claimed
+(this release was verified by CI and the JVM (Robolectric/Compose)
+test suite only); the release has since been run on a real device
+— see **Device verification (2026-12-05)** below.
+
+## Device verification (2026-12-05)
+
+On 2026-12-05 the owner ran the full stack on a real **Samsung
+Galaxy Z Fold7**: this release (v0.8.2) plus proof server 9.0.2
+installed on the phone via `server-setup/setup-proof-server.sh`
+(Termux + proot Debian, arm64 image). The app imported the
+1,509-byte DUST-spend fixture and generated its proof against the
+on-phone server: **proof returned in 1.9 s as timed by the app**
+(network included; not a benchmark), 2.9 KB, Midnight proof
+header check passed. The mainnet candidate build (PR #633 head
+`9b8f5f89`) was proven on the same device the same day (proof
+2,944 bytes, header verified). Evidence:
+`research/evidence/fold7-2026-12-05/`.
 
 ## What v0.8.1 fixes (CLAUDE-AP-9)
 
@@ -174,15 +236,16 @@ file can open the app.
 
 ## Honest status
 
-- **Not yet benchmarked on a phone.** No proving-time, thermal, or battery
-  numbers exist for on-device proving, and this app claims none. The first
-  device measurements will come from a supervised run on the owner's
-  phone (a later, owner-gated step). Timings below are from the build box.
+- **One on-device run, not a benchmark.** The owner ran the full stack
+  on a Galaxy Z Fold7 on 2026-12-05 (see **Device verification**):
+  a single app-timed prove of 1.9 s. No thermal or battery numbers
+  exist for on-device proving, and this app claims none.
 - The proof server fetches the public proving parameters from
   `srs.midnight.network` on first boot. On this build box a first start
   of 9.0.2 landed about 33 MB in the params cache (k=10–15, plus proving
-  and verifying keys and ZKIR sources). Use Wi-Fi. A phone's first-boot
-  download has not been measured.
+  and verifying keys and ZKIR sources). Use Wi-Fi. The 2026-12-05
+  Fold7 run completed the on-phone first boot; its download size was
+  not separately measured.
 - **Wi-Fi warning: the proof-server port is open to your network.** Proof
   server 9.0.2 has no bind-address option and listens on `0.0.0.0` (every
   interface), so anyone on the same Wi-Fi can reach it and send it

@@ -91,6 +91,50 @@ fun ActivityScreen(state: ProverUiState, vm: ProverViewModel) {
     }
 }
 
+/** Which status glyph a history row shows. Pure decision, see [historyRowGlyph]. */
+enum class HistoryGlyph { CHECK, CLOSE, WARNING }
+
+/**
+ * The history row's status tone. The precedence mirrors
+ * [JobRecord.outcome] exactly (pinned in AP-16): success wins
+ * over every flag, cancelled beats interrupted, and a plain
+ * failure is ERROR. The tones carry the row's previous colours
+ * verbatim — INFO is ProofGlow, NEUTRAL is Moonlight, WARN is
+ * WarningAmber, ERROR is ErrorRose. Pure so the JVM tests can
+ * pin it (CLAUDE-AP-53).
+ */
+fun historyRowTone(r: JobRecord): Tone = when {
+    r.success -> Tone.INFO
+    r.cancelled -> Tone.NEUTRAL
+    r.interrupted -> Tone.WARN
+    else -> Tone.ERROR
+}
+
+/**
+ * The history row's status glyph: a check for a proven job, a
+ * cross for one the user cancelled, and the warning triangle
+ * for both interrupted and failed jobs (an interrupted job is
+ * not distinguished by glyph — its WARN tone and INTERRUPTED
+ * outcome label carry that). Same precedence as
+ * [historyRowTone]. Pure so the JVM tests can pin it
+ * (CLAUDE-AP-53).
+ */
+fun historyRowGlyph(r: JobRecord): HistoryGlyph = when {
+    r.success -> HistoryGlyph.CHECK
+    r.cancelled -> HistoryGlyph.CLOSE
+    else -> HistoryGlyph.WARNING
+}
+
+/**
+ * The history row's headline: the circuit name when the record
+ * carries one; otherwise the transaction preview, passed
+ * through the privacy cloak so a cloaked row never leaks the
+ * preview in a screenshot. Pure so the JVM tests can pin it
+ * (CLAUDE-AP-53).
+ */
+fun historyRowTitle(r: JobRecord, cloaked: Boolean): String =
+    r.circuit.ifEmpty { HexCloak.label(r.txPreview, cloaked) }
+
 @Composable
 private fun HistoryRow(r: JobRecord, cloaked: Boolean) {
     val context = LocalContext.current
@@ -99,17 +143,21 @@ private fun HistoryRow(r: JobRecord, cloaked: Boolean) {
         else (if (DateFormat.is24HourFormat(context)) "MMM d, HH:mm" else "MMM d, h:mm a")
         DateFormat.format(DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), pattern), r.finishedAtMillis).toString()
     }
-    val color = when { r.success -> MidnightPalette.ProofGlow; r.cancelled -> MidnightPalette.Moonlight; r.interrupted -> MidnightPalette.WarningAmber; else -> MidnightPalette.ErrorRose }
+    val color = historyRowTone(r).color
     MidnightCard(modifier = Modifier.semantics(mergeDescendants = true) {
         contentDescription = "${r.outcome}, ${r.circuit.ifEmpty { "unknown circuit" }}, $whenText, ${JobHistoryFormat.spokenDuration(r.durationSeconds)}. ${r.detail}"
     }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(
-                when { r.success -> Icons.Filled.CheckCircle; r.cancelled -> Icons.Filled.Close; r.interrupted -> Icons.Filled.Warning; else -> Icons.Filled.Warning },
+                when (historyRowGlyph(r)) {
+                    HistoryGlyph.CHECK -> Icons.Filled.CheckCircle
+                    HistoryGlyph.CLOSE -> Icons.Filled.Close
+                    HistoryGlyph.WARNING -> Icons.Filled.Warning
+                },
                 contentDescription = null, tint = color, modifier = Modifier.size(24.dp)
             )
             Column(Modifier.weight(1f)) {
-                Text(r.circuit.ifEmpty { HexCloak.label(r.txPreview, cloaked) }, style = MaterialTheme.typography.titleMedium, color = MidnightPalette.Starlight)
+                Text(historyRowTitle(r, cloaked), style = MaterialTheme.typography.titleMedium, color = MidnightPalette.Starlight)
                 Text("$whenText · ${JobHistoryFormat.formatDuration(r.durationSeconds)}", style = MaterialTheme.typography.bodySmall, color = MidnightPalette.Moonlight)
             }
             MidnightChip(r.outcome, color)
@@ -167,7 +215,7 @@ fun ServerScreen(state: ProverUiState, vm: ProverViewModel) {
                 )
             }
             StateMessage(Icons.Filled.Warning, "The proof-server port is open on your Wi-Fi", Copy.OPEN_PORT_NOTE, tone = Tone.WARN)
-            StateMessage(Icons.Filled.Info, "Testnet only", Copy.TESTNET_NOTE, tone = Tone.INFO)
+            StateMessage(Icons.Filled.Info, if (BuildConfig.MAINNET_CANDIDATE) "Mainnet candidate" else "Testnet only", if (BuildConfig.MAINNET_CANDIDATE) "Local proof generation only. Mainnet acceptance remains unverified." else Copy.TESTNET_NOTE, tone = Tone.INFO)
         },
         secondary = { SetupGuideCard(onReplay = vm::reopenOnboarding) }
     )
@@ -239,7 +287,7 @@ fun SettingsScreen(state: ProverUiState, vm: ProverViewModel) {
                 SwitchRow("Reduce motion", "Freezes the starfield and pulsing animations. The system's \"Remove animations\" setting also does this.", state.settings.reduceMotion, onChange = vm::setReduceMotion)
                 SwitchRow("Privacy cloak", "Masks proof and payload hex on screen — for screenshots and screen sharing. Copy, share and save still use the real proof.", state.settings.privacyCloak, onChange = vm::setPrivacyCloak)
             }
-            OffPhoneCard(state, vm)
+            if (!BuildConfig.MAINNET_CANDIDATE) OffPhoneCard(state, vm)
         },
         secondary = { AboutCard() }
     )

@@ -26,9 +26,9 @@
 // where, on which network it was judging. The network is named
 // through the core's networkLabel, never raw coercion (the page's
 // CLAUDE-SHROUD-102 rule, brought to this surface).
-import { reviewRequest, networkLabel } from "./src/review.mjs?v=14";
+import { reviewRequest, networkLabel } from "./src/review.mjs?v=15";
 import { SAMPLE_REQUESTS } from "./src/samples.mjs?v=2";
-import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=6";
+import { createMediator, createSimulatedWallet } from "./src/mediate.mjs?v=9";
 
 const samplesEl = document.getElementById("samples");
 const reviewEl = document.getElementById("review");

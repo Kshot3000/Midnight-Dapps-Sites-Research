@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,12 +47,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-private data class Page(val icon: ImageVector, val title: String, val body: String)
+private data class Page(val icon: ImageVector, val title: String, val body: String, @DrawableRes val art: Int? = null)
 
 /**
  * First-run walkthrough: what the app does, where the server runs, testnet
@@ -60,9 +65,9 @@ private data class Page(val icon: ImageVector, val title: String, val body: Stri
 fun OnboardingScreen(state: ProverUiState, vm: ProverViewModel, startPage: Int = 0) {
     var page by rememberSaveable { mutableIntStateOf(startPage) }
     val pages = listOf(
-        Page(Icons.Filled.Star, Copy.ONBOARD_WELCOME_TITLE, Copy.ONBOARD_WELCOME),
-        Page(Icons.Filled.Build, Copy.ONBOARD_WHERE_TITLE, Copy.ONBOARD_WHERE),
-        Page(Icons.Filled.Lock, Copy.ONBOARD_TESTNET_TITLE, Copy.ONBOARD_TESTNET),
+        Page(Icons.Filled.Star, Copy.ONBOARD_WELCOME_TITLE, Copy.ONBOARD_WELCOME, R.drawable.holographic_android),
+        Page(Icons.Filled.Build, Copy.ONBOARD_WHERE_TITLE, Copy.ONBOARD_WHERE, R.drawable.phone_proof_chip),
+        Page(Icons.Filled.Lock, if (BuildConfig.MAINNET_CANDIDATE) "Mainnet candidate" else Copy.ONBOARD_TESTNET_TITLE, if (BuildConfig.MAINNET_CANDIDATE) "Import a trusted Ledger 9 payload. Only local proving is permitted. Your wallet verifies and submits the transaction. Mainnet acceptance remains unverified." else Copy.ONBOARD_TESTNET),
         Page(Icons.Filled.Build, Copy.ONBOARD_SETUP_TITLE, ""),
         Page(Icons.Filled.Refresh, Copy.ONBOARD_CONNECT_TITLE, "")
     )
@@ -98,14 +103,18 @@ fun OnboardingScreen(state: ProverUiState, vm: ProverViewModel, startPage: Int =
                 ) {
                     val pg = pages[p]
                     Box(
-                        Modifier.size(64.dp).clip(CircleShape).background(MidnightPalette.NebulaHigh)
+                        Modifier.size(56.dp).clip(CircleShape).background(MidnightPalette.BadgeGradient)
                             .border(1.dp, MidnightPalette.Hairline, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (p == 0) MidnightTokenMark(Modifier.size(34.dp))
-                        else Icon(pg.icon, contentDescription = null, tint = MidnightPalette.Starlight, modifier = Modifier.size(32.dp))
+                        if (p == 0) MidnightTokenMark(Modifier.size(29.dp), tint = MidnightPalette.ProofGlow)
+                        else Icon(pg.icon, contentDescription = null, tint = MidnightPalette.VioletText, modifier = Modifier.size(26.dp))
                     }
-                    Text(pg.title, style = MaterialTheme.typography.headlineMedium, color = MidnightPalette.Starlight)
+                    Text(
+                        pg.title,
+                        style = if (p == 0) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium,
+                        color = MidnightPalette.Starlight
+                    )
                     when (p) {
                         3 -> {
                             SetupGuide.steps.dropLast(1).forEachIndexed { i, step -> SetupStep(i + 1, step) }
@@ -117,7 +126,10 @@ fun OnboardingScreen(state: ProverUiState, vm: ProverViewModel, startPage: Int =
                             ServerStatusCard(state, onCheck = vm::checkServer)
                             Text(SetupGuide.PHONE_STATUS, style = MaterialTheme.typography.bodySmall, color = MidnightPalette.DimStar)
                         }
-                        else -> Text(pg.body, style = MaterialTheme.typography.bodyLarge, color = MidnightPalette.Moonlight)
+                        else -> {
+                            Text(pg.body, style = MaterialTheme.typography.bodyLarge, color = MidnightPalette.Moonlight)
+                            pg.art?.let { OnboardingArt(it) }
+                        }
                     }
                 }
             }
@@ -136,6 +148,19 @@ fun OnboardingScreen(state: ProverUiState, vm: ProverViewModel, startPage: Int =
             }
         }
     }
+}
+
+@Composable
+private fun OnboardingArt(@DrawableRes drawable: Int) {
+    val shape = MaterialTheme.shapes.large
+    val height = if (LocalConfiguration.current.screenHeightDp < 480) 132.dp else 192.dp
+    Image(
+        painter = painterResource(drawable),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.CenterEnd,
+        modifier = Modifier.fillMaxWidth().height(height).clip(shape).border(1.dp, MidnightPalette.Hairline, shape)
+    )
 }
 
 @Composable

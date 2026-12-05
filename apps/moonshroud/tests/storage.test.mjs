@@ -136,3 +136,28 @@ test("the adapter refuses a non-string or blank write and stores nothing (CLAUDE
   assert.equal(backend.map.size, 1);
   assert.equal(backend.map.get(VAULT_STORAGE_KEY), "sealed-good");
 });
+
+test("the adapter refuses a present non-string or blank slot value on read (CLAUDE-SHROUD-130)", () => {
+  const backend = fakeBackend();
+  const storage = createWebStorage({ backend });
+  // Slice 120 stopped this adapter WRITING a non-string or
+  // blank value, and slices 122/129 made the chrome adapter
+  // refuse one on every read path — but this adapter's read
+  // still passed whatever the backend held straight through
+  // as the blob: a slot holding "" or "   " (a value another
+  // writer, or corruption, left there) was served as the
+  // vault, so openVault misreported it as "unsupported vault
+  // format" and createVault refused over it as "already
+  // holds a vault" (probe on main a3d3794). A present value
+  // that is not the sealed blob text is refused with the
+  // adapter's own error, and the slot is left untouched.
+  for (const bad of ["", "   ", "\t\n", 42, true, { iv: "x" }]) {
+    backend.map.set(VAULT_STORAGE_KEY, bad);
+    assert.throws(() => storage.read(), /not the sealed blob text/, `read of ${String(bad)} refused`);
+    assert.equal(backend.map.get(VAULT_STORAGE_KEY), bad, "a refused read leaves the slot untouched");
+  }
+  backend.map.set(VAULT_STORAGE_KEY, "sealed-elsewhere");
+  assert.equal(storage.read(), "sealed-elsewhere", "a genuine blob still passes through live");
+  backend.map.delete(VAULT_STORAGE_KEY);
+  assert.equal(storage.read(), null, "an absent slot still reads as no vault");
+});

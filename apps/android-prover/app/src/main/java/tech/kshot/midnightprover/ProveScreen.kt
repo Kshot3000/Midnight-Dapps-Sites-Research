@@ -121,7 +121,7 @@ fun FlowSteps(current: Int) {
             steps.forEachIndexed { i, label ->
                 val color = when {
                     i == current -> MidnightPalette.ProofGlow
-                    i < current -> MidnightPalette.VioletText
+                    i < current -> MidnightPalette.Moonlight
                     else -> MidnightPalette.DimStar
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,6 +198,25 @@ fun ProveScreen(state: ProverUiState, vm: ProverViewModel, onOpenServer: () -> U
     )
 }
 
+/**
+ * The compact server summary's location label on the Prove
+ * screen: an off-phone (opted-in remote/LAN) server is named as
+ * such, everything else is the on-phone server. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-52).
+ */
+fun proveServerSummaryLabel(offPhone: Boolean): String =
+    if (offPhone) "Off-phone server" else "On-phone server"
+
+/**
+ * Whether the compact server summary's check button is enabled:
+ * never while a check is already in flight (CHECKING) and never
+ * while a proof is running — a manual re-check would race both.
+ * Every other health kind allows it. Pure so the JVM tests can
+ * pin it (CLAUDE-AP-52).
+ */
+fun proveServerCheckEnabled(kind: HealthKind, isRunning: Boolean): Boolean =
+    kind != HealthKind.CHECKING && !isRunning
+
 @Composable
 private fun ProveServerSummary(state: ProverUiState, onCheck: () -> Unit, onOpen: () -> Unit) {
     val health = state.health
@@ -214,7 +233,7 @@ private fun ProveServerSummary(state: ProverUiState, onCheck: () -> Unit, onOpen
                 Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
                     Text(health.headline, style = MaterialTheme.typography.titleSmall, color = MidnightPalette.Starlight)
                     Text(
-                        if (state.offPhone) "Off-phone server" else "On-phone server",
+                        proveServerSummaryLabel(state.offPhone),
                         style = MaterialTheme.typography.bodySmall,
                         color = MidnightPalette.Moonlight
                     )
@@ -223,7 +242,7 @@ private fun ProveServerSummary(state: ProverUiState, onCheck: () -> Unit, onOpen
             }
             IconButton(
                 onClick = onCheck,
-                enabled = health.kind != HealthKind.CHECKING && !state.session.isRunning,
+                enabled = proveServerCheckEnabled(health.kind, state.session.isRunning),
                 modifier = Modifier.size(48.dp).testTag("check-server")
             ) { Icon(Icons.Filled.Refresh, contentDescription = "Check server", tint = MidnightPalette.Starlight) }
         }
@@ -254,8 +273,12 @@ private fun JobEditor(
         SectionLabel(if (info == null) "New proof job" else "Review payload")
         if (info == null) {
             Text("Load a proving payload", style = MaterialTheme.typography.titleLarge, color = MidnightPalette.Starlight)
-            Text("Import a file, paste hex, or try the bundled sample.",
-                style = MaterialTheme.typography.bodyMedium, color = MidnightPalette.Moonlight)
+            Text(
+                if (BuildConfig.MAINNET_CANDIDATE) "Import a trusted Ledger 9 payload or paste its hex."
+                else "Import a file, paste hex, or try the bundled sample.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MidnightPalette.Moonlight
+            )
         } else if (showCircuit) {
             PayloadSummary(info)
         }
@@ -271,7 +294,7 @@ private fun JobEditor(
                     }
                 }, icon = Icons.Filled.Create, modifier = Modifier.testTag("paste"))
                 GhostButton("Import file", onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.testTag("import-file"))
-                GhostButton("Try sample", onClick = {
+                if (!BuildConfig.MAINNET_CANDIDATE) GhostButton("Try sample", onClick = {
                     editHex = false
                     showSources = false
                     vm.loadSample()
@@ -465,15 +488,63 @@ private fun ResultCard(s: ProveSession, cloaked: Boolean, onCloak: (Boolean) -> 
     }
 }
 
+/**
+ * The failure card's tone for a finished session's state. A
+ * user-cancelled proof is NEUTRAL (nothing went wrong — its icon
+ * is the info glyph, not the warning triangle), an interrupted
+ * proof is WARN (the job may yet succeed on retry), and every
+ * other state that reaches the card is ERROR. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-51).
+ */
+fun failureCardTone(state: JobState): Tone = when (state) {
+    JobState.CANCELLED -> Tone.NEUTRAL
+    JobState.INTERRUPTED -> Tone.WARN
+    else -> Tone.ERROR
+}
+
+/**
+ * The failure card's title. Cancelled and interrupted sessions
+ * get their own fixed titles, whatever failure was recorded.
+ * Otherwise an "Invalid" failure shows its own title alone (it
+ * already reads as a complete sentence, e.g. a payload problem),
+ * while every other failure is prefixed with
+ * [Copy.ERR_CARD_TITLE] ("Proof failed: …") and its title's
+ * first letter is lower-cased so it reads as a continuation.
+ * Pure so the JVM tests can pin it (CLAUDE-AP-51).
+ */
+fun failureCardTitle(state: JobState, f: FailureInfo): String = when (state) {
+    JobState.CANCELLED -> "Proof cancelled"
+    JobState.INTERRUPTED -> "Proof interrupted"
+    else -> if (f.kind == "Invalid") f.title else "${Copy.ERR_CARD_TITLE}: ${f.title.replaceFirstChar { it.lowercase() }}"
+}
+
+/**
+ * Whether the failure card offers Retry: only when a payload
+ * survives to retry with, and never for an "Invalid" failure —
+ * retrying the same invalid payload would fail identically, so
+ * the card sends the user back to edit instead. Pure so the JVM
+ * tests can pin it (CLAUDE-AP-51).
+ */
+fun failureCardShowsRetry(payloadHex: String, kind: String): Boolean =
+    payloadHex.isNotEmpty() && kind != "Invalid"
+
+/**
+ * Whether the failure card offers the jump to the Server tab:
+ * only for the four server-side failure kinds (unreachable,
+ * busy, queue-full, timeout), where checking or fixing the
+ * server is the plausible next step. Client-side failures
+ * (invalid payload, rejected proof, unexpected errors) gain
+ * nothing from the server tab. Pure so the JVM tests can pin
+ * it (CLAUDE-AP-51).
+ */
+fun failureCardShowsServer(kind: String): Boolean =
+    kind == "Unreachable" || kind == "Busy" || kind == "QueueFull" || kind == "Timeout"
+
 @Composable
 private fun FailureCard(s: ProveSession, timeoutMinutes: Int, onRetry: () -> Unit, onDismiss: () -> Unit, onOpenServer: () -> Unit) {
     val f = s.failure ?: FailureInfo("Unexpected", Copy.ERR_CARD_TITLE, "")
-    val tone = when (s.state) { JobState.CANCELLED -> Tone.NEUTRAL; JobState.INTERRUPTED -> Tone.WARN; else -> Tone.ERROR }
-    val title = when (s.state) {
-        JobState.CANCELLED -> "Proof cancelled"
-        JobState.INTERRUPTED -> "Proof interrupted"
-        else -> if (f.kind == "Invalid") f.title else "${Copy.ERR_CARD_TITLE}: ${f.title.replaceFirstChar { it.lowercase() }}"
-    }
+    val tone = failureCardTone(s.state)
+    val title = failureCardTitle(s.state, f)
     StateMessage(
         icon = if (tone == Tone.NEUTRAL) Icons.Filled.Info else Icons.Filled.Warning,
         title = title,
@@ -482,10 +553,10 @@ private fun FailureCard(s: ProveSession, timeoutMinutes: Int, onRetry: () -> Uni
         modifier = Modifier.testTag("failure-card").semantics { stateDescription = f.kind }
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (s.payloadHex.isNotEmpty() && f.kind != "Invalid") {
+            if (failureCardShowsRetry(s.payloadHex, f.kind)) {
                 GradientButton("Retry", enabled = true, onClick = onRetry, icon = Icons.Filled.Refresh, modifier = Modifier.weight(1f).testTag("retry"))
             }
-            if (f.kind == "Unreachable" || f.kind == "Busy" || f.kind == "QueueFull" || f.kind == "Timeout") {
+            if (failureCardShowsServer(f.kind)) {
                 GhostButton("Server", onClick = onOpenServer, modifier = Modifier.weight(1f))
             }
         }

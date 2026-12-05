@@ -148,7 +148,9 @@ test("a throwing decider or wallet still leaves a log entry (CLAUDE-SHROUD-10, G
   const m2 = createMediator({ wallet: throwingWallet, decide: () => "approve" });
   await assert.rejects(() => m2.request(structuredClone(SAMPLE_REQUESTS[0].request)), /wallet boom/);
   assert.equal(m2.log.length, 1);
-  assert.equal(m2.log[0].forwarded, true);
+  // forwarded is false since CLAUDE-SHROUD-125 (was true here):
+  // the wallet handled nothing, so the log must not claim it did.
+  assert.equal(m2.log[0].forwarded, false);
 });
 
 test("the log cannot be rewritten from outside (CLAUDE-SHROUD-10, GROK-58 F7)", async () => {
@@ -320,9 +322,13 @@ test("error log entries carry the failure text and the review's fields (CLAUDE-S
   const throwingWallet = { async handle() { throw new Error("wallet boom"); } };
   const m2 = createMediator({ wallet: throwingWallet, decide: () => "approve" });
   await assert.rejects(() => m2.request(structuredClone(sample)), /wallet boom/);
+  // forwarded is false here since CLAUDE-SHROUD-125: this pin
+  // originally expected true (the flag was set before the wallet
+  // call), which let the log claim a forwarding the wallet's own
+  // record contradicts; the pin is superseded, not silently moved.
   assert.deepEqual(m2.log[0], {
     method: sample.method, origin: sample.origin, network: sample.network,
-    risk: "medium", decision: "approve", forwarded: true, error: "wallet boom",
+    risk: "medium", decision: "approve", forwarded: false, error: "wallet boom",
   });
   const m3 = createMediator({ wallet: createSimulatedWallet(), decide: approveAll });
   await assert.rejects(() => m3.request({ method: "connect", network: "preview", params: { fn: () => {} } }));
@@ -405,4 +411,75 @@ test("the wallet stub refuses a request it cannot name, and records nothing for 
   assert.equal(out.simulated, true);
   assert.equal(wallet.calls.length, 1);
   assert.deepEqual(wallet.calls[0], { method: "connect", origin: "https://a.example", network: "preview" });
+});
+
+test("a request the wallet refuses is logged as not forwarded (CLAUDE-SHROUD-125)", async () => {
+  // The mediator set entry.forwarded = true BEFORE calling the
+  // wallet, so a wallet whose handle() threw — it handled nothing
+  // and recorded nothing — still left a log entry claiming the
+  // request was forwarded, contradicting the wallet's own record.
+  // The log and the wallet's calls are the two records surfaces
+  // read to prove what reached the wallet side; they must agree.
+  const sample = structuredClone(SAMPLE_REQUESTS[0].request);
+  const refusingWallet = { async handle() { throw new Error("wallet refused"); } };
+  const mediator = createMediator({ wallet: refusingWallet, decide: () => "approve" });
+  await assert.rejects(() => mediator.request(structuredClone(sample)), /wallet refused/);
+  assert.equal(mediator.log.length, 1);
+  assert.equal(mediator.log[0].decision, "approve");
+  assert.equal(mediator.log[0].forwarded, false, "a refused request was never forwarded");
+  assert.equal(mediator.log[0].error, "wallet refused");
+  // The success path is unchanged: a handled request logs forwarded.
+  const ok = createMediator({ wallet: createSimulatedWallet(), decide: () => "approve" });
+  const out = await ok.request(structuredClone(sample));
+  assert.equal(out.outcome, "forwarded");
+  assert.equal(ok.log[0].forwarded, true);
+});
+
+test("the wallet stub records and answers the method it judged, trimmed (CLAUDE-SHROUD-126)", async () => {
+  const wallet = createSimulatedWallet();
+  // Slice 124 made the stub judge a method by its trimmed value —
+  // a non-blank string counts — but the recorded call and the
+  // canned answer still carried the RAW string: a " connect "
+  // request was recorded as a call to a method named " connect ",
+  // padding included, and answered "simulated  connect  result",
+  // so the stub's own record named a method that is not the one
+  // it judged — the slice-97 defect (judged trimmed, recorded
+  // raw) in the wallet's record. The calls list is the record
+  // surfaces read to prove what reached the wallet side; the
+  // method it names must be the method that counted.
+  const out = await wallet.handle({ method: " connect ", origin: "https://a.example", network: "preview" });
+  assert.equal(wallet.calls.length, 1);
+  assert.equal(wallet.calls[0].method, "connect", "the recorded call names the trimmed method that was judged");
+  assert.equal(out.method, "connect");
+  assert.equal(out.result, "simulated connect result — nothing was signed, proved, or submitted");
+});
+
+test("the wallet stub records the origin it judged, normalised (CLAUDE-SHROUD-127)", async () => {
+  const wallet = createSimulatedWallet();
+  // Slice 126 made the stub record the method it judged (trimmed),
+  // but the recorded call still carried the RAW origin: the review
+  // core counts an origin only as a non-blank string and judges its
+  // trimmed value (normalizeOrigin, slice 97), yet a direct handle()
+  // recorded " https://a.example " with its padding, a blank origin
+  // as "   " instead of no origin, and a non-string origin (42) as
+  // itself — so the stub's record named an origin that is not the
+  // one the review judged, and disagreed with the mediation log's
+  // normalised origin for the same request. The calls list is the
+  // record surfaces read to prove what reached the wallet side;
+  // the origin it names must be the origin that counted.
+  await wallet.handle({ method: "connect", origin: " https://a.example ", network: "preview" });
+  await wallet.handle({ method: "connect", origin: "   ", network: "preview" });
+  await wallet.handle({ method: "connect", origin: 42, network: "preview" });
+  await wallet.handle({ method: "connect", network: "preview" });
+  assert.equal(wallet.calls.length, 4);
+  assert.equal(wallet.calls[0].origin, "https://a.example", "the recorded call names the trimmed origin that was judged");
+  assert.equal(wallet.calls[1].origin, null, "a blank origin records as no origin");
+  assert.equal(wallet.calls[2].origin, null, "a non-string origin records as no origin");
+  assert.equal(wallet.calls[3].origin, null, "a missing origin records as no origin");
+  // Through the mediator the stub's record and the log now agree.
+  const mediated = createSimulatedWallet();
+  const mediator = createMediator({ wallet: mediated, decide: () => "approve" });
+  await mediator.request({ method: "connect", origin: " https://a.example ", network: "preview", params: {} });
+  assert.equal(mediated.calls[0].origin, "https://a.example");
+  assert.equal(mediator.log[0].origin, mediated.calls[0].origin, "the two records name the same origin");
 });

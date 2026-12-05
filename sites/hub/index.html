@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b15">
-  <meta name="description" content="Download Midnight Prover for Android, explore Proof Station for Windows, and follow kshot’s Midnight testnet projects.">
+  <meta name="description" content="Follow the Midnight Prover mainnet release for Android, explore Proof Station for Windows, and see kshot’s Midnight projects.">
   <title>Midnight Dapps, Sites &amp; Research · kshot</title>
   <link rel="icon" type="image/png" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./assets/hub.css?v=5">
+  <link rel="stylesheet" href="./assets/hub.css?v=7">
   <script defer src="./assets/hub.js?v=2"></script>
 </head>
 <body id="top">
@@ -53,33 +53,33 @@
     <section class="android-section section" id="android-prover" aria-labelledby="android-prover-title">
       <div class="wrap android-feature">
         <div class="android-copy proof-intro">
-          <p class="eyebrow">Android 8.0+ · v0.8.1</p>
+          <p class="eyebrow">Midnight mainnet · Android 8.0+</p>
           <h2 id="android-prover-title">Midnight Prover for Android</h2>
-          <p>A free, unaudited app for Preview and Preprod testnets. Load a proof payload, send it to the official Midnight proof server 9.0.2, and copy or save the returned proof.</p>
+          <p>Generate zero-knowledge proofs with the official Midnight proof server 9.0.2 running on the same Android device. The app holds no keys, signs nothing, and submits nothing.</p>
           <div class="proof-actions">
-            <a class="button button-primary" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/download/v0.8.1/midnight-prover-v0.8.1.apk"
-               aria-describedby="android-install-note">Download Android APK</a>
-            <a class="button button-quiet" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/android-prover/README.md">Android setup guide</a>
+            <a class="button button-primary" href="./android-prover/"
+               aria-describedby="android-install-note">Explore Midnight Prover</a>
+            <a class="button button-quiet" href="./android-prover/#setup">Android setup guide</a>
           </div>
-          <p class="proof-download-note" id="android-install-note">Sideload from GitHub. Upgrading from an earlier build requires one uninstall, which clears saved server settings and job history. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.1">Release notes</a></p>
+          <p class="proof-download-note" id="android-install-note">Mainnet live on Android. <a href="./android-prover/#release">Get the signed release</a>.</p>
           <dl class="android-details">
             <div>
               <dt>Proof server required</dt>
-              <dd>The app connects to localhost by default. The setup guide covers running the server and checking its connection.</dd>
+              <dd>Use the loopback address <code>http://127.0.0.1:6300</code> for the mainnet build.</dd>
             </div>
             <div>
-              <dt>Emulator verification</dt>
-              <dd>Release v0.7.1 returned a proof for a bundled DUST-spend sample against the stock server. Phone performance is still unmeasured. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/in-app-prove-verification.md">Read the verification report</a></dd>
+              <dt>Real-device verification</dt>
+              <dd>The testnet build generated a proof on a Samsung Galaxy Z Fold7 — app and proof server 9.0.2 both running on the phone — in 1.9 s as timed by the app (not a benchmark; run on v0.8.2, 2026-12-05; current release v0.8.3). <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/in-app-prove-verification.md">Read the verification report</a>.</dd>
             </div>
           </dl>
         </div>
         <figure class="android-capture">
-          <a class="proof-preview" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/evidence/hermes-7/04-prove-result-1.1s-v0.7.1.png"
-             aria-label="Open full-size Android emulator screenshot">
-            <img src="./assets/android-prover-emulator.webp" width="540" height="1200" loading="lazy" decoding="async"
-                 alt="Midnight Prover showing the returned 2.9 KB DUST-spend sample proof and the copy button.">
+          <a class="proof-preview" href="./android-prover/media/holographic-android.webp"
+             aria-label="View full-size holographic Android artwork">
+            <img src="./android-prover/media/holographic-android.webp" width="1672" height="941" loading="lazy" decoding="async"
+                 alt="Holographic Android artwork for Midnight Prover: a faceted glass figure ringed by a glowing cyan orbit.">
           </a>
-          <figcaption>Android emulator capture · v0.7.1</figcaption>
+          <figcaption>Holographic Android artwork · Sol</figcaption>
         </figure>
       </div>
     </section>
@@ -204,6 +204,25 @@
                 <div><dt>Selective disclosure</dt><dd>Share the result of a single credential check.</dd></div>
                 <div><dt>Private state + Compact ZK</dt><dd>Prove the issuer’s attestation and unrevoked status against public commitment and revocation state.</dd></div>
                 <div><dt>Shielded DUST fees</dt><dd>Pay for on-chain credential and revocation updates with shielded DUST.</dd></div>
+              </dl>
+            </details>
+          </article>
+        </li>
+
+        <li class="project" data-project="umbra" data-category="tools" data-status="live-testnet">
+          <article aria-labelledby="umbra">
+            <img class="project-image" src="./assets/umbra-processor.webp" width="1400" height="788" loading="lazy" decoding="async"
+                 alt="UMBRA processor artwork: a chip with a glowing eclipse ring, lit in violet on a circuit board.">
+            <div class="project-meta"><span>Tools</span><span class="status">Live on testnet</span></div>
+            <h3 id="umbra">UMBRA</h3>
+            <p>A GPU-accelerated FHE coprocessor for Midnight. GPU nodes compute over shared encrypted state — sealed bids, private order books, confidential inference — without decrypting it, with lattice cryptography in place of trusted hardware.</p>
+            <p class="honesty">Live on Midnight Preview · Tally contract verified at 397 · <a href="https://kshot3000.github.io/UMBRA/">Visit the UMBRA site</a></p>
+            <details class="project-details">
+              <summary>Privacy design</summary>
+              <dl class="primitives">
+                <div><dt>Selective disclosure</dt><dd>Only the authorised result is decrypted and disclosed. Inputs stay encrypted end to end.</dd></div>
+                <div><dt>Private state + Compact ZK</dt><dd>Midnight proves facts about individual state; UMBRA evaluates the shared encrypted state ZK alone cannot reach.</dd></div>
+                <div><dt>Shielded DUST fees</dt><dd>Cover the hash-only commitments and settlement a coprocessor job posts on-chain.</dd></div>
               </dl>
             </details>
           </article>
@@ -407,7 +426,7 @@
     <div class="wrap section">
       <div class="section-intro">
         <h2>Support the work</h2>
-        <p>If you’d like to support my independent builds and research, you can copy either donation address below.</p>
+        <p>If you’d like to support my independent builds and research, you can copy a donation address below.</p>
       </div>
       <div class="wallets">
         <div class="wallet" data-wallet="cardano">
@@ -417,12 +436,19 @@
           </div>
           <code id="cardano-address">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code>
         </div>
-        <div class="wallet" data-wallet="midnight">
+        <div class="wallet" data-wallet="bitcoin">
           <div class="wallet-heading">
-            <h3>Midnight <span>shielded</span></h3>
-            <button type="button" class="button copy-button" data-copy="midnight-address" aria-label="Copy address for the Midnight shielded donation" hidden>Copy address</button>
+            <h3>Bitcoin <span>BTC</span></h3>
+            <button type="button" class="button copy-button" data-copy="bitcoin-address" aria-label="Copy address for the Bitcoin donation" hidden>Copy address</button>
           </div>
-          <code id="midnight-address">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code>
+          <code id="bitcoin-address">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code>
+        </div>
+        <div class="wallet" data-wallet="usdc">
+          <div class="wallet-heading">
+            <h3>USDC</h3>
+            <button type="button" class="button copy-button" data-copy="usdc-address" aria-label="Copy address for the USDC donation" hidden>Copy address</button>
+          </div>
+          <code id="usdc-address">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code>
         </div>
       </div>
       <p id="copy-feedback" class="copy-feedback" role="status"></p>

@@ -15,7 +15,7 @@
 // separately-claimed build (see the README's honesty boundary: part of
 // the connector surface it would need is invented today).
 
-import { reviewRequest, methodLabel as reviewMethodLabel } from "./review.mjs";
+import { reviewRequest, methodLabel as reviewMethodLabel, normalizeOrigin } from "./review.mjs";
 
 // Freeze an entry all the way down (CLAUDE-SHROUD-114): slice 10
 // froze each log entry itself, but a freeze is shallow — an entry's
@@ -106,8 +106,32 @@ export function createSimulatedWallet() {
       }
       // The recorded call is a snapshot (CLAUDE-SHROUD-118): the
       // caller's own values are never the ones frozen here.
-      calls.push(freezeDeep(snapshotValue({ method: req.method, origin: req.origin ?? null, network: req.network ?? null })));
-      return { simulated: true, method: req.method, result: `simulated ${req.method} result — nothing was signed, proved, or submitted` };
+      // The method recorded and answered is the method that was
+      // judged (CLAUDE-SHROUD-126): the check above counts a
+      // method by its trimmed value, but the record and the
+      // canned answer carried the raw string, so a " connect "
+      // request left a call naming " connect " — padding
+      // included — and a "simulated  connect  result" answer:
+      // the slice-97 defect (judged trimmed, recorded raw) in
+      // the wallet's own record. The calls list is the record
+      // surfaces read to prove what reached the wallet side;
+      // the name it records is the trimmed one that counted.
+      const method = req.method.trim();
+      // The origin recorded is the origin that counted
+      // (CLAUDE-SHROUD-127): slice 126 normalised the method the
+      // same way, but the recorded call still carried the RAW
+      // origin — the review core counts an origin only as a
+      // non-blank string and judges its trimmed value
+      // (normalizeOrigin, slice 97), yet a direct handle()
+      // recorded " https://a.example " with its padding, a blank
+      // origin as "   " instead of no origin, and a non-string
+      // origin as itself, so the stub's record named an origin
+      // that is not the one the review judged and disagreed with
+      // the mediation log's normalised origin for the same
+      // request. The record now carries normalizeOrigin's value:
+      // the trimmed string that counted, or null for no origin.
+      calls.push(freezeDeep(snapshotValue({ method, origin: normalizeOrigin(req.origin), network: req.network ?? null })));
+      return { simulated: true, method, result: `simulated ${method} result — nothing was signed, proved, or submitted` };
     },
   };
 }
@@ -220,9 +244,20 @@ export function createMediator({ wallet, decide } = {}) {
         record();
         return { outcome: "rejected", review };
       }
-      entry.forwarded = true;
       try {
         const result = await wallet.handle(structuredClone(reviewed));
+        // Forwarded is claimed only once the wallet has handled
+        // the request (CLAUDE-SHROUD-125): slice 4 set the flag
+        // before the call, so a wallet whose handle() threw — it
+        // handled nothing and recorded nothing — still left a log
+        // entry claiming the request was forwarded, contradicting
+        // the wallet's own record. The log and the wallet's calls
+        // are the two records surfaces read to prove what reached
+        // the wallet side; a refused request is logged with its
+        // error and forwarded stays false. (Supersedes the
+        // slice-86 error-entry pin, which expected forwarded: true
+        // for a wallet error.)
+        entry.forwarded = true;
         record();
         return { outcome: "forwarded", review, result };
       } catch (err) {

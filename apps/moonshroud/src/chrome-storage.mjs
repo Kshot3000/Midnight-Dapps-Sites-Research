@@ -66,7 +66,7 @@ export const POPUP_VAULT_KEY = "moonshroud.vault.v1";
 // calls it before Create / Open / Restore, so a guarded decision is
 // never made from a cache known to be stale even if a change event
 // was missed.
-export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, onChanged, onExternalChange } = {}) {
+export async function createChromeStorageCache({ area, areaName = "local", key = POPUP_VAULT_KEY, onChanged, onExternalChange } = {}) {
   if (
     !area ||
     typeof area.get !== "function" ||
@@ -74,6 +74,15 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     typeof area.remove !== "function"
   ) {
     throw new Error("the chrome storage adapter requires an area with get/set/remove");
+  }
+  // The change events this adapter follows belong to ONE
+  // storage area (CLAUDE-SHROUD-135): the caller names it with
+  // `areaName` — "local", the popup's area, by default — and
+  // the listener below ignores any event that names a
+  // different one (see the listener note). A blank name is no
+  // name, as with the key below.
+  if (typeof areaName !== "string" || areaName.trim().length === 0) {
+    throw new Error("the chrome storage adapter requires a non-empty area name");
   }
   // A blank key is no key (CLAUDE-SHROUD-110): the check measured
   // raw length, so a whitespace-only key passed and the vault was
@@ -104,10 +113,48 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
   // adapter's own error wherever a read would judge by it; the
   // slot and the cache are left exactly as they were.
   const slotValue = (stored) => {
-    if (!stored) return null;
+    // Only a result RECORD can report the slot
+    // (CLAUDE-SHROUD-132): slices 122/129 judged the VALUE a
+    // well-formed result carries, and slice 131 judged the
+    // change ENTRY, but the get result's own shape was never
+    // judged — the load, refresh() and the drain reconcile
+    // each read stored[key] off whatever area.get resolved,
+    // so a result that is not a key→value record at all (a
+    // bare string, a number, an array, null — a differently
+    // shaped backend, a mocked area, corruption in the
+    // plumbing) yielded undefined for the key and was
+    // adopted as null, "no vault": read() served "no vault"
+    // while the slot still held the sealed blob, and a
+    // create or restore then overwrote it with no
+    // already-holds refusal anywhere (probe on main
+    // b362eda: get resolving "sealed-real", 42 and
+    // ["sealed-real"] each loaded as read() = null and
+    // refresh() agreed). A non-record result is a foreign
+    // result like a foreign value (slice 122): refused with
+    // this adapter's own error wherever a read would judge
+    // by it — the load refuses, refresh() surfaces it, the
+    // reconcile treats it as a failed read — leaving the
+    // slot and the cache exactly as they were.
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+      throw new Error("the chrome storage adapter got a storage result that is not the vault slot record");
+    }
     const value = stored[key];
     if (value === undefined || value === null) return null;
-    if (typeof value === "string") return value;
+    if (typeof value === "string" && value.trim().length > 0) return value;
+    // A blank string is not the sealed blob text either
+    // (CLAUDE-SHROUD-129): slice 122 refused a present
+    // non-string, but a present BLANK string — "", "   " — still
+    // passed as the blob, so the load, refresh() and the drain
+    // reconcile each adopted it as the vault: read() served
+    // "   ", the surface was told a vault had arrived, and the
+    // slot's foreign content was legitimised instead of refused
+    // (probe on main dbb6a5b: a blank slot loaded as read()=
+    // "   " and a blank change event was adopted the same way).
+    // No write path in this project can produce a blank — the
+    // write side of every adapter refuses one (slices 120/123:
+    // blank counts as none) — so a blank in the slot is a
+    // foreign value like any other, refused with this adapter's
+    // own error, leaving the slot and the cache untouched.
     throw new Error("the chrome storage adapter found a value in the vault slot that is not the sealed blob text");
   };
   // CLAUDE-SHROUD-58: the initial load is a storage-area read
@@ -380,10 +427,14 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
       pendingEchoes.splice(own, 1);
       return;
     }
-    if (next !== null && typeof next !== "string") {
+    if (next !== null && (typeof next !== "string" || next.trim().length === 0)) {
       // CLAUDE-SHROUD-122: a change event carrying a non-string
       // value is not a removal and is never adopted — the slot
       // holds a foreign value this adapter cannot represent.
+      // CLAUDE-SHROUD-129: a BLANK string is the same foreign
+      // value — slice 122's branch tested only the type, so a
+      // change event carrying "   " fell through and was
+      // adopted below as the vault itself (see slotValue).
       // It is treated as mid-queue (the drain reconcile and the
       // next refresh() re-read and surface the adapter's error)
       // and the surface is still notified below, with the value
@@ -432,13 +483,186 @@ export async function createChromeStorageCache({ area, key = POPUP_VAULT_KEY, on
     }
   };
   if (onChanged && typeof onChanged.addListener === "function") {
-    onChanged.addListener((changes) => {
-      if (!changes || !(key in changes)) return;
-      const next = changes[key].newValue;
+    onChanged.addListener((changes, changedArea) => {
+      // Only this adapter's own area can report its slot
+      // (CLAUDE-SHROUD-135): the popup subscribes to the
+      // GLOBAL chrome.storage.onChanged, which fires for
+      // every storage area (local, sync, session, managed),
+      // but the listener never looked at the event's area
+      // name — so a change to the same key in a DIFFERENT
+      // area was judged as this slot's change: its value was
+      // adopted as the vault, its removal entry nulled the
+      // cache and told the surface the vault was removed,
+      // and it could even consume one of this instance's own
+      // pending echoes — while the local slot still held the
+      // sealed blob untouched (probe on main c8be7ba: a
+      // "sync"-area value event replaced read() with the
+      // sync value, then a "session"-area removal event
+      // nulled it, the slot still holding the real blob).
+      // An event naming a different area is not this
+      // adapter's event at all: it is not adopted, not a
+      // removal, not an echo, never reported to the surface
+      // and never marks the load dirty. An event carrying no
+      // area name (an injected fake calling the listener
+      // with one argument) is judged as this area's, exactly
+      // as before this slice.
+      if (changedArea !== undefined && (typeof changedArea !== "string" || changedArea.trim().length === 0)) {
+        // Only an area NAME can name an area
+        // (CLAUDE-SHROUD-137): slice 135 judged the area
+        // name's VALUE, but never its shape — the check
+        // required a non-empty string before comparing, so
+        // an event whose area argument was not a name at all
+        // (a number, an array, an object, a boolean, a blank
+        // string — a differently shaped backend, a mocked
+        // emitter, corruption in the plumbing) fell through
+        // and was judged as THIS area's event: its value was
+        // adopted as the vault, its removal entry nulled the
+        // cache and told the surface the vault was removed,
+        // and it could consume a pending own echo, while the
+        // slot's true state was never established (probe on
+        // main fdb51d5: events carrying 42, ["local"],
+        // { name: "local" }, "" and true as the area each
+        // replaced read() with the event's value). An event
+        // whose area cannot be named cannot be confirmed as
+        // this adapter's, so it is a foreign event like a
+        // foreign entry (slice 131) or a non-record changes
+        // argument (slice 136): never adopted, never a
+        // removal, never an echo; treated as mid-queue so
+        // the drain reconcile and the next refresh() re-read
+        // the slot, and the surface is still notified with
+        // the value that arrived (undefined when the event
+        // carries none — never the null that means
+        // "removed"). During the initial load it only marks
+        // the load dirty. An event carrying NO area argument
+        // at all (undefined — an injected fake calling the
+        // listener with one argument) is still judged as
+        // this area's, exactly as slice 135 left it.
+        if (loading) {
+          loadDirty = true;
+          return;
+        }
+        midQueueExternal = true;
+        if (typeof onExternalChange === "function") {
+          try {
+            const arrived =
+              changes && typeof changes === "object" && !Array.isArray(changes) &&
+              changes[key] && typeof changes[key] === "object" && !Array.isArray(changes[key])
+                ? changes[key].newValue
+                : undefined;
+            onExternalChange(arrived);
+          } catch {
+            // A surface callback must never break the adapter.
+          }
+        }
+        return;
+      }
+      if (typeof changedArea === "string" && changedArea.length > 0 && changedArea !== areaName) return;
+      if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
+        // Only a change RECORD can report changes
+        // (CLAUDE-SHROUD-136): slices 131/133 judged the
+        // change ENTRY and slice 132 the get RESULT, but the
+        // changes argument's own shape was never judged — the
+        // listener read the key off whatever it was handed,
+        // so a changes argument that is not a key→change
+        // record at all (null, a bare value, an array — a
+        // differently shaped backend, a mocked emitter,
+        // corruption in the plumbing) failed the key check
+        // and was dropped in silence: no adoption, but also
+        // no reconcile and no surface notice, so when the
+        // slot really had changed underneath, the cache kept
+        // serving the superseded blob permanently and the
+        // surface was never told to lock (probe on main
+        // c2699c7: slot moved to a new value, events carrying
+        // ["sealed-elsewhere"], "sealed-elsewhere", 42 and
+        // null each left read() serving the old value with
+        // zero surface callbacks; the same event during the
+        // initial load did not even mark the load dirty, so
+        // the load adopted its pre-change snapshot). A
+        // non-record changes argument is a foreign event
+        // like a foreign entry (slice 131): it is never
+        // adopted and never a removal; it is treated as
+        // mid-queue so the drain reconcile and the next
+        // refresh() re-read the slot and surface the truth,
+        // and the surface is still notified, with the value
+        // that actually arrived — locking is the safe
+        // direction, and "removed" would be a lie about a
+        // slot that may still be occupied. During the
+        // initial load it only marks the load dirty, exactly
+        // as the foreign-entry branch does. A well-formed
+        // record that simply does not name this key is a
+        // different matter — other keys change all the time
+        // — and stays silently ignored below.
+        if (loading) {
+          loadDirty = true;
+          return;
+        }
+        midQueueExternal = true;
+        if (typeof onExternalChange === "function") {
+          try {
+            // A nullish changes argument is reported as
+            // undefined, never as the null that means
+            // "removed" to the surface.
+            onExternalChange(changes ?? undefined);
+          } catch {
+            // A surface callback must never break the adapter.
+          }
+        }
+        return;
+      }
+      if (!(key in changes)) return;
+      const entry = changes[key];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        // Only a change OBJECT can report a change
+        // (CLAUDE-SHROUD-131): slices 122/129 judged the VALUE
+        // a well-formed entry carries, but the entry's own
+        // shape was never judged — the listener read
+        // entry.newValue unconditionally, so an entry that is
+        // a bare value, null, or undefined present under the
+        // key had its missing newValue coerced to the null
+        // that means "removed": the cache adopted "no vault"
+        // and the surface was told the vault was removed
+        // while the slot still held the sealed blob, and an
+        // undefined entry threw inside the listener outright
+        // (probe on main b362eda). A non-object entry is a
+        // foreign event like a foreign value (slice 122): it
+        // is never adopted and never a removal; it is treated
+        // as mid-queue so the drain reconcile and the next
+        // refresh() re-read the slot and surface the truth,
+        // and the surface is still notified, with the entry
+        // that actually arrived — locking is the safe
+        // direction, and "removed" would be a lie about a
+        // slot that is still occupied. During the initial
+        // load it only marks the load dirty, exactly as
+        // applyExternal's own foreign branch does.
+        // CLAUDE-SHROUD-133: an ARRAY entry is foreign the
+        // same way — it passed the typeof check above, so its
+        // missing newValue was coerced to the removal null
+        // while the slot still held the sealed blob (probe on
+        // main 24df176: entry ["sealed-real"] -> read() null,
+        // surface told null, slot untouched). Slice 132
+        // refuses an array as a get result for exactly this
+        // reason; a change entry must be a change RECORD the
+        // same way, so arrays take this foreign branch too.
+        if (loading) {
+          loadDirty = true;
+          return;
+        }
+        midQueueExternal = true;
+        if (typeof onExternalChange === "function") {
+          try {
+            // A nullish entry is reported as undefined, never
+            // as the null that means "removed" to the surface.
+            onExternalChange(entry ?? undefined);
+          } catch {
+            // A surface callback must never break the adapter.
+          }
+        }
+        return;
+      }
       // Only an absent value is a removal (CLAUDE-SHROUD-122):
       // a present non-string reaches applyExternal as itself,
       // never coerced to the null that means "removed".
-      applyExternal(next === undefined ? null : next);
+      applyExternal(entry.newValue === undefined ? null : entry.newValue);
     });
   }
 
