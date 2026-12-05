@@ -164,8 +164,8 @@ async function verify() {
     await page.goto(origin, { waitUntil: "networkidle" });
     const cards = page.locator("[data-project]:visible");
 
-    assert.equal(await cards.count(), 10);
-    assert.equal(await page.locator("#result-count").innerText(), "Showing 10 of 10 projects");
+    assert.equal(await cards.count(), 11);
+    assert.equal(await page.locator("#result-count").innerText(), "Showing 11 of 11 projects");
     await page.screenshot({ path: path.join(previews, "sol-1-desktop.png") });
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.className), "skip-link");
@@ -247,7 +247,7 @@ async function verify() {
     assert.equal(await cards.count(), 0);
     assert.equal(await page.locator("#empty-state").isVisible(), true);
     await page.getByRole("button", { name: "Clear filters" }).click();
-    assert.equal(await cards.count(), 10);
+    assert.equal(await cards.count(), 11);
     assert.equal(await page.evaluate(() => document.activeElement.id), "project-search");
     await page.getByRole("searchbox").fill("sealed-bid");
     assert.equal(await cards.count(), 1);
@@ -258,7 +258,7 @@ async function verify() {
     assert.equal(await cards.first().getAttribute("data-project"), "dust-planner-pro");
     assert.equal(await cards.first().getByRole("link", { name: "Run locally" }).isVisible(), true);
     await statusFilter.selectOption("all");
-    assert.equal(await cards.count(), 10);
+    assert.equal(await cards.count(), 11);
 
     const footer = page.locator("footer");
     for (const [handle, url] of [
@@ -274,7 +274,7 @@ async function verify() {
     await footer.screenshot({ path: path.join(previews, "hub-credits.png") });
     await verifyDonationCopy(page, "copy-feedback");
     assert.deepEqual(errors, []);
-    console.log("Desktop: 10 cards, keyboard skip link, combined filters, Local tool status, footer credits, and all tip addresses verified.");
+    console.log("Desktop: 11 cards, keyboard skip link, combined filters, Local tool status, footer credits, and all tip addresses verified.");
 
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -319,7 +319,7 @@ async function verify() {
     await phone.getByRole("link", { name: "Explore the catalogue" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Tools", exact: true }).tap();
-    assert.equal(await phone.locator("[data-project]:visible").count(), 4);
+    assert.equal(await phone.locator("[data-project]:visible").count(), 5);
     await phone.getByRole("link", { name: "Explore Proof Station", exact: true }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#proof-station");
     const phoneCuda = phone.getByRole("button", { name: "NVIDIA CUDA", exact: true });
@@ -463,7 +463,7 @@ async function verify() {
     const staticContext = await browser.newContext({ javaScriptEnabled: false });
     const staticPage = await staticContext.newPage();
     await staticPage.goto(origin);
-    assert.equal(await staticPage.locator("[data-project]:visible").count(), 10);
+    assert.equal(await staticPage.locator("[data-project]:visible").count(), 11);
     assert.equal(await staticPage.locator(".wallet code:visible").count(), 3);
     assert.equal(await staticPage.locator("#catalogue-filters").isVisible(), false);
     assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
