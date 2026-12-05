@@ -5,6 +5,20 @@ plugins {
     id("io.github.takahirom.roborazzi")
 }
 
+val useStagedRobolectricSdk = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
+// Robolectric 4.14.1 uses API 34 to run the tests and API 35 to load compile-time resources.
+val robolectricSdkVersions = listOf("14-robolectric-10818077-i7", "15-robolectric-12650502-i7")
+val robolectricSdkJars = robolectricSdkVersions.map { version ->
+    configurations.detachedConfiguration(
+        dependencies.create("org.robolectric:android-all-instrumented:$version@jar")
+    )
+}
+val robolectricSdkDir = layout.buildDirectory.dir("robolectric-sdk")
+val stageRobolectricSdk by tasks.registering(Sync::class) {
+    from(robolectricSdkJars)
+    into(robolectricSdkDir)
+}
+
 android {
     namespace = "tech.kshot.midnightprover"
     compileSdk = 35
@@ -58,6 +72,11 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                if (useStagedRobolectricSdk) {
+                    it.dependsOn(stageRobolectricSdk)
+                    it.inputs.dir(robolectricSdkDir)
+                    it.systemProperty("robolectric.dependency.dir", robolectricSdkDir.get().asFile.absolutePath)
+                }
                 // Live proof-server test runs only when PROOF_SERVER_URL is set.
                 System.getenv("PROOF_SERVER_URL")?.let { url -> it.environment("PROOF_SERVER_URL", url) }
                 it.maxHeapSize = "2g"
