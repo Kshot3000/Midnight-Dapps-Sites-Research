@@ -11,11 +11,13 @@
   <meta property="og:image" content="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/android-prover/media/holographic-android.webp">
   <title>Midnight Prover for Android</title>
   <link rel="icon" type="image/png" href="../assets/favicon.png">
-  <link rel="stylesheet" href="./launch.css?v=2">
+  <link rel="stylesheet" href="./launch.css?v=3">
   <script defer src="./launch.js?v=2"></script>
+  <script defer src="./curves.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
+  <canvas class="floating-curves" id="floating-curves" aria-hidden="true" hidden></canvas>
   <header class="site-header">
     <div class="shell header-inner">
       <a class="wordmark" href="#top"><span class="mark" aria-hidden="true"></span> Midnight Prover</a>
@@ -55,6 +57,29 @@
         <div><span class="mono">PROVING ONLY</span><strong>Holds no keys, signs nothing, submits nothing</strong></div>
         <div><span class="mono">REQUIRED</span><strong>Proof server 9.0.2 running locally</strong></div>
         <div><span class="mono">TEST ENVIRONMENT</span><strong>Testnet verified in Android emulator</strong></div>
+      </div>
+    </section>
+
+    <section class="proof-flow section" id="proof-flow" aria-labelledby="flow-title">
+      <div class="shell split proof-flow-inner">
+        <div>
+          <p class="eyebrow"><span class="rule"></span> On-device proving</p>
+          <h2 id="flow-title">From payload<br>to proof</h2>
+          <ol class="flow-steps">
+            <li><span class="flow-node" aria-hidden="true"></span><strong>Import a trusted payload</strong></li>
+            <li><span class="flow-node" aria-hidden="true"></span><strong>Generate a proof with the local server</strong></li>
+            <li><span class="flow-node" aria-hidden="true"></span><strong>Receive the proof in the app</strong></li>
+          </ol>
+        </div>
+        <figure class="chip">
+          <div class="chip-art" aria-hidden="true">
+            <img src="./media/phone-proof-chip.webp" width="1400" height="788" alt="" loading="lazy" decoding="async">
+            <div class="chip-glow"></div>
+            <span class="signal signal-in"></span>
+            <span class="signal signal-out"></span>
+          </div>
+          <figcaption>Illustration of the proof flow on one Android device.</figcaption>
+        </figure>
       </div>
     </section>
 
