@@ -128,6 +128,15 @@ fun StatusOrb(color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * CLAUDE-AP-40: sweep of the proving ring's arc, in degrees. Reduced
+ * motion gets the near-full 300° static arc the ring had before the
+ * PR #653 graphics polish (which hardcoded 110° for both modes, so a
+ * static ring looked like a frozen spinner); animated mode keeps the
+ * polish's 110° travelling arc.
+ */
+internal fun provingRingSweepDegrees(reduceMotion: Boolean): Float = if (reduceMotion) 300f else 110f
+
 /** Indeterminate proving ring with the elapsed time in the middle. Static arc when reduced motion. */
 @Composable
 fun ProvingRing(elapsedLabel: String, modifier: Modifier = Modifier) {
@@ -148,7 +157,7 @@ fun ProvingRing(elapsedLabel: String, modifier: Modifier = Modifier) {
             drawCircle(MidnightPalette.Hairline, radius = radius - 10.dp.toPx(), style = Stroke(1.dp.toPx()))
             drawArc(
                 MidnightPalette.ProofGlow,
-                angle - 90f, 110f, false, arcOrigin, arcSize,
+                angle - 90f, provingRingSweepDegrees(reduce), false, arcOrigin, arcSize,
                 style = Stroke(stroke, cap = StrokeCap.Round)
             )
         }
