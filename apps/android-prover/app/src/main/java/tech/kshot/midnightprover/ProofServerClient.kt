@@ -100,7 +100,21 @@ class ProofServerClient(
             val version = getText("/version").trim()
             val proofVersions = getText("/proof-versions").trim()
             val (readyCode, readyBody) = getRaw("/ready")
+            // Classify /ready errors like every other route (CLAUDE-AP-44,
+            // Sol's PR #633 item-4 FAIL): when an error body parses to no
+            // ready status at all — a bare 429 or 500 — it may not fall
+            // through as a parsed body with no failure attached: 429 is the
+            // queue-full state and any other code is an Http failure. When
+            // the body DOES carry a ready status (the server's 503 busy
+            // report, or a non-2xx answer with diagnostic fields — AP-21),
+            // the parsed fields surface and ready stays code-gated below.
+            // Error bodies are never carried as text: the status card
+            // renders the failure message, and a server body is not the
+            // app's text to show (fixed text only).
             val ready = ReadyFields.parse(readyBody)
+            if (readyCode !in 200..299 && ready.status.isBlank()) {
+                throw if (readyCode == 429) ProveException.QueueFull() else ProveException.Http(readyCode, "")
+            }
             ServerStatus(
                 reachable = true,
                 version = version,
@@ -113,7 +127,7 @@ class ProofServerClient(
                 latencyMs = (System.nanoTime() - started) / 1_000_000
             )
         } catch (e: ProveException) {
-            ServerStatus(reachable = e !is ProveException.Unreachable && e !is ProveException.Timeout, failure = e)
+            ServerStatus(reachable = e !is ProveException.Unreachable && e !is ProveException.Timeout, failure = redactStatusFailure(e))
         } catch (e: IOException) {
             ServerStatus(reachable = false, failure = classifyIo(e, "the status check", timeouts.statusReadMs))
         }
@@ -261,6 +275,22 @@ class ProofServerClient(
     companion object {
         /** Fixed replacement for server error bodies in mainnet mode. */
         const val SERVER_DETAILS_HIDDEN = "Server details hidden for private inputs."
+
+        /**
+         * Status-path redaction (CLAUDE-AP-44): failures the server card can
+         * render must not carry a server-supplied body. An [ProveException.Http]
+         * keeps its code but drops the body (the message falls back to
+         * "no message"); a [ProveException.Rejected] — a payload verdict, which
+         * a status route never issued — becomes a plain Http with no body.
+         * Fixed-text failures (queue full, busy, unreachable, timeout) pass
+         * through unchanged. The prove path does NOT use this: its 400
+         * rejection message is the server's own parser feedback to the user.
+         */
+        fun redactStatusFailure(e: ProveException): ProveException = when (e) {
+            is ProveException.Http -> ProveException.Http(e.code, "")
+            is ProveException.Rejected -> ProveException.Http(400, "")
+            else -> e
+        }
 
         /** Joe nit 4: drop non-printable bytes the server sometimes puts in 400 bodies. */
         fun sanitizeServerMessage(body: String): String =

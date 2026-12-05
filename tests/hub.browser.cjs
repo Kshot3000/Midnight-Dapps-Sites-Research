@@ -34,6 +34,16 @@ const server = http.createServer((request, response) => {
   fs.createReadStream(filename).pipe(response);
 });
 
+async function verifyDonationCopy(page, feedbackId) {
+  for (const network of ["cardano", "bitcoin", "usdc"]) {
+    const id = network + "-address";
+    const address = await page.locator("#" + id).innerText();
+    await page.locator('[data-copy="' + id + '"]').click();
+    await page.waitForFunction((id) => document.getElementById(id).textContent.endsWith("address copied."), feedbackId);
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), address);
+  }
+}
+
 async function verifyBlackBox(desktop, phone, origin) {
   const appUrl = new URL("blackbox/", origin).href;
   async function role(page, name) {
@@ -154,8 +164,8 @@ async function verify() {
     await page.goto(origin, { waitUntil: "networkidle" });
     const cards = page.locator("[data-project]:visible");
 
-    assert.equal(await cards.count(), 10);
-    assert.equal(await page.locator("#result-count").innerText(), "Showing 10 of 10 projects");
+    assert.equal(await cards.count(), 11);
+    assert.equal(await page.locator("#result-count").innerText(), "Showing 11 of 11 projects");
     await page.screenshot({ path: path.join(previews, "sol-1-desktop.png") });
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.className), "skip-link");
@@ -165,12 +175,37 @@ async function verify() {
     await page.getByRole("link", { name: "Get the Android app" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#android-prover");
     const android = page.getByRole("region", { name: "Midnight Prover for Android" });
-    const apk = android.getByRole("link", { name: "Download Android APK" });
-    assert.match(await apk.getAttribute("href"), /\/releases\/download\/.+\.apk$/);
-    assert.match(await apk.getAttribute("aria-describedby"), /^android-install-note$/);
+    const launch = android.getByRole("link", { name: "Explore Midnight Prover" });
+    assert.equal(await launch.getAttribute("href"), "./android-prover/");
+    assert.equal(await launch.getAttribute("aria-describedby"), "android-install-note");
+    await android.getByText("Mainnet release in verification.", { exact: false }).waitFor();
     await android.locator("img").evaluate((image) => image.decode());
     await android.screenshot({ path: path.join(previews, "android-prover-desktop.png") });
-    console.log("Android Prover: hero navigation, APK link, install note and emulator screenshot verified.");
+    const launchPage = await context.newPage();
+    await launchPage.emulateMedia({ reducedMotion: "reduce" });
+    await launchPage.goto(new URL(await launch.getAttribute("href"), origin).href);
+    assert.equal(await launchPage.getByRole("heading", { name: "Midnight Prover", exact: true }).count(), 1);
+    await launchPage.locator(".hero-art img").evaluate((image) => image.decode());
+    await launchPage.locator(".chip img").evaluate((image) => image.decode());
+    await launchPage.getByRole("link", { name: "Mainnet release in verification" }).click();
+    assert.equal(new URL(launchPage.url()).hash, "#release");
+    assert.equal(await launchPage.locator('a[href$=".apk"]').count(), 0);
+    await launchPage.locator(".captures img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+    await launchPage.getByRole("button", { name: "Lattice", exact: true }).click();
+    assert.equal(await launchPage.locator("#field-equation").innerText(), "m(2, 0) + n(1, 1)");
+    const backdrop = launchPage.locator("#floating-curves");
+    const stillFrame = await backdrop.evaluate((canvas) => canvas.toDataURL());
+    await launchPage.getByRole("button", { name: "Play motion" }).click();
+    await launchPage.waitForFunction((previous) => document.getElementById("floating-curves").toDataURL() !== previous, stillFrame);
+    assert.equal(await launchPage.locator(".signal-in").evaluate((signal) => getComputedStyle(signal).animationName), "signal-in");
+    await launchPage.getByRole("button", { name: "Pause motion" }).click();
+    assert.equal(await launchPage.locator(".signal-in").evaluate((signal) => getComputedStyle(signal).animationName), "none");
+    await launchPage.getByRole("button", { name: "Elliptic curve", exact: true }).click();
+    assert.equal(await launchPage.locator("#field-equation").innerText(), "y² = x³ − x + 1");
+    await launchPage.screenshot({ path: path.join(previews, "midnight-prover-launch-desktop.png"), fullPage: true });
+    await verifyDonationCopy(launchPage, "copy-status");
+    await launchPage.close();
+    console.log("Android Prover: hero navigation, launch page link, release status and emulator screenshot verified.");
 
     await page.getByRole("link", { name: "Explore Proof Station" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#proof-station");
@@ -212,7 +247,7 @@ async function verify() {
     assert.equal(await cards.count(), 0);
     assert.equal(await page.locator("#empty-state").isVisible(), true);
     await page.getByRole("button", { name: "Clear filters" }).click();
-    assert.equal(await cards.count(), 10);
+    assert.equal(await cards.count(), 11);
     assert.equal(await page.evaluate(() => document.activeElement.id), "project-search");
     await page.getByRole("searchbox").fill("sealed-bid");
     assert.equal(await cards.count(), 1);
@@ -223,7 +258,7 @@ async function verify() {
     assert.equal(await cards.first().getAttribute("data-project"), "dust-planner-pro");
     assert.equal(await cards.first().getByRole("link", { name: "Run locally" }).isVisible(), true);
     await statusFilter.selectOption("all");
-    assert.equal(await cards.count(), 10);
+    assert.equal(await cards.count(), 11);
 
     const footer = page.locator("footer");
     for (const [handle, url] of [
@@ -237,14 +272,9 @@ async function verify() {
       assert.equal(await credit.getAttribute("href"), url);
     }
     await footer.screenshot({ path: path.join(previews, "hub-credits.png") });
-    for (const network of ["cardano", "midnight"]) {
-      const address = await page.locator("#" + network + "-address").innerText();
-      await page.locator('[data-copy="' + network + '-address"]').click();
-      await page.waitForFunction(() => document.querySelector("#copy-feedback").textContent.endsWith("address copied."));
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), address);
-    }
+    await verifyDonationCopy(page, "copy-feedback");
     assert.deepEqual(errors, []);
-    console.log("Desktop: 10 cards, keyboard skip link, combined filters, Local tool status, footer credits, and both clipboards verified.");
+    console.log("Desktop: 11 cards, keyboard skip link, combined filters, Local tool status, footer credits, and all tip addresses verified.");
 
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -279,10 +309,17 @@ async function verify() {
     const phoneAndroid = phone.getByRole("region", { name: "Midnight Prover for Android" });
     await phoneAndroid.locator("img").evaluate((image) => image.decode());
     await phoneAndroid.screenshot({ path: path.join(previews, "android-prover-mobile.png") });
+    await phoneAndroid.getByRole("link", { name: "Explore Midnight Prover" }).tap();
+    await phone.getByRole("link", { name: "View setup" }).tap();
+    assert.equal(new URL(phone.url()).hash, "#setup");
+    assert.equal(await phone.locator("#endpoint").innerText(), "http://127.0.0.1:6300");
+    assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await phone.screenshot({ path: path.join(previews, "midnight-prover-launch-mobile.png"), fullPage: true });
+    await phone.goto(origin);
     await phone.getByRole("link", { name: "Explore the catalogue" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Tools", exact: true }).tap();
-    assert.equal(await phone.locator("[data-project]:visible").count(), 4);
+    assert.equal(await phone.locator("[data-project]:visible").count(), 5);
     await phone.getByRole("link", { name: "Explore Proof Station", exact: true }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#proof-station");
     const phoneCuda = phone.getByRole("button", { name: "NVIDIA CUDA", exact: true });
@@ -419,20 +456,23 @@ async function verify() {
     });
     const fallback = await rejected.newPage();
     await fallback.goto(origin);
-    await fallback.getByRole("button", { name: "Copy address for the Midnight shielded donation" }).click();
-    assert.equal(await fallback.evaluate(() => window.getSelection().toString()), await fallback.locator("#midnight-address").innerText());
+    await fallback.getByRole("button", { name: "Copy address for the USDC donation" }).click();
+    assert.equal(await fallback.evaluate(() => window.getSelection().toString()), await fallback.locator("#usdc-address").innerText());
     assert.match(await fallback.locator("#copy-feedback").innerText(), /address selected/);
 
     const staticContext = await browser.newContext({ javaScriptEnabled: false });
     const staticPage = await staticContext.newPage();
     await staticPage.goto(origin);
-    assert.equal(await staticPage.locator("[data-project]:visible").count(), 10);
-    assert.equal(await staticPage.locator(".wallet code:visible").count(), 2);
+    assert.equal(await staticPage.locator("[data-project]:visible").count(), 11);
+    assert.equal(await staticPage.locator(".wallet code:visible").count(), 3);
     assert.equal(await staticPage.locator("#catalogue-filters").isVisible(), false);
     assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
     assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
-    assert.equal(await staticPage.getByRole("link", { name: "Download Android APK" }).isVisible(), true);
+    await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
+    assert.equal(await staticPage.getByRole("link", { name: "Mainnet release in verification" }).isVisible(), true);
+    await staticPage.locator(".chip img").evaluate((image) => image.decode());
+    assert.equal(await staticPage.locator(".address code:visible").count(), 3);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
   } finally {
     await browser.close();

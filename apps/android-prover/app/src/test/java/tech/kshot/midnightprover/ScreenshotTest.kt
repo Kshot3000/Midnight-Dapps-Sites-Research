@@ -66,6 +66,7 @@ class ScreenshotTest {
     )
 
     @Test fun s01_onboarding_welcome() = shoot("01-onboarding-welcome", ProverUiState(settings = ProverSettings()), onboardingPage = 0)
+    @Test fun s01b_onboarding_server_location() = shoot("01b-onboarding-server-location", ProverUiState(settings = ProverSettings()), onboardingPage = 1)
     @Test fun s02_onboarding_testnet() = shoot("02-onboarding-testnet", ProverUiState(settings = ProverSettings()), onboardingPage = 2)
     @Test fun s03_onboarding_setup() = shoot("03-onboarding-setup", ProverUiState(settings = ProverSettings()), onboardingPage = 3)
     @Test fun s04_onboarding_connect() = shoot("04-onboarding-connect", ProverUiState(settings = ProverSettings(), health = online), onboardingPage = 4)

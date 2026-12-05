@@ -150,9 +150,7 @@ class Ap20ContrastMathTest {
         assertEquals(1.0, Contrast.luminance(Color.White), 0.001)
     }
 
-    @Test fun grayscalePaletteIsStrictlyOrderedByLightness() {
-        // The monochrome design carries state by lightness alone, so the
-        // ramp's luminance order is a design invariant, not a detail.
+    @Test fun textAndSurfacesAreOrderedByLightness() {
         assertTrue(Contrast.luminance(MidnightPalette.Starlight) > Contrast.luminance(MidnightPalette.Moonlight))
         assertTrue(Contrast.luminance(MidnightPalette.Moonlight) > Contrast.luminance(MidnightPalette.DimStar))
         assertTrue(Contrast.luminance(MidnightPalette.DimStar) > Contrast.luminance(MidnightPalette.Nebula))
