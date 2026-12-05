@@ -165,12 +165,22 @@ async function verify() {
     await page.getByRole("link", { name: "Get the Android app" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#android-prover");
     const android = page.getByRole("region", { name: "Midnight Prover for Android" });
-    const apk = android.getByRole("link", { name: "Download Android APK" });
-    assert.match(await apk.getAttribute("href"), /\/releases\/download\/.+\.apk$/);
-    assert.match(await apk.getAttribute("aria-describedby"), /^android-install-note$/);
+    const launch = android.getByRole("link", { name: "Explore Midnight Prover" });
+    assert.equal(await launch.getAttribute("href"), "./android-prover/");
+    assert.equal(await launch.getAttribute("aria-describedby"), "android-install-note");
+    await android.getByText("Mainnet release in verification.", { exact: false }).waitFor();
     await android.locator("img").evaluate((image) => image.decode());
     await android.screenshot({ path: path.join(previews, "android-prover-desktop.png") });
-    console.log("Android Prover: hero navigation, APK link, install note and emulator screenshot verified.");
+    const launchPage = await context.newPage();
+    await launchPage.goto(new URL(await launch.getAttribute("href"), origin).href);
+    assert.equal(await launchPage.getByRole("heading", { name: "Midnight Prover", exact: true }).count(), 1);
+    await launchPage.getByRole("link", { name: "Mainnet release in verification" }).click();
+    assert.equal(new URL(launchPage.url()).hash, "#release");
+    assert.equal(await launchPage.locator('a[href$=".apk"]').count(), 0);
+    await launchPage.locator(".captures img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+    await launchPage.screenshot({ path: path.join(previews, "midnight-prover-launch-desktop.png"), fullPage: true });
+    await launchPage.close();
+    console.log("Android Prover: hero navigation, launch page link, release status and emulator screenshot verified.");
 
     await page.getByRole("link", { name: "Explore Proof Station" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#proof-station");
@@ -279,6 +289,13 @@ async function verify() {
     const phoneAndroid = phone.getByRole("region", { name: "Midnight Prover for Android" });
     await phoneAndroid.locator("img").evaluate((image) => image.decode());
     await phoneAndroid.screenshot({ path: path.join(previews, "android-prover-mobile.png") });
+    await phoneAndroid.getByRole("link", { name: "Explore Midnight Prover" }).tap();
+    await phone.getByRole("link", { name: "View setup" }).tap();
+    assert.equal(new URL(phone.url()).hash, "#setup");
+    assert.equal(await phone.locator("#endpoint").innerText(), "http://127.0.0.1:6300");
+    assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await phone.screenshot({ path: path.join(previews, "midnight-prover-launch-mobile.png"), fullPage: true });
+    await phone.goto(origin);
     await phone.getByRole("link", { name: "Explore the catalogue" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Tools", exact: true }).tap();
@@ -432,7 +449,9 @@ async function verify() {
     assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
     assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
-    assert.equal(await staticPage.getByRole("link", { name: "Download Android APK" }).isVisible(), true);
+    await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
+    assert.equal(await staticPage.getByRole("link", { name: "Mainnet release in verification" }).isVisible(), true);
+    assert.equal(await staticPage.locator("#cardano-address").isVisible(), true);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
   } finally {
     await browser.close();

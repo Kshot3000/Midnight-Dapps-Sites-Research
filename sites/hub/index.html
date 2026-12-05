@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b15">
-  <meta name="description" content="Download Midnight Prover for Android, explore Proof Station for Windows, and follow kshot’s Midnight testnet projects.">
+  <meta name="description" content="Follow the Midnight Prover mainnet release for Android, explore Proof Station for Windows, and see kshot’s Midnight projects.">
   <title>Midnight Dapps, Sites &amp; Research · kshot</title>
   <link rel="icon" type="image/png" href="./assets/favicon.png">
   <link rel="stylesheet" href="./assets/hub.css?v=5">
@@ -53,23 +53,23 @@
     <section class="android-section section" id="android-prover" aria-labelledby="android-prover-title">
       <div class="wrap android-feature">
         <div class="android-copy proof-intro">
-          <p class="eyebrow">Android 8.0+ · v0.8.2</p>
+          <p class="eyebrow">Midnight mainnet · Android 8.0+</p>
           <h2 id="android-prover-title">Midnight Prover for Android</h2>
-          <p>A free, unaudited app for Preview and Preprod testnets. Load a proof payload, send it to the official Midnight proof server 9.0.2, and copy or save the returned proof.</p>
+          <p>Generate zero-knowledge proofs with the official Midnight proof server 9.0.2 running on the same Android device. The app holds no keys, signs nothing, and submits nothing.</p>
           <div class="proof-actions">
-            <a class="button button-primary" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/download/v0.8.2/midnight-prover-v0.8.2.apk"
-               aria-describedby="android-install-note">Download Android APK</a>
-            <a class="button button-quiet" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/android-prover/README.md">Android setup guide</a>
+            <a class="button button-primary" href="./android-prover/"
+               aria-describedby="android-install-note">Explore Midnight Prover</a>
+            <a class="button button-quiet" href="./android-prover/#setup">Android setup guide</a>
           </div>
-          <p class="proof-download-note" id="android-install-note">Sideload from GitHub. Upgrading from v0.8.1 installs in place; upgrading from any earlier build requires one uninstall, which clears saved server settings and job history. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.2">Release notes</a></p>
+          <p class="proof-download-note" id="android-install-note">Mainnet release in verification. <a href="./android-prover/#release">Follow release status</a>.</p>
           <dl class="android-details">
             <div>
               <dt>Proof server required</dt>
-              <dd>The app connects to localhost by default. The setup guide covers running the server and checking its connection.</dd>
+              <dd>Use the loopback address <code>http://127.0.0.1:6300</code> for the mainnet build.</dd>
             </div>
             <div>
               <dt>Emulator verification</dt>
-              <dd>Release v0.7.1 returned a proof for a bundled DUST-spend sample against the stock server. Phone performance is still unmeasured. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/in-app-prove-verification.md">Read the verification report</a></dd>
+              <dd>The testnet build generated a sample proof in an Android emulator. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/in-app-prove-verification.md">Read the testnet verification report</a>.</dd>
             </div>
           </dl>
         </div>
@@ -79,7 +79,7 @@
             <img src="./assets/android-prover-emulator.webp" width="540" height="1200" loading="lazy" decoding="async"
                  alt="Midnight Prover showing the returned 2.9 KB DUST-spend sample proof and the copy button.">
           </a>
-          <figcaption>Android emulator capture · v0.7.1</figcaption>
+          <figcaption>Android emulator capture · testnet v0.7.1</figcaption>
         </figure>
       </div>
     </section>

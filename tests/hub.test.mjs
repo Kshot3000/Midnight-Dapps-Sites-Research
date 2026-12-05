@@ -18,6 +18,7 @@ const projectFiles = (patterns) => globSync(patterns, {
 })
   .map((path) => path.replaceAll("\\", "/"));
 const hub = read("sites/hub/index.html");
+const launchPage = read("sites/hub/android-prover/index.html");
 const readme = read("README.md");
 
 // These values come from the project brief, independently of the HTML.
@@ -108,25 +109,21 @@ test("the ten projects appear in backlog order with status and primitive descrip
   }
 });
 
-test("the hub shows Proof Station and an Android release with matching download and notes", () => {
+test("the hub shows Proof Station and links to the gated Android mainnet launch", () => {
   assert.match(hub, /Windows x64 · v0\.2\.0/);
   assert.doesNotMatch(hub, /v0\.1\.2/);
   const android = hub.match(/<section\b[^>]*\bid="android-prover"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(android, "hub needs an #android-prover section");
   const card = android[1];
-  const version = card.match(/Android 8\.0\+ · (v\d+\.\d+\.\d+)/)?.[1];
-  assert.ok(version, "Android showcase needs a release version");
-  const releases = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases";
-  assert.ok(card.includes(`href="${releases}/download/${version}/midnight-prover-${version}.apk"`));
-  assert.ok(card.includes(`href="${releases}/tag/${version}"`));
-  assert.match(card, /requires one uninstall/);
-  assert.match(card, /localhost by default/);
-  assert.match(card, /Preview and Preprod testnets/);
-  assert.match(card, /unaudited/i);
-  assert.match(card, /\bfree\b/i);
-  assert.match(card, /apps\/android-prover\/README\.md/);
+  assert.match(card, /href="\.\/android-prover\/"[^>]*>Explore Midnight Prover/);
+  assert.match(card, /Mainnet release in verification/);
+  assert.match(launchPage, /Mainnet release in verification/);
+  assert.doesNotMatch(card + launchPage, /\/releases\/download\//);
+  assert.match(launchPage, /\/releases\/tag\/v0\.8\.2">Testnet developer preview v0\.8\.2/);
+  assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
+  assert.match(launchPage, /tech\.kshot\.midnightprover\.mainnet/);
   assert.match(card, /research\/in-app-prove-verification\.md/);
-  assert.match(card, /Android emulator capture · v0\.7\.1/);
+  assert.match(card, /Android emulator capture · testnet v0\.7\.1/);
 });
 
 test("hub links and assets resolve from a GitHub Pages project path", async (t) => {
@@ -151,7 +148,14 @@ test("hub links and assets resolve from a GitHub Pages project path", async (t) 
       assert.ok(url.pathname.startsWith(deployment.pathname), target + " leaves the Pages project path");
       const path = url.pathname.slice(deployment.pathname.length) || "index.html";
       assert.ok(existsSync(join(hubDirectory, path)) || existsSync(join(generated, path)), target + " does not exist");
-      if (url.hash) assert.ok(ids.includes(decodeURIComponent(url.hash.slice(1))), target + " has no anchor");
+      if (url.hash) {
+        const anchor = decodeURIComponent(url.hash.slice(1));
+        const destination = path.endsWith("/") ? path + "index.html" : path;
+        const destinationIds = destination === "index.html"
+          ? ids
+          : [...read("sites/hub/" + destination).matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+        assert.ok(destinationIds.includes(anchor), target + " has no anchor");
+      }
       if (/\.(css|js)$/.test(path)) assert.match(url.search, /^\?v=[1-9]\d*$/, target + " needs a cache key");
     }
   }
