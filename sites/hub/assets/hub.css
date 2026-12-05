@@ -580,6 +580,15 @@ h2 {
   flex-direction: column;
 }
 
+.project-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+
 .project-featured {
   border-color: #53679b;
   background: radial-gradient(ellipse at 0% 0%, #212e52 2%, transparent 72%), var(--panel);
