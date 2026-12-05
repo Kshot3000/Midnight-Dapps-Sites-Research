@@ -92,7 +92,7 @@ class ProveService : Service() {
     private fun notifyFinished(s: ProveSession) {
         val (title, text) = finishedNotificationText(s) ?: return
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(if (s.state == JobState.DONE) android.R.drawable.stat_sys_upload_done else android.R.drawable.stat_notify_error)
+            .setSmallIcon(finishedNotificationIcon(s.state))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -250,6 +250,21 @@ internal fun proveServiceStartDecision(action: String?, isRunning: Boolean): Pro
  */
 internal fun ongoingNotificationWhen(startedAtMillis: Long, nowMillis: Long): Long =
     if (startedAtMillis > 0) startedAtMillis else nowMillis
+
+/**
+ * Which small icon the completion notification carries, in the
+ * pre-extraction form: a DONE job gets the upload-done icon and
+ * every other state gets the error icon. In practice only DONE,
+ * FAILED and INTERRUPTED reach this — a CANCELLED job posts no
+ * notification at all ([finishedNotificationText] returns null for
+ * it and `notifyFinished` returns before building one), and the
+ * non-terminal states never reach the finished path — but the
+ * decision itself is a plain DONE-or-error split with no special
+ * case, exactly as the inline `if` behaved. Pure so the JVM tests
+ * can pin it (CLAUDE-AP-38).
+ */
+internal fun finishedNotificationIcon(state: JobState): Int =
+    if (state == JobState.DONE) android.R.drawable.stat_sys_upload_done else android.R.drawable.stat_notify_error
 
 internal fun finishedNotificationText(s: ProveSession): Pair<String, String>? = when (s.state) {
     JobState.DONE -> Copy.doneTitle(JobHistoryFormat.formatDuration(s.elapsedSeconds)) to
