@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060910">
+  <meta name="description" content="Midnight Prover is an open-source Android client for generating zero-knowledge proofs with Midnight’s official proof server on the same device.">
+  <meta property="og:title" content="Midnight Prover for Android">
+  <meta property="og:description" content="Generate Midnight zero-knowledge proofs with a local proof server. Follow the Android mainnet release.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/android-prover/media/holographic-android.webp">
+  <title>Midnight Prover for Android</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="./launch.css?v=2">
+  <script defer src="./launch.js?v=2"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="#top"><span class="mark" aria-hidden="true"></span> Midnight Prover</a>
+      <nav aria-label="Page sections">
+        <a href="#setup">Setup</a>
+        <a href="#cryptography">Cryptography</a>
+        <a href="#release">Release status</a>
+        <a href="#support">Support</a>
+      </nav>
+      <a class="hub-link" href="../">Project hub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-art" aria-hidden="true">
+        <img src="./media/holographic-android.webp" width="1672" height="941" alt="" fetchpriority="high">
+        <div class="hologram-scan"></div>
+      </div>
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="rule"></span> Midnight mainnet <span class="separator">/</span> Android</p>
+          <h1 id="title">Midnight<br><em>Prover</em></h1>
+          <p class="hero-intro">Generate zero-knowledge proofs with Midnight’s official proof server. The app and proof server run on the same Android device.</p>
+          <div class="actions">
+            <a class="button primary" href="#release" aria-describedby="availability"><span class="dot" aria-hidden="true"></span> Mainnet release in verification</a>
+            <a class="button secondary" href="#setup">View setup</a>
+          </div>
+          <p class="availability" id="availability">The signed APK will be published on GitHub Releases.</p>
+        </div>
+        <button class="motion-control" type="button" id="motion-control" hidden>Pause motion</button>
+      </div>
+    </section>
+
+    <section class="trust" aria-label="Prover requirements and scope">
+      <div class="shell trust-inner">
+        <div><span class="mono">PROVING ONLY</span><strong>Holds no keys, signs nothing, submits nothing</strong></div>
+        <div><span class="mono">REQUIRED</span><strong>Proof server 9.0.2 running locally</strong></div>
+        <div><span class="mono">TEST ENVIRONMENT</span><strong>Testnet verified in Android emulator</strong></div>
+      </div>
+    </section>
+
+    <section class="shell split section" id="setup" aria-labelledby="setup-title">
+      <div class="setup-copy">
+        <p class="eyebrow"><span class="rule"></span> Setup</p>
+        <h2 id="setup-title">Run the server.<br>Generate a proof.</h2>
+        <ol class="steps">
+          <li><div><h3>Install the signed mainnet APK</h3><p>Use the project’s GitHub Release when it becomes available. Requires Android 8.0 or later.</p></div></li>
+          <li><div><h3>Start the proof server</h3><p>Run <code>midnight-proof-server</code> 9.0.2 with V3 support on the same Android device. See the <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/android-prover/server-setup">Android proof-server setup</a>.</p></div></li>
+          <li><div><h3>Connect over loopback</h3><p>In the Server tab, set the base URL to the numeric loopback address.</p>
+            <div class="endpoint"><code id="endpoint">http://127.0.0.1:6300</code><button class="copy" type="button" data-copy="endpoint" aria-label="Copy proof server URL" hidden>Copy</button></div></div></li>
+          <li><div><h3>Import and prove</h3><p>Import a trusted Ledger 9 proving payload, then tap <strong>Prove</strong> to generate the proof locally.</p></div></li>
+        </ol>
+      </div>
+      <figure class="app-preview">
+        <div class="preview-header"><span class="mono"><span class="dot" aria-hidden="true"></span> ANDROID APP UI</span></div>
+        <div class="captures">
+          <a href="./media/prove.webp" aria-label="Open the full-size Prove screen test render">
+            <img src="./media/prove.webp" width="432" height="937" loading="lazy" decoding="async" alt="Midnight Prover’s Prove screen with the payload field and proof controls.">
+            <span>Prove</span>
+          </a>
+          <a href="./media/server.webp" aria-label="Open the full-size Server screen test render">
+            <img src="./media/server.webp" width="432" height="937" loading="lazy" decoding="async" alt="Midnight Prover’s Server screen showing proof server 9.0.2 and V3 support.">
+            <span>Server</span>
+          </a>
+        </div>
+        <figcaption>Real Android UI from repository tests. Testnet build shown.</figcaption>
+      </figure>
+    </section>
+
+    <section class="cryptography section" id="cryptography" aria-labelledby="cryptography-title">
+      <div class="shell split field-inner">
+        <div class="field-copy">
+          <p class="eyebrow"><span class="rule"></span> Zero-knowledge cryptography</p>
+          <h2 id="cryptography-title">The shape<br>of cryptography</h2>
+          <p>A zero-knowledge proof lets someone verify a claim while keeping its private inputs hidden. Explore two mathematical structures used in cryptography.</p>
+        </div>
+        <figure class="field-view">
+          <div class="field-controls">
+            <div class="field-modes" role="group" aria-label="Mathematical structure" hidden>
+              <button type="button" data-structure="curve" aria-pressed="true">Elliptic curve</button>
+              <button type="button" data-structure="lattice" aria-pressed="false">Lattice</button>
+            </div>
+            <code id="field-equation">y² = x³ − x + 1</code>
+          </div>
+          <canvas id="field-canvas" width="700" height="310" aria-hidden="true" hidden></canvas>
+          <figcaption id="field-caption" aria-live="polite">An elliptic curve plotted over the real numbers. Cryptographic schemes commonly use curves over finite fields.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="release section" id="release" aria-labelledby="release-title">
+      <div class="shell split release-inner">
+        <div>
+          <p class="eyebrow"><span class="rule"></span> Release status</p>
+          <h2 id="release-title">Mainnet launch</h2>
+          <p class="release-intro">The signed mainnet APK is pending. Proof-server error handling must be re-verified before release.</p>
+          <a class="button secondary" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases">Watch GitHub Releases</a>
+        </div>
+        <dl class="status-list">
+          <div><dt>DUST designation</dt><dd class="status good">On-chain</dd><dd>The designation transaction has been recorded on Cardano.</dd></div>
+          <div><dt>Candidate code review</dt><dd class="status held">Changes required</dd><dd><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/633#issuecomment-7430564029">Read the re-verification verdict on PR #633.</a></dd></div>
+          <div><dt>Candidate emulator evidence</dt><dd class="status held">Pending review</dd><dd>The candidate’s device evidence will be reviewed on <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/633">PR #633</a>.</dd></div>
+          <div id="testers"><dt>Google Play closed test</dt><dd class="status planned">Planned</dd><dd>Want to join the testers? The opt-in link will appear here when available. The closed test needs <a href="https://support.google.com/googleplay/android-developer/answer/14151465">12 testers opted in for 14 consecutive days</a>.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <section class="shell split section support" id="support" aria-labelledby="support-title">
+      <div>
+        <p class="eyebrow"><span class="rule"></span> Support</p>
+        <h2 id="support-title">Tip the builder</h2>
+        <p>Optional crypto tips support independent development by <a href="https://x.com/kshot9000">@kshot9000</a>.</p>
+      </div>
+      <div class="addresses">
+        <div class="address">
+          <div><h3>Cardano <span>ADA</span></h3><button class="copy" type="button" data-copy="cardano-address" aria-label="Copy Cardano donation address" hidden>Copy address</button></div>
+          <code id="cardano-address">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code>
+        </div>
+        <div class="address">
+          <div><h3>Bitcoin <span>BTC</span></h3><button class="copy" type="button" data-copy="bitcoin-address" aria-label="Copy Bitcoin donation address" hidden>Copy address</button></div>
+          <code id="bitcoin-address">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code>
+        </div>
+        <div class="address">
+          <div><h3>USDC</h3><button class="copy" type="button" data-copy="usdc-address" aria-label="Copy USDC donation address" hidden>Copy address</button></div>
+          <code id="usdc-address">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code>
+        </div>
+      </div>
+    </section>
+    <div class="footer">
+      <div class="shell">
+        <div class="footer-top">
+          <a class="wordmark" href="#top"><span class="mark" aria-hidden="true"></span> Midnight Prover</a>
+          <nav aria-label="Project links">
+            <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub repo</a>
+            <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases">Releases</a>
+            <a href="../">Project hub</a>
+          </nav>
+        </div>
+        <div class="footer-facts">
+          <p>Mainnet package <code>tech.kshot.midnightprover.mainnet</code></p>
+          <p>Testnet package <code>tech.kshot.midnightprover</code></p>
+          <p>Proof server 9.0.2 required</p>
+        </div>
+        <p class="dev-preview"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases/tag/v0.8.2">Testnet developer preview v0.8.2</a> · Preview and Preprod only</p>
+        <p class="dev-preview">Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+      </div>
+    </div>
+  </footer>
+  <p class="toast" id="copy-status" role="status" aria-atomic="true"></p>
+</body>
+</html>

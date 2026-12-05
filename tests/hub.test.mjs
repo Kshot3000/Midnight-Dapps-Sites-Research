@@ -18,6 +18,7 @@ const projectFiles = (patterns) => globSync(patterns, {
 })
   .map((path) => path.replaceAll("\\", "/"));
 const hub = read("sites/hub/index.html");
+const launchPage = read("sites/hub/android-prover/index.html");
 const readme = read("README.md");
 
 // These values come from the project brief, independently of the HTML.
@@ -25,10 +26,16 @@ const addresses = {
   cardano: "addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",
   midnight: "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
 };
+const launchAddresses = {
+  cardano: addresses.cardano,
+  bitcoin: "3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK",
+  usdc: "0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0",
+};
+const launchPages = new Set(["sites/hub/index.html", "sites/hub/android-prover/index.html"]);
 const affiliation = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
 
-function assertAttribution(content, path) {
-  for (const [network, address] of Object.entries(addresses)) {
+function assertAttribution(content, path, expectedAddresses = addresses) {
+  for (const [network, address] of Object.entries(expectedAddresses)) {
     const exactAddress = new RegExp("(?<![\\w-])" + address + "(?![\\w-])");
     assert.match(content, exactAddress, path + " must show the complete " + network + " address");
   }
@@ -50,22 +57,26 @@ test("each authored HTML page has exact donation addresses and attribution in it
   assert.ok(pages.includes("sites/hub/index.html"));
 
   for (const path of pages) {
-    const footer = read(path).match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1];
+    const html = read(path);
+    const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1];
     assert.ok(footer, path + " is missing a footer");
     const footerText = footer.replace(/<[^>]*>/g, " ");
-    assertAttribution(footerText, path);
+    assertAttribution(footerText, path, launchPages.has(path) ? launchAddresses : addresses);
+    if (launchPages.has(path)) assert.ok(!html.includes(addresses.midnight), path + " still shows the retired address");
     assert.ok(footerText.includes(affiliation), path + " is missing the independence line");
   }
 });
 
-test("both hub copy buttons reference the exact visible address text", () => {
-  for (const [network, address] of Object.entries(addresses)) {
-    const codeId = network + "-address";
-    const code = hub.match(new RegExp('<code id="' + codeId + '">([^<]*)</code>'))?.[1];
-    assert.equal(code, address);
-    assert.match(hub, new RegExp('<button[^>]*data-copy="' + codeId + '"[^>]*>'));
+test("the hub and launch page copy buttons reference the exact visible address text", () => {
+  for (const html of [hub, launchPage]) {
+    for (const [network, address] of Object.entries(launchAddresses)) {
+      const codeId = network + "-address";
+      const code = html.match(new RegExp('<code id="' + codeId + '">([^<]*)</code>'))?.[1];
+      assert.equal(code, address);
+      assert.match(html, new RegExp('<button[^>]*data-copy="' + codeId + '"[^>]*>'));
+    }
+    assert.match(html, /<a href="https:\/\/x\.com\/kshot9000">@kshot9000<\/a>/);
   }
-  assert.match(hub, /<a href="https:\/\/x\.com\/kshot9000">@kshot9000<\/a>/);
 });
 
 test("project Markdown carries both addresses and the builder handle", () => {
@@ -108,25 +119,21 @@ test("the ten projects appear in backlog order with status and primitive descrip
   }
 });
 
-test("the hub shows Proof Station and an Android release with matching download and notes", () => {
+test("the hub shows Proof Station and links to the gated Android mainnet launch", () => {
   assert.match(hub, /Windows x64 · v0\.2\.0/);
   assert.doesNotMatch(hub, /v0\.1\.2/);
   const android = hub.match(/<section\b[^>]*\bid="android-prover"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(android, "hub needs an #android-prover section");
   const card = android[1];
-  const version = card.match(/Android 8\.0\+ · (v\d+\.\d+\.\d+)/)?.[1];
-  assert.ok(version, "Android showcase needs a release version");
-  const releases = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/releases";
-  assert.ok(card.includes(`href="${releases}/download/${version}/midnight-prover-${version}.apk"`));
-  assert.ok(card.includes(`href="${releases}/tag/${version}"`));
-  assert.match(card, /requires one uninstall/);
-  assert.match(card, /localhost by default/);
-  assert.match(card, /Preview and Preprod testnets/);
-  assert.match(card, /unaudited/i);
-  assert.match(card, /\bfree\b/i);
-  assert.match(card, /apps\/android-prover\/README\.md/);
+  assert.match(card, /href="\.\/android-prover\/"[^>]*>Explore Midnight Prover/);
+  assert.match(card, /Mainnet release in verification/);
+  assert.match(launchPage, /Mainnet release in verification/);
+  assert.doesNotMatch(card + launchPage, /\/releases\/download\//);
+  assert.match(launchPage, /\/releases\/tag\/v0\.8\.2">Testnet developer preview v0\.8\.2/);
+  assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
+  assert.match(launchPage, /tech\.kshot\.midnightprover\.mainnet/);
   assert.match(card, /research\/in-app-prove-verification\.md/);
-  assert.match(card, /Android emulator capture · v0\.7\.1/);
+  assert.match(card, /Android emulator capture · testnet v0\.7\.1/);
 });
 
 test("hub links and assets resolve from a GitHub Pages project path", async (t) => {
@@ -151,7 +158,14 @@ test("hub links and assets resolve from a GitHub Pages project path", async (t) 
       assert.ok(url.pathname.startsWith(deployment.pathname), target + " leaves the Pages project path");
       const path = url.pathname.slice(deployment.pathname.length) || "index.html";
       assert.ok(existsSync(join(hubDirectory, path)) || existsSync(join(generated, path)), target + " does not exist");
-      if (url.hash) assert.ok(ids.includes(decodeURIComponent(url.hash.slice(1))), target + " has no anchor");
+      if (url.hash) {
+        const anchor = decodeURIComponent(url.hash.slice(1));
+        const destination = path.endsWith("/") ? path + "index.html" : path;
+        const destinationIds = destination === "index.html"
+          ? ids
+          : [...read("sites/hub/" + destination).matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+        assert.ok(destinationIds.includes(anchor), target + " has no anchor");
+      }
       if (/\.(css|js)$/.test(path)) assert.match(url.search, /^\?v=[1-9]\d*$/, target + " needs a cache key");
     }
   }
