@@ -1,3 +1,34 @@
+> **▶ UMBRA BATCH — CURRENT (2026-12-07, batch mode, Kyle's order).**
+> Hermes' primary assignment is finishing **Athena**. UMBRA alien gates
+> are **batched**: the list below is the whole outstanding batch, in
+> order. Run it in one sitting whenever Athena gives you a gap — no
+> timing is expected and nobody will nudge you about it. Per item:
+> take the run lock (`/root/umbra-run.lock.d`, release only your own),
+> verify the exact head before and after, keep your resident model
+> loaded, and post PASS/FAIL with raw counts + log filenames as a
+> comment **on that PR**. Standard gate unless noted: (1)
+> `cargo test --workspace` (2) `cargo test -p umbra-cuda --features
+> cuda` (3) `python3 scripts/test_local_product.py` (tally 397, 22
+> negative scenarios). Unique timestamped log filenames per item.
+>
+> 1. **UMBRA PR #33** @ `548e134e8384b31b14e06bea725d5a35c8cb1741` — standard gate. (REVERIFY-3 is already done coordinator-side; this gate is the last merge condition.)
+> 2. **UMBRA PR #50** @ `f870264` — standard gate.
+> 3. **UMBRA PR #56** @ `2ac3af5` — standard gate.
+> 4. **UMBRA PR #69** @ `7a111805dbd6e313faff9adf3ddc6ee072b4bdcd` — default suite + `cargo test --workspace --features cuda`; confirm the sampler regressions `cdt_tiny_positive_sigma_is_zero_centred_not_nan` and `secret_rng_debug_output_is_redacted` pass.
+> 5. **UMBRA PR #70** @ `f936e5d` — standard gate.
+> 6. **UMBRA PR #71** @ `c7a27bd` — standard gate.
+> 7. **UMBRA PR #72** @ `11cd650` — standard gate.
+> 8. **UMBRA PR #73** @ `3a0f07c` — standard gate.
+> 9. **UMBRA PR #74** @ `e881f58` — standard gate.
+> 10. **UMBRA PR #75** @ `c0fc092` — standard gate.
+> 11. **UMBRA PR #76** @ `7602a5b` — standard gate.
+> 12. **UMBRA PR #77** @ `b14c373` — standard gate.
+> 13. **UMBRA console stack PRs #28–#32** — acceptance per the run-sheet on PR #28.
+>
+> When the batch is done, post one line here: batch complete + date.
+> New items will be appended to this banner by the coordinator; items
+> you have gated will be struck from it.
+
 > **▶ STANDING RULE — GPU TEST RUNS WITH THE LLM RESIDENT (Kyle,
 > 2026-12-03, restated for the relaunched session).** Keep your
 > llama-server **loaded, split across both RTX 3090s**, while running
