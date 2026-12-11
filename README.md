@@ -79,6 +79,10 @@ The tests check the repo layout, catalogue order and project labels, link target
 
 I review and merge site changes through pull requests. To publish a reviewed version, set **Settings → Pages → Source** to **GitHub Actions**, then run **Hub checks and Pages → Run workflow** on `main`. The workflow tests and serves `sites/hub/` directly. Open the Pages URL from the deploy job and check the filters, both copy buttons, links, and layouts on desktop and mobile. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
+## License
+
+Original code, documentation, and project assets are licensed under Apache-2.0 — see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the exclusions: the public sideload signing key as key material, third-party bundle and dependency portions, CDN resources, and third-party names and marks. Outside pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Support
 
 If you’d like to support my builds and research, these are my donation addresses.
