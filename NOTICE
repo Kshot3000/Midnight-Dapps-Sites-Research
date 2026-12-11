@@ -1,0 +1,50 @@
+Midnight Dapps, Sites & Research
+Copyright 2026 Kshot3000 and contributors
+
+Original code, documentation, and project assets in this repository are
+licensed under the Apache License, Version 2.0 (see LICENSE), except as
+described below. Contributors retain copyright in their own contributions.
+
+Excluded key material
+---------------------
+apps/android-prover/keystore/midnight-prover.jks is a deliberately public
+sideload signing key, documented in apps/android-prover/keystore/README.md.
+As key material, it is excluded from the Apache-2.0 license grant. Nothing
+in this repository licenses anyone to use that key to represent a build as
+an official build of this project, or to claim project endorsement or
+authenticity. It is not a Play Store or other private release key.
+
+Third-party components
+----------------------
+Third-party software, libraries, fonts, data, and other components keep
+their own licenses and notices; Apache-2.0 here does not relicense them.
+
+- apps/nightward/dist/ is a committed Vite build bundle. It contains
+  third-party compiled code, including Midnight onchain-runtime WebAssembly,
+  alongside compiled project code. The third-party portions are excluded
+  from this repository's Apache-2.0 grant. In particular, the
+  @midnightntwrk/onchain-runtime-v4 entries (and the older onchain-runtime-v3
+  entries) in this repository's package lockfiles have no license field, so
+  this NOTICE makes no claim about that runtime's license. Obtain and follow
+  the applicable upstream terms before redistributing the bundle or runtime.
+- Dependencies named in package.json and package-lock.json files are not
+  relicensed here. Where a lockfile records a dependency license, that
+  dependency's own license and notices govern; where it records none, no
+  license is claimed or granted by this repository.
+- Some design pages reference external CDN resources at runtime, including
+  Tailwind CSS and Google Fonts (Inter, JetBrains Mono, and Space Grotesk).
+  Those resources are not included in this repository and remain under their
+  respective terms.
+- Any other vendored or generated third-party material identified by its own
+  headers, notices, lockfile entries, or upstream provenance remains under
+  its own terms.
+
+Names and trademarks
+--------------------
+Apache-2.0 does not grant trademark rights. Midnight, Cardano, and other
+third-party names, logos, and marks belong to their respective owners. This
+includes the Midnight symbol files at
+apps/moonshroud/assets/midnight-symbol.svg and
+apps/moonshroud/extension/icons/midnight-symbol.svg, which are not licensed
+as original project assets. This is an independent project, not affiliated
+with the Midnight Foundation or IOG.
