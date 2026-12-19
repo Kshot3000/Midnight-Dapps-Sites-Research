@@ -56,7 +56,7 @@ test("the design README carries the exact attribution footer", () => {
 });
 
 test("no file in the design package carries personal information", () => {
-  const banned = [/945-80\d{2}/, /Silver Lake/, /Wisconsin Ave/, /kcaidevelopment/];
+  const banned = [/945-80\d{2}/, /Sil\w+ Lake/, /Wis\w+ Ave/, /kcaidevelopment/];
   for (const rel of allFiles(dir)) {
     const content = read(rel);
     for (const pattern of banned) {
