@@ -1,0 +1,13 @@
+# Signing keys never leave the machine they were generated on.
+.keys/
+*.sk
+*.skey
+# Local scratch outputs
+deployments/*.local.json
+deployments/*.dryrun.plutus.json
+
+# Applied blueprint is large and reproducible via `pnpm plan`
+deployments/preview.plutus.json
+
+# Live oracle publisher status (rewritten every cycle).
+deployments/oracle-status.json

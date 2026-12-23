@@ -1,0 +1,53 @@
+{
+  "name": "midnight-grokbot-agent",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Midnight GrokBot Agent — 24/7 build lab (static site, Compact starters incl. Agent Escrow, Lace connector kit)",
+  "workspaces": [
+    "packages/*",
+    "apps/lace-connect-demo"
+  ],
+  "scripts": {
+    "build:kit": "npm run build -w @kshot/lace-midnight-kit",
+    "dev:lace-demo": "npm run build -w @kshot/lace-midnight-kit && npm run dev -w @kshot/lace-connect-demo",
+    "build:lace-demo": "npm run build -w @kshot/lace-midnight-kit && npm run build -w @kshot/lace-connect-demo",
+    "compact:hello": "compact compile +0.31.1 contracts/hello-midnight/hello.compact contracts/hello-midnight/out",
+    "compact:hello:skip-zk": "compact compile +0.31.1 --skip-zk contracts/hello-midnight/hello.compact contracts/hello-midnight/out",
+    "compact:escrow": "npm run compact --prefix contracts/agent-escrow",
+    "compact:escrow:skip-zk": "npm run compact:skip-zk --prefix contracts/agent-escrow",
+    "stub:check": "npm run check:artifacts -w @kshot/preprod-hello-stub",
+    "stub:offchain": "npm run offchain -w @kshot/preprod-hello-stub",
+    "stub:preprod-config": "npm run preprod:config -w @kshot/preprod-hello-stub",
+    "stub:test": "npm test -w @kshot/preprod-hello-stub",
+    "proof-server:podman": "podman run --rm -p 6300:6300 docker.io/midnightntwrk/proof-server:8.1.0 midnight-proof-server -v",
+    "stub:providers": "npm run preprod:providers -w @kshot/preprod-hello-stub",
+    "stub:require-wallet": "npm run preprod:require-wallet -w @kshot/preprod-hello-stub",
+    "stub:deploy-preprod": "npm run preprod:deploy -w @kshot/preprod-hello-stub",
+    "stub:wallet-gen": "npm run wallet:gen -w @kshot/preprod-hello-stub",
+    "stub:faucet-attempt": "npm run faucet:attempt -w @kshot/preprod-hello-stub",
+    "test:all": "npm test -w @kshot/lace-midnight-kit && npm test -w @kshot/prove-metrics && npm test -w @kshot/preprod-hello-stub && npm test --prefix apps/agent-escrow-stub && npm test --prefix apps/hello-studio && npm test --prefix apps/auth-lab && npm test --prefix apps/compact-atelier && npm test --prefix apps/night-market && npm test --prefix apps/nocturne-messenger && npm test --prefix apps/private-ballot && npm test --prefix apps/proof-playground && npm test --prefix apps/sealed-invite && npm test --prefix apps/shield-board && npm test --prefix apps/veil-passport && npm test --prefix apps/veil-pledge",
+    "prove:hello-local": "npm run prove:hello-local -w @kshot/preprod-hello-stub",
+    "artifacts:list": "node contracts/list-compiled-artifacts.mjs",
+    "prove:escrow-local": "npm run prove:escrow-local -w @kshot/preprod-hello-stub",
+    "prove:escrow-all": "npm run prove:escrow-all -w @kshot/preprod-hello-stub",
+    "stub:check-escrow": "npm run check:escrow-artifacts -w @kshot/preprod-hello-stub",
+    "prove-bridge": "npm run prove-bridge --prefix apps/agent-escrow-stub",
+    "sync:prove-metrics": "npm run sync -w @kshot/prove-metrics",
+    "smoke:local-prove": "node scripts/smoke-local-prove.mjs",
+    "stub:call-preprod": "npm run preprod:call -w @kshot/preprod-hello-stub",
+    "build:pages-site": "bash scripts/build-pages-site.sh"
+  },
+  "author": "Kshot (@kshot9000)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kshot3000/Midnight-GrokBot-Agent.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "@midnight-ntwrk/wallet-sdk": "1.2.0",
+    "@midnight-ntwrk/onchain-runtime-v3": "3.1.1"
+  }
+}

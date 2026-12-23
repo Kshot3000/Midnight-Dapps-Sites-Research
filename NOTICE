@@ -35,6 +35,9 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   Tailwind CSS and Google Fonts (Inter, JetBrains Mono, and Space Grotesk).
   Those resources are not included in this repository and remain under their
   respective terms.
+- Each folder in projects/ is a copy of another Kshot3000 repository and
+  keeps the license and notices in that folder, several of them MIT. The
+  Apache-2.0 grant of this repository does not replace them.
 - Any other vendored or generated third-party material identified by its own
   headers, notices, lockfile entries, or upstream provenance remains under
   its own terms.

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-400 -350 800 700">
+  <defs>
+    <radialGradient id="halo">
+      <stop offset=".46" stop-color="#d9f5ff"/>
+      <stop offset=".49" stop-color="#65acff"/>
+      <stop offset=".53" stop-color="#276aff" stop-opacity=".68"/>
+      <stop offset=".65" stop-color="#164cd8" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#0b45b7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="planet" cx=".72" cy=".76" r=".82">
+      <stop stop-color="#030611"/>
+      <stop offset=".68" stop-color="#060d20"/>
+      <stop offset=".9" stop-color="#0c2050"/>
+      <stop offset=".988" stop-color="#255cb3"/>
+      <stop offset="1" stop-color="#b5e6ff"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="white"/>
+      <stop offset=".12" stop-color="#d0f6ff" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#519cff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="stars" width="209" height="187" patternUnits="userSpaceOnUse">
+      <path stroke="#afdaff" stroke-linecap="round" d="M19 20h.2M93 59h.1M111 82h.1M161 158h.4M64 154h.1M42 94h.2M185 40h.1M142 125h.1"/>
+      <circle cx="76" cy="14" r="1.2" fill="#d2eaff"/>
+    </pattern>
+    <path id="arc" d="M-342 0a342 76 0 0 0 684 0"/>
+  </defs>
+  <circle r="380" fill="url(#halo)"/>
+  <path fill="url(#stars)" d="M-400-350h800v700h-800z"/>
+  <g fill="none" stroke="#84bdff" stroke-width=".8">
+    <circle r="263" opacity=".24"/>
+    <circle r="248" stroke-dasharray="1 6" stroke-width="4" opacity=".5"/>
+    <circle r="212" opacity=".6"/>
+    <ellipse rx="310" ry="150" transform="rotate(-46)" opacity=".38"/>
+    <g transform="rotate(-23)">
+      <ellipse rx="342" ry="76"/>
+      <ellipse rx="365" ry="91" opacity=".45"/>
+      <circle cx="-342" r="4" fill="white"/>
+    </g>
+  </g>
+  <circle r="183" fill="url(#planet)" stroke="#9dcaff"/>
+  <g transform="rotate(-23)" fill="none" stroke="#8abfff">
+    <use href="#arc" stroke-width="2"/>
+    <use href="#arc" transform="scale(1.067 1.197)" opacity=".58"/>
+    <use href="#arc" transform="scale(.96 .91)" opacity=".4"/>
+
+
+  </g>
+  <g transform="translate(-125 -134) rotate(-42)">
+    <circle r="88" fill="url(#light)"/>
+    <ellipse rx="160" ry="5" fill="url(#light)"/>
+    <ellipse rx="4" ry="35" fill="url(#light)"/>
+  </g>
+</svg>
