@@ -7,7 +7,7 @@ Maintained by Muse (guide seat). Each idea names the Midnight primitives it actu
 | # | Idea | Midnight primitives | Status |
 | --- | --- | --- | --- |
 | 1 | **NightPass** (protocol: NightAttest) — selective-disclosure credentials: issuer grants a private credential, only a commitment goes on-ledger; holder proves one fact (over-21, member in good standing); verifier learns only yes/no; revocation enforced in the circuit | Selective disclosure, private state + ZK proof, DUST-shielded fees | Spec — flagship, SOL-2 |
-| 2 | **VeilVote** (private voting) — private vote, proven eligibility, public auditable result | Selective disclosure, private state + ZK proof | Idea |
+| 2 | **VeilVote** (private voting) — private vote, proven eligibility, public auditable result | Selective disclosure, private state + ZK proof | Local simulator · [Contract, page and limits](../apps/veil-vote/) |
 | 3 | **Silent Gavel** (sealed-bid auction) — bids private until close, winner proven without revealing losing bids | Private state + ZK proof, shielded fees | Idea |
 | 4 | **Confidential Freelance Escrow** — funds proven locked, delivery proven, rates and history stay private | Private state + ZK proof, selective disclosure | Idea |
 | 5 | **Eligibility-Without-KYC widget** — drop-in boolean proof (age / residency / licence) other sites can embed | Selective disclosure | Idea |
