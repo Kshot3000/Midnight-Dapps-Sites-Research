@@ -1,4 +1,4 @@
-import { cp, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { projects } from "../apps/idea-lab/projects.mjs";
@@ -7,12 +7,34 @@ const packageData = JSON.parse(await readFile(new URL("../package.json", import.
 const credits = packageData.attribution;
 const repo = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research";
 const defaultRoot = fileURLToPath(new URL("../sites/hub", import.meta.url));
-const compiledApps = ["nightpass", "silent-gavel"];
+// Ideas page slug → app whose compiled contract simulator is hosted under it.
+const simulators = {
+  nightpass: "nightpass",
+  "silent-gavel": "silent-gavel",
+  "freelance-escrow": "escrow",
+  "eligibility-widget": "eligibility",
+  "private-payroll": "payroll",
+  "rotating-savings": "rosca",
+  nightward: "nightward",
+};
+// Static browser tools, copied from the app's own files to /tools/<app>/.
+const tools = {
+  "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src"],
+  "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src"],
+  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs"],
+  moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
+};
+const toolPages = {
+  "dapp-privacy-auditor": "dapp-auditor",
+  "privacy-directory": "privacy-score",
+  "compact-playground": "compact-playground",
+  moonshroud: "moonshroud",
+};
 const presentation = {
   nightpass: ["Credentials", "iris", "A private credential you can present one fact at a time."],
   veilvote: ["Governance", "iris", "Private ballots with a public, auditable result."],
   "silent-gavel": ["Commerce", "ice", "Commit a sealed bid, open it after bidding, and see the finalized result."],
-  "freelance-escrow": ["Commerce", "gold", "Release payment when delivery is accepted."],
+  "freelance-escrow": ["Commerce", "gold", "Track a milestone from funding to release. This version moves no tokens."],
   "eligibility-widget": ["Credentials", "mint", "Give a website an eligibility answer with less disclosure."],
   "private-payroll": ["Credentials", "ice", "Show that pay meets a threshold while keeping exact pay private."],
   "dapp-privacy-auditor": ["Trust tools", "mint", "See which fields a dApp discloses in a sample session."],
@@ -29,7 +51,11 @@ const presentation = {
 
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-const status = (project) => ({ 1: "Contract simulator", 3: "Contract simulator", 9: "Patterns in progress", 10: "Local calculator" })[project.id] ?? "Interactive concept";
+const status = ({ slug }) => {
+  if (simulators[slug]) return "Contract simulator";
+  if (toolPages[slug] || slug === "dust-planner") return "Browser tool";
+  return slug === "nightsage" ? "Demo" : "Idea";
+};
 
 function shell({ title, description, theme = "ice", base, body, script = false, slug = "" }) {
   return `<!doctype html>
@@ -38,11 +64,11 @@ function shell({ title, description, theme = "ice", base, body, script = false, 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0d16">
+  <meta name="theme-color" content="#171c3f">
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)} · Midnight Dapps</title>
   <link rel="icon" href="${base}../assets/favicon.png" type="image/png">
-  <link rel="stylesheet" href="${base}assets/ideas.css?v=2">
+  <link rel="stylesheet" href="${base}assets/ideas.css?v=3">
   ${script ? `<script type="module" src="${base}assets/ideas.mjs?v=2"></script>` : ""}
 </head>
 <body data-theme="${theme}" data-project="${slug}">
@@ -51,7 +77,7 @@ function shell({ title, description, theme = "ice", base, body, script = false, 
     <a class="brand" href="${base}"><span class="brand-mark" aria-hidden="true"></span>Midnight Dapps</a>
     <nav aria-label="Site">
       <a href="${base}" ${slug ? "" : 'aria-current="page"'}>All ideas</a>
-      <a href="${base}../">Project hub</a>
+      <a href="${base}../">Home</a>
       <a href="${repo}">GitHub</a>
     </nav>
   </header>
@@ -185,7 +211,8 @@ function existingPanel(project, hostedSimulator) {
 function detail(project, index, includeSimulators) {
   const [category, theme, headline] = presentation[project.slug];
   const silentGavel = project.slug === "silent-gavel";
-  const hostedSimulator = includeSimulators && compiledApps.includes(project.slug);
+  const hostedSimulator = includeSimulators && Boolean(simulators[project.slug]);
+  const tool = toolPages[project.slug];
   const nextProject = projects[(index + 1) % projects.length];
   return shell({
     title: project.name,
@@ -200,10 +227,11 @@ function detail(project, index, includeSimulators) {
       <h1 id="title">${escape(project.name)}</h1>
       <p>${escape(headline)}</p>
       ${project.slug === "nightsage" ? '<div class="actions"><a class="button" href="../../nightsage/">Explore NightSage</a></div>' : ""}
-      ${silentGavel ? `<div class="actions">
+      ${simulators[project.slug] && project.examples ? `<div class="actions">
         ${hostedSimulator ? '<a class="button" href="./simulator/">Open compiled simulator</a>' : ""}
-        <a class="button quiet" href="${escape(project.simulatorGuide.href)}">${escape(project.simulatorGuide.label)}</a>
+        <a class="button quiet" href="${escape(project.simulatorGuide?.href ?? `${repo}/blob/main/apps/${simulators[project.slug]}/README.md`)}">Run the compiled simulator locally</a>
       </div>` : ""}
+      ${tool ? `<div class="actions"><a class="button" href="../../tools/${tool}/">Open the tool</a></div>` : ""}
     </section>
     ${silentGavel ? auctionPanel() : ""}
     <div class="detail-grid">
@@ -224,6 +252,21 @@ function detail(project, index, includeSimulators) {
   });
 }
 
+// The hub links straight to each simulator. Previews built without the Compact toolchain get this page instead.
+function simulatorNotBuilt(app) {
+  return shell({
+    title: "Simulator not built",
+    description: "This preview was built without the compiled contract simulators.",
+    base: "../../",
+    slug: app,
+    body: `<section class="hero" aria-labelledby="title">
+      <h1 id="title">This preview has no simulator</h1>
+      <p>Build the simulators with <code>bash scripts/build-simulators.sh</code>, then run <code>npm run build:pages -- --with-compiled-simulators</code>.</p>
+      <div class="actions"><a class="button" href="${repo}/blob/main/apps/${app}/README.md">Read the setup guide</a></div>
+    </section>`,
+  });
+}
+
 export async function buildIdeaPages(root = defaultRoot, { includeSimulators = false } = {}) {
   const ideas = join(root, "ideas");
   const siteAssets = join(ideas, "assets");
@@ -232,12 +275,19 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
   const studio = join(nightsage, "studio");
   const cloud = join(nightsage, "cloud");
   await Promise.all([siteAssets, planner, studio, cloud].map((dir) => mkdir(dir, { recursive: true })));
-  if (includeSimulators) {
-    await Promise.all(compiledApps.map(async (app) => {
-      const dist = new URL("../apps/" + app + "/dist/", import.meta.url);
-      await cp(dist, join(ideas, app, "simulator"), { recursive: true });
-    }));
-  }
+  await Promise.all(Object.entries(simulators).map(async ([slug, app]) => {
+    const target = join(ideas, slug, "simulator");
+    // Clear the last build so its hashed bundles don't pile up.
+    await rm(target, { recursive: true, force: true });
+    if (includeSimulators) {
+      await cp(new URL("../apps/" + app + "/dist/", import.meta.url), target, { recursive: true });
+    } else {
+      await mkdir(target, { recursive: true });
+      await writeFile(join(target, "index.html"), simulatorNotBuilt(app));
+    }
+  }));
+  await Promise.all(Object.entries(tools).flatMap(([app, files]) => files.map((file) =>
+    cp(new URL("../apps/" + app + "/" + file, import.meta.url), join(root, "tools", app, file), { recursive: true }))));
 
   await Promise.all([
     writeFile(join(ideas, "index.html"), directory()),

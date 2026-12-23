@@ -14,6 +14,15 @@ on:
       - 'apps/blackbox/ui/**'
       - 'apps/nightpass/**'
       - 'apps/silent-gavel/**'
+      - 'apps/escrow/**'
+      - 'apps/eligibility/**'
+      - 'apps/payroll/**'
+      - 'apps/rosca/**'
+      - 'apps/nightward/**'
+      - 'apps/dapp-auditor/**'
+      - 'apps/privacy-score/**'
+      - 'apps/compact-playground/**'
+      - 'apps/moonshroud/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'
@@ -62,11 +71,7 @@ jobs:
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: bash scripts/setup-compact-ci.sh
       - run: |
-          for app in nightpass silent-gavel; do
-            npm ci --prefix "apps/$app"
-            compactc "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
-            npm run build --prefix "apps/$app"
-          done
+          bash scripts/build-simulators.sh
           npm run build:pages -- --with-compiled-simulators
       - run: node tests/hub.browser.cjs "${{ runner.temp }}/hub-previews"
         env:
@@ -102,11 +107,7 @@ jobs:
           node-version: '24'
       - run: bash scripts/setup-compact-ci.sh
       - run: |
-          for app in nightpass silent-gavel; do
-            npm ci --prefix "apps/$app"
-            compactc "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
-            npm run build --prefix "apps/$app"
-          done
+          bash scripts/build-simulators.sh
           npm run build:pages -- --with-compiled-simulators
       - uses: actions/upload-pages-artifact@v4
         with:

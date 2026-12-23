@@ -35,6 +35,9 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   Tailwind CSS and Google Fonts (Inter, JetBrains Mono, and Space Grotesk).
   Those resources are not included in this repository and remain under their
   respective terms.
+- sites/hub/assets/fonts/schibsted-grotesk.woff2 is Schibsted Grotesk,
+  copyright The Schibsted-Grotesk Project Authors, under the SIL Open Font
+  License 1.1 (sites/hub/assets/fonts/OFL.txt).
 - Any other vendored or generated third-party material identified by its own
   headers, notices, lockfile entries, or upstream provenance remains under
   its own terms.

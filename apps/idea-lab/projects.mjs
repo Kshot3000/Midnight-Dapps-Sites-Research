@@ -9,7 +9,7 @@ export const projects = [
     name: "NightPass",
     summary: "Issue an expiring credential, present against a fresh challenge, and test expiry or revocation in the NightPass simulator.",
     link: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/README.md", label: "Run the NightPass simulator locally" },
-    next: "Verify the NightPass expiry flow on Preview (testnet). The earlier live proof run used NightAttest without expiry.",
+    next: "Connect the browser app to a wallet. The contract, including expiry, ran on Preview (testnet) on 2026-11-29.",
     evidence: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117", label: "NightAttest testnet evidence" },
   },
   {
@@ -40,7 +40,7 @@ export const projects = [
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/README.md", label: "Run the compiled simulator locally" },
     publicOutput: "Auction identifier, deadlines, deposit ceiling, bid commitments, opening and forfeiture flags, and the winning commitment and clearing price.",
     privatePlan: "The reserve, losing amounts and bid nonces stay off the simulated ledger. The finalizer receives the reserve and opened bids privately.",
-    next: "Verify the auction lifecycle on Preview (testnet). Funded settlement and private handoff recovery need separate implementation.",
+    next: "Design funded settlement and a private handoff for opened bids. The auction lifecycle ran on Preview (testnet) on 2026-11-29.",
     examples: [
       example("Highest bid meets the reserve", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 76 }, { ref: "SG-02", amount: 92 }] }),
       example("Equal bids, first accepted bid wins", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 92 }, { ref: "SG-02", amount: 92 }] }),
