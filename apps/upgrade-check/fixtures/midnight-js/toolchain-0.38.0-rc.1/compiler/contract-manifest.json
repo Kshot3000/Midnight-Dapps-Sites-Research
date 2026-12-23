@@ -1,0 +1,101 @@
+{
+  "manifest-version": "1",
+  "compiler-version": "0.38.0-rc.1",
+  "compiler-commit": "cdf873dcc302ac7f9197df602631086df7cab81f",
+  "language-version": "0.30.0",
+  "runtime-version": "0.23.0",
+  "onchain-runtime-version": "4.0",
+  "zkir-version": "3.2",
+  "compiler": {
+    "type": "directory",
+    "contract-info.json": {
+      "type": "file",
+      "size": 1518,
+      "hash": "7ae73d91d0c5726888d3791c648836adbd342c98c12877fcf0fa12e23385c0ac"
+    }
+  },
+  "contract": {
+    "type": "directory",
+    "index.d.ts": {
+      "type": "file",
+      "size": 2223,
+      "hash": "d29c8a1e03a0e5e887acdccdaf3c752eb0d01b2fe47e02c95d986805c3702830"
+    },
+    "index.js": {
+      "type": "file",
+      "size": 25470,
+      "hash": "ed4caf38c7b4a30af465ccd8a70e40a98c9577739720ba0789923ffcc20113a1"
+    },
+    "index.js.map": {
+      "type": "file",
+      "size": 1039,
+      "hash": "78c9d27f01f77c79079fd0a6a04fa5aa1ebcccfd4933e089dad574d6683ff3dd"
+    }
+  },
+  "zkir": {
+    "type": "directory",
+    "increment1.bzkir": {
+      "type": "file",
+      "size": 131,
+      "hash": "1fc499b957ef58b05b909807b681336df5bfdb032f1cbd55068a57463e011a29"
+    },
+    "increment1.zkir": {
+      "type": "file",
+      "size": 488,
+      "hash": "f029c3668075c26673e416e247c8af707be37ec671c171e8c34d275e0caecfe5"
+    },
+    "increment2.bzkir": {
+      "type": "file",
+      "size": 131,
+      "hash": "83e8803784ac4b906a7ba80bbd9bb19846b7b17f29b1cb772b012ea112c96651"
+    },
+    "increment2.zkir": {
+      "type": "file",
+      "size": 488,
+      "hash": "66f1470f6099849bdc8c4f9c8752fcc2eaafc5262c6316a455c63ec4c65293b0"
+    },
+    "reset.bzkir": {
+      "type": "file",
+      "size": 216,
+      "hash": "16edc964f20111813216d91c8a685e46664771250df5bda16524a03ba853ee75"
+    },
+    "reset.zkir": {
+      "type": "file",
+      "size": 641,
+      "hash": "1e713dba36c7b41edd274de156cb3fe434ef72a24b3d08f9b56994399b9132de"
+    }
+  },
+  "keys": {
+    "type": "directory",
+    "increment1.prover": {
+      "type": "file",
+      "size": 58195,
+      "hash": "797d7bc0169364c7c06b0abba2def4990d47b4bc20065aaec812599205e270f2"
+    },
+    "increment1.verifier": {
+      "type": "file",
+      "size": 1353,
+      "hash": "62fd5923d4ce5abf861d3d0dd1c1223e945fd5fddea358d604a5681895eade29"
+    },
+    "increment2.prover": {
+      "type": "file",
+      "size": 58195,
+      "hash": "afa6be963466351bb34a8a25ab52b5341e2071600e482b88c0a705f787842d61"
+    },
+    "increment2.verifier": {
+      "type": "file",
+      "size": 1353,
+      "hash": "30646ef3da40ec137b1e1bb094367727dfa188da84c2825c4a707308fd02b024"
+    },
+    "reset.prover": {
+      "type": "file",
+      "size": 58280,
+      "hash": "9ee9ea08dab982b82c7f719c6520856c43c015886bbdae5c4b52dd2e75e57d96"
+    },
+    "reset.verifier": {
+      "type": "file",
+      "size": 1353,
+      "hash": "b89b55a80db335c73844a15cc958b71f1a2634a42215bf1246f411248882761b"
+    }
+  }
+}

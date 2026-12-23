@@ -1,0 +1,56 @@
+{
+  "manifest-version": "1",
+  "compiler-version": "0.36.1",
+  "compiler-commit": "7fa3a117c5e7efe9d2c51da04263e5f0b3509144",
+  "language-version": "0.28.0",
+  "runtime-version": "0.21.0",
+  "compiler": {
+    "type": "directory",
+    "contract-info.json": {
+      "type": "file",
+      "size": 6374,
+      "hash": "0db29efd81aed525162145f3a1289348422f7eda512d7c2c647b93cea161945c"
+    }
+  },
+  "contract": {
+    "type": "directory",
+    "index.d.ts": {
+      "type": "file",
+      "size": 5089,
+      "hash": "ff228d74ef5dce9d43b731e5f1bab8f3e0ca3a6e7216c00e65191cbee5f927a2"
+    },
+    "index.js": {
+      "type": "file",
+      "size": 99352,
+      "hash": "142e91e4f007eb5bd4adf77d9e2a30bb235eeaacc76669a1c11bc35d99d0c628"
+    },
+    "index.js.map": {
+      "type": "file",
+      "size": 3959,
+      "hash": "ad2c7a8db15e5a9e458c103d6fb4b1e5c1ea2aa1a9daa50cda9a71b9a8f9576d"
+    }
+  },
+  "zkir": {
+    "type": "directory",
+    "advanceEpoch.zkir": {
+      "type": "file",
+      "size": 1739,
+      "hash": "adabf3d642424a85e9fa03f9cbdde00ab9b95b98327cc04beb7ff9d347551932"
+    },
+    "issue.zkir": {
+      "type": "file",
+      "size": 6949,
+      "hash": "317549d07c6c4f26e489108618ffc256c01383c35f2d5e5ba1bb0249f8f0552a"
+    },
+    "present.zkir": {
+      "type": "file",
+      "size": 11853,
+      "hash": "7282164308e1828d26ad9f1add902c68386df2579e199b7726c705739c8caf56"
+    },
+    "revoke.zkir": {
+      "type": "file",
+      "size": 5181,
+      "hash": "b0f6beeb3710e92ebdcb5f01924bbf11852493b34d3135014b21d17e15c9fd4d"
+    }
+  }
+}

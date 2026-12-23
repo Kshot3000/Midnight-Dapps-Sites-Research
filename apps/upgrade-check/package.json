@@ -1,0 +1,24 @@
+{
+  "name": "upgrade-check",
+  "private": true,
+  "type": "module",
+  "description": "Checks whether a deployed Midnight contract needs new verifier keys after a recompile, and whether anyone can still change them.",
+  "bin": { "upgrade-check": "./cli.mjs" },
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node cli.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node --test tests/page.browser.mjs"
+  },
+  "dependencies": {
+    "@midnightntwrk/onchain-runtime-v4": "4.0.2"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "vite": "8.4.0",
+    "vite-plugin-wasm": "3.6.0"
+  }
+}

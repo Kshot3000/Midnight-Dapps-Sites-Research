@@ -1,0 +1,41 @@
+name: Upgrade Check checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/upgrade-check/**'
+      - '.github/workflows/upgrade-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/upgrade-check/**'
+      - '.github/workflows/upgrade-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/upgrade-check
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          UPGRADE_CHECK_SCREENSHOTS: ${{ runner.temp }}/upgrade-check-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-check-previews
+          path: ${{ runner.temp }}/upgrade-check-previews
+          if-no-files-found: error

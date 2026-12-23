@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0d16">
+  <meta name="description" content="Check whether a recompiled Midnight contract needs new verifier keys on chain, and whether anyone can still install them.">
+  <title>Upgrade Check · Midnight Dapps</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/page.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <a class="brand" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">Midnight Dapps</a>
+    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/upgrade-check">Source on GitHub</a>
+  </header>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <h1>Upgrade Check</h1>
+    <p class="lead">Recompiling a Midnight contract can change its verifier keys, and then your app can no longer call the one you deployed. Compare the two before you switch.</p>
+    <p class="examples">Try an example:
+      <button type="button" class="link" data-example="replace">keys changed</button>
+      <button type="button" class="link" data-example="locked">contract is locked</button>
+      <button type="button" class="link" data-example="same">circuits unchanged</button>
+    </p>
+
+    <form id="form" novalidate>
+      <div class="inputs">
+        <fieldset>
+          <legend>New build</legend>
+          <label class="drop" data-build="next">
+            <input type="file" webkitdirectory multiple>
+            <span class="drop-name">Choose or drop the compiled folder</span>
+            <span class="drop-detail">The folder with compiler, keys and zkir inside</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Deployed build <span>or a contract on chain</span></legend>
+          <label class="drop" data-build="previous">
+            <input type="file" webkitdirectory multiple>
+            <span class="drop-name">Choose or drop the compiled folder</span>
+            <span class="drop-detail">Needed to compare the stored data layout</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Contract on chain <span>optional</span></legend>
+          <label for="source">Where to read it</label>
+          <select id="source">
+            <option value="none">Do not read the chain</option>
+            <option value="preview">Preview testnet</option>
+            <option value="custom">Another indexer</option>
+            <option value="paste">Paste the contract state</option>
+          </select>
+          <div data-for="custom" hidden>
+            <label for="indexer">Indexer GraphQL address</label>
+            <input id="indexer" type="url" autocomplete="off" spellcheck="false" placeholder="https://">
+          </div>
+          <div data-for="preview custom" hidden>
+            <label for="address">Contract address</label>
+            <input id="address" type="text" autocomplete="off" spellcheck="false">
+          </div>
+          <div data-for="paste" hidden>
+            <label for="state">Contract state in hexadecimal</label>
+            <textarea id="state" rows="4" autocomplete="off" spellcheck="false"></textarea>
+          </div>
+        </fieldset>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Check the upgrade</button>
+        <p>Your files stay in this browser. Only a contract address is sent, and only to the indexer you pick.</p>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+    </form>
+
+    <section id="result" aria-labelledby="verdict" tabindex="-1" hidden>
+      <p class="sample" id="sample" hidden></p>
+      <h2 id="verdict"></h2>
+      <p class="lead" id="verdict-text"></p>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Circuits">
+        <table>
+          <thead><tr><th scope="col">Circuit</th><th scope="col">Result</th><th scope="col">Deployed key</th><th scope="col">New key</th></tr></thead>
+          <tbody id="circuits"></tbody>
+        </table>
+      </div>
+
+      <div id="authority" hidden>
+        <h3>Who can change it</h3>
+        <p id="authority-text"></p>
+        <ul id="committee"></ul>
+        <p id="counter"></p>
+      </div>
+
+      <div id="notes" hidden>
+        <h3>Notes</h3>
+        <ul id="note-list"></ul>
+      </div>
+
+      <div id="code" hidden>
+        <div class="code-head">
+          <h3>Midnight.js code for these steps</h3>
+          <button type="button" class="copy" data-copy="code-text">Copy code</button>
+        </div>
+        <pre tabindex="0"><code id="code-text"></code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer id="support">
+    <div class="wrap">
+      <h2>Support this work</h2>
+      <p>If this saved you a failed upgrade, tips are welcome.</p>
+      <dl class="tips">
+        <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
+        <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
+        <div><dt>USDC</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
+      </dl>
+      <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+  <p id="copied" class="visually-hidden" role="status"></p>
+</body>
+</html>
