@@ -48,13 +48,19 @@ INDEXER_HEADERS='{"project_id":"<your project ID>"}' node cli.mjs --new ./manage
   --indexer https://midnight-mainnet.blockfrost.io/api/v0 --address <contract address>
 ```
 
+Behind a proxy, also set `NODE_USE_ENV_PROXY=1`.
+
 ## What it relies on
 
 - A key matches only if its bytes match, compared by SHA-256. Files that disagree with `contract-manifest.json` are reported.
-- If key files are missing, it compares each circuit's ZKIR and says "probably". Toolchains 0.36.1 and 0.37.0 ship the same `zkir-v3` program, so identical ZKIR should give identical keys, but this has not been confirmed with generated keys.
+- If key files are missing, it compares each circuit's ZKIR and says "probably". Toolchains 0.36.1 and 0.37.0 ship the same `zkir-v3` program, and all 42 circuits of this project's nine deployed contracts gave identical keys with both. Other toolchain pairs may differ.
 - Contract state is decoded by Midnight's own runtime, `@midnightntwrk/onchain-runtime-v4` 4.0.2. The runtime shows one key per circuit, the latest. A contract holding keys for several versions needs one removal per version, so check again after each round.
 - The generated code follows the Midnight.js 6.0.0 source. It has not been run against a network.
 - It does not judge whether the new code is safe or does what you want.
+
+## Checked on Preview
+
+On 2026-12-23 the command read all nine of this project's contracts on the Preview testnet. All 42 keys on chain matched a fresh 0.37.0 build, so none of them needs a key change. The language pragma had to be widened first, because 0.37.0 refuses `language_version 0.28`.
 
 ## Tests
 
@@ -63,7 +69,7 @@ npm test
 npm run build && npm run test:browser
 ```
 
-The tests use [real compiler output](fixtures/README.md) and the real runtime. Contracts on chain are assembled locally, and the indexer is simulated.
+The tests use [real compiler output](fixtures/README.md) and the real runtime. One test uses a saved copy of a contract on Preview. The others assemble a contract locally, and the indexer is simulated.
 
 ## Support
 

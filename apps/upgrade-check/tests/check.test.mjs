@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import { BuildError, readBuild } from "../src/build.mjs";
 import { ChainError, decodeState, fetchState, parseHex } from "../src/chain.mjs";
 import { checkUpgrade, compareLedger, headline, judgeAuthority, upgradeCode } from "../src/check.mjs";
-import { NEW, OLD, build, chain, committeeKey, files, keysOf, runtime, stateBytes } from "./helpers.mjs";
+import { NEW, OLD, build, chain, committeeKey, files, fixtures, keysOf, runtime, stateBytes } from "./helpers.mjs";
 
 const statuses = ({ circuits }) => Object.fromEntries(circuits.map(({ name, status }) => [name, status]));
 const text = (value) => async () => new TextEncoder().encode(typeof value === "string" ? value : JSON.stringify(value));
@@ -83,16 +85,25 @@ test("added circuits are inserted and dropped ones are only mentioned", async ()
   assert.ok(result.notes.some((note) => /still callable.*legacy/.test(note)));
 });
 
+const withoutKeys = (value) => ({ ...value, circuits: Object.fromEntries(Object.entries(value.circuits).map(([name, circuit]) => [name, { ...circuit, keyHash: null }])) });
+
+test("a contract on Preview keeps its keys from toolchain 0.36.1 to 0.37.0", async () => {
+  const state = parseHex(await readFile(join(fixtures, "nightpass/preview-state.hex"), "utf8"));
+  const result = checkUpgrade({ previous: await build("nightpass/toolchain-0.36.1"), next: await build("nightpass/toolchain-0.37.0"), chain: await decodeState(runtime, state) });
+  assert.deepEqual([result.verdict, result.exact, result.circuits.length, result.notes], ["none", true, 4, []]);
+  assert.equal(result.authority.kind, "single");
+});
+
 test("without key files, identical circuits are only probably unchanged", async () => {
-  const result = checkUpgrade({ previous: await build("nightpass/toolchain-0.36.1"), next: await build("nightpass/toolchain-0.37.0") });
+  const [previous, next] = [await build("nightpass/toolchain-0.36.1"), await build("nightpass/toolchain-0.37.0")];
+  const result = checkUpgrade({ previous, next: withoutKeys(next) });
   assert.deepEqual(new Set(Object.values(statuses(result))), new Set(["likely-same"]));
   assert.deepEqual([result.verdict, result.exact], ["none", false]);
   assert.match(headline(result).title, /Probably/);
 });
 
 test("changed circuits without keys get no generated code", async () => {
-  const strip = (value) => ({ ...value, circuits: Object.fromEntries(Object.entries(value.circuits).map(([name, circuit]) => [name, { ...circuit, keyHash: null }])) });
-  const result = checkUpgrade({ previous: strip(await build(OLD)), next: strip(await build(NEW)) });
+  const result = checkUpgrade({ previous: withoutKeys(await build(OLD)), next: withoutKeys(await build(NEW)) });
   assert.deepEqual([result.verdict, result.exact], ["update", false]);
   assert.equal(upgradeCode(result), null);
 });

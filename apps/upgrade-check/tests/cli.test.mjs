@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -23,7 +23,9 @@ test("exit codes tell a build pipeline what to do", async () => {
   assert.equal(run("--new", at(NEW), "--old", at(NEW)).status, 0);
   assert.equal(run("--new", at(NEW), "--old", at(OLD)).status, 1);
   assert.equal(run("--new", at(NEW), "--state", await stateFile({ keys: keysOf(OLD), committee: [] })).status, 2);
-  assert.equal(run("--new", at("nightpass/toolchain-0.37.0"), "--old", at("nightpass/toolchain-0.36.1")).status, 3, "probably fine is not a pass");
+  const keyless = join(temp, "keyless");
+  cpSync(at(OLD), keyless, { recursive: true, filter: (path) => !path.endsWith(".verifier") });
+  assert.equal(run("--new", keyless, "--old", at(OLD)).status, 3, "probably fine is not a pass");
   assert.equal(run("--new", at("missing"), "--old", at(NEW)).status, 4);
   assert.equal(run("--nonsense").status, 4);
 });

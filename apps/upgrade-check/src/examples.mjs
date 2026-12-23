@@ -1,10 +1,13 @@
 // The examples run the same check as real input. The builds are real compiler
-// output (see fixtures/README.md). The "chain" is a contract state assembled
-// here, in the browser, around those real keys.
+// output (see fixtures/README.md). NightPass uses a saved copy of its state on
+// the Preview testnet. The other "chain" is assembled here, in the browser,
+// around real keys.
 import { readBuild } from "./build.mjs";
-import { decodeState } from "./chain.mjs";
+import { decodeState, parseHex } from "./chain.mjs";
 
 const urls = import.meta.glob("../fixtures/*/*/**/*.{json,verifier,zkir}", { query: "?url", import: "default", eager: true });
+
+const savedState = new URL("../fixtures/nightpass/preview-state.hex", import.meta.url).href;
 
 function folder(name) {
   const prefix = `../fixtures/${name}/`;
@@ -26,15 +29,15 @@ async function pretendChain(runtime, files, committee) {
 }
 
 export async function loadExample(name, loadRuntime) {
+  const runtime = await loadRuntime();
   if (name === "same") {
     return {
-      about: "Example: this project's NightPass contract, compiled with toolchain 0.36.1 and again with 0.37.0. Its key files were not generated, so the circuits are compared instead.",
+      about: "Example: this project's NightPass contract, compiled with toolchain 0.36.1 and again with 0.37.0. The contract on chain is a copy of its Preview testnet state, saved on 23 December 2026.",
       previous: await readBuild(folder("nightpass/toolchain-0.36.1")),
       next: await readBuild(folder("nightpass/toolchain-0.37.0")),
-      chain: null,
+      chain: await decodeState(runtime, parseHex(await (await fetch(savedState)).text())),
     };
   }
-  const runtime = await loadRuntime();
   const old = folder("midnight-js/toolchain-0.31.1");
   const committee = name === "locked" ? [] : [runtime.signatureVerifyingKey(runtime.sampleSigningKey())];
   return {

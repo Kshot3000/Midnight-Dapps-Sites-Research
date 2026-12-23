@@ -37,7 +37,7 @@ test("examples show the three outcomes without leaving the page's own server", a
   const outside = [];
   page.on("request", (request) => { if (!request.url().startsWith(url) && !request.url().startsWith("data:")) outside.push(request.url()); });
   await shoot(page, "start");
-  for (const [name, title] of [["keys changed", "3 circuits need a new key"], ["contract is locked", "This contract cannot be upgraded"], ["circuits unchanged", "Probably no key changes"]]) {
+  for (const [name, title] of [["keys changed", "3 circuits need a new key"], ["contract is locked", "This contract cannot be upgraded"], ["nothing to do", "No key changes needed"]]) {
     await page.getByRole("button", { name, exact: true }).click();
     assert.equal(await verdict(page), title);
     await shoot(page, name.replaceAll(" ", "-"));

@@ -133,7 +133,7 @@ export function headline({ verdict, exact, steps, circuits, ledger }) {
   switch (verdict) {
     case "none": return exact
       ? { title: "No key changes needed", text: `All ${plural(circuits.filter(({ status }) => status === "same").length, "key")} in the new build match. You can switch to it without touching the contract.` }
-      : { title: "Probably no key changes", text: "The circuits are identical, but at least one key was not there to compare. Compile without --skip-zk to be certain." };
+      : { title: "Probably no key changes", text: "The circuits are identical, but at least one key was not there to compare. Compile the new build without --skip-zk to be certain." };
     case "update": return {
       title: `${plural(touched, "circuit needs", "circuits need")} a new key`,
       text: `That takes ${plural(steps.length, "maintenance transaction")}. The contract keeps its address and its data.${exact ? "" : " Some keys were missing, so part of this is judged from the circuits alone."}`,
