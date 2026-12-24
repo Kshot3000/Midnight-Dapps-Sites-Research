@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eclipse Wallet — All-in-one Cardano · Midnight · Bitcoin wallet for Chrome &amp; Brave</title>
+  <meta name="description" content="Eclipse is an all-in-one, self-custody browser wallet for Cardano (ADA), Midnight (NIGHT) and Bitcoin (BTC) on Chrome and Brave. Encrypted keys, live balances, sends, message signing, a minimal dApp API — and Nocturne: sealed private messaging with signed NIGHT transfers.">
+  <meta name="theme-color" content="#05060a">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Eclipse Wallet — Cardano · Midnight · Bitcoin in one">
+  <meta property="og:description" content="One smooth, encrypted browser wallet for three chains — with Nocturne sealed private messaging and signed NIGHT transfers built in. ADA, NIGHT and BTC on Chrome and Brave.">
+  <meta property="og:url" content="https://kshot3000.github.io/Eclipse-Wallet/">
+  <meta property="og:image" content="https://kshot3000.github.io/Eclipse-Wallet/assets/logo.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Eclipse Wallet — Cardano · Midnight · Bitcoin in one">
+  <meta name="twitter:description" content="One encrypted browser wallet for three chains, with Nocturne private messaging and signed NIGHT transfers — on Chrome and Brave.">
+  <meta name="twitter:creator" content="@kshot9000">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="css/site.css">
+  <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+  <script src="js/vendor/qrcode.js"></script>
+  <script defer src="js/background.js"></script>
+  <script defer src="js/live.js"></script>
+  <script defer src="js/site.js"></script>
+</head>
+<body>
+
+  <!-- Living background: Midnight eclipse + Bitcoin chain + Cardano relay lattice -->
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="inner">
+      <a class="brand" href="/"><img src="assets/logo.png" alt="Eclipse Wallet logo"><span>Eclipse Wallet</span></a>
+      <nav class="links" aria-label="Sections">
+        <a href="#why">Why</a>
+        <a href="#chains">Chains</a>
+        <a href="#security">Security</a>
+        <a href="#nocturne">Nocturne</a>
+        <a href="#dapps">dApps</a>
+        <a href="docs.html">Docs</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#donate">Donate</a>
+        <a href="#install">Install</a>
+      </nav>
+      <a class="btn primary sm" href="https://github.com/Kshot3000/eclipse-wallet" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero">
+      <div class="badge"><span class="dot"></span>v0.1 · Chrome &amp; Brave · self-custody</div>
+      <h1>Three chains.<br>One wallet.</h1>
+      <p class="tag"><b class="c-cardano">Cardano.</b> <b class="c-mid">Midnight.</b> <b class="c-btc">Bitcoin.</b> — send, receive, sign and explore from one smooth, encrypted browser wallet that feels as effortless as Phantom, plus <b class="c-mid">Nocturne</b> — the sealed private messenger that lives inside your vault.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Kshot3000/eclipse-wallet" target="_blank" rel="noopener">Get Eclipse on GitHub</a>
+        <a class="btn" href="#install">Install in 3 steps</a>
+      </div>
+      <div class="chips">
+        <span class="chip" style="--c:#3d6fe0">ADA · Cardano</span>
+        <span class="chip" style="--c:#c9d4ea">NIGHT · Midnight</span>
+        <span class="chip" style="--c:#f7931a">BTC · Bitcoin</span>
+        <span class="chip" style="--c:#9fb4d8">☾ Nocturne · private, in the wallet</span>
+      </div>
+      <!-- Product showcase: the real popup, four screens -->
+      <div class="device" data-device aria-label="Eclipse wallet preview">
+        <div class="dev-top">
+          <span class="dev-brand"><img src="assets/logo.png" alt="">Eclipse</span>
+          <span class="dev-tabs" role="tablist" aria-label="Wallet screens">
+            <button class="dev-tab on" type="button" data-screen="wallet" role="tab" aria-selected="true">Wallet</button>
+            <button class="dev-tab" type="button" data-screen="send" role="tab" aria-selected="false">Send</button>
+            <button class="dev-tab" type="button" data-screen="nocturne" role="tab" aria-selected="false">Nocturne</button>
+            <button class="dev-tab" type="button" data-screen="dapps" role="tab" aria-selected="false">dApps</button>
+          </span>
+          <span class="dev-status"><span class="dev-dot"></span>Unlocked</span>
+        </div>
+        <div class="dev-screens">
+          <div class="screen on" data-screen="wallet" role="tabpanel">
+            <div class="wm-hero">
+              <div class="wm-label">Portfolio · 3 chains</div>
+              <div class="wm-chips">
+                <span class="wm-chip blue">ADA</span>
+                <span class="wm-chip silver">NIGHT</span>
+                <span class="wm-chip orange">BTC</span>
+              </div>
+              <div class="wm-total"><span>Total value</span><b id="wm-total">…</b></div>
+            </div>
+            <div class="wm-rows">
+              <div class="wm-row"><span class="wd ada"></span>Cardano <b>1,234.56 ADA</b></div>
+              <div class="wm-row"><span class="wd mid"></span>Midnight <b>0.85 NIGHT</b></div>
+              <div class="wm-row"><span class="wd btc"></span>Bitcoin <b>0.04218 BTC</b></div>
+            </div>
+          </div>
+          <div class="screen" data-screen="send" role="tabpanel" hidden>
+            <div class="sc-form">
+              <div class="sf-row"><label>To</label><span class="sf-mono">mn_addr1q…9f3k</span></div>
+              <div class="sf-row"><label>Amount</label><b>0.50 NIGHT</b></div>
+              <div class="sf-row"><label>Fee</label><span>auto · DUST model</span></div>
+              <div class="sf-row"><label>Network</label><span>Midnight · Preprod</span></div>
+              <span class="sf-btn">Confirm &amp; sign</span>
+            </div>
+            <div class="sc-receipt"><span class="ok">✓</span><span>Receipt: <b>signed</b> — BIP340 over canonical CBOR · the node's response is shown honestly</span></div>
+          </div>
+          <div class="screen" data-screen="nocturne" role="tabpanel" hidden>
+            <div class="nc-mailbox"><span class="nc-ic">✉</span><span class="mono">you@nocturne.night</span><span class="nc-sealed">🔒 sealed</span></div>
+            <div class="nc-chat">
+              <div class="nc-head"><b>Nova</b><span class="nc-demo">demo</span><span class="nc-time">2m</span></div>
+              <div class="nc-bub in"><span>sealed · 2 messages</span><em>AES-256-GCM</em></div>
+              <div class="nc-bub out"><span>sealed · 1 message</span><em>AES-256-GCM</em></div>
+            </div>
+            <div class="nc-foot">Key derived from your wallet seed — no server, no plaintext at rest.</div>
+          </div>
+          <div class="screen" data-screen="dapps" role="tabpanel" hidden>
+            <div class="dq-card">
+              <div class="dq-top"><b>dapp.example</b><span class="dq-badge">1 request</span></div>
+              <div class="dq-msg">asks for your <b>Cardano address</b> — approve, reject, or remember this origin.</div>
+              <div class="dq-btns"><span class="ok">Approve</span><span class="no">Reject</span></div>
+            </div>
+            <div class="dq-note">Every request is explicit — badge, desktop notification, your call. Nothing runs silently, ever.</div>
+          </div>
+        </div>
+      </div>
+      <div class="trust-strip" aria-label="Verification and privacy">
+        <span class="trust-chip">Ed25519 · RFC 8032</span>
+        <span class="trust-chip">BIP340 · Schnorr</span>
+        <span class="trust-chip">BIP143 · sighash</span>
+        <span class="trust-chip">RFC 8949 · CBOR</span>
+        <span class="trust-chip">267 automated checks</span>
+        <span class="trust-chip">0 servers</span>
+        <span class="trust-chip">0 trackers</span>
+      </div>
+    </section>
+
+    <!-- ============================ LIVE STRIP =========================== -->
+    <div class="live-wrap reveal">
+      <div class="live-strip" aria-label="Live network data">
+        <span class="live-pill" style="--c:#3d6fe0"><span class="dot"></span>ADA <span class="val" id="live-ada">…</span><span class="chg" id="live-ada-chg"></span><span class="sep">·</span>Conway era</span>
+        <span class="live-pill" style="--c:#f7931a"><span class="dot"></span>BTC <span class="val" id="live-btc-price">…</span><span class="chg" id="live-btc-chg"></span><span class="sep">·</span><span class="val" id="live-btc-height">…</span></span>
+        <span class="live-pill" style="--c:#c9d4ea"><span class="dot"></span>NIGHT <span class="val" id="live-night">…</span><span class="chg" id="live-night-chg"></span><span class="sep">·</span>privacy chain</span>
+        <span class="live-stamp" id="live-stamp">waiting for network…</span>
+      </div>
+    </div>
+
+    <!-- =============================== WHY ================================ -->
+    <section id="why" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Why Eclipse</div>
+          <h2>One platform for your three-chain life</h2>
+          <p>Manage, send, sign and message across ADA, NIGHT and BTC — one toolbar icon, one encrypted vault, zero context-switching.</p>
+        </div>
+        <div class="feat-grid">
+          <div class="feat"><span class="fk">⚡</span><h3>Instant, local-first</h3><p>Everything renders on-device. No spinners waiting on a backend — the only network calls are the chain APIs themselves.</p></div>
+          <div class="feat"><span class="fk">☰</span><h3>Zero context-switching</h3><p>ADA, NIGHT and BTC balances, sends and signatures from one toolbar icon — with per-chain network selection.</p></div>
+          <div class="feat"><span class="fk">🌙</span><h3>Private by default</h3><p>Nocturne keeps your DMs sealed on this device — AES-256-GCM keyed from your wallet seed, quiet rails for NIGHT, ADA and BTC. No servers.</p></div>
+          <div class="feat"><span class="fk">🛡️</span><h3>Approval-first dApps</h3><p>Every dApp request is explicit. Approve, reject, or remember an origin — nothing runs silently, ever.</p></div>
+          <div class="feat"><span class="fk">🔑</span><h3>Self-custody, zero accounts</h3><p>No email, no phone number, no sync. Your seed is encrypted on this device and shown exactly once.</p></div>
+          <div class="feat"><span class="fk">📡</span><h3>Live, honest data</h3><p>Real prices, real UTXO balances, real chain tips — and receipts that say exactly what a node did, never more.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= NUMBERS ============================ -->
+    <div class="stats-band" aria-label="Eclipse by the numbers">
+      <div class="stats">
+        <div class="stat"><b>3</b><span>chains, one vault</span></div>
+        <div class="stat"><b>0</b><span>servers, ever</span></div>
+        <div class="stat"><b>0</b><span>trackers or analytics</span></div>
+        <div class="stat"><b>159</b><span>spec-vector checks</span></div>
+        <div class="stat"><b>108</b><span>offline smoke checks</span></div>
+      </div>
+    </div>
+
+    <!-- ============================== CHAINS ============================ -->
+    <section id="chains" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Chains</div>
+          <h2>Three networks, one home</h2>
+          <p>Eclipse speaks the native language of each chain — real addresses, real signatures, real explorer links.</p>
+        </div>
+        <div class="chains">
+          <article class="chain-card blue">
+            <span class="watermark" aria-hidden="true">₳</span>
+            <div class="top"><span class="sym">₳</span><h3>Cardano</h3><span class="chain-price" id="price-ada">…</span></div>
+            <div class="role">ADA · Ouroboros proof-of-stake</div>
+            <ul>
+              <li>Base, stake &amp; enterprise addresses</li>
+              <li>Live balances from on-chain UTXOs</li>
+              <li>Send ADA with automatic fees</li>
+              <li>Ed25519 message signing (RFC 8032)</li>
+            </ul>
+            <div class="chain-links">
+              <a href="https://cardano.org" target="_blank" rel="noopener">cardano.org</a>
+              <a href="https://docs.cardano.org" target="_blank" rel="noopener">docs</a>
+              <a href="https://github.com/input-output-hk" target="_blank" rel="noopener">IOG ↗</a>
+            </div>
+            <div class="nets">Mainnet · Preview · Preprod</div>
+          </article>
+          <article class="chain-card black">
+            <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24" width="96" height="96"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11.1" y="5.29" width="1.8" height="1.8" fill="currentColor"/><rect x="11.1" y="8.23" width="1.8" height="1.8" fill="currentColor"/><rect x="11.1" y="11.13" width="1.8" height="1.8" fill="currentColor"/></svg></span>
+            <div class="top"><span class="sym" style="display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11.1" y="5.29" width="1.8" height="1.8" fill="currentColor"/><rect x="11.1" y="8.23" width="1.8" height="1.8" fill="currentColor"/><rect x="11.1" y="11.13" width="1.8" height="1.8" fill="currentColor"/></svg></span><h3>Midnight</h3><span class="chain-price" id="price-night">…</span></div>
+            <div class="role">NIGHT · programmable privacy (ZK)</div>
+            <ul>
+              <li>Unshielded NIGHT — bech32m addresses</li>
+              <li>NIGHT → DUST fee-resource model</li>
+              <li>BIP340 Schnorr message signing</li>
+              <li>Signed NIGHT transfer records (v1) → Midnight RPC</li>
+            </ul>
+            <div class="chain-links">
+              <a href="https://midnight.network" target="_blank" rel="noopener">midnight.network</a>
+              <a href="https://midnight.network/night" target="_blank" rel="noopener">NIGHT token</a>
+              <a href="https://github.com/midnightntwrk" target="_blank" rel="noopener">midnightntwrk ↗</a>
+            </div>
+            <div class="nets">Mainnet · Preprod · Preview — v1: address, signing + signed transfer records</div>
+          </article>
+          <article class="chain-card orange">
+            <span class="watermark" aria-hidden="true">₿</span>
+            <div class="top"><span class="sym">₿</span><h3>Bitcoin</h3><span class="chain-price" id="price-btc">…</span></div>
+            <div class="role">BTC · open-source P2P money</div>
+            <ul>
+              <li>Native segwit P2WPKH (bc1, BIP173)</li>
+              <li>UTXO balances: funded − spent</li>
+              <li>Fee tiers: fastest / half-hour / economy</li>
+              <li>ECDSA-over-SHA-256 signing (low-S)</li>
+            </ul>
+            <div class="chain-links">
+              <a href="https://bitcoin.org" target="_blank" rel="noopener">bitcoin.org</a>
+              <a href="https://bitcoin.org/en/developer-guide" target="_blank" rel="noopener">developer guide</a>
+              <a href="https://github.com/bitcoin/bitcoin" target="_blank" rel="noopener">bitcoin/bitcoin ↗</a>
+            </div>
+            <div class="nets">Mainnet · Testnet</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= SECURITY =========================== -->
+    <section id="security" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Security</div>
+          <h2>Your keys, your coins</h2>
+          <p>Eclipse is self-custody by design. Nothing is phished to a server, and nothing is signed without you.</p>
+        </div>
+        <div class="sec-grid">
+          <div class="sec-item">
+            <div class="ico">🔒</div>
+            <h3>Encrypted vault</h3>
+            <p>Seed encrypted with AES-256-GCM, keyed from scrypt (N = 2¹⁴, r = 8, p = 1) over your password. Wrong password → no seed.</p>
+          </div>
+          <div class="sec-item">
+            <div class="ico">🧊</div>
+            <h3>Memory-only seed</h3>
+            <p>After unlock the seed lives only in the popup's page memory. Locking discards it; it is never written to disk again.</p>
+          </div>
+          <div class="sec-item">
+            <div class="ico">🛰️</div>
+            <h3>Keyless background</h3>
+            <p>The service worker only brokers dApp requests and notifications. It never sees your keys or touches a signature.</p>
+          </div>
+          <div class="sec-item">
+            <div class="ico">✅</div>
+            <h3>Per-request approval</h3>
+            <p>Every dApp request needs an explicit approve or reject — with a badge, a desktop notification, and optional origin memory.</p>
+          </div>
+          <div class="sec-item">
+            <div class="ico">🎯</div>
+            <h3>Minimal permissions</h3>
+            <p>Only storage + notifications, with network access restricted to the public APIs the wallet actually uses — plus CoinGecko for display-only USD prices.</p>
+          </div>
+          <div class="sec-item">
+            <div class="ico">🗝️</div>
+            <h3>Your recovery phrase</h3>
+            <p>A 24-word BIP39 phrase is your only backup. Shown once, never stored, and no one else can recover it for you.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= NOCTURNE =========================== -->
+    <section id="nocturne" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Nocturne · private</div>
+          <h2>Your wallet, after dark</h2>
+          <p>Nocturne — the Eclipse edition of the creator's Nocturne Messenger — lives inside the wallet as its own tab: sealed on this device, keyed from your seed, honest about every byte it claims.</p>
+        </div>
+        <div class="noct-split">
+          <div class="nc-mock" aria-hidden="true">
+            <div class="nc-mailbox"><span class="nc-ic">✉</span><span class="mono">you@nocturne.night</span><span class="nc-sealed">🔒 sealed</span></div>
+            <div class="nc-chat">
+              <div class="nc-head"><b>Nova</b><span class="nc-demo">demo</span><span class="nc-time">2m</span></div>
+              <div class="nc-bub in"><span>sealed · 2 messages</span><em>AES-256-GCM · on-device</em></div>
+              <div class="nc-bub out"><span>sealed · 1 message</span><em>AES-256-GCM · on-device</em></div>
+              <div class="nc-head" style="margin-top:6px"><b>Riko</b><span class="nc-demo">demo</span><span class="nc-time">1h</span></div>
+              <div class="nc-bub in"><span>quiet rail: 0.25 NIGHT — signed record attached</span><em>bip340 · canonical CBOR</em></div>
+            </div>
+            <div class="nc-rails"><span>🤫 quiet rails</span><span class="nc-chip">NIGHT</span><span class="nc-chip">ADA</span><span class="nc-chip">BTC</span></div>
+            <div class="nc-foot">Key derived from your wallet seed — no server, no plaintext at rest.</div>
+          </div>
+          <div class="noct-cards">
+            <div class="sec-item">
+              <div class="ico">🌙</div>
+              <h3>Sealed DMs + mailbox</h3>
+              <p>Private chats and a personal mailbox at <span class="mono">you@nocturne.night</span>. Every message is sealed with AES-256-GCM before it touches browser storage — no server, no plaintext at rest.</p>
+            </div>
+            <div class="sec-item">
+              <div class="ico">🗝️</div>
+              <h3>Keyed from your wallet</h3>
+              <p>The sealing key is derived from your wallet seed (<span class="mono">SHA-256(seed || "nocturne/v1")</span>). Same vault, same keys — no second login, nothing to phish, nothing to sync.</p>
+            </div>
+            <div class="sec-item">
+              <div class="ico">🤫</div>
+              <h3>Quiet rails, three chains</h3>
+              <p>ADA and BTC sends settle through the wallet's real signing + broadcast pipelines; NIGHT sends become signed transfer records on Midnight. Demo residents are labelled as demo — the encryption is the real thing.</p>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <h3>Signed NIGHT transfers — honest receipts</h3>
+          <p>A NIGHT send builds a canonical CBOR record (from, to, amount, memo, network, ts), signs it with your NightExternal key (BIP340 Schnorr) and submits it to the official Midnight RPC via <span class="mono">author_submitExtrinsic</span>. The receipt records what the node actually said — <span class="mono">broadcast</span> (accepted: txid + explorer) or <span class="mono">signed</span> (rejected or unreachable: the node's message, with your fully signed payload kept in the sealed store). Native Midnight-ledger (ZK-proof) transfers arrive with the SDK integration — no fake "confirmed", ever.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== dAPPS ============================= -->
+    <section id="dapps" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">dApps</div>
+          <h2>Built for the dApp economy</h2>
+          <p>A small, honest provider API — approve what you want, sign when you choose.</p>
+        </div>
+        <div class="dapp-grid">
+          <div>
+          <div class="codebox-head"><span class="lbl">dApp snippet</span><button class="btn sm" type="button" data-copy="const addr = await window.eclipse.getAddress('cardano');&#10;&#10;const sig = await window.eclipse.signMessage(&#10;  'bitcoin', 'Hello from my dApp!')&#10;;"><span class="copy-label">Copy snippet</span></button></div>
+          <div class="codebox"><span class="cm">// Eclipse injects window.eclipse on every http(s) page</span>
+<span class="kw">const</span> addr = <span class="kw">await</span> window.eclipse.<span class="fn">getAddress</span>(<span class="str">'cardano'</span>);
+
+<span class="cm">// Or ask for a message signature (you approve first):</span>
+<span class="kw">const</span> sig = <span class="kw">await</span> window.eclipse.<span class="fn">signMessage</span>(
+  <span class="str">'bitcoin'</span>, <span class="str">'Hello from my dApp!'</span>
+);
+<span class="cm">// → { chain, scheme, signature, pubKey, address }</span></div>
+          </div>
+          <div class="dapp-notes">
+            <div class="note">
+              <h3>Nothing silent, ever</h3>
+              <p>Requests queue in the wallet with a badge and a desktop notification. Approve, reject, or remember a trusted origin.</p>
+            </div>
+            <div class="note">
+              <h3>Native signing per chain</h3>
+              <p><span class="mono">ed25519</span> on Cardano, <span class="mono">bip340-schnorr</span> on Midnight, <span class="mono">ecdsa-secp256k1-sha256</span> on Bitcoin — each checked against official spec vectors.</p>
+            </div>
+            <div class="note">
+              <h3>No key access in the broker</h3>
+              <p>Signing happens in the unlocked popup. The worker that relays dApp traffic cannot derive or sign anything.</p>
+            </div>
+          </div>
+        </div>
+        <div class="docs-cta">
+          <div>
+            <h3>New to dApp integration?</h3>
+            <p>The full developer reference — every method, result shape, error string and lifecycle detail — lives on its own page.</p>
+          </div>
+          <a class="btn primary" href="docs.html">Read the developer docs →</a>
+        </div>
+        <div class="api-ref">
+          <div class="api-card">
+            <h3>API reference</h3>
+            <table class="api-table">
+              <tr><th>Method</th><th>Returns</th></tr>
+              <tr><td><code>eclipse.isEclipse</code> · <code>eclipse.chains</code></td><td>detection + capability list</td></tr>
+              <tr><td><code>eclipse.getAddress(chain)</code></td><td><code>{ address, chain, network }</code></td></tr>
+              <tr><td><code>eclipse.signMessage(chain, message)</code></td><td><code>{ chain, scheme, signature, pubKey, address }</code></td></tr>
+              <tr><td><code>eclipse.request({ type, … })</code></td><td>generic form — <code>eclipse_getAddress</code> / <code>eclipse_signMessage</code></td></tr>
+            </table>
+          </div>
+          <div class="api-card">
+            <h3>Behaviour</h3>
+            <div class="api-list">
+              <div class="it"><span class="ic">🔍</span><span><b>Detect first:</b> <code>if (window.eclipse) { … }</code> — injected on every http(s) page, the same pattern major wallets use.</span></div>
+              <div class="it"><span class="ic">⏱️</span><span><b>Five-minute window</b> per request. The user sees a badge and a notification, then decides.</span></div>
+              <div class="it"><span class="ic">🚫</span><span>Rejections resolve as <code>Rejected by user</code>; no answer at all as <code>Request timed out</code>.</span></div>
+              <div class="it"><span class="ic">🔐</span><span><b>Signing needs an unlocked wallet</b> — and the dApp broker never touches your keys.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= ROADMAP ============================= -->
+    <section id="roadmap" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Roadmap</div>
+          <h2>Where Eclipse is heading</h2>
+          <p>v0.1 is honest about what it does. Here's the rest — in the order it ships.</p>
+        </div>
+        <div class="roadmap">
+          <div class="rm-col shipped">
+            <div class="tag2">v0.1 · shipped</div>
+            <h3>The foundation</h3>
+            <ul>
+              <li><span class="rm-dot"></span>Addresses + QR on all three chains</li>
+              <li><span class="rm-dot"></span>ADA &amp; BTC sends with automatic fees</li>
+              <li><span class="rm-dot"></span>Message signing: Ed25519 · BIP340 · ECDSA</li>
+              <li><span class="rm-dot"></span>window.eclipse dApp provider with approvals</li>
+              <li><span class="rm-dot"></span>Encrypted local vault (scrypt + AES-256-GCM)</li>
+              <li><span class="rm-dot"></span>Nocturne: sealed private messaging + quiet rails (NIGHT · ADA · BTC)</li>
+              <li><span class="rm-dot"></span>Signed NIGHT transfer records → Midnight RPC</li>
+            </ul>
+          </div>
+          <div class="rm-col next">
+            <div class="tag2">v0.2 · next</div>
+            <h3>More chains, more depth</h3>
+            <ul>
+              <li><span class="rm-dot"></span>NIGHT balances + native ledger (ZK) transfers on Midnight</li>
+              <li><span class="rm-dot"></span>Cardano native tokens (MA)</li>
+              <li><span class="rm-dot"></span>Transaction history in-wallet</li>
+            </ul>
+          </div>
+          <div class="rm-col later">
+            <div class="tag2">v1.0 · planned</div>
+            <h3>Full wallet</h3>
+            <ul>
+              <li><span class="rm-dot"></span>Staking &amp; delegation on Cardano</li>
+              <li><span class="rm-dot"></span>CIP-30 compatible provider</li>
+              <li><span class="rm-dot"></span>Chrome + Brave store listings</li>
+              <li><span class="rm-dot"></span>Multiple accounts</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-cta">
+          <a class="btn" href="#chains">Explore the chains</a>
+          <a class="btn primary" href="docs.html">Read the developer docs →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CREATOR ============================ -->
+    <section id="creator" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Creator</div>
+          <h2>Built by @kshot9000</h2>
+          <p>Eclipse comes from the same independent hands behind these open projects — many of them live on the chains it now serves.</p>
+        </div>
+        <div class="creator-card">
+          <div class="avatar"><img src="assets/logo.png" alt="Eclipse Wallet logo"></div>
+          <div>
+            <h3>@kshot9000</h3>
+            <p class="sub">Creator of Eclipse Wallet · independent developer across Cardano, Midnight, Bitcoin &amp; Ergo.</p>
+            <div class="socials">
+              <a class="btn" href="https://x.com/kshot9000" target="_blank" rel="noopener">𝕏 · @kshot9000</a>
+              <a class="btn" href="https://github.com/Kshot3000" target="_blank" rel="noopener">GitHub · Kshot3000</a>
+            </div>
+            <div class="projects">
+              <div class="p"><span class="ic">☾</span><span><b><a href="https://github.com/Kshot3000/nightdream.io" target="_blank" rel="noopener">NightDream.io</a></b> — Cardano by day, Midnight by night: live markets, a 554-token registry and a privacy-chain watchlist.</span></div>
+              <div class="p"><span class="ic">⬡</span><span><b><a href="https://github.com/Kshot3000/eutxo-dex" target="_blank" rel="noopener">EUTXO.DEX</a></b> — a non-custodial DEX for Ergo: sigma-rust signing in WASM, real constant-product math.</span></div>
+              <div class="p"><span class="ic">₳</span><span><b><a href="https://github.com/Kshot3000/Epoch-Tracker" target="_blank" rel="noopener">Cardano SPO Tracker</a></b> — staking dashboard with an on-device epoch clock, per-epoch ADA rewards, fully offline-capable.</span></div>
+              <div class="p"><span class="ic">✉</span><span><b><a href="https://github.com/Kshot3000/nocturne-messenger" target="_blank" rel="noopener">Nocturne Messenger</a></b> — the private messenger now built into Eclipse: sealed mailboxes and quiet rails for NIGHT, ADA &amp; BTC. No servers.</span></div>
+              <div class="p"><span class="ic">❄</span><span><b><a href="https://github.com/Kshot3000/the-cold-front" target="_blank" rel="noopener">The Cold Front</a></b> — an independent Chicago Bears fan site for people who think football should be played in a blizzard.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= DONATE ============================= -->
+    <section id="donate" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Support</div>
+          <h2>Keep Eclipse alive</h2>
+          <p>Eclipse is free, open source and ad-free. If it earns a place in your toolbar, a tip in any of these chains keeps the lights on.</p>
+        </div>
+        <div class="donate-grid">
+          <div class="donate-card" style="--c:#3d6fe0">
+            <div class="head"><span class="sym">₳</span><b>Cardano (ADA)</b></div>
+            <div class="addr">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</div>
+            <div class="qr qr-box" data-addr="cardano:addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v"></div>
+            <div class="row">
+              <button class="btn sm" type="button" data-copy="addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v"><span class="copy-label">Copy address</span></button>
+              <a class="btn sm" href="https://cardanoscan.io/addresses/addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v" target="_blank" rel="noopener">Explorer ↗</a>
+            </div>
+          </div>
+          <div class="donate-card" style="--c:#f7931a">
+            <div class="head"><span class="sym">₿</span><b>Bitcoin (BTC)</b></div>
+            <div class="addr">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</div>
+            <div class="qr qr-box" data-addr="bitcoin:3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK"></div>
+            <div class="row">
+              <button class="btn sm" type="button" data-copy="3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK"><span class="copy-label">Copy address</span></button>
+              <a class="btn sm" href="https://mempool.space/address/3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK" target="_blank" rel="noopener">Explorer ↗</a>
+            </div>
+          </div>
+          <div class="donate-card" style="--c:#c9d4ea">
+            <div class="head"><span class="sym">⬡</span><b>Ergo (ERG)</b></div>
+            <div class="addr">9fcM5RWnAjmP4vx5bnW6yohB6H9bLq8sJbaPLHtwZLtQPB32Pvy</div>
+            <div class="qr qr-box" data-addr="ergo:9fcM5RWnAjmP4vx5bnW6yohB6H9bLq8sJbaPLHtwZLtQPB32Pvy"></div>
+            <div class="row">
+              <button class="btn sm" type="button" data-copy="9fcM5RWnAjmP4vx5bnW6yohB6H9bLq8sJbaPLHtwZLtQPB32Pvy"><span class="copy-label">Copy address</span></button>
+              <a class="btn sm" href="https://explorer.ergoplatform.com/addresses/9fcM5RWnAjmP4vx5bnW6yohB6H9bLq8sJbaPLHtwZLtQPB32Pvy" target="_blank" rel="noopener">Explorer ↗</a>
+            </div>
+          </div>
+        </div>
+        <p class="donate-note">These are the same addresses across all of <a href="https://x.com/kshot9000" target="_blank" rel="noopener">@kshot9000</a>'s projects. Verify them on X before sending anything of value.</p>
+      </div>
+    </section>
+
+    <!-- =============================== FAQ ================================ -->
+    <section id="faq" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">FAQ</div>
+          <h2>Questions, answered</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Where are my keys stored?<span class="pm">+</span></summary>
+            <div class="a">On this device, in an <b>encrypted vault</b> (scrypt N = 2¹⁴ → AES-256-GCM over your password). While unlocked, the seed exists only in the popup's page memory. Nothing is ever uploaded anywhere.</div>
+          </details>
+          <details>
+            <summary>Can I import an existing wallet?<span class="pm">+</span></summary>
+            <div class="a">Yes — at first run you can import any <b>BIP39 recovery phrase</b> (English wordlist) instead of creating a new one.</div>
+          </details>
+          <details>
+            <summary>Why isn't Eclipse in the Chrome Web Store yet?<span class="pm">+</span></summary>
+            <div class="a">v0.1 ships as an <b>unpacked extension</b> — three clicks to install, no store queue. Store listings are on the roadmap.</div>
+          </details>
+          <details>
+            <summary>Which networks are supported?<span class="pm">+</span></summary>
+            <div class="a">Cardano: Mainnet / Preview / Preprod · Bitcoin: Mainnet / Testnet · Midnight: Mainnet / Preprod / Preview. Switch per chain in Settings — the wallet validates that addresses match the selected network before letting you sign.</div>
+          </details>
+          <details>
+            <summary>Does Eclipse have private messaging?<span class="pm">+</span></summary>
+            <div class="a">Yes — <b>Nocturne</b> is built in as its own tab: sealed DMs and a personal mailbox (<span class="mono">you@nocturne.night</span>), plus quiet rails for NIGHT, ADA and BTC. Messages are sealed with AES-256-GCM using a key derived from your wallet seed, and everything stays on this device — no server, no analytics. Demo residents are labelled as demo; the encryption is the real thing.</div>
+          </details>
+          <details>
+            <summary>Is this the same as the Nocturne Messenger site?<span class="pm">+</span></summary>
+            <div class="a">Same idea, different home. Eclipse ships the <b>Eclipse edition</b> of <a href="https://kshot9000.github.io/nocturne/" target="_blank" rel="noopener">Nocturne</a> built in, keyed from your wallet seed. The standalone messenger site remains a separate project.</div>
+          </details>
+          <details>
+            <summary>Does Eclipse collect my data?<span class="pm">+</span></summary>
+            <div class="a">No. The wallet talks only to the public chain APIs it needs (Koios, Blockstream, mempool.space), plus CoinGecko for display-only USD prices. This site has <b>no analytics, no tracking, no third-party scripts</b> — every dependency is vendored in the repo.</div>
+          </details>
+          <details>
+            <summary>I forgot my password. Can it be recovered?<span class="pm">+</span></summary>
+            <div class="a">The vault can't be decrypted without it — by design. Your <b>24-word recovery phrase</b> is the only way back in: wipe the device and re-import. That's why it's shown once and never stored.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= INSTALL ============================ -->
+    <section id="install" class="reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Install</div>
+          <h2>Live in under a minute</h2>
+          <p>No store, no install size — Eclipse is an unpacked extension that loads in three clicks on Chrome or Brave.</p>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="n">1</div>
+            <h3>Open the extensions page</h3>
+            <p><code>chrome://extensions</code> in Chrome, or <code>brave://extensions</code> in Brave.</p>
+          </div>
+          <div class="step">
+            <div class="n">2</div>
+            <h3>Load the extension</h3>
+            <p>Flip on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the <code>extension/</code> folder from the repository.</p>
+          </div>
+          <div class="step">
+            <div class="n">3</div>
+            <h3>Create your wallet</h3>
+            <p>Pin Eclipse, create (or import) a wallet, write down your 24 words — then start sending across three chains.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ============================ STAY IN THE LOOP ===================== -->
+    <section class="loop reveal">
+      <div class="loop-inner">
+        <div>
+          <h2>Stay in the loop</h2>
+          <p>Eclipse is an open, in-progress wallet — every release ships on GitHub, and milestones are posted as they happen.</p>
+        </div>
+        <div class="loop-btns">
+          <a class="btn primary" href="https://github.com/Kshot3000/eclipse-wallet" target="_blank" rel="noopener">Star on GitHub</a>
+          <a class="btn" href="https://x.com/kshot9000" target="_blank" rel="noopener">𝕏 · @kshot9000</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="inner">
+      <div class="f-grid">
+        <div class="f-col f-brand">
+          <div class="f-logo"><img src="assets/logo.png" alt="">Eclipse Wallet</div>
+          <p>All-in-one Cardano · Midnight · Bitcoin wallet for Chrome and Brave. Self-custody, no servers, no trackers.</p>
+          <span class="f-badge">v0.1 · unpacked extension</span>
+        </div>
+        <div class="f-col">
+          <h4>Product</h4>
+          <a href="#why">Why Eclipse</a>
+          <a href="#chains">Chains</a>
+          <a href="#security">Security</a>
+          <a href="#nocturne">Nocturne</a>
+          <a href="#dapps">dApps</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#install">Install</a>
+        </div>
+        <div class="f-col">
+          <h4>Developers</h4>
+          <a href="docs.html">Developer docs</a>
+          <a href="https://github.com/Kshot3000/eclipse-wallet" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="https://github.com/Kshot3000/eclipse-wallet/issues" target="_blank" rel="noopener">Report an issue ↗</a>
+          <a href="https://x.com/kshot9000" target="_blank" rel="noopener">@kshot9000 ↗</a>
+        </div>
+        <div class="f-col">
+          <h4>Chains</h4>
+          <a href="https://cardano.org" target="_blank" rel="noopener">Cardano ↗</a>
+          <a href="https://midnight.network" target="_blank" rel="noopener">Midnight ↗</a>
+          <a href="https://bitcoin.org" target="_blank" rel="noopener">Bitcoin ↗</a>
+        </div>
+      </div>
+      <div class="f-bottom">
+        <span class="credit">Eclipse Wallet — built by <a href="https://x.com/kshot9000" target="_blank" rel="noopener">@kshot9000</a> for the Cardano, Midnight &amp; Bitcoin communities.</span>
+        <span class="fine">© <span data-year>2026</span> kshot9000 · Eclipse is a self-custody wallet: your keys, your coins, your responsibility. Not financial advice.</span>
+      </div>
+    </div>
+  </footer>
+
+  <button class="totop" type="button" aria-label="Back to top">↑</button>
+
+</body>
+</html>

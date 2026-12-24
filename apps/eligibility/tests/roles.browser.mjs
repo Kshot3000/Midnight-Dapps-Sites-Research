@@ -46,13 +46,13 @@ async function issueAlice(page) {
   assert.equal(await page.locator("#alice-status").textContent(), "Active");
 }
 
-async function newChallenge(page) {
+async function newRequest(page) {
   await role(page, "Relying site");
-  await click(page, "New challenge");
-  await message(page, "Fresh challenge issued.");
+  await click(page, "New request");
+  await message(page, "New request made for 21 or higher.");
 }
 
-test("a holder who meets the threshold proves it once, and the accepted challenge cannot be replayed", async () => {
+test("a holder who meets the threshold proves it once, and the accepted request cannot be answered again", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   const errors = [];
   const requests = [];
@@ -62,16 +62,16 @@ test("a holder who meets the threshold proves it once, and the accepted challeng
     await page.goto(url);
     await issueAlice(page);
     await screenshot(page, "01-simulated-issuer.png");
-    await newChallenge(page);
+    await newRequest(page);
 
     await role(page, "Holder");
     await click(page, "Present as Alice");
-    await message(page, "Eligibility proven for this challenge.");
+    await message(page, "Accepted in the simulated ledger.");
     assert.equal(await page.locator("#accepted").textContent(), "1");
     await screenshot(page, "02-simulated-holder.png");
 
     await click(page, "Present as Alice");
-    await message(page, "already been used");
+    await message(page, "already been answered");
     assert.equal(await page.locator("#accepted").textContent(), "1");
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
@@ -80,7 +80,7 @@ test("a holder who meets the threshold proves it once, and the accepted challeng
   }
 });
 
-test("a holder below the threshold is rejected and the challenge stays unconsumed for a holder who meets it", async () => {
+test("a holder below the threshold is rejected and the request stays open for a holder who meets it", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   try {
     await page.goto(url);
@@ -88,7 +88,7 @@ test("a holder below the threshold is rejected and the challenge stays unconsume
     await click(page, "Issue Bob's credential");
     await message(page, "Bob's credential issued in the simulated ledger.");
     await issueAlice(page);
-    await newChallenge(page);
+    await newRequest(page);
 
     await role(page, "Holder");
     await click(page, "Present as Bob");
@@ -96,8 +96,43 @@ test("a holder below the threshold is rejected and the challenge stays unconsume
     assert.equal(await page.locator("#accepted").textContent(), "0");
 
     await click(page, "Present as Alice");
-    await message(page, "Eligibility proven for this challenge.");
+    await message(page, "Accepted in the simulated ledger.");
     assert.equal(await page.locator("#accepted").textContent(), "1");
+  } finally {
+    await page.close();
+  }
+});
+
+test("a holder who lowers the minimum does not satisfy the site", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const seen = () => page.locator("#answer").textContent();
+  try {
+    await page.goto(url);
+    await issueAlice(page);
+    await click(page, "Issue Bob's credential");
+    await message(page, "Bob's credential issued in the simulated ledger.");
+    await newRequest(page);
+    await role(page, "Holder");
+    assert.equal(await page.locator("#asked").textContent(), "https://shop.example asks for 21 or higher");
+    await click(page, "Bob lowers the minimum to 10");
+    await message(page, "still not answered");
+    assert.equal(await page.locator("#accepted").textContent(), "1");
+    assert.equal(await seen(), "Not answered");
+    await screenshot(page, "05-simulated-lowered-minimum.png");
+    await click(page, "Present as Alice");
+    await message(page, "Accepted in the simulated ledger.");
+    assert.equal(await seen(), "Yes, minimum met");
+
+    // The site sets the minimum: Bob does meet 18.
+    await role(page, "Relying site");
+    await page.getByLabel("Minimum attribute").selectOption("18");
+    await click(page, "New request");
+    await message(page, "New request made for 18 or higher.");
+    assert.equal(await seen(), "Not answered");
+    await role(page, "Holder");
+    await click(page, "Present as Bob");
+    await message(page, "Accepted in the simulated ledger.");
+    assert.equal(await seen(), "Yes, minimum met");
   } finally {
     await page.close();
   }
@@ -111,7 +146,7 @@ test("revocation and expiry both end presentations", async () => {
     await click(page, "Revoke Alice's credential");
     await message(page, "Alice's credential revoked in the simulated ledger.");
     assert.equal(await page.locator("#alice-status").textContent(), "Revoked");
-    await newChallenge(page);
+    await newRequest(page);
     await role(page, "Holder");
     await click(page, "Present as Alice");
     // Revocation removed Alice's leaf from the active tree, so no active
@@ -127,7 +162,7 @@ test("revocation and expiry both end presentations", async () => {
       await message(page, "Epoch advanced.");
     }
     assert.equal(await page.locator("#epoch").textContent(), "4");
-    await newChallenge(page);
+    await newRequest(page);
     await role(page, "Holder");
     await click(page, "Present as Alice");
     await message(page, "Credential has expired");

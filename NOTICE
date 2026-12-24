@@ -5,6 +5,12 @@ Original code, documentation, and project assets in this repository are
 licensed under the Apache License, Version 2.0 (see LICENSE), except as
 described below. Contributors retain copyright in their own contributions.
 
+Copied projects
+---------------
+Each folder in projects/ is a copy of another Kshot3000 repository and
+keeps the license and notices in that folder, several of them MIT. The
+Apache-2.0 grant of this repository does not replace them.
+
 Excluded key material
 ---------------------
 apps/android-prover/keystore/midnight-prover.jks is a deliberately public

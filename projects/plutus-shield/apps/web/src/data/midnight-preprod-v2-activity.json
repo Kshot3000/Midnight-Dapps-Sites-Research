@@ -1,0 +1,357 @@
+{
+ "takenAt": "2026-10-13T21:46:03.787Z",
+ "address": "5430b803b6b3df6e6ee1d498bb02e2f2d06cb46661e72af1e6208d864feb8110",
+ "fromHeight": 2870317,
+ "actions": [
+  {
+   "entryPoint": "deploy",
+   "txHash": "9c73d8d64443bbaa1960a5a18a8a55ae8cde8e13f3e3d4cda75d3212b94d3cdf",
+   "height": 2870317,
+   "timestamp": 1791339732000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "registerPolicy",
+   "txHash": "ec1e22e70242196846b3e2fa9757367bc9e6a911909d7c03271d2e0d057acdcb",
+   "height": 2870321,
+   "timestamp": 1791339756001,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "7c24be86268f54972c49f6f6e4ec10be6c59506e4c28d3869d33635979468ccb",
+     "from": "NONE",
+     "to": "ACTIVE",
+     "evidence": null
+    }
+   ]
+  },
+  {
+   "entryPoint": "proveCover",
+   "txHash": "4b0e0fc2f6a23b097e91151488f4f1b4c74bd9f5bdfb6a4219ddad79c6fefb20",
+   "height": 2870325,
+   "timestamp": 1791339780000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "fileClaim",
+   "txHash": "96e17dfad21b4f59a5d2019945a54ed79e0d35feb39a91cd21d356444841c6c0",
+   "height": 2870329,
+   "timestamp": 1791339804000,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "7c24be86268f54972c49f6f6e4ec10be6c59506e4c28d3869d33635979468ccb",
+     "from": "ACTIVE",
+     "to": "CLAIM_PENDING",
+     "evidence": "013e08ebfbf6fed7ca23edd20c02296d1043ac1fe10466745642dd9add996ac1"
+    }
+   ]
+  },
+  {
+   "entryPoint": "voteClaim",
+   "txHash": "db60e9d7e73cfe5e5af12733b1635e679270bcd075fcc0536345fa64fd2dfc4e",
+   "height": 2870333,
+   "timestamp": 1791339828000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "voteClaim",
+   "txHash": "b027116544d495267dc124511d003297c87c36f024aa570ec3474d24cf0cedfc",
+   "height": 2870337,
+   "timestamp": 1791339852001,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "voteClaim",
+   "txHash": "bd62e689f13326a71d8db92f88d6aa4d7ede55952be32bbaf8440ec0482f7d74",
+   "height": 2870341,
+   "timestamp": 1791339876001,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "7c24be86268f54972c49f6f6e4ec10be6c59506e4c28d3869d33635979468ccb",
+     "from": "CLAIM_PENDING",
+     "to": "PAID",
+     "evidence": "013e08ebfbf6fed7ca23edd20c02296d1043ac1fe10466745642dd9add996ac1"
+    }
+   ]
+  },
+  {
+   "entryPoint": "registerPolicy",
+   "txHash": "2e0f69b76065d4f5e3e796d57ba57ce65b74cdacfbcdac55363ec26fb181eed0",
+   "height": 2871137,
+   "timestamp": 1791344652000,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "72512facd0a8eb5257888b8f3b0ee71b774862cc7f4c7d7cc4f124c6f6d745d0",
+     "from": "NONE",
+     "to": "ACTIVE",
+     "evidence": null
+    }
+   ]
+  },
+  {
+   "entryPoint": "proveCover",
+   "txHash": "853bab79c11f0a5ea42ff46121efc60e32b74fe5ca07b18761b71a6f442c39ce",
+   "height": 2871140,
+   "timestamp": 1791344670000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "registerPolicy",
+   "txHash": "62fc0beab8d3a366e5d2293772c9ed7314141cf1baad9def5b44868383e8609a",
+   "height": 2871144,
+   "timestamp": 1791344694000,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "a33af8052854e2b4b32bff59afcb652dc0240bcb19b231314685bfaed13b2b3d",
+     "from": "NONE",
+     "to": "ACTIVE",
+     "evidence": null
+    }
+   ]
+  },
+  {
+   "entryPoint": "proveCover",
+   "txHash": "eb452f00321773da6f670148a56734dc6a8e4750db1066d18d4b952a071ee3dc",
+   "height": 2871149,
+   "timestamp": 1791344724000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "registerPolicy",
+   "txHash": "21de296c75902efd059440281384e4f49aaa76dfd26726b3891a954513c92df0",
+   "height": 2953364,
+   "timestamp": 1791838014000,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "496dced8f54b702f215bff1756db2ac6120349df42666404019e4a6cf939a594",
+     "from": "NONE",
+     "to": "ACTIVE",
+     "evidence": null
+    }
+   ]
+  },
+  {
+   "entryPoint": "proveCover",
+   "txHash": "1778409dc0c454aea24eb8c67695018963028a832d700015f84ff5eb5f056918",
+   "height": 2953369,
+   "timestamp": 1791838044000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "fileClaim",
+   "txHash": "00989a6afe372f396299c3d0807816208647d3b4907576d29ae0587e90873630",
+   "height": 2953373,
+   "timestamp": 1791838068000,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "496dced8f54b702f215bff1756db2ac6120349df42666404019e4a6cf939a594",
+     "from": "ACTIVE",
+     "to": "CLAIM_PENDING",
+     "evidence": "9260a87e8f525c17dba00cbcbbd5b3f2ecf0c7e4c311b16674d272a5f1019fec"
+    }
+   ]
+  },
+  {
+   "entryPoint": "voteClaim",
+   "txHash": "cefd3f5a4bfed048a8d4e4af137856ad783175f69942456aed3735648d7973f1",
+   "height": 2953377,
+   "timestamp": 1791838092000,
+   "status": "SUCCESS",
+   "changes": []
+  },
+  {
+   "entryPoint": "voteClaim",
+   "txHash": "beb6d9f50021856fdec84b52754ecc0d44517250b2cad6da95e0de2fbf7470cf",
+   "height": 2953381,
+   "timestamp": 1791838116000,
+   "status": "SUCCESS",
+   "changes": [
+    {
+     "policyId": "496dced8f54b702f215bff1756db2ac6120349df42666404019e4a6cf939a594",
+     "from": "CLAIM_PENDING",
+     "to": "PAID",
+     "evidence": "9260a87e8f525c17dba00cbcbbd5b3f2ecf0c7e4c311b16674d272a5f1019fec"
+    }
+   ]
+  }
+ ],
+ "mirroredPolicyIds": [
+  "7c24be86268f54972c49f6f6e4ec10be6c59506e4c28d3869d33635979468ccb",
+  "72512facd0a8eb5257888b8f3b0ee71b774862cc7f4c7d7cc4f124c6f6d745d0",
+  "a33af8052854e2b4b32bff59afcb652dc0240bcb19b231314685bfaed13b2b3d",
+  "496dced8f54b702f215bff1756db2ac6120349df42666404019e4a6cf939a594"
+ ],
+ "policyRecords": [
+  {
+   "policyId": "496dced8f54b702f215bff1756db2ac6120349df42666404019e4a6cf939a594",
+   "holder": "04e1c3c485977f4b9e3189c42115de0f37fd255d7e3c3ac57969136a70e17b5c",
+   "coverage": "95e4836305eba5f1b4cce8386e7a343ef8c16f832021bbf515e8ad7e24a5fe25",
+   "expiry": 1794427499000,
+   "status": "PAID",
+   "evidence": "9260a87e8f525c17dba00cbcbbd5b3f2ecf0c7e4c311b16674d272a5f1019fec",
+   "round": 1
+  },
+  {
+   "policyId": "72512facd0a8eb5257888b8f3b0ee71b774862cc7f4c7d7cc4f124c6f6d745d0",
+   "holder": "9e951978ba75a8e6987c8047521ac4a9b560b8c71253fa5e3c00fb3faf4b2f67",
+   "coverage": "5f1c8915b8e1edef14ff1a6796d2f34a107698612e4c530b0f675818eb583c2b",
+   "expiry": 1792521141000,
+   "status": "ACTIVE",
+   "evidence": null,
+   "round": 0
+  },
+  {
+   "policyId": "7c24be86268f54972c49f6f6e4ec10be6c59506e4c28d3869d33635979468ccb",
+   "holder": "fe435e1c70aed663e72ba011d9bb99b91f6c86081854ff67a0bf785d8ece5340",
+   "coverage": "9ff196e70b23ec063eca9b73075d835b263fbead076f2b0c6dd6f518cc2f46ab",
+   "expiry": 1792528003000,
+   "status": "PAID",
+   "evidence": "013e08ebfbf6fed7ca23edd20c02296d1043ac1fe10466745642dd9add996ac1",
+   "round": 1
+  },
+  {
+   "policyId": "a33af8052854e2b4b32bff59afcb652dc0240bcb19b231314685bfaed13b2b3d",
+   "holder": "49fbea54ed81af2b3f9711154818db0278c75405a264ad5db2d64dd08b3d51f6",
+   "coverage": "fe69fb50cabd857ae5284256473b9654de9ab947456abb8c97be3b2794233a5a",
+   "expiry": 1792527971000,
+   "status": "ACTIVE",
+   "evidence": null,
+   "round": 0
+  }
+ ],
+ "relay": {
+  "summary": {
+   "total": 11,
+   "mirrored": 3,
+   "ready": 0,
+   "awaiting-key": 0,
+   "pre-binding": 8,
+   "mirrorable": 3
+  },
+  "policies": [
+   {
+    "policyId": "d1913c229ed59b6bfd11a47c04bedee86d1a467a9caa7d90fb9e464e0858a12e",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "3410e2db0efdd83fbc8cd5c6d5aff7314e34b5c9bb5c61697e1df8be4a208f84",
+    "blockTime": 1791294346,
+    "tranche": 1
+   },
+   {
+    "policyId": "57139907fb9bdb6d60a3f1a132f6d3fed06ed24e88997e948f27b4d45fd87adf",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "9c3a98093f3bd850d84da815233d5c6145bf9a7226267cae9b102a55828d97eb",
+    "blockTime": 1791294375,
+    "tranche": 0
+   },
+   {
+    "policyId": "3bb08fad668d47140e2b24f75a2fb6772def966f3384281ee10b239ca28d2eec",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "f9feac1387421b0223947bb0cc05250f932bb7ce3997dd2726e3a9708a110ad5",
+    "blockTime": 1791299794,
+    "tranche": 0
+   },
+   {
+    "policyId": "5c83640fcb1e8be471a1e84db6e0984bdf0a5420249a7183c0eabc6d0e7f4d61",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "ef05f231af9f6fc19a218bf210c3677f106773679fedaf66ef37c4eb1792fcec",
+    "blockTime": 1791299905,
+    "tranche": 1
+   },
+   {
+    "policyId": "1a5ef4284372253341372b2b9dd3259a65cb27ea7c5569325c20dcd59bc0434f",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "5a52a7a7a0cd2913e9b8afb9d55d9db4303c3e031e82e39b2f18abbf7fc4150c",
+    "blockTime": 1791300296,
+    "tranche": 0
+   },
+   {
+    "policyId": "302588b9f8dbd5fcb67df975055525ee2b161d0ff2f8cb7a5810820deb487c76",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "4eb5ee79f01704afb43d11252973a942c3acc9054c564205b0fcd8d108f96407",
+    "blockTime": 1791300400,
+    "tranche": 1
+   },
+   {
+    "policyId": "4b3a4c5d07fe6d61188b82df9bc019219c7ca47256f3e793b26c28ca4d68bde7",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "a520325ddd4ec72cdfa27b50cee5e4cddb8c72c001669ddfd592a7a84b1824ca",
+    "blockTime": 1791301306,
+    "tranche": 0
+   },
+   {
+    "policyId": "cf096d33d8ca1a654e0f1f9ed65ce08f1fd2669bb9f9949077c877cb08ea4822",
+    "state": "pre-binding",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "abe6f27c3091d63090711c663141c5302dec11c4a8121be73fa55f3c85976ece",
+    "blockTime": 1791301360,
+    "tranche": 0
+   },
+   {
+    "policyId": "72512facd0a8eb5257888b8f3b0ee71b774862cc7f4c7d7cc4f124c6f6d745d0",
+    "state": "mirrored",
+    "source": null,
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "7c3365bb519dfdaca6e12a371b35e0c1b7ffd321bec42130021e22b47c31386d",
+    "blockTime": 1791307412,
+    "tranche": 0
+   },
+   {
+    "policyId": "a33af8052854e2b4b32bff59afcb652dc0240bcb19b231314685bfaed13b2b3d",
+    "state": "mirrored",
+    "source": "ticket",
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "1e70f0895de64c50dbbc39df0e8d23af362a29e476d1bdfb1e2068ff780f321f",
+    "blockTime": 1791314189,
+    "tranche": 0
+   },
+   {
+    "policyId": "7c24be86268f54972c49f6f6e4ec10be6c59506e4c28d3869d33635979468ccb",
+    "state": "mirrored",
+    "source": "ticket",
+    "canProve": false,
+    "badTicket": false,
+    "buyTx": "94c4dc052711c6eec5b2942da768b151b9f1dd9519cf11bcd55982a6bd1325ff",
+    "blockTime": 1791314267,
+    "tranche": 1
+   }
+  ]
+ }
+}

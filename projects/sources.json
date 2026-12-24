@@ -1,0 +1,121 @@
+{
+  "imported": [
+    {
+      "slug": "plutus-shield",
+      "repo": "PlutusShield",
+      "commit": "fbefe12e8eee5302d06ba08ff32fa351c3445c2d"
+    },
+    {
+      "slug": "shield-pass",
+      "repo": "ShieldPass",
+      "commit": "90a7d32a87b48f19d1d6ca6ddf449c2c8399f8fd"
+    },
+    {
+      "slug": "tesseract-midnight-demo",
+      "repo": "Tesseract",
+      "paths": [
+        "demo/midnight-preview",
+        "LICENSE",
+        "NOTICE"
+      ],
+      "commit": "ba8df33e15e0fee4db31bb54c01d7c55e710f503"
+    },
+    {
+      "slug": "shade-wallet",
+      "repo": "Shade-Wallet",
+      "commit": "69c98b708bf128fbd309c6b41259c78bce3119d0"
+    },
+    {
+      "slug": "eclipse-wallet",
+      "repo": "Eclipse-Wallet",
+      "commit": "78073e602b87cfb319117aa6a56ca7b63ef44c16"
+    },
+    {
+      "slug": "grokbot-lab",
+      "repo": "Midnight-GrokBot-Agent",
+      "commit": "47b8e5ec2789d848ec4ef29e1c4123636bb86f8f"
+    },
+    {
+      "slug": "midnight-dashboards",
+      "repo": "Cardano-Midnight-Qwen-Builder",
+      "paths": [
+        "LICENSE",
+        "README.md",
+        "ROADMAP.md",
+        "assets",
+        "styles.css",
+        "apps/agent-escrow",
+        "apps/agent-proof",
+        "apps/block-watch",
+        "apps/bridge-watch",
+        "apps/glacier-drop",
+        "apps/governance-watch",
+        "apps/l1-sync",
+        "apps/midnight-contracts",
+        "apps/midnight-did-wallet",
+        "apps/midnight-pulse",
+        "apps/midnight-tx-finder",
+        "apps/night-market",
+        "apps/nightwatch",
+        "apps/privacy-watch",
+        "apps/tx-health",
+        "apps/validator-watch"
+      ],
+      "commit": "bfa5d347d30977b0ec23c33de045059d060f8947"
+    },
+    {
+      "slug": "night-messenger",
+      "repo": "Night-Messenger-",
+      "commit": "f81a08c4eb0be76e284d9dc078a72fd20268a8a0"
+    },
+    {
+      "slug": "nocturne",
+      "repo": "nocturne",
+      "commit": "73a6f4d9c2af7b1a5f46cc42bdc3a0ac7afb6954"
+    },
+    {
+      "slug": "umbra",
+      "repo": "UMBRA",
+      "commit": "6ed4c38b05cef310237a56ee6b2a00de83bcbab4"
+    },
+    {
+      "slug": "night-ergo",
+      "repo": "NIGHT-ERGO",
+      "commit": "07a9b1fba59b2c0b81a3219a2f06095506214d45"
+    },
+    {
+      "slug": "darklaunch",
+      "repo": "DarkLaunch",
+      "commit": "80fa0b9d351b40d61889ecab9123d5ddd4ace78e"
+    },
+    {
+      "slug": "nocturnals-contracts",
+      "repo": "Nocturnals",
+      "paths": [
+        "contracts/midnight",
+        "LICENSE"
+      ],
+      "commit": "e146a318c8b2125efccf931d33e86533526cf680"
+    },
+    {
+      "slug": "sha256-challenge",
+      "repo": "Midnight-Challenges-",
+      "commit": "2e324e05f6c303c4d1dfa5ebc3781462d8e0f212"
+    },
+    {
+      "slug": "gpu-prover-tests",
+      "repo": "Midnight-Prover-Gpu-Tests-for-BIG-HOSSSS-",
+      "commit": "1d36805ef405d118fe77be30f5019b4493ef35b6"
+    },
+    {
+      "slug": "prover-site",
+      "repo": "midnight-prover-site",
+      "commit": "58d671dcc988284d9d8dd54b4888fb9d99c00abf"
+    },
+    {
+      "slug": "privacy4all",
+      "repo": "Privacy4All",
+      "commit": "fc043d1fe5f820d406675a759c58516ba6fce97f"
+    }
+  ]
+}

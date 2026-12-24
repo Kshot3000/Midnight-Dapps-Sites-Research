@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1020">
+  <title>VeilVote · Private Voting Simulator</title>
+  <meta name="description" content="Try a private yes or no vote from both sides, running a compiled Midnight contract in your browser. Simulation only.">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the vote</a>
+  <header class="mast wrap">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>VeilVote</a>
+    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote">Source and limits</a>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <h1>Vote in private. Count in public.</h1>
+    <p class="lede">Run a small vote and watch what everyone else can see. Ballots stay sealed until voting closes, then each voter opens their own.</p>
+    <p class="scope">Simulation. It runs the compiled Midnight contract in this tab, with no wallet, network or real proofs.</p>
+
+    <noscript><p>Turn on JavaScript to run the simulator.</p></noscript>
+    <div id="workspace" hidden>
+      <ol class="steps" aria-label="Stages of the vote">
+        <li data-phase="setup" aria-current="step">Set up</li>
+        <li data-phase="enrolled">Voter list</li>
+        <li data-phase="voting">Voting</li>
+        <li data-phase="counting">Counting</li>
+        <li data-phase="ended">Result</li>
+      </ol>
+      <div class="desk">
+        <div>
+          <div class="roles" role="group" aria-label="Choose who you are">
+            <button type="button" aria-pressed="true" data-role="organizer">Organizer</button>
+            <button type="button" aria-pressed="false" data-role="voter">Voter</button>
+          </div>
+          <section class="panel" id="organizer" aria-labelledby="organizer-title">
+            <h2 id="organizer-title" tabindex="-1">Organizer</h2>
+            <form id="setup-form">
+              <label for="question">Question</label>
+              <input type="text" id="question" maxlength="140" value="Should the community fund a second workshop?" required>
+              <label for="names">Voters, one per line (2 to 12)</label>
+              <textarea id="names" rows="5" required>Ada
+Ben
+Cleo
+Dev</textarea>
+              <button class="button" type="submit">Create the vote</button>
+            </form>
+            <div id="manage" hidden>
+              <p id="manage-text"></p>
+              <button class="button" id="advance" type="button"></button>
+            </div>
+          </section>
+          <section class="panel" id="voter" aria-labelledby="voter-title" hidden>
+            <h2 id="voter-title" tabindex="-1">Voter</h2>
+            <p id="voter-wait">The organizer has to create the vote first.</p>
+            <div id="voter-desk" hidden>
+              <label for="who">You are</label>
+              <select id="who"></select>
+              <p id="voter-text"></p>
+              <form id="cast-form">
+                <fieldset>
+                  <legend>Your vote</legend>
+                  <label><input type="radio" name="vote" value="0" required> Yes</label>
+                  <label><input type="radio" name="vote" value="1"> No</label>
+                  <label><input type="radio" name="vote" value="2"> Abstain</label>
+                </fieldset>
+                <button class="button" id="cast" type="submit"></button>
+              </form>
+              <button class="button" id="open-ballot" type="button">Open my ballot</button>
+              <dl id="receipt">
+                <dt>Only on your device</dt><dd id="receipt-vote"></dd>
+                <dt>Your ballot’s public marker</dt><dd><code id="receipt-marker"></code></dd>
+              </dl>
+            </div>
+          </section>
+          <p id="feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <section class="public" aria-labelledby="public-title">
+          <h2 id="public-title">What everyone can see</h2>
+          <p id="public-question"></p>
+          <dl class="tally">
+            <div><dt>Yes</dt><dd id="yes">0</dd></div>
+            <div><dt>No</dt><dd id="no">0</dd></div>
+            <div><dt>Abstain</dt><dd id="abstain">0</dd></div>
+          </dl>
+          <p id="turnout"></p>
+          <p id="result" hidden></p>
+          <ul id="ballots" aria-label="Ballots on the simulated ledger"></ul>
+          <details>
+            <summary>Public voter list</summary>
+            <ul id="roster"></ul>
+          </details>
+        </section>
+      </div>
+    </div>
+
+    <section class="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">What this design does and doesn’t hide</h2>
+      <div>
+        <h3>Hidden</h3>
+        <ul>
+          <li>Your vote, from everyone including the organizer, until you open your ballot.</li>
+          <li>Which voter on the list cast a ballot. The contract only checks that one of them did.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Not hidden</h3>
+        <ul>
+          <li>The voter list, the number of ballots and when each one arrived.</li>
+          <li>Each opened ballot’s vote. A unanimous result reveals everyone’s.</li>
+          <li>On a real network, a fee payment or timing could link you to your ballot.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Not prevented</h3>
+        <ul>
+          <li>A voter can prove how they voted, so this does not stop vote buying or pressure.</li>
+          <li>A voter can leave a ballot unopened, even after seeing the count so far. It stays visible as uncounted.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
+    <details><summary>Support this project</summary>
+      <dl>
+        <dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd>
+        <dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd>
+      </dl>
+    </details>
+  </footer>
+</body>
+</html>
