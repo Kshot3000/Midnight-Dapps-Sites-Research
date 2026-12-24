@@ -1,0 +1,26 @@
+{
+  "name": "ergo-midnight-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rosen-architecture cross-chain bridge bringing the Ergo Blockchain onto Cardano's Midnight Privacy Blockchain (shielded zERG & unshielded rsERG).",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "test": "node --test tests/bridge.e2e.test.mjs",
+    "test:watch": "node --test --watch tests/bridge.e2e.test.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.base.json",
+    "compact:compile": "compact compile contracts/midnight/ergo_bridge.compact contracts/midnight/managed/ergo-bridge",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "@types/node": "^22.10.0"
+  }
+}

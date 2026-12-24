@@ -1,0 +1,37 @@
+{
+  "name": "@plutusshield/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared PlutusShield types, the cover quote engine, Cardano datum/redeemer helpers, and the private evidence vault",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cardano": "./src/cardano.ts",
+    "./pool": "./src/pool.ts",
+    "./assets": "./src/assets.ts",
+    "./oracle": "./src/oracle.ts",
+    "./cip30": "./src/cip30.ts",
+    "./evidence": "./src/evidence.ts",
+    "./chain": "./src/chain.ts",
+    "./midnight": "./src/midnight.ts",
+    "./relay": "./src/relay.ts",
+    "./claimkit": "./src/claimkit.ts",
+    "./lace": "./src/lace.ts",
+    "./laceCircuits": "./src/laceCircuits.ts",
+    "./fetchZkConfig": "./src/fetchZkConfig.ts",
+    "./proveBridge": "./src/proveBridge.ts",
+    "./openData": "./src/openData.ts",
+    "./coverPlan": "./src/coverPlan.ts",
+    "./embed": "./src/embed.ts",
+    "./calendar": "./src/calendar.ts",
+    "./wording": "./src/wording.ts",
+    "./certificate": "./src/certificate.ts",
+    "./receipt": "./src/receipt.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/dapp-connector-api": "4.0.1"
+  }
+}

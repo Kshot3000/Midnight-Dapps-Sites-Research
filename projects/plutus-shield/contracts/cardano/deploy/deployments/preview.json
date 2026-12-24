@@ -1,0 +1,184 @@
+{
+  "network": "Preview",
+  "status": "initialised",
+  "generatedAt": "2026-10-06T13:40:42.211Z",
+  "deployer": {
+    "address": "addr_test1vr0zk5tv56j2xaaefl4qrzzgxtdvcr6hhssa94fwh72fd5ccklyuz",
+    "keyHash": "de2b516ca6a4a377b94fea01884832dacc0f57bc21d2d52ebf9496d3"
+  },
+  "oracle": {
+    "keyHash": "9763b2d4c88390316b716afbaed872fb9a4a521a68843790fbc29ad5",
+    "policyId": "d8365e107288ee8c1e313505cf2c754386eef7c95b2cd75b1fa1dd93",
+    "feeds": [
+      "feed-a",
+      "feed-b",
+      "feed-c"
+    ],
+    "quorum": 2
+  },
+  "mockUsdc": {
+    "policyId": "e5c5ae166089e4d907cabf8456dea8aebb76a2d5c65458c8e1e632ef",
+    "assetName": "745553444378",
+    "unit": "e5c5ae166089e4d907cabf8456dea8aebb76a2d5c65458c8e1e632ef745553444378",
+    "ticker": "tUSDCx",
+    "decimals": 6
+  },
+  "assets": [
+    {
+      "tranche": 0,
+      "asset": "lovelace",
+      "lpToken": "4e5423fefc28871aef53bd2ee85722c19af742e6b7a99d507e0ce2ac6c7000",
+      "minPremium": "5000000"
+    },
+    {
+      "tranche": 1,
+      "asset": "e5c5ae166089e4d907cabf8456dea8aebb76a2d5c65458c8e1e632ef.745553444378",
+      "lpToken": "4e5423fefc28871aef53bd2ee85722c19af742e6b7a99d507e0ce2ac6c7001",
+      "minPremium": "5000000"
+    }
+  ],
+  "txs": {
+    "2026-10-06T13:40:23.959Z mint tUSDCx": "5aa901119aeeda96d2075380ae0fc91c4907c217fefcca246452f9570eebf3e6",
+    "2026-10-06T13:41:00.000Z InitPool": "fc2a3ca252051a41589f58b612e08427b512a2cf17e0b3fa5a53500f162ca236",
+    "2026-10-06T13:44:01.910Z Deposit 2000 ada (+2000000000 lp0)": "8002098a63f31d84634e089115448ced37b811db099a4bb22acba98b8eecbe84",
+    "2026-10-06T13:45:08.940Z Deposit 100000 usdc (+100000000000 lp1)": "681108c18b5f07e22f4e19049cd1553cb7395e3ee75720dca443b97fc41fff90",
+    "2026-10-06T13:45:35.206Z oracle peg 10000bps feed-a,feed-b,feed-c": "09f85199086d46dc5954d8a4e6ac83e43cdaf09eb1a82e6ded8d7ca9eb73c899",
+    "2026-10-06T13:46:02.204Z Buy 1000 usdc cover": "3410e2db0efdd83fbc8cd5c6d5aff7314e34b5c9bb5c61697e1df8be4a208f84",
+    "2026-10-06T13:46:28.276Z Buy 150 ada cover": "9c3a98093f3bd850d84da815233d5c6145bf9a7226267cae9b102a55828d97eb",
+    "2026-10-06T14:42:20.000Z web-lp Deposit 25 ada (website builder, run 1)": "f157870b67c821eb3c4020819e0c20658456a01be41b93aa2328dec8a3e2e49a",
+    "2026-10-06T14:43:32.000Z web-lp Deposit 25 ada (website builder, run 2)": "960081821d874fd23ffd59e15f87cf5e63c7f139b21c0f55d6d94097a9620456",
+    "2026-10-06T14:45:05.749Z web-lp Withdraw 10 ada shares": "d9b0b4253db3d83dd8052292879719869f9480e123bfa66d7056a6479a9a0496",
+    "2026-10-06T14:51:20.000Z browser-e2e Deposit 5 ada via /pool CIP-30 panel (+4980079 lp0)": "114a3294bb29cc0a5d0835dcafcb86dccead098dad493a618cf04cf59fddcde4",
+    "2026-10-06T14:53:23.000Z browser-e2e Withdraw 2 ada shares via /pool CIP-30 panel": "179b2fe5cba7f07bdb87fe74b13c11b932cb8a2bf78220b699fa96e02cbce646",
+    "2026-10-06T15:17:25.564Z web-buy Buy 100 ada cover 14d (website builder, premium 5000000)": "f9feac1387421b0223947bb0cc05250f932bb7ce3997dd2726e3a9708a110ad5",
+    "2026-10-06T15:19:11.816Z web-buy Buy 5000 usdc cover 90d (website builder, premium 24963287)": "ef05f231af9f6fc19a218bf210c3677f106773679fedaf66ef37c4eb1792fcec",
+    "2026-10-06T15:25:00.000Z browser-e2e Buy 50 ada cover 14d via /cover CIP-30 panel (premium 5000000)": "5a52a7a7a0cd2913e9b8afb9d55d9db4303c3e031e82e39b2f18abbf7fc4150c",
+    "2026-10-06T15:26:40.000Z browser-e2e Buy 1000 usdc cover 30d via /cover CIP-30 panel (premium 5000000)": "4eb5ee79f01704afb43d11252973a942c3acc9054c564205b0fcd8d108f96407",
+    "2026-10-06T15:37:23.663Z oracle peg 10000bps feed-a,feed-b,feed-c": "2d1294cb80ee23da118226946041391fb81cb66d0481f34a3d193c70809635d7",
+    "2026-10-06T15:41:30.000Z browser-e2e Buy 25 ada cover 14d via LIVE Pages /cover (premium 5000000)": "a520325ddd4ec72cdfa27b50cee5e4cddb8c72c001669ddfd592a7a84b1824ca",
+    "2026-10-06T15:42:54.746Z web-buy Buy 20 ada cover 14d (website builder, premium 5000000)": "abe6f27c3091d63090711c663141c5302dec11c4a8121be73fa55f3c85976ece",
+    "2026-10-06T16:22:51.051Z oracle live peg 9994bps": "c433481b3573cd7c6884bb7aef57b0ec11af900a1e2c81152be67336fdbbd625",
+    "2026-10-06T17:23:42.806Z web-buy Buy 50 ada cover 14d (website builder, premium 5000000)": "7c3365bb519dfdaca6e12a371b35e0c1b7ffd321bec42130021e22b47c31386d",
+    "2026-10-06T17:36:38.315Z oracle live peg 9972bps": "f59ee716ffcdab969da5950d6fd0ce86c0e205f2a471fcb018d81756a69840ac",
+    "2026-10-06T19:07:34.116Z oracle live peg 9959bps": "c41abb490d8e837c3ab025a1904bbf51af4792f06c3fbe19b6eb131f8619d6da",
+    "2026-10-06T19:16:36.445Z web-buy Buy 20 ada cover 14d (website builder, premium 5000000)": "1e70f0895de64c50dbbc39df0e8d23af362a29e476d1bdfb1e2068ff780f321f",
+    "2026-10-06T19:18:26.466Z web-buy Buy 25 usdc cover 14d (website builder, premium 5000000)": "94c4dc052711c6eec5b2942da768b151b9f1dd9519cf11bcd55982a6bd1325ff",
+    "2026-10-06T20:38:06.175Z oracle live peg 9945bps": "04b48e25029933be6941a69b8496ba36a34d7cc41073acef9e78a23258496edd",
+    "2026-10-06T22:07:25.979Z oracle live peg 9973bps": "41e8ec6cd1645d41dc25ad17378fb16cf65e0409461ca95394c6ecfb9e578e62",
+    "2026-10-06T23:37:14.018Z oracle live peg 9973bps": "0b38b749d92907f28fdf88cc25f78d260e0816c5661aacc21bb473696b3ef013",
+    "2026-10-07T02:23:26.183Z oracle live peg 10014bps": "0f4716ceb3100b1942fd1fc8761d85915b787de543139ba4feda8006b6c12e7b",
+    "2026-10-07T03:47:19.208Z oracle live peg 9979bps": "7e66febfda8a4de977745015241cd7ca028b6aec767d98e367a488f9a454063c",
+    "2026-10-07T05:10:26.997Z oracle live peg 9968bps": "899cce624ac6ac916777741a051fbb1a57a77ba4cbc7e79a0fda08a9584f6819",
+    "2026-10-07T06:34:18.856Z oracle live peg 9965bps": "d56ac5df739196d2a54d44445bc499c80794a1487ecdf563a8c7d127506528b4",
+    "2026-10-07T11:04:55.439Z oracle live peg 9977bps": "aba5fd930c13c4c82d320706fa76f229e1c7e78607fed800f8c45e0e0581549e",
+    "2026-10-07T12:26:48.602Z oracle live peg 9957bps": "cabaf9d644f4194df58b45b2b3954bf1be3f2b87257b6257e24de00bb3ea87d7",
+    "2026-10-07T13:49:35.927Z oracle live peg 9987bps": "a19c8212251c42a751d9a6aff15aa8cd77204ef0ce4216c05ef287d6964361e5",
+    "2026-10-07T15:13:19.143Z oracle live peg 9948bps": "62bb0bf603064744cf30fb77a8b2a7ecc5d7618d9823acd9e19043fa37bb3f9d",
+    "2026-10-07T16:37:57.361Z oracle live peg 9891bps": "84340da700e8d95fd5e8d265245471f917a952d4e8e74865d1d65bc194605089",
+    "2026-10-07T18:01:09.529Z oracle live peg 9982bps": "d29f982d60d4c626bdb5e1b8ef99c46b5db66f99738c4204a897aab070f3bbee",
+    "2026-10-07T19:24:32.792Z oracle live peg 9995bps": "f27eb234d453394719f2a0b3924555957913b49e10046549d696f8336178a51d",
+    "2026-10-07T20:48:34.101Z oracle live peg 9963bps": "71c97507b825186991c8fe056151d0c402bfc6800f80f787f39a0861f9e25891",
+    "2026-10-07T22:11:39.627Z oracle live peg 9907bps": "9f889cbd6f109894cdf7411625e3c05412d3be00e3349dc74266f3d7ef7be9cf",
+    "2026-10-07T23:36:48.401Z oracle live peg 9952bps": "0eaa5f6ca5971ad571835db76a2e11c838009937700b42e72cbd9db653feeac8",
+    "2026-10-08T01:01:14.887Z oracle live peg 9934bps": "f8cae635d9ba58a6cd25f1533e6d68805809b7511b80be14ffa2b6825871aaf5",
+    "2026-10-08T02:24:25.676Z oracle live peg 9973bps": "7f232bf45b1b7b5c898cddd8162e6414904cebd4b04a601abe79a2a62bf8d463",
+    "2026-10-08T03:49:24.225Z oracle live peg 9957bps": "e7f2b26a4401e2d46926a3d0883256fc42286edabd75834b41e6352aada6f0fe",
+    "2026-10-08T05:12:41.469Z oracle live peg 9993bps": "95fd655769d43747f340f5385e5c34f715cd18a8818859f22f745086163d5f6d",
+    "2026-10-08T06:35:21.751Z oracle live peg 10029bps": "f4a6951af5fdd307ad41ff3943e8dc5c8d3cf779ec71bee5e751ee234184137f",
+    "2026-10-08T08:00:55.308Z oracle live peg 10025bps": "ba4383e410de0412898aea06cf5c089880dd841966839ce8268d97a9e54f4c71",
+    "2026-10-08T09:25:20.214Z oracle live peg 10037bps": "f37ace35441284c8603f24f8bc02b80f946a61ee9e23eed0fc7b50b8eb80a030",
+    "2026-10-08T10:48:57.419Z oracle live peg 10022bps": "e3c097d5e31b15fbb6c786e8051051cefe2f6800da96566f46eb752632d6bbee",
+    "2026-10-08T12:11:56.671Z oracle live peg 10036bps": "51fb3ba786e0dd8931e4beff1c76ecd30d33b6758d370dc73caf8aadb1abfb75",
+    "2026-10-08T13:38:37.084Z oracle live peg 10008bps": "732a4bd71ac00afabd2e1cc8ec93782832a0aa29636bf740dba821b97f0965c8",
+    "2026-10-08T15:01:30.212Z oracle live peg 10003bps": "854fb80fd3a3f4f830bfa3870773942219a1c69721a39dbb3ce9ba47309873e1",
+    "2026-10-08T16:22:53.289Z oracle live peg 10053bps": "9c7506396abd3805e8188811f52e5e70438ddf5e001bfbebc326e661a6b99c85",
+    "2026-10-08T17:44:40.026Z oracle live peg 9969bps": "7cf2cdbfaaeed78e249150cf4d7f89b3a91f3282dff1ac894ae490c374daaae3",
+    "2026-10-08T19:07:34.584Z oracle live peg 9972bps": "b3a5217b7c87f33dbb5e9b181f7ad23d005150fb727b257d363d1566ac9f8fb4",
+    "2026-10-08T20:30:28.767Z oracle live peg 9953bps": "bf2149b422dc78d23b369ae987f8b92fc0ca1d1dabbbc2e3a14511938e55e014",
+    "2026-10-08T21:54:09.849Z oracle live peg 9954bps": "0238c781a24b0ad4fd6cb626043485b89ff223ca1d9295dfc1fc613c60364140",
+    "2026-10-08T23:15:00.003Z oracle live peg 9958bps": "a15eb01b2a8bab134f46c30226c38c4e8b3bb88513831e7ed17150eaeaad564d",
+    "2026-10-09T00:36:00.516Z oracle live peg 9954bps": "b461e14c1cef0de3db4e0d19779b696b279d01050f534cebe04c13f9f0ee8e8d",
+    "2026-10-10T00:39:58.422Z oracle live peg 9967bps": "618c854c24e1b82d68616821de2dadd8412f79f59c50e6a34ccc647cea30828b",
+    "2026-10-11T20:50:50.315Z oracle live peg 9992bps": "d880235b42344b3935dbde323e16a9811608192a03877b4c7daa7ddfd738c540",
+    "2026-10-11T22:06:22.917Z oracle live peg 9981bps": "0ed2f8173c59241da4f481954db0e666fe9773bb34db2b5fa38238b814c6a59b",
+    "2026-10-12T01:42:55.137Z oracle live peg 9996bps": "5558e87322df7d762365aac555e8d9443f609919cbd9d715ee626c73882a6413",
+    "2026-10-12T03:10:53.829Z oracle live peg 9996bps": "27ecb18c68fbebb9ebaa8f0ace6541684552ddfa6fd795e86ba620b6467654f7",
+    "2026-10-12T10:46:19.113Z oracle live peg 9953bps": "ada0fa8764973f0076e6f124be55a31c35b3c94bd3de883914cdfe36ec65ee2f",
+    "2026-10-12T12:32:56.033Z oracle live peg 9984bps": "3a8cdf2b338b06802b502f29a77f9ba56cfad1c1b07609930e12ed6dcea263fc",
+    "2026-10-12T14:11:07.900Z oracle live peg 9977bps": "b2e0fbe6efef3a5fdad0b135f6968172ff509e0ddcf7c61f6205de4b5ab81b29",
+    "2026-10-12T15:40:55.243Z oracle live peg 9978bps": "63f5e675fc7fb34011a2e9717f5ccc2fd37c45994ad6f72806d3664d80d7e051",
+    "2026-10-12T18:15:48.173Z oracle live peg 9970bps": "8e7575781292a2ae736f07ce1ccab6b5ac6fe421ae1ddd4c8d690678cb2008b3",
+    "2026-10-12T19:35:28.816Z oracle live peg 10072bps": "c47e789606e3eaa73fc8efde9536105e7ce02078352c3fc2af81294ad4cc89ee",
+    "2026-10-12T21:07:33.524Z oracle live peg 9985bps": "3a90dd839fbbc81b1e5b78f200d105f7a1c5c159abb7d5ce04468c716d1c5a18",
+    "2026-10-12T22:25:37.549Z oracle live peg 10002bps": "ce37944bb6d441d7a08f07be2e8214c3af1021b71ba7cec32212ead8f1552868",
+    "2026-10-12T23:51:22.383Z oracle live peg 9997bps": "6d0ae558a211d37445ba6215407f83faf3163d7ebb944f99efd0cbe3b3c047a4",
+    "2026-10-13T02:53:36.860Z oracle live peg 10001bps": "e8a40635cb1f7fae9ae8dffa390dd6740e2fef5ecbdabb4d31b7de29907626e3",
+    "2026-10-13T04:15:59.143Z oracle live peg 9981bps": "f0dc3770f02f08d3a277278c31fafa9f8e69e8d24bf1c634d7aea3e3ea4cc925",
+    "2026-10-13T11:46:35.619Z oracle live peg 10050bps": "ea97797f57549dcb7840fa81f42f85ad1ad0b73ee14b142a02885316faf7d522",
+    "2026-10-13T13:20:29.441Z oracle live peg 10069bps": "5c61d4ce2f9234fd6b34c51a9f5a16372345610652f6e4f9514452152b098cc9",
+    "2026-10-13T14:37:11.658Z oracle live peg 9983bps": "21a22a807bca5ad88c42b128e64be481306d2059f25ad77fdff13f0291f34f5b",
+    "2026-10-13T16:02:32.666Z oracle live peg 10013bps": "dbf8256e50755dee38eebd990e242fd87e48db7d3dbe0726acc22e064edd9239",
+    "2026-10-13T17:29:55.939Z oracle live peg 10004bps": "ff254d2bd8d5c7fb36e5099b9e62d920022aac8a6895f23a398a817d4cdae0b0",
+    "2026-10-13T18:55:47.682Z oracle live peg 9996bps": "e2173d920d7629031e9018908d2fde3c28fb2a72e39f6282a4541100f9c5a278",
+    "2026-10-13T20:09:28.445Z oracle live peg 9983bps": "2a469f96461f23d0226f749449535391a1b036cbb39b0c3ccd178432ac86fb94",
+    "2026-10-13T21:26:21.213Z oracle live peg 9978bps": "87ffffde153828c55c624ad39980c7a7013e937f10b22dd1c50ff9f740810ada"
+  },
+  "script": {
+    "hash": "4e5423fefc28871aef53bd2ee85722c19af742e6b7a99d507e0ce2ac",
+    "address": "addr_test1wp89ggl7ls5gwxh02w7ja6zhytqe4a6zu6m6n82s0cxw9tq4j5tgr",
+    "poolNft": "4e5423fefc28871aef53bd2ee85722c19af742e6b7a99d507e0ce2ac706f6f6c",
+    "paramsCbor": "d8799fd8799f58205aa901119aeeda96d2075380ae0fc91c4907c217fefcca246452f9570eebf3e601ff9fd8799fd8799f4040ff1a004c4b40ffd8799fd8799f581ce5c5ae166089e4d907cabf8456dea8aebb76a2d5c65458c8e1e632ef46745553444378ff1a004c4b40ffffd8799f456465706567d8799f445553444d19251c1a05265c00ff18c81927100e19016d1903e8192328ffd8799f581cd8365e107288ee8c1e313505cf2c754386eef7c95b2cd75b1fa1dd939f46666565642d6146666565642d6246666565642d63ff02ff1a0f731400d8799f1a0036ee801a006ddd00ffff",
+    "seed": "5aa901119aeeda96d2075380ae0fc91c4907c217fefcca246452f9570eebf3e6#1",
+    "aikenApplyMatches": true
+  },
+  "params": {
+    "seed": {
+      "txHash": "5aa901119aeeda96d2075380ae0fc91c4907c217fefcca246452f9570eebf3e6",
+      "outputIndex": 1
+    },
+    "assets": [
+      {
+        "asset": {
+          "policyId": "",
+          "assetName": ""
+        },
+        "minPremium": "5000000"
+      },
+      {
+        "asset": {
+          "policyId": "e5c5ae166089e4d907cabf8456dea8aebb76a2d5c65458c8e1e632ef",
+          "assetName": "745553444378"
+        },
+        "minPremium": "5000000"
+      }
+    ],
+    "product": {
+      "productId": "6465706567",
+      "trigger": {
+        "coveredAsset": "5553444d",
+        "thresholdBps": "9500",
+        "windowMs": "86400000"
+      },
+      "baseRateBps": "200",
+      "riskMultBps": "10000",
+      "minDays": "14",
+      "maxDays": "365",
+      "maxSinglePolicyBps": "1000",
+      "maxUtilizationBps": "9000"
+    },
+    "oracle": {
+      "policyId": "d8365e107288ee8c1e313505cf2c754386eef7c95b2cd75b1fa1dd93",
+      "feeds": [
+        "666565642d61",
+        "666565642d62",
+        "666565642d63"
+      ],
+      "quorum": "2"
+    },
+    "claimGraceMs": "259200000",
+    "saleGuard": {
+      "waitingPeriodMs": "3600000",
+      "maxPriceAgeMs": "7200000"
+    }
+  }
+}

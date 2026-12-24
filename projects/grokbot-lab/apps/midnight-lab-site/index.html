@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Midnight Studio Hub — flagship homepage for Nocturne Messenger, Compact Atelier, Lace Connect, Auth Forge, Shield Board, Veil Pledge, Night Market, Sealed Invite, Proof Playground, Private Ballot, Veil Passport, and Agent Escrow. Dual-state privacy studios by @kshot9000. LOCAL-TRUE / CONNECT ONLY — not on-chain. Honest Preprod status: Compact compiled, local prove ready (hello+escrow), proof-server :6300 + prove-bridge :6399 optional soft-fail probes, hello DEPLOYED + callable on Preprod (live contract address)." />
+  <meta name="theme-color" content="#05070f" />
+  <meta name="author" content="@kshot9000 / Kshot3000" />
+  <title>Midnight Studio Hub — Flagship Labs · @kshot9000</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c1a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%237c9cff' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='2.5' fill='%2322d3ee'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="bg-scene" aria-hidden="true">
+    <canvas id="starfield" class="starfield" width="1" height="1"></canvas>
+    <div class="bg-aurora"></div>
+    <div class="bg-aurora bg-aurora-2"></div>
+    <div class="bg-nebula bg-nebula-a"></div>
+    <div class="bg-nebula bg-nebula-b"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-noise"></div>
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="orb orb-d"></div>
+  </div>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <a class="logo" href="#top" aria-label="Midnight Studio Hub home">Midnight<span>Hub</span></a>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">☰</button>
+    <nav id="site-nav" aria-label="Primary">
+      <a href="#studios">Studios</a>
+      <a href="#preprod">Preprod</a>
+      <a href="#compat">Compat</a>
+      <a href="#about">About</a>
+      <a href="#stack">Stack</a>
+      <a href="#tokens">NIGHT / DUST</a>
+      <a href="#start">Start</a>
+      <a href="#donate">Donate</a>
+      <a href="https://github.com/Kshot3000/Midnight-GrokBot-Agent" rel="noopener noreferrer">Repo</a>
+      <a href="https://x.com/kshot9000" rel="noopener noreferrer">@kshot9000</a>
+    </nav>
+    <button type="button" class="btn ghost small hub-cmd-btn" id="btn-open-palette" title="Command palette (Ctrl+K)">⌘K</button>
+    <span class="badge badge-hub" title="Flagship homepage">Studio Hub</span>
+  </header>
+
+  <aside class="donate-dock" aria-label="Always-visible donate">
+    <a class="dock-x" href="https://x.com/kshot9000" rel="noopener noreferrer">@kshot9000</a>
+    <span class="dock-sep" aria-hidden="true">·</span>
+    <button type="button" class="dock-copy" id="dock-copy-addr" title="Copy Cardano donation address">Donate ADA</button>
+  </aside>
+
+  <main id="main">
+    <div class="sr-only" id="live-region" aria-live="polite" aria-atomic="true"></div>
+
+    <section class="hero" id="top">
+      <div class="hero-shell hero-split">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Midnight lab · programmable privacy</p>
+          <h1>Build in the dark.<br>Prove it in public.</h1>
+          <p class="lede">Thirteen working studios for Compact, Lace, sealed markets, and dual-state privacy. Local-first. No fake chain claims.</p>
+          <div class="cta-row">
+            <a class="btn primary" href="#studios">Open the studios</a>
+            <a class="btn ghost" href="lace/">Connect Lace</a>
+            <a class="btn ghost" href="https://docs.midnight.network/" rel="noopener noreferrer">Midnight docs</a>
+          </div>
+          <p class="honesty" role="note">Educational browser apps. Pages is live. Not an on-chain deploy and not a DUST transfer.</p>
+        </div>
+        <figure class="hero-stage">
+          <img src="assets/horizon.jpg" alt="Midnight horizon: a cyan proof grid under a violet ring" width="1176" height="784" />
+        </figure>
+      </div>
+      <dl class="hub-stats" aria-label="Hub snapshot">
+          <div class="stat">
+            <dt>Studios</dt>
+            <dd id="stat-studios">13</dd>
+          </div>
+          <div class="stat">
+            <dt>Reachable locally</dt>
+            <dd id="stat-reachable">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Compat pins</dt>
+            <dd id="stat-pins">7</dd>
+          </div>
+          <div class="stat">
+            <dt>On-chain?</dt>
+            <dd class="stat-warn">No</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="studios" class="apps-section reveal" aria-labelledby="studios-heading">
+      <div class="section-head">
+        <h2 id="studios-heading">Studio gallery</h2>
+        <p class="muted">Beautiful cards for every shipped studio. Status probes sibling paths when you serve the assembled site — otherwise they stay honest about local-only.</p>
+      </div>
+
+      <div class="filter-bar" role="toolbar" aria-label="Filter studios">
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-filter="studio" aria-pressed="false">Studio</button>
+        <button type="button" class="chip" data-filter="connect" aria-pressed="false">Connect</button>
+        <button type="button" class="chip" data-filter="dual" aria-pressed="false">Dual-state</button>
+        <button type="button" class="chip" data-filter="stub" aria-pressed="false">Stub</button>
+        <button type="button" class="chip ghost-chip" id="btn-probe-status">Probe status</button>
+      </div>
+      <p class="probe-banner" id="probe-banner" role="status" aria-live="polite" hidden></p>
+
+      <div class="apps-grid" id="studios-grid">
+
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="nocturne/" data-id="nocturne">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">☾</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Nocturne Messenger Studio</h3>
+          <p>Private sealed DMs with real localStorage, multi-tab sync, and JSON export/import — envelope veil, commitment rail, selective reveal theater. Not a relay. Not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Studio · dual-state · messenger</span>
+            <span class="status-pill" data-status-for="nocturne" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="nocturne/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/nocturne-messenger" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="atelier/" data-id="atelier">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">{ }</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage lesson progress + multi-tab sync + export/import — not a Compact compiler / not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Compact Atelier</h3>
+          <p>Editable Compact snippets with real localStorage lesson progress, multi-tab sync, and JSON export/import. Explain panel + lint theater — not a Compact compiler.</p>
+          <div class="app-card-meta">
+            <span>Studio · Compact · explain panel</span>
+            <span class="status-pill" data-status-for="atelier" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="atelier/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/compact-atelier" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio connect" data-path="lace/" data-id="lace">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">⬡</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real Lace discover/connect when extension present — no transfers">CONNECT ONLY</span>
+            </div>
+          </div>
+          <h3>Lace Connect Studio</h3>
+          <p>Real Lace discover/connect — prefs, reconnect, balance refresh, health watch, error recovery actions + network-switch soft-clear. Kit 0.3.2 + connector API 4.0.1. No transfers.</p>
+          <div class="app-card-meta">
+            <span>Vite · kit 0.3.2 · real Lace connect</span>
+            <span class="status-pill" data-status-for="lace" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="lace/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/lace-connect-demo" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="auth/" data-id="auth">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">⚑</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Auth Forge Studio</h3>
+          <p>MPS-0029 attack journey, dual-rail threat meters, auth scorecard, forge theater, local bboard — real localStorage, multi-tab sync, JSON export/import. Not on-chain.</p>
+          <div class="app-card-meta">
+            <span>LOCAL-TRUE · journey · scorecard</span>
+            <span class="status-pill" data-status-for="auth" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="auth/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/auth-lab" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="board/" data-id="board">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">◎</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Shield Board</h3>
+          <p>Dual-state privacy bulletin with real localStorage, multi-tab sync, and JSON export/import — public commitments, private vault, selective disclose, MPS-0029-safe take-down. Not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Local dual-state · educational</span>
+            <span class="status-pill" data-status-for="board" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="board/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/shield-board" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="pledge/" data-id="pledge">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">✧</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Veil Pledge Studio</h3>
+          <p>Private tip jar &amp; pledge board with real localStorage, multi-tab sync, and JSON export/import — seal amounts, commit public hashes, prove thresholds without revealing exact tips. Not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Studio · dual-state · tip jar</span>
+            <span class="status-pill" data-status-for="pledge" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="pledge/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/veil-pledge" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="market/" data-id="market">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">▣</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Night Market Studio</h3>
+          <p>Sealed listings &amp; private bids with real localStorage, multi-tab sync, and JSON export/import — public titles + commitments; reserves and bid amounts in a vault; prove bid ≥ reserve without revealing either. Not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Studio · dual-state · marketplace</span>
+            <span class="status-pill" data-status-for="market" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="market/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/night-market" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+
+
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="ballot/" data-id="ballot">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">☑</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Private Ballot Studio</h3>
+          <p>Sealed polls &amp; private votes with real localStorage, multi-tab sync, and JSON export/import. Nullifiers stop double-votes; tally theater stays educational — not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Studio · dual-state · ballot</span>
+            <span class="status-pill" data-status-for="ballot" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="ballot/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/private-ballot" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="passport/" data-id="passport">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">◈</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Veil Passport Studio</h3>
+          <p>Confidential credentials with real localStorage, multi-tab sync, and JSON export/import. Seal claims, present a public surface, selective disclose, prove age ≥ N or membership ∈ set — not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Studio · dual-state · credentials</span>
+            <span class="status-pill" data-status-for="passport" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="passport/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/veil-passport" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="proof/" data-id="proof">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">π</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not a proof server / not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Proof Playground</h3>
+          <p>Visual ZK / circuit explainer with real localStorage history + witness presets, multi-tab sync, and JSON export/import. Simulated prove/verify — not a proof server.</p>
+          <div class="app-card-meta">
+            <span>Studio · circuits · prove theater</span>
+            <span class="status-pill" data-status-for="proof" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="proof/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/proof-playground" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="invite/" data-id="invite">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">✉</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Sealed Invite Studio</h3>
+          <p>Private RSVP with real localStorage, multi-tab sync, and JSON export/import — public event titles + commitments; capacity and guest identities in a vault; prove seats remain without revealing who. Not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Studio · dual-state · RSVP</span>
+            <span class="status-pill" data-status-for="invite" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="invite/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/sealed-invite" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="hello/" data-id="hello">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">◎</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real CLI/bridge ZK metrics — not on-chain">LOCAL prove</span>
+            </div>
+          </div>
+          <h3>Hello Studio</h3>
+          <p>Local ZK prove metrics for <code>hello.compact</code> <code>increment</code> — mirrors Escrow <code>#local-prove</code> via shared <code>@kshot/prove-metrics</code> (<code>last-prove.json</code> / prove-bridge <code>:6399</code> <code>POST /prove?contract=hello</code>). Educational — not on-chain.</p>
+          <div class="app-card-meta">
+            <span>hello · local ZK metrics</span>
+            <span class="status-pill" data-status-for="hello" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="hello/">Open studio</a>
+            <a class="btn ghost small" href="hello/#local-prove">Local prove</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/hello-studio" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+
+        <article class="app-card app-card-flagship reveal" data-tags="studio dual" data-path="escrow/" data-id="escrow">
+          <div class="app-card-top">
+            <div class="icon" aria-hidden="true">✦</div>
+            <div class="badge-stack">
+              <span class="badge badge-flagship">Studio</span>
+              <span class="badge badge-live" title="Real localStorage + multi-tab sync + export/import — not on-chain">LOCAL-TRUE</span>
+            </div>
+          </div>
+          <h3>Agent Escrow Studio</h3>
+          <p>Role theater (Client / Agent / Approver) with real localStorage, multi-tab sync, JSON export/import, and optional local ZK prove metrics via shared <code>@kshot/prove-metrics</code> (<code>last-prove.json</code> / prove-bridge <code>:6399</code>, path selector) — dual-state proof panes, visual timeline. Educational state machine — not on-chain.</p>
+          <div class="app-card-meta">
+            <span>Role theater · dual-state UX</span>
+            <span class="status-pill" data-status-for="escrow" aria-live="polite">Unchecked</span>
+          </div>
+          <div class="app-card-actions">
+            <a class="btn primary small" href="escrow/">Open studio</a>
+            <a class="btn ghost small" href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/tree/main/apps/agent-escrow-stub" rel="noopener noreferrer">Source</a>
+          </div>
+        </article>
+      </div>
+      <p class="muted status-legend" id="status-legend">
+        Status = HTTP probe of sibling paths on <em>this</em> origin (assembled Pages build or multi-app local serve).
+        Serving only <code>midnight-lab-site/</code> will correctly show Not found — that is honest, not broken.
+      </p>
+    </section>
+
+
+    <section id="preprod" class="panel preprod-panel reveal" aria-labelledby="preprod-heading">
+      <div class="section-head tight">
+        <h2 id="preprod-heading">Compact · proof-server · Preprod <span class="badge badge-research">honest status</span></h2>
+        <p class="muted">
+          Honest Preprod lab status.
+          <strong>Compiled yes</strong> · local prove ready (hello + escrow) ·
+          proof-server local health optional ·
+          <strong>hello DEPLOYED on Preprod</strong> — live contract address below (call only after tx confirm).
+        </p>
+      </div>
+
+      <div class="preprod-grid" role="list">
+        <article class="preprod-card" role="listitem" data-preprod-item="compact">
+          <div class="preprod-card-top">
+            <h3>Compact hello + escrow</h3>
+            <span class="status-pill is-ok" id="preprod-compact-pill">Compiled</span>
+          </div>
+          <p class="muted">
+            Real artifacts: <code>hello-midnight/out</code> +
+            <code>agent-escrow</code> managed (Compact <strong>0.31.1</strong>,
+            12 impure circuits). Off-chain only — not a chain submit.
+          </p>
+          <ul class="preprod-meta">
+            <li>CLI: <code>npm run compact:hello</code> / <code>compact:escrow</code></li>
+            <li>Package: <code>@kshot/preprod-hello-stub</code></li>
+          </ul>
+        </article>
+
+        <article class="preprod-card" role="listitem" data-preprod-item="proof">
+          <div class="preprod-card-top">
+            <h3>Proof-server</h3>
+            <span class="status-pill is-checking" id="preprod-proof-pill">Optional check</span>
+          </div>
+          <p class="muted">
+            Local <code>:6300</code> (image <strong>8.1.0</strong>). Browser probe is optional and
+            may fail on Pages / CORS / remote hosts — that does <em>not</em> mean the box server is down.
+          </p>
+          <div class="preprod-actions">
+            <button type="button" class="btn ghost small" id="btn-probe-proof">Probe localhost:6300</button>
+            <span class="muted small" id="preprod-proof-detail">Not probed yet</span>
+          </div>
+        </article>
+
+        <article class="preprod-card" role="listitem" data-preprod-item="prove-bridge">
+          <div class="preprod-card-top">
+            <h3>Prove-bridge</h3>
+            <span class="status-pill is-checking" id="preprod-bridge-pill">Optional check</span>
+          </div>
+          <p class="muted">
+            Local CORS bridge <code>:6399</code> for Studio <code>#local-prove</code>
+            (hello + escrow via shared <code>@kshot/prove-metrics</code>). Soft-fails when down —
+            expected on Pages / remote hosts. <strong>NOT on-chain.</strong>
+          </p>
+          <div class="preprod-actions">
+            <button type="button" class="btn ghost small" id="btn-probe-bridge">Probe localhost:6399</button>
+            <span class="muted small" id="preprod-bridge-detail">Not probed yet</span>
+          </div>
+        </article>
+
+        <article class="preprod-card" role="listitem" data-preprod-item="local-prove">
+          <div class="preprod-card-top">
+            <h3>Local prove ready</h3>
+            <span class="status-pill is-ok" id="preprod-prove-pill">hello + escrow</span>
+          </div>
+          <p class="muted">
+            Off-chain ZK against proof-server <code>:6300</code> via prove-bridge <code>:6399</code> —
+            <strong>hello</strong> <code>increment</code> and
+            <strong>agent-escrow</strong> multi-circuit lifecycle
+            (synthetic client/agent/approver secrets).
+            <strong>Not on-chain.</strong>
+          </p>
+          <ul class="preprod-meta">
+            <li>CLI: <code>npm run prove:hello-local</code></li>
+            <li>CLI: <code>npm run prove:escrow-local</code> (path=happy default)</li>
+            <li>All 12 impure: <code>npm run prove:escrow-all</code></li>
+            <li>Studio: <a href="hello/#local-prove">Hello Studio <code>#local-prove</code></a> · <a href="escrow/#local-prove">Escrow <code>#local-prove</code></a> · shared <code>@kshot/prove-metrics</code> · prove-bridge <code>:6399</code> — still NOT on-chain</li>
+          </ul>
+        </article>
+
+        <article class="preprod-card" role="listitem" data-preprod-item="deploy">
+          <div class="preprod-card-top">
+            <h3>Preprod hello — live</h3>
+            <span class="status-pill is-ok" id="preprod-deploy-pill">Deployed</span>
+          </div>
+          <p class="muted">
+            On-chain hello confirmed on Midnight <strong>Preprod</strong>.
+            On-chain <code>increment</code> CONFIRMED (greetings 0→1). CLI: <code>stub:call-preprod</code>. Brand: donate ADA + @kshot9000.
+          </p>
+          <ul class="preprod-meta" id="preprod-deploy-meta">
+            <li>Contract: <code id="preprod-contract-addr" title="Preprod contract address">bfbe9b7b17f23bf85513d3d2b05f7a020c2ffd836b22f50a0097d7530e6d87f9</code></li>
+            <li>Deploy tx: <code id="preprod-deploy-tx" title="Deploy transaction id">0091f8c7ef78f37583a2fc34505425d53e36bad0cd6f655d13e69ce37b411fae4f</code></li>
+            <li>Call tx (increment): <code id="preprod-call-tx" title="Confirmed increment call">0095c40235431eb47fb75be8480c56c29a2878a05282dfd20884419c24593b5c8b</code> · greetings 0→1 · block 2739171</li>
+            <li>Docs: <a href="https://github.com/Kshot3000/Midnight-GrokBot-Agent/blob/main/docs/PREPROD-HELLO-DEPLOY.md" rel="noopener noreferrer">PREPROD-HELLO-DEPLOY.md</a></li>
+            <li>Explorers: <a href="https://midnightexplorer.com" rel="noopener noreferrer">midnightexplorer</a> · <a href="https://midnight.subscan.io" rel="noopener noreferrer">subscan</a></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="preprod-actions preprod-live-row">
+        <button type="button" class="btn ghost small" id="btn-probe-live-labs">Probe live labs (:6300 + :6399)</button>
+        <span class="muted small" id="preprod-live-detail">Optional — soft-fails on Pages / CORS / when services are down</span>
+      </div>
+
+      <aside class="preprod-honesty" role="note">
+        <strong>Honest bar:</strong> Compact compiled <em>yes</em> · local prove
+        <em>ready (hello + escrow multi-circuit)</em> · proof-server <code>:6300</code> + prove-bridge <code>:6399</code>
+        <em>optional live probes (soft-fail)</em> · hello <em>DEPLOYED on Preprod</em>
+        (contract <code>bfbe9b7b…87f9</code>) · on-chain call only after tx confirm.
+        Brand: donate ADA + <a href="https://x.com/kshot9000" rel="noopener noreferrer">@kshot9000</a>.
+      </aside>
+    </section>
+
+    <section id="compat" class="panel compat-panel reveal" aria-labelledby="compat-heading">
+      <div class="section-head tight">
+        <h2 id="compat-heading">Compat Matrix Explorer <span class="badge badge-research">Sep 2026 research</span></h2>
+        <p class="muted">Interactive pins from lab research — <strong>always verify</strong> against the official Midnight compatibility matrix before deploying.</p>
+      </div>
+
+      <div class="compat-controls">
+        <label class="compat-search-label" for="compat-search">
+          <span class="sr-only">Search pins</span>
+          <input type="search" id="compat-search" placeholder="Filter pins (e.g. compact, wallet, proof)…" autocomplete="off" />
+        </label>
+        <div class="filter-bar compact-filters" role="toolbar" aria-label="Compat categories">
+          <button type="button" class="chip is-active" data-compat-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-compat-filter="toolchain" aria-pressed="false">Toolchain</button>
+          <button type="button" class="chip" data-compat-filter="runtime" aria-pressed="false">Runtime</button>
+          <button type="button" class="chip" data-compat-filter="wallet" aria-pressed="false">Wallet</button>
+        </div>
+      </div>
+
+      <div class="compat-grid" id="compat-grid" role="list"></div>
+
+      <aside class="compat-detail" id="compat-detail" aria-live="polite">
+        <p class="muted">Select a pin to see notes. These are <strong>research pins</strong>, not a substitute for docs.midnight.network.</p>
+      </aside>
+
+      <p class="muted compat-note">
+        Source of truth:
+        <a href="https://docs.midnight.network/getting-started/installation" rel="noopener noreferrer">installation / matrix docs</a>
+        · Never treat these pins as a substitute for the official matrix.
+      </p>
+    </section>
+
+    <section id="about" class="panel reveal">
+      <h2>What is Midnight?</h2>
+      <p>
+        Midnight is a fourth-generation blockchain designed for
+        <strong>programmable privacy</strong>: developers write smart contracts in
+        <strong>Compact</strong>, which compiles to TypeScript/JavaScript bindings and
+        zero-knowledge circuits. Public ledger state stays on-chain; private state can
+        remain local to the client, with selective disclosure when required.
+      </p>
+      <ul class="bullets">
+        <li>Hybrid UTXO + account-style contract updates in atomic steps</li>
+        <li>Dual-state ledger: public on-chain state ↔ local private state via ZK proofs</li>
+        <li>Built for real-world regulated workflows without exposing all data by default</li>
+      </ul>
+      <p class="muted">
+        Source of truth:
+        <a href="https://midnight.network/" rel="noopener noreferrer">midnight.network</a>
+        ·
+        <a href="https://docs.midnight.network/" rel="noopener noreferrer">docs.midnight.network</a>
+      </p>
+    </section>
+
+    <section id="stack" class="grid-3">
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">◈</div>
+        <h3>Compact</h3>
+        <p>
+          Strongly typed contract language for Midnight. Declares public ledger fields,
+          circuits for proven transitions, and witnesses for private client data.
+        </p>
+        <a href="https://docs.midnight.network/compact" rel="noopener noreferrer">Compact docs →</a>
+        · <a href="nocturne/">Open Nocturne Messenger →</a>
+        · <a href="atelier/">Open Compact Atelier →</a>
+      </article>
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">⬡</div>
+        <h3>Lace wallet</h3>
+        <p>
+          Browser wallet used with Midnight DApps. Connect via the official DApp connector API;
+          point local proof generation at your proof server when developing.
+        </p>
+        <a href="https://docs.midnight.network/api-reference/dapp-connector" rel="noopener noreferrer">Connector API →</a>
+      </article>
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">✦</div>
+        <h3>This hub</h3>
+        <p>
+          Repo layout under <code>apps/</code> and <code>contracts/</code> — flagship Studio Hub plus
+          commented Compact skeletons. Compile only after installing the official toolchain.
+        </p>
+        <a href="https://github.com/Kshot3000/Midnight-GrokBot-Agent" rel="noopener noreferrer">Open repo →</a>
+      </article>
+    </section>
+
+    <section id="tokens" class="panel reveal">
+      <h2>NIGHT &amp; DUST (high-level)</h2>
+      <div class="token-grid">
+        <div class="token-chip">
+          <h3>NIGHT</h3>
+          <p>
+            Native <strong>unshielded</strong> utility / governance token. Registered NIGHT
+            holdings generate the DUST resource used for fees. Testnets use <strong>tNIGHT</strong>
+            from the faucet.
+          </p>
+        </div>
+        <div class="token-chip">
+          <h3>DUST</h3>
+          <p>
+            <strong>Shielded, non-transferable</strong> network resource consumed to pay
+            transaction fees. Regenerates over time from registered NIGHT (test: <strong>tDUST</strong>).
+          </p>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:1rem">
+        Details:
+        <a href="https://midnight.network/night" rel="noopener noreferrer">NIGHT overview</a>
+        ·
+        <a href="https://docs.midnight.network/guides/acquire-tokens" rel="noopener noreferrer">Acquire tokens / faucet guide</a>
+        ·
+        <a href="https://docs.midnight.network/glossary" rel="noopener noreferrer">Glossary</a>
+      </p>
+    </section>
+
+    <section id="start" class="panel reveal">
+      <h2>Start building</h2>
+      <ol class="steps">
+        <li>
+          Install Compact + proof server from the
+          <a href="https://docs.midnight.network/getting-started/installation" rel="noopener noreferrer">official installation guide</a>
+          (pin versions from the compatibility matrix — see <a href="#compat">Compat Explorer</a>).
+        </li>
+        <li>
+          Install <a href="https://www.lace.io/" rel="noopener noreferrer">Lace</a>, select the Midnight network
+          (e.g. Preprod for test work), and fund with faucet tNIGHT → generate tDUST.
+        </li>
+        <li>
+          Explore <code>contracts/hello-midnight/hello.compact</code> in this repo, then follow an
+          official tutorial such as the
+          <a href="https://docs.midnight.network/tutorials/leaderboard/overview" rel="noopener noreferrer">privacy-preserving leaderboard DApp</a>.
+        </li>
+        <li>
+          Serve this Studio Hub locally:
+          <code>cd apps/midnight-lab-site &amp;&amp; python3 -m http.server 5173</code>
+        </li>
+        <li>
+          <strong>Lace Connect</strong> — <code>npm run dev:lace-demo</code> → http://localhost:5174
+          (Pages path <code>/lace/</code> when Actions enabled).
+        </li>
+        <li>
+          <strong>Auth Forge</strong> — <code>cd apps/auth-lab &amp;&amp; python3 -m http.server 5176</code>
+        </li>
+        <li>
+          <strong>Shield Board</strong> — <code>cd apps/shield-board &amp;&amp; python3 -m http.server 5177</code>
+        </li>
+        <li>
+          <strong>Veil Pledge</strong> — <code>cd apps/veil-pledge &amp;&amp; python3 -m http.server 5179</code>
+        </li>
+        <li>
+          <strong>Night Market</strong> — <code>cd apps/night-market &amp;&amp; python3 -m http.server 5180</code>
+        </li>
+        <li>
+          <strong>Sealed Invite</strong> — <code>cd apps/sealed-invite &amp;&amp; python3 -m http.server 5181</code>
+        </li>
+        <li>
+          <strong>Private Ballot</strong> — <code>cd apps/private-ballot &amp;&amp; python3 -m http.server 5183</code>
+        </li>
+        <li>
+          <strong>Veil Passport</strong> — <code>cd apps/veil-passport &amp;&amp; python3 -m http.server 5184</code>
+        </li>
+        <li>
+          <strong>Compact Atelier</strong> — <code>cd apps/compact-atelier &amp;&amp; python3 -m http.server 5185</code>
+        </li>
+        <li>
+          <strong>Nocturne Messenger</strong> — <code>cd apps/nocturne-messenger &amp;&amp; python3 -m http.server 5186</code>
+        </li>
+
+        <li>
+          <strong>Proof Playground</strong> — <code>cd apps/proof-playground &amp;&amp; python3 -m http.server 5182</code>
+        </li>
+
+        <li>
+          <strong>Agent Escrow</strong> — <code>cd apps/agent-escrow-stub &amp;&amp; python3 -m http.server 5175</code>
+        </li>
+      </ol>
+      <p class="muted">
+        GitHub Pages is live from the <code>gh-pages</code> branch. Actions workflow deploy is still optional.
+      </p>
+    </section>
+
+    <section id="links" class="panel links reveal">
+      <h2>Official links</h2>
+      <ul>
+        <li><a href="https://midnight.network/" rel="noopener noreferrer">midnight.network</a></li>
+        <li><a href="https://docs.midnight.network/" rel="noopener noreferrer">Developer docs</a></li>
+        <li><a href="https://docs.midnight.network/compact" rel="noopener noreferrer">Compact language</a></li>
+        <li><a href="https://docs.midnight.network/getting-started/installation" rel="noopener noreferrer">Install toolchain</a></li>
+        <li><a href="https://docs.midnight.network/api-reference/dapp-connector" rel="noopener noreferrer">DApp connector API</a></li>
+        <li><a href="https://github.com/midnightntwrk" rel="noopener noreferrer">midnightntwrk on GitHub</a></li>
+      </ul>
+    </section>
+
+    <section id="donate" class="panel donate reveal">
+      <h2>Support the lab</h2>
+      <p>Cardano (ADA) donations keep the 24/7 Midnight Studio Hub going.</p>
+      <div class="addr-box">
+        <code id="donation-addr">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code>
+        <button type="button" id="copy-addr" class="btn ghost small">Copy</button>
+      </div>
+      <p class="status-line" id="donate-status" role="status"></p>
+      <p class="muted">
+        Follow <a href="https://x.com/kshot9000" rel="noopener noreferrer">@kshot9000</a> on X
+        · <a href="https://nightdream.xyz" rel="noopener noreferrer">nightdream.xyz</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <strong>Midnight Studio Hub</strong>
+      <span> · MIT · by <a href="https://x.com/kshot9000" rel="noopener noreferrer">@kshot9000</a></span>
+      <span> · <a href="https://nightdream.xyz" rel="noopener noreferrer">nightdream.xyz</a></span>
+      <span> · <a href="https://github.com/Kshot3000/Midnight-GrokBot-Agent" rel="noopener noreferrer">GitHub</a></span>
+    </div>
+    <div class="footer-donate">
+      <span>Donate ADA:</span>
+      <code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code>
+    </div>
+    <p class="disclaimer">
+      Not affiliated with the Midnight Foundation. Facts link to official docs; verify versions before mainnet use.
+      Local educational stubs — not on-chain. The assembled Pages site is live; each studio is served from its own path.
+    </p>
+  </footer>
+
+  <script src="main.js"></script>
+
+  <div class="cmd-palette" id="cmd-palette" role="dialog" aria-modal="true" aria-labelledby="cmd-title" hidden>
+    <div class="cmd-card">
+      <div class="cmd-head">
+        <h3 id="cmd-title">Jump to studio</h3>
+        <span class="muted small"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> · <kbd>Esc</kbd> closes</span>
+      </div>
+      <label class="sr-only" for="cmd-input">Filter studios</label>
+      <input id="cmd-input" type="search" placeholder="Jump to a studio, donate, or compat…" autocomplete="off" />
+      <ul class="cmd-list" id="cmd-list" role="listbox" aria-label="Studios"></ul>
+      <p class="muted small cmd-foot">Local stubs only · not on-chain · @kshot9000</p>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,50 @@
+/*
+ * transfer-bounds-sample.compact
+ *
+ * Source-only correction of the transfer sample on the Test and debug page.
+ * Upstream: https://github.com/midnightntwrk/midnight-docs/issues/1487
+ *
+ * The published sample uses top-level const, Bytes<32>{}, and a ledger write
+ * without disclose(). Those do not compile on Compact ~0.31.1 / language ~0.23.
+ * This file follows https://docs.midnight.network/compact/reference/writing
+ * and https://docs.midnight.network/compact/reference/explicit-disclosure.
+ *
+ * LOCAL-TRUE. Not compiled or deployed. Does not invent APIs and does not
+ * claim a public indexer or node fix.
+ *
+ * Pins: Compact ~0.31.1 / language ~0.23, midnight-js 4.1.1,
+ * DApp Connector 4.0.1, proof-server 8.1.0.
+ * Official docs only: https://docs.midnight.network/
+ *
+ * Built by @kshot9000 https://x.com/kshot9000
+ * Email: @kshot9000
+ * Cardano donation: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+ * Teams: @midnightntwrk @MidnightNtwrk @midnightfdn @Cardano @InputOutputHK @cardano-foundation
+ */
+
+pragma language_version 0.23;
+
+import CompactStandardLibrary;
+
+export ledger balance: Uint<64>;
+
+constructor() {
+  balance = 0;
+}
+
+/**
+ * Bounds-checked transfer. Constants are local to the circuit.
+ * Empty-bytes check uses pad, not an invalid Bytes constructor.
+ * Ledger write of the argument uses disclose().
+ */
+export circuit transfer(recipient: Bytes<32>, amount: Uint<64>): [] {
+  const MAX_AMOUNT: Uint<64> = 1000000;
+  const MIN_AMOUNT: Uint<64> = 1;
+
+  assert(amount >= MIN_AMOUNT, "Amount too small");
+  assert(amount <= MAX_AMOUNT, "Amount exceeds maximum");
+  assert(balance >= amount, "Insufficient funds");
+  assert(recipient != pad(32, ""), "Invalid recipient");
+
+  balance = disclose(balance - amount);
+}

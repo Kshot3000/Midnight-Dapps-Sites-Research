@@ -1,0 +1,26 @@
+# Keys and secrets — never commit
+*.seed
+*.key
+*.pem
+keystore/
+secrets/
+.env
+.env.*
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Tooling
+coverage/
+*.tsbuildinfo
+
+# Also ignore a stray node_modules symlink/file (a symlink slipped in via PR #46)
+node_modules

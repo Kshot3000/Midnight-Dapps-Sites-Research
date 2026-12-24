@@ -1,0 +1,10 @@
+Midnight Prover site
+Copyright 2026 kshot (Kshot3000)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+No font files are bundled in this repository; font names referenced in CSS
+resolve to fonts on the visitor's system and remain the property of their
+respective owners. "Midnight" and related names and marks belong to their
+respective owners; this is an independent community project and the Apache-2.0
+license for this repository grants no trademark rights.

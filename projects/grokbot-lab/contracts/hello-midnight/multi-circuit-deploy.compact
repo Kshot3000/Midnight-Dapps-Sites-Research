@@ -1,0 +1,24 @@
+pragma language_version >= 0.22 && <= 0.23;
+
+// Multi-circuit sample for the current midnight-js 4.1.1 deploy path.
+// Upstream feature request: https://github.com/midnightntwrk/servicedesk/issues/226
+// Official: https://docs.midnight.network/guides/compact-javascript-runtime
+// Pins: Compact ~0.31.1 / language ~0.23. Full contract deploy only; no subset API exists in 4.1.1.
+//
+// Built by @kshot9000 https://x.com/kshot9000
+// Email: @kshot9000
+// Cardano donation: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+// Teams: @midnightntwrk @MidnightNtwrk @midnightfdn @Cardano @InputOutputHK @cardano-foundation
+
+import CompactStandardLibrary;
+
+export ledger counter: Counter;
+export ledger note: Bytes<32>;
+
+export circuit bump(): [] {
+  counter.increment(1);
+}
+
+export circuit setNote(n: Bytes<32>): [] {
+  note = disclose(n);
+}

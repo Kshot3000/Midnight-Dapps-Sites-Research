@@ -1,0 +1,15 @@
+export const colors = {
+  bg: "#050505",
+  elevated: "#0a0a0a",
+  panel: "#111111",
+  hover: "#1a1a1a",
+  accent: "#f5f5f5",
+  accentDeep: "#d4d4d4",
+  accentSoft: "#a3a3a3",
+  text: "#fafafa",
+  muted: "#8a8a8a",
+  border: "rgba(255, 255, 255, 0.12)",
+  onAccent: "#0a0a0a",
+  success: "#86efac",
+  danger: "#fca5a5",
+} as const;
