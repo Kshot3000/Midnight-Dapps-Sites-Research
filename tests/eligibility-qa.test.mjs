@@ -50,13 +50,13 @@ test("the brief names every exported circuit and witness, and the attribute stay
   const pure = [...source.matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
   const witnesses = [...source.matchAll(/^witness (\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(impure, ["issue", "revoke", "advanceEpoch", "presentEligibility"]);
-  assert.equal(pure.length, 3);
+  assert.deepEqual(pure, ["issuerKey", "credentialCommitment", "credentialLeaf", "requestKey"]);
   for (const name of [...impure, ...pure, ...witnesses]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("4 impure circuits"));
   assert.ok(witnesses.includes("holderAttribute"));
   const signature = source.match(/^export circuit presentEligibility\(([^)]*)\)/m)[1];
   assert.doesNotMatch(signature, /attribute/i, "the attribute must not be a circuit argument");
-  for (const tag of ["eligibility:issuer:v1", "eligibility:credential:v1", "eligibility:leaf:v1"]) {
+  for (const tag of ["eligibility:issuer:v1", "eligibility:credential:v1", "eligibility:leaf:v1", "eligibility:request:v1"]) {
     assert.ok(source.includes('"' + tag + '"'), tag + " domain tag");
     assert.ok(content.includes(tag));
   }
@@ -112,5 +112,10 @@ test("the eligibility surfaces still carry the lines the brief cites, byte-exact
   assert.equal(/^\| F1 \| High \| `apps\/eligibility\/contract\/eligibility\.compact:35, 106-124`/m.test(content), f1Open);
   // F3 stays open while the README still calls GROK-24 "still queued".
   const f3Open = readme.includes("still queued");
+  // The fix holds only while the recorded key comes from the threshold the circuit compares.
+  const present = contract().slice(contract().indexOf("export circuit presentEligibility("));
+  assert.match(present, /disclose\(requestKey\(siteId, threshold, nonce\)\)/);
+  assert.match(present, /attribute >= threshold/);
+  assert.match(present, /acceptedRequests\.insert\(request\)/);
   assert.equal(/^\| F3 \| Low \| `apps\/eligibility\/README\.md:7, 59`/m.test(content), f3Open);
 });
