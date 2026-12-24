@@ -4,12 +4,12 @@
 // register one credential binding the holder's attested attribute (30)
 // with expiry epoch 1, confirms a presentation against a threshold the
 // attribute does NOT meet (31) is rejected by the contract's threshold
-// assert, has the holder answer a fresh off-chain relying-site challenge
-// with a proof-backed `presentEligibility` at the public threshold 21,
+// assert, has the holder answer a fresh off-chain relying-site request
+// with a proof-backed `presentEligibility` at the site's threshold 21,
 // advances the issuer epoch past the expiry, confirms a second present
 // is rejected by the contract's expiry assert, then verifies — by
 // reading the contract state back through the Midnight-hosted Preview
-// indexer — that only the in-threshold, in-window challenge was
+// indexer — that only the in-threshold, in-window request was
 // accepted, and the epoch advanced. The attribute itself is a witness:
 // it never appears in any circuit argument, transaction, or this output.
 //
@@ -37,6 +37,9 @@
 //   cd ../node_modules/@midnight-ntwrk && rm -rf compact-runtime &&
 //   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
 // (the NightPass / Silent Gavel live worktrees carry the same symlink.)
+//
+// NOT YET RUN in this form: the recorded 2026-11-29 run used the earlier
+// contract, before each answer was bound to the site and threshold.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
@@ -76,6 +79,7 @@ import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-pri
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/eligibility/contract/index.js';
+import { createRequest, isAnswered, requestKeyOf } from '../src/site-request.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -221,6 +225,7 @@ async function main() {
   const ATTRIBUTE = 30n;
   const THRESHOLD_PASS = 21n;
   const THRESHOLD_FAIL = 31n;
+  const SITE = 'https://shop.example'; // Made-up relying site.
   results.attestedAttribute = String(ATTRIBUTE);
   results.thresholdPass = String(THRESHOLD_PASS);
   results.thresholdFail = String(THRESHOLD_FAIL);
@@ -253,13 +258,13 @@ async function main() {
 
   // A presentation against a threshold the attested attribute does NOT
   // meet must be rejected by the contract's threshold assert when the
-  // circuit executes, so no transaction is submitted and the challenge
+  // circuit executes, so no transaction is submitted and the request
   // is not consumed.
-  const highChallenge = nonzeroRandom();
-  results.highThresholdChallenge = hex(highChallenge);
+  const highRequest = await createRequest(SITE, THRESHOLD_FAIL);
+  results.highThresholdRequest = hex(requestKeyOf(highRequest));
   const th0 = performance.now();
   try {
-    await deployed.callTx.presentEligibility(highChallenge, THRESHOLD_FAIL, EXPIRY_EPOCH);
+    await deployed.callTx.presentEligibility(highRequest.siteId, highRequest.threshold, highRequest.nonce, EXPIRY_EPOCH);
     throw new Error('above-threshold present unexpectedly succeeded');
   } catch (e) {
     if (String(e?.message ?? e).includes('unexpectedly succeeded')) throw e;
@@ -269,13 +274,13 @@ async function main() {
     log(`above-threshold present rejected as required: ${results.highThresholdError}`);
   }
 
-  // Fresh relying-site challenge, generated off-chain for this run only.
-  const challenge = nonzeroRandom();
-  results.challenge = hex(challenge);
-  log(`challenge generated off-chain: ${results.challenge}`);
+  // Fresh relying-site request, generated off-chain for this run only.
+  const request = await createRequest(SITE, THRESHOLD_PASS);
+  results.request = hex(requestKeyOf(request));
+  log(`request generated off-chain: ${results.request}`);
 
   const { out: presentTx, ms: presentMs } = await timed('presentEligibility (holder proof, threshold met)', () =>
-    deployed.callTx.presentEligibility(challenge, THRESHOLD_PASS, EXPIRY_EPOCH),
+    deployed.callTx.presentEligibility(request.siteId, request.threshold, request.nonce, EXPIRY_EPOCH),
   );
   results.steps.presentMs = presentMs;
   results.presentTxId = presentTx.public.txId;
@@ -284,7 +289,7 @@ async function main() {
 
 
   // Advance the issuer epoch past the credential's expiry (two advances:
-  // epoch 0 -> 2, expiry is 1), then a second present with a FRESH challenge
+  // epoch 0 -> 2, expiry is 1), then a second present with a FRESH request
   // must be rejected by the contract's expiry assert. The rejection happens
   // when the circuit executes, so no transaction is submitted.
   const { ms: advanceMs } = await timed('advanceEpoch x2 (issuer)', async () => {
@@ -294,11 +299,11 @@ async function main() {
   });
   results.steps.advanceEpochMs = advanceMs;
 
-  const expiredChallenge = nonzeroRandom();
-  results.expiredChallenge = hex(expiredChallenge);
+  const expiredRequest = await createRequest(SITE, THRESHOLD_PASS);
+  results.expiredRequest = hex(requestKeyOf(expiredRequest));
   const t0 = performance.now();
   try {
-    await deployed.callTx.presentEligibility(expiredChallenge, THRESHOLD_PASS, EXPIRY_EPOCH);
+    await deployed.callTx.presentEligibility(expiredRequest.siteId, expiredRequest.threshold, expiredRequest.nonce, EXPIRY_EPOCH);
     throw new Error('expired present unexpectedly succeeded');
   } catch (e) {
     if (String(e?.message ?? e).includes('unexpectedly succeeded')) throw e;
@@ -309,7 +314,7 @@ async function main() {
   }
 
   // Verify through the hosted indexer: the finalized contract state must
-  // show this exact challenge in acceptedChallenges.
+  // show this exact request in acceptedRequests.
   const { ms: verifyMs } = await timed('indexer verification', async () => {
     const deadline = Date.now() + 300_000;
     for (;;) {
@@ -318,12 +323,12 @@ async function main() {
         if (read.contractState.era !== 'v9') throw new Error(`expected ledger 9 state, got ${read.contractState.era}`);
         const data = read.contractState.deserialize({ v9: ContractState }).data;
         const state = ledger(data);
-        if (state.acceptedChallenges.member(challenge)) {
-          if (state.acceptedChallenges.member(expiredChallenge)) {
-            throw new Error('expired challenge was accepted on-chain — expiry gate failed');
+        if (isAnswered(state, request)) {
+          if (isAnswered(state, expiredRequest)) {
+            throw new Error('expired request was accepted on-chain — expiry gate failed');
           }
-          if (state.acceptedChallenges.member(highChallenge)) {
-            throw new Error('above-threshold challenge was accepted on-chain — threshold gate failed');
+          if (isAnswered(state, highRequest)) {
+            throw new Error('above-threshold request was accepted on-chain — threshold gate failed');
           }
           results.verifiedAtBlockHeight = String(read.blockHeight ?? '');
           results.issuedCount = String(state.issuedCount);
@@ -332,7 +337,7 @@ async function main() {
           return;
         }
       }
-      if (Date.now() > deadline) throw new Error('challenge not visible in indexer contract state within 300 s');
+      if (Date.now() > deadline) throw new Error('request not visible in indexer contract state within 300 s');
       await new Promise((r) => setTimeout(r, 10_000));
     }
   });
@@ -341,7 +346,7 @@ async function main() {
   results.finishedAt = new Date().toISOString();
   const outPath = process.env.ELIGIBILITY_RESULTS ?? path.join(here, 'live-run-results.json');
   writeFileSync(outPath, JSON.stringify(results, null, 2));
-  log(`VERIFIED: in-threshold challenge accepted on Preview, above-threshold and expired challenges absent; results written to ${outPath}`);
+  log(`VERIFIED: in-threshold request answered on Preview, above-threshold and expired requests absent; results written to ${outPath}`);
   await provider.stop();
 }
 

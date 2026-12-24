@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DarkLaunch — A token launchpad for Midnight</title>
+  <meta name="description" content="Explore the plan for token genesis, distribution and vesting on Midnight. DarkLaunch is in development on test networks first.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="motion.js"></script>
+  <script defer src="copy.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="mark.svg" width="38" height="38" alt="">DarkLaunch</a>
+    <nav aria-label="Sections">
+      <a href="#process">How it works</a>
+      <a href="#limits">Limits</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#launchers">For launchers</a>
+    </nav>
+    <a class="repo" href="https://github.com/Kshot3000/DarkLaunch">GitHub <span class="external" aria-hidden="true"></span></a>
+  </div>
+</header>
+<main id="main">
+  <section class="hero">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="art" aria-hidden="true">
+        <img src="eclipse.svg" width="800" height="700" alt="">
+        <canvas class="orbits"></canvas>
+      </div>
+      <button class="motion" type="button" hidden>Pause motion</button>
+      <div class="intro">
+        <p class="status">In development · Testnet first</p>
+        <h1>A token launchpad<br>for <em>Midnight.</em></h1>
+        <p>Midnight has native tokens but no launchpad. We’re building DarkLaunch so projects can mint, distribute and vest tokens without writing their own contracts.</p>
+        <div class="actions">
+          <a class="primary" href="#process">How it works <span aria-hidden="true">↓</span></a>
+          <a href="#limits">Read the limits <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="process" class="wrap">
+    <p class="label">Compact contracts</p>
+    <h2>How a launch works</h2>
+    <ol class="steps">
+      <li>
+        <svg aria-hidden="true" viewBox="0 0 48 48"><ellipse cx="24" cy="13" rx="17" ry="7"/><path d="M7 13v20a17 7 0 0 0 34 0V13M7 23a17 7 0 0 0 34 0"/></svg>
+        <h3>Genesis</h3>
+        <p>The contract mints the full supply once, under a hard cap. Deployment seals every allocation in the record and rules out a second mint.</p>
+      </li>
+      <li>
+        <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="9" r="5"/><path d="M24 14v18M7 32V22h34v10"/><circle cx="7" cy="37" r="5"/><circle cx="24" cy="37" r="5"/><circle cx="41" cy="37" r="5"/></svg>
+        <h3>Distribution</h3>
+        <p>Choose a fair launch with a window for equal claims, distribute according to the allocation table, or use an airdrop list.</p>
+      </li>
+      <li>
+        <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 11v14l9 5M24 5v3M5 24h3M40 24h3M24 40v3"/></svg>
+        <h3>Vesting</h3>
+        <p>Set the payout schedule at deployment. The contract locks team and treasury shares and releases them only when each payment is due.</p>
+      </li>
+    </ol>
+  </section>
+  <section id="limits">
+    <div class="wrap split">
+      <div><p class="label">Current constraints</p><h2>Honest limits</h2></div>
+      <div class="rows">
+        <div><h3>No market or price</h3><p>Midnight has no decentralized exchange yet. DarkLaunch is designed to mint and distribute tokens. It cannot create a market or set a trading price.</p></div>
+        <div><h3>Native NIGHT cannot reach Midnight wallets yet</h3><p>The bridge from Cardano is off pending governance approval. Launches use the launched token plus DUST for network fees.</p></div>
+        <div><h3>Testnet only</h3><p>We’re starting on Midnight Preview with no real funds. A mainnet launch requires both the network and DarkLaunch to be ready and the project owner to explicitly authorize it.</p></div>
+      </div>
+    </div>
+  </section>
+  <section id="roadmap" class="wrap split">
+    <div><p class="label">Development</p><h2>Roadmap</h2>
+      <a href="https://github.com/Kshot3000/DarkLaunch/blob/main/docs/PLAN.md">Read the build plan <span class="external" aria-hidden="true"></span></a>
+    </div>
+    <ol class="rows">
+      <li><small>Phase 1 <b>In progress</b></small><h3>Contract generalization</h3><p>Adapt the tested genesis pattern so each project can set its cap, allocations and vesting schedule. Test that the cap holds, a second mint fails and payouts follow the schedule.</p></li>
+      <li><small>Phase 2</small><h3>Distribution modules</h3><p>Build and test separate modules for equal claims, fixed allocations and airdrops.</p></li>
+      <li><small>Phase 3</small><h3>Deploy rehearsal on Preview</h3><p>Launch a disposable test token, verify the results through the indexer and document each step.</p></li>
+      <li><small>Phase 4</small><h3>Front end</h3><p>Give projects a launch setup screen and participants a way to join through their own wallets. Show launch progress using the indexer.</p></li>
+      <li><small>Phase 5</small><h3>First real launch</h3><p>Only once the network and pad are ready can a project choose to launch on mainnet. The project signs with its own wallet.</p></li>
+    </ol>
+  </section>
+  <section id="launchers">
+    <div class="wrap split">
+      <div><p class="label">Project setup</p><h2>For launchers</h2></div>
+      <div class="rows">
+        <div><h3>Bring your own wallet</h3><p>Your project needs its own wallet to sign deployment. Participants use their own Lace wallets. DarkLaunch never holds your keys and can never sign for you.</p></div>
+        <div><h3>Define your launch terms</h3><p>Prepare your supply cap, allocation table and vesting schedule. The project owner sets fees and pricing. Every participant needs DUST, which can be generated or sponsored.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap split">
+  <div>
+    <a class="brand" href="#top"><img src="mark.svg" width="38" height="38" alt="">DarkLaunch</a>
+    <p>Built by Kshot Applications · <a href="https://x.com/kshot9000">@kshot9000</a></p>
+  </div>
+  <div>
+    <h2>Donations</h2>
+    <dl>
+      <dt>ADA</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd>
+      <dt>Midnight shielded</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd>
+    </dl>
+    <div role="status"></div>
+  </div>
+</footer>
+</body>
+</html>

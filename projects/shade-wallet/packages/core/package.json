@@ -1,0 +1,42 @@
+{
+  "name": "@shade-wallet/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shade Wallet core: mnemonic, encrypted vault, HD seeds, gated networks, and Preview (testnet) sync and send",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sync": "./src/preview-sync.ts",
+    "./connector": "./src/connector.ts",
+    "./send": "./src/preview-send.ts",
+    "./register": "./src/preview-dust-register.ts",
+    "./connector-tx": "./src/connector-tx.ts",
+    "./networks": "./src/networks.ts"
+  },
+  "scripts": {
+    "test": "vitest run --config ../../vitest.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@midnightntwrk/dapp-connector-api": "4.1.0",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/wallet-sdk": "2.0.1",
+    "@midnightntwrk/wallet-sdk-abstractions": "3.0.0",
+    "@midnightntwrk/wallet-sdk-address-format": "4.0.1",
+    "@midnightntwrk/wallet-sdk-dust-wallet": "5.1.0",
+    "@midnightntwrk/wallet-sdk-facade": "5.0.1",
+    "@midnightntwrk/wallet-sdk-hd": "4.0.0",
+    "@midnightntwrk/wallet-sdk-shielded": "4.0.1",
+    "@midnightntwrk/wallet-sdk-unshielded-wallet": "4.0.1",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@scure/bip39": "2.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "license": "MIT"
+}

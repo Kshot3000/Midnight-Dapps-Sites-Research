@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+guard-keys/
+private-state-db/
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Midnight Compact compiled ZK artifacts (large binaries)
+contracts/midnight/managed/
+zk-artifacts/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

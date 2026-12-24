@@ -1,0 +1,10 @@
+Midnight prover GPU tests
+Copyright 2026 kshot (Kshot3000)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository contains test scripts, benchmark records, and logs produced
+while testing upstream Midnight software. It does not include or relicense
+that upstream code, which remains under its own license. "Midnight", "NVIDIA",
+and related names and marks belong to their respective owners; the Apache-2.0
+license for this repository grants no trademark rights.

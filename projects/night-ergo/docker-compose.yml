@@ -1,0 +1,46 @@
+services:
+  # Local Midnight Proof Server (always runs locally to keep private witnesses off-network)
+  midnight-proof-server:
+    image: midnightnetwork/proof-server:latest
+    container_name: ergo-midnight-proof-server
+    command: ["midnight-proof-server", "--network", "${MIDNIGHT_NETWORK:-undeployed}"]
+    ports:
+      - "6300:6300"
+    restart: unless-stopped
+
+  # Local Midnight Node (used when MIDNIGHT_NETWORK=undeployed)
+  midnight-node:
+    image: midnightnetwork/midnight-node:latest
+    container_name: ergo-midnight-node
+    ports:
+      - "9944:9944"
+    environment:
+      - CFG_PRESET=dev
+    profiles: ["local-dev"]
+    restart: unless-stopped
+
+  # Local Midnight GraphQL Indexer (used when MIDNIGHT_NETWORK=undeployed)
+  midnight-indexer:
+    image: midnightnetwork/midnight-indexer:latest
+    container_name: ergo-midnight-indexer
+    ports:
+      - "8088:8088"
+    environment:
+      - SUBSTRATE_NODE_WS_URL=ws://midnight-node:9944
+    depends_on:
+      - midnight-node
+    profiles: ["local-dev"]
+    restart: unless-stopped
+
+  # Ergo Watcher & Guard Coordinator (runnable container skeleton)
+  guard-coordinator:
+    image: node:22-alpine
+    container_name: ergo-midnight-guard-coordinator
+    working_dir: /app
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    command: ["node", "--test", "tests/bridge.e2e.test.mjs"]
+    depends_on:
+      - midnight-proof-server

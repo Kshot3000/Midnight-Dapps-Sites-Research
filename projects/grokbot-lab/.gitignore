@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.npm/
+.pnpm-store/
+
+# Build / cache
+dist/
+build/
+.cache/
+*.log
+
+# Compact / Midnight local tooling
+.compact/
+proof-server/
+*.zkir
+keys/
+
+# Env / secrets — NEVER commit private keys / mnemonics
+.env
+.env.*
+!.env.example
+!.env.preprod.example
+.secrets/
+.midnight-state.json
+.midnight-wallet-state/
+*.wallet.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Compact compiler managed output
+**/managed/
+
+# Hello Compact compile outputs (regenerate with compact compile)
+contracts/hello-midnight/out/
+contracts/hello-midnight/out-zk/
+
+# Studio local prove metrics (CLI/bridge output — regenerable)
+apps/agent-escrow-stub/last-prove.json
+apps/hello-studio/last-prove.json
+
+# Midnight.js private state / LevelDB (local only)
+**/midnight-level-db/
+*.leveldb/
+
+# Pages assembly output (deployed from the gh-pages branch, never committed to main)
+site/

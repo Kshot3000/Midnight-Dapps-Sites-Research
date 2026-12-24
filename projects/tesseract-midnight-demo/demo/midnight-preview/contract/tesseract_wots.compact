@@ -1,0 +1,57 @@
+// Tesseract WOTS+ on Midnight: on-chain verification of a WOTS+ one-time
+// signature and registration of a post-quantum key commitment.
+//
+// STATUS: written against the Compact 0.29 language reference (compiler
+// 0.37.0, the Preview toolchain); see ../README.md for whether it has been
+// compiled and deployed, and with what results.
+//
+// What this proves, and what it does not: that Tesseract's WOTS+ primitive
+// (src/wots.rs) executes inside a Midnight contract. It does not deploy
+// Tesseract consensus, and the instance verified here is the SHA-256
+// instance (wots::Sha256), not the BLAKE2b one Tesseract keys use: Compact
+// has no BLAKE2b (finding F1 in ../README.md).
+//
+// Every hash below is persistentHash over a tuple of fixed-width fields. It
+// computes SHA-256 of the fields' concatenation, with integers little-endian
+// at their declared width. Each tuple spells out Tesseract's framing:
+//
+//     H(u32le(len tag) || tag || for each part: u64le(len part) || part)
+//
+// and ../scripts/crosscheck.mjs checks each layout against the Rust
+// reference with the same runtime function.
+
+pragma language_version >= 0.29.0;
+
+import CompactStandardLibrary;
+
+include "wots_core";
+include "pq_registry";
+
+constructor(delaySeconds: Uint<64>) {
+  activationDelay = disclose(delaySeconds);
+}
+
+// Verify a WOTS+ signature on `message` at (layer, period, offset) under
+// the key `registrant` has in force. The signature stays private to the
+// proof; the ledger records that it verified and on which digest.
+export circuit verifyWots(registrant: Bytes<32>, ps: Bytes<16>, layer: Uint<64>,
+                          period: Uint<64>, offset: Uint<64>, message: Bytes<32>,
+                          sig: WotsSig): [] {
+  const id = disclose(registrant);
+  assert(keys.member(id), "unknown registrant");
+  const r = promoted(keys.lookup(id));
+  assert(r.hasCurrent, "registrant has no active key yet");
+  const digest = messageDigest(ps, period, offset, message);
+  const pk = impliedPublicKey(ps, layer, period, offset, digest, sig);
+  const kc = keyCommitment(ps, pk);
+  assert(kc == r.current, "signature does not verify under the registrant's active key");
+  const d = disclose(digest);
+  const k = disclose(kc);
+  assert(!signed.member(k) || signed.lookup(k) == d,
+         "this one-time key has already signed a different digest");
+  signed.insert(k, d);
+  verifications.increment(1);
+  lastRegistrant = id;
+  lastDigest = d;
+  lastMessage = disclose(message);
+}
