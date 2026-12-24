@@ -17,6 +17,8 @@ const types = {
   ".wasm": "application/wasm",
   ".webp": "image/webp",
   ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 const server = http.createServer((request, response) => {
   const pathname = new URL(request.url, "http://localhost").pathname;
@@ -35,7 +37,7 @@ const server = http.createServer((request, response) => {
 });
 
 async function verifyDonationCopy(page, feedbackId) {
-  for (const network of ["cardano", "bitcoin", "usdc"]) {
+  for (const network of ["cardano", "midnight", "bitcoin", "usdc"]) {
     const id = network + "-address";
     const address = await page.locator("#" + id).innerText();
     await page.locator('[data-copy="' + id + '"]').click();
@@ -54,12 +56,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
 
   await desktop.goto(origin);
-  assert.equal(await desktop.getByRole("link", { name: "Explore BlackBox", exact: true }).getAttribute("href"), "./blackbox/");
-  const feature = desktop.getByRole("region", { name: "BlackBox", exact: true });
-  assert.match(await feature.innerText(), /Simulated demo · Preview testnet design/i);
-  await feature.locator("img").evaluate((image) => image.decode());
-  await feature.screenshot({ path: path.join(previews, "blackbox-hub-feature.png") });
-  await feature.getByRole("link", { name: "Open BlackBox simulator" }).click();
+  await desktop.getByRole("link", { name: "Open the BlackBox simulator" }).click();
   await desktop.waitForURL(appUrl);
   await desktop.getByLabel("Sample credential").waitFor();
   await desktop.screenshot({ path: path.join(previews, "blackbox-reporter-desktop.png"), fullPage: true });
@@ -164,20 +161,33 @@ async function verify() {
     await page.goto(origin, { waitUntil: "networkidle" });
     const cards = page.locator("[data-project]:visible");
 
-    assert.equal(await cards.count(), 11);
-    assert.equal(await page.locator("#result-count").innerText(), "Showing 11 of 11 projects");
-    await page.screenshot({ path: path.join(previews, "sol-1-desktop.png") });
+    assert.equal(await cards.count(), 18);
+    assert.equal(await page.locator("#result-count").innerText(), "Showing 18 of 18");
+    await page.screenshot({ path: path.join(previews, "hub-desktop.png") });
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.className), "skip-link");
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "main");
 
-    await page.getByRole("link", { name: "Get the Android app" }).click();
+    const viewer = page.locator("#viewer-body");
+    const showValues = page.getByRole("button", { name: "Show the private values" });
+    assert.equal(await viewer.getByText("76", { exact: true }).count(), 0);
+    await showValues.click();
+    assert.equal(await viewer.getByText("76", { exact: true }).isVisible(), true);
+    await page.getByRole("button", { name: "Escrow", exact: true }).click();
+    assert.equal(await showValues.getAttribute("aria-pressed"), "false");
+    assert.equal(await viewer.getByText("500", { exact: true }).count(), 0);
+    assert.equal(await page.locator("#example-auction").isVisible(), false);
+    await showValues.focus();
+    await page.keyboard.press("Space");
+    assert.equal(await viewer.getByText("500", { exact: true }).isVisible(), true);
+    console.log("Example viewer: private values stay hidden until asked for and hide again on switching.");
+
+    await page.getByRole("link", { name: "Get the Android prover" }).click();
     assert.equal(await page.evaluate(() => location.hash), "#android-prover");
-    const android = page.getByRole("region", { name: "Midnight Prover for Android" });
+    const android = page.getByRole("article", { name: "Midnight Prover for Android" });
     const launch = android.getByRole("link", { name: "Explore Midnight Prover" });
     assert.equal(await launch.getAttribute("href"), "./android-prover/");
-    assert.equal(await launch.getAttribute("aria-describedby"), "android-install-note");
     await android.getByText("Mainnet live on Android.", { exact: false }).waitFor();
     await android.locator("img").evaluate((image) => image.decode());
     await android.screenshot({ path: path.join(previews, "android-prover-desktop.png") });
@@ -207,58 +217,22 @@ async function verify() {
     await launchPage.close();
     console.log("Android Prover: hero navigation, launch page link, release status and emulator screenshot verified.");
 
-    await page.getByRole("link", { name: "Explore Proof Station" }).click();
-    assert.equal(await page.evaluate(() => location.hash), "#proof-station");
-    const cpu = page.getByRole("button", { name: "CPU", exact: true });
-    const cuda = page.getByRole("button", { name: "NVIDIA CUDA", exact: true });
-    assert.equal(await cpu.getAttribute("aria-pressed"), "true");
-    assert.equal(await page.locator("#proof-preview-cpu").isVisible(), true);
-    assert.equal(await page.locator("#proof-preview-cuda").isVisible(), false);
-    await cuda.focus();
-    await page.keyboard.press("Space");
-    assert.equal(await cuda.getAttribute("aria-pressed"), "true");
-    assert.equal(await cpu.getAttribute("aria-pressed"), "false");
-    assert.equal(await page.locator("#proof-preview-cpu").isVisible(), false);
-    assert.equal(await page.locator("#proof-preview-cuda").isVisible(), true);
-    await page.waitForFunction(() => document.querySelector("#proof-preview-cuda img").naturalWidth === 1028);
-    await page.screenshot({ path: path.join(previews, "proof-station-cuda.png") });
-    await cpu.click();
-    assert.equal(await cpu.getAttribute("aria-pressed"), "true");
-    await page.waitForFunction(() => document.querySelector("#proof-preview-cpu img").naturalWidth === 1028);
-    assert.equal(await page.locator("#proof-preview-cuda").isVisible(), false);
-    await page.screenshot({ path: path.join(previews, "proof-station-cpu.png") });
-    console.log("Proof Station: hero link, CPU and CUDA screenshots, and keyboard switching verified.");
-
-    const auction = page.locator('[data-project="sealed-bid-auction"]');
-    assert.equal(await auction.locator(".primitives").isVisible(), false);
-    await auction.locator("summary").click();
-    assert.equal(await auction.locator(".primitives").isVisible(), true);
-    await auction.locator("summary").click();
-    assert.equal(await auction.locator(".primitives").isVisible(), false);
-
-    await page.getByRole("button", { name: "Credentials", exact: true }).click();
-    assert.equal(await cards.count(), 3);
-    assert.equal(await page.getByRole("button", { name: "Credentials", exact: true }).getAttribute("aria-pressed"), "true");
-    const statusFilter = page.getByRole("combobox", { name: "Project status" });
-    await statusFilter.selectOption("spec");
+    const search = page.getByRole("searchbox");
+    const filter = (name) => page.getByRole("button", { name, exact: true });
+    await filter("Ideas").click();
+    assert.equal(await cards.count(), 2);
+    assert.equal(await filter("Ideas").getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("heading", { name: "Tools", exact: true }).isVisible(), false);
+    await filter("Ran on testnet").click();
+    assert.equal(await cards.count(), 9);
+    await search.fill("aUcTiOn");
     assert.equal(await cards.count(), 1);
-    assert.equal(await cards.first().getAttribute("data-project"), "nightattest");
-    await page.getByRole("searchbox").fill("sEaLeD");
+    assert.equal(await cards.first().getAttribute("data-project"), "silent-gavel");
+    await search.fill("nothing matches this");
     assert.equal(await cards.count(), 0);
-    assert.equal(await page.locator("#empty-state").isVisible(), true);
-    await page.getByRole("button", { name: "Clear filters" }).click();
-    assert.equal(await cards.count(), 11);
+    await page.getByRole("button", { name: "Show everything" }).click();
+    assert.equal(await cards.count(), 18);
     assert.equal(await page.evaluate(() => document.activeElement.id), "project-search");
-    await page.getByRole("searchbox").fill("sealed-bid");
-    assert.equal(await cards.count(), 1);
-    assert.equal(await cards.first().getAttribute("data-project"), "sealed-bid-auction");
-    await page.getByRole("searchbox").fill("");
-    await statusFilter.selectOption("local-tool");
-    assert.equal(await cards.count(), 1);
-    assert.equal(await cards.first().getAttribute("data-project"), "dust-planner-pro");
-    assert.equal(await cards.first().getByRole("link", { name: "Run locally" }).isVisible(), true);
-    await statusFilter.selectOption("all");
-    assert.equal(await cards.count(), 11);
 
     const footer = page.locator("footer");
     for (const [handle, url] of [
@@ -273,16 +247,31 @@ async function verify() {
     }
     await footer.screenshot({ path: path.join(previews, "hub-credits.png") });
     await verifyDonationCopy(page, "copy-feedback");
+    for (const summary of await page.locator(".wallet summary").all()) {
+      await summary.click();
+    }
+    await page.locator(".wallet details img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     assert.deepEqual(errors, []);
-    console.log("Desktop: 11 cards, keyboard skip link, combined filters, Local tool status, footer credits, and all tip addresses verified.");
+    console.log("Desktop: 18 entries, keyboard skip link, combined filters, footer credits, and all tip addresses verified.");
+
+    const apps = await context.newPage();
+    apps.on("pageerror", (error) => errors.push(error.message));
+    const links = await page.locator(".app-links .button").evaluateAll((nodes) =>
+      nodes.map((node) => node.href).filter((href) => href.startsWith(location.origin)));
+    assert.equal(links.length, 15);
+    for (const link of links) {
+      const response = await apps.goto(link);
+      assert.equal(response.status(), 200, link);
+      assert.equal(await apps.getByRole("heading", { level: 1 }).count(), 1, link);
+      const missing = await apps.getByRole("heading", { name: "This preview has no simulator" }).count();
+      if (process.env.HUB_EXPECT_COMPILED_SIMULATORS) assert.equal(missing, 0, link);
+    }
+    await apps.close();
+    assert.deepEqual(errors, []);
+    console.log("Every app and tool on the hub opens.");
 
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const expectedImage = width <= 704 ? "eclipse-mobile.webp" : "eclipse.webp";
-      await page.waitForFunction((asset) => {
-        const image = document.querySelector(".hero-art img");
-        return image.complete && image.naturalWidth > 0 && image.currentSrc.endsWith("/" + asset);
-      }, expectedImage);
       const extents = await page.evaluate(() => ({
         inner: window.innerWidth,
         page: document.documentElement.scrollWidth,
@@ -302,11 +291,10 @@ async function verify() {
     });
     const phone = await mobile.newPage();
     await phone.goto(origin, { waitUntil: "networkidle" });
-    assert.ok((await phone.locator(".hero-art img").evaluate((img) => img.currentSrc)).endsWith("eclipse-mobile.webp"));
-    await phone.screenshot({ path: path.join(previews, "sol-1-mobile.png") });
-    await phone.getByRole("link", { name: "Get the Android app" }).tap();
+    await phone.screenshot({ path: path.join(previews, "hub-mobile.png") });
+    await phone.getByRole("link", { name: "Get the Android prover" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#android-prover");
-    const phoneAndroid = phone.getByRole("region", { name: "Midnight Prover for Android" });
+    const phoneAndroid = phone.getByRole("article", { name: "Midnight Prover for Android" });
     await phoneAndroid.locator("img").evaluate((image) => image.decode());
     await phoneAndroid.screenshot({ path: path.join(previews, "android-prover-mobile.png") });
     await phoneAndroid.getByRole("link", { name: "Explore Midnight Prover" }).tap();
@@ -316,20 +304,13 @@ async function verify() {
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await phone.screenshot({ path: path.join(previews, "midnight-prover-launch-mobile.png"), fullPage: true });
     await phone.goto(origin);
-    await phone.getByRole("link", { name: "Explore the catalogue" }).tap();
+    await phone.getByRole("link", { name: "Browse the apps" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
-    await phone.getByRole("button", { name: "Tools", exact: true }).tap();
-    assert.equal(await phone.locator("[data-project]:visible").count(), 5);
-    await phone.getByRole("link", { name: "Explore Proof Station", exact: true }).tap();
-    assert.equal(await phone.evaluate(() => location.hash), "#proof-station");
-    const phoneCuda = phone.getByRole("button", { name: "NVIDIA CUDA", exact: true });
-    await phoneCuda.tap();
-    assert.equal(await phoneCuda.getAttribute("aria-pressed"), "true");
-    await phone.waitForFunction(() => document.querySelector("#proof-preview-cuda img").naturalWidth === 1028);
-    await phone.screenshot({ path: path.join(previews, "proof-station-mobile.png") });
-    console.log("Mobile: hero image, navigation, touch filtering, and CUDA preview verified.");
+    await phone.getByRole("button", { name: "Try in browser", exact: true }).tap();
+    assert.equal(await phone.locator("[data-project]:visible").count(), 15);
+    console.log("Mobile: navigation and touch filtering verified.");
 
-    await page.getByRole("link", { name: "All ideas", exact: true }).click();
+    await page.getByRole("link", { name: "ideas directory", exact: true }).click();
     const directory = new URL("ideas/", origin).href;
     assert.equal(page.url(), directory);
     const routes = await page.locator(".idea-card").evaluateAll((links) => links.map((link) => link.href));
@@ -418,7 +399,7 @@ async function verify() {
     console.log("Ideas Pages: all " + projects.length + " routes, synthetic exercises, DUST Planner and the Silent Gavel desktop/mobile flow verified.");
 
     await page.goto(origin);
-    await page.getByRole("link", { name: "Explore NightSage", exact: true }).click();
+    await page.getByRole("link", { name: "Open NightSage", exact: true }).click();
     await page.getByRole("link", { name: "Try the session demo" }).click();
     await page.getByRole("button", { name: "Use sample NightPass" }).waitFor();
     const sessionRequests = [];
@@ -456,24 +437,23 @@ async function verify() {
     });
     const fallback = await rejected.newPage();
     await fallback.goto(origin);
-    await fallback.getByRole("button", { name: "Copy address for the USDC donation" }).click();
+    await fallback.getByRole("button", { name: "Copy address for the USDC tip" }).click();
     assert.equal(await fallback.evaluate(() => window.getSelection().toString()), await fallback.locator("#usdc-address").innerText());
     assert.match(await fallback.locator("#copy-feedback").innerText(), /address selected/);
 
     const staticContext = await browser.newContext({ javaScriptEnabled: false });
     const staticPage = await staticContext.newPage();
     await staticPage.goto(origin);
-    assert.equal(await staticPage.locator("[data-project]:visible").count(), 11);
-    assert.equal(await staticPage.locator(".wallet code:visible").count(), 3);
+    assert.equal(await staticPage.locator("[data-project]:visible").count(), 18);
+    assert.equal(await staticPage.locator(".wallet code:visible").count(), 4);
     assert.equal(await staticPage.locator("#catalogue-filters").isVisible(), false);
-    assert.equal(await staticPage.locator("#proof-preview-cpu").isVisible(), true);
-    assert.equal(await staticPage.locator("#proof-modes").isVisible(), false);
-    assert.equal(await staticPage.getByRole("link", { name: "Download Windows x64 ZIP" }).isVisible(), true);
+    assert.equal(await staticPage.locator("#viewer-tabs").isVisible(), false);
+    assert.equal(await staticPage.getByRole("link", { name: "Download for Windows" }).isVisible(), true);
     await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
     assert.equal(await staticPage.getByRole("link", { name: "Mainnet live on Android" }).isVisible(), true);
     await staticPage.locator(".chip img").evaluate((image) => image.decode());
-    assert.equal(await staticPage.locator(".address code:visible").count(), 3);
-    console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue, addresses, and CPU preview render without JavaScript.");
+    assert.equal(await staticPage.locator(".address code:visible").count(), 4);
+    console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue and addresses render without JavaScript.");
   } finally {
     await browser.close();
     server.close();

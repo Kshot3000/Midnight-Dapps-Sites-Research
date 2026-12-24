@@ -8,11 +8,11 @@ I’m kshot. I build and publish open-source Midnight dApps, sites, and privacy 
 - **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
 - **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
 
-The [hub](sites/hub/) links to a dedicated page for each project in [the backlog](ideas/backlog.md). [NightAttest](apps/nightattest/) has a locally compiled and simulator-tested workshop pass contract. I’ll label a dApp live on testnet once its deployment and proof flow can be independently verified.
+The [hub](sites/hub/) hosts nine contract simulators and a set of browser tools, and lists nine contracts with verified runs on the Preview testnet. Each entry shows what reaches the ledger, what stays off it, and any known limit. The testnet run notes are in each app’s `RUNBOOK-LIVE-PREVIEW.md`.
 
 [Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
 
-The [Proof Station showcase](sites/hub/index.html#proof-station) includes the Windows build, CPU and NVIDIA CUDA screenshots, and verification results. [Proof Station setup guide](apps/proof-station/README.md)
+The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to the Windows build and its hardware results. [Proof Station setup guide](apps/proof-station/README.md)
 
 [DUST Planner Pro](apps/dust-planner/) is a static modelled-estimate tool for DUST generation and decay. It does not connect to a wallet.
 
@@ -70,15 +70,20 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory sites/hub
 
 [Open the local hub](http://127.0.0.1:4173/)
 
-To preview the compiled simulators on the local hub, install the pinned Compact toolchain and build [NightPass](apps/nightpass/README.md) and [Silent Gavel](apps/silent-gavel/README.md). Then run `npm run build:pages -- --with-compiled-simulators` from the repository root.
+To preview the compiled simulators on the local hub, put the pinned `compactc` on your `PATH`, then run both commands from the repository root. Without them, simulator links open a page explaining how to build.
 
-The idea directory is at `/ideas/`. Its individual pages share the Ideas Lab’s synthetic scenarios. Silent Gavel also includes an interactive demo auction, and DUST Planner opens the existing modelled-estimate calculator. The Silent Gavel lot illustration was generated for the demo.
+```sh
+bash scripts/build-simulators.sh
+npm run build:pages -- --with-compiled-simulators
+```
 
-The tests check the repo layout, catalogue order and project labels, link targets, asset cache keys, and complete donation addresses on every authored page. Bump the `?v=` key in the HTML whenever the referenced CSS or JavaScript changes.
+The build also publishes four app folders at `/tools/`. The idea directory is at `/ideas/`. Its individual pages share the Ideas Lab’s synthetic scenarios. Silent Gavel also includes an interactive demo auction, and DUST Planner opens the existing modelled-estimate calculator. The Silent Gavel lot illustration was generated for the demo.
+
+The tests check the repo layout, the hub’s entries and testnet table against the recorded runs, link targets, asset cache keys, and complete donation addresses on every authored page. Bump the `?v=` key in the HTML whenever the referenced CSS or JavaScript changes.
 
 ## Publish to GitHub Pages
 
-I review and merge site changes through pull requests. To publish a reviewed version, set **Settings → Pages → Source** to **GitHub Actions**, then run **Hub checks and Pages → Run workflow** on `main`. The workflow tests and serves `sites/hub/` directly. Open the Pages URL from the deploy job and check the filters, both copy buttons, links, and layouts on desktop and mobile. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+I review and merge site changes through pull requests. To publish a reviewed version, set **Settings → Pages → Source** to **GitHub Actions**, then run **Hub checks and Pages → Run workflow** on `main`. The workflow tests and serves `sites/hub/` directly. Open the Pages URL from the deploy job and check the filters, all four copy buttons, links, and layouts on desktop and mobile. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## License
 

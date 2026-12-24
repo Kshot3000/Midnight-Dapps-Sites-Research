@@ -27,7 +27,7 @@ const addresses = {
   midnight: "mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
 };
 const launchAddresses = {
-  cardano: addresses.cardano,
+  ...addresses,
   bitcoin: "3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK",
   usdc: "0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0",
 };
@@ -62,7 +62,6 @@ test("each authored HTML page has exact donation addresses and attribution in it
     assert.ok(footer, path + " is missing a footer");
     const footerText = footer.replace(/<[^>]*>/g, " ");
     assertAttribution(footerText, path, launchPages.has(path) ? launchAddresses : addresses);
-    if (launchPages.has(path)) assert.ok(!html.includes(addresses.midnight), path + " still shows the retired address");
     assert.ok(footerText.includes(affiliation), path + " is missing the independence line");
   }
 });
@@ -75,6 +74,7 @@ test("the hub and launch page copy buttons reference the exact visible address t
       assert.equal(code, address);
       assert.match(html, new RegExp('<button[^>]*data-copy="' + codeId + '"[^>]*>'));
     }
+    assert.match(html, /<h3>USDC <span>on Base/, "USDC tips need their network");
     assert.match(html, /<a href="https:\/\/x\.com\/kshot9000">@kshot9000<\/a>/);
   }
 });
@@ -90,44 +90,70 @@ test("project Markdown carries both addresses and the builder handle", () => {
   }
 });
 
-test("the eleven projects appear in backlog order with status and primitive descriptions", () => {
-  const expected = [
-    ["nightattest", "NightAttest", "spec"],
-    ["umbra", "UMBRA", "live-testnet"],
-    ["private-voting", "Private Voting", "idea"],
-    ["sealed-bid-auction", "Sealed-Bid Auction", "idea"],
-    ["confidential-freelance-escrow", "Confidential Freelance Escrow", "idea"],
-    ["eligibility-without-kyc", "Eligibility-Without-KYC Widget", "idea"],
-    ["private-payroll-proof", "Private Payroll Proof", "idea"],
-    ["privacy-auditor", "“What Does This dApp See?”", "idea"],
-    ["privacy-score-directory", "Privacy Score Directory", "idea"],
-    ["compact-playground", "Compact Playground + Snippet Library", "idea"],
-    ["dust-planner-pro", "DUST Planner Pro", "local-tool"],
-  ];
-  const statusLabels = { idea: "Idea", spec: "Spec", "local-tool": "Local tool", "live-testnet": "Live on testnet" };
-  const cards = [...hub.matchAll(/<li\b[^>]*\bdata-project="([^"]+)"[^>]*\bdata-category="([^"]+)"[^>]*\bdata-status="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)];
-  assert.equal(cards.length, expected.length);
-  for (const [index, [, slug, category, status, card]] of cards.entries()) {
-    const title = card.match(/<h3 id="[^"]+">([^<]+)<\/h3>/)?.[1];
-    assert.deepEqual([slug, title, status], expected[index]);
-    assert.ok(hub.includes('data-filter="' + category + '"'), slug + " needs a category filter");
-    assert.match(card, /class="honesty">[^<]+</);
-    assert.ok(card.includes('<span class="status">' + statusLabels[status] + "</span>"));
-    assert.ok(hub.includes('<option value="' + status + '">' + statusLabels[status] + "</option>"));
-    for (const primitive of ["Selective disclosure", "Private state + Compact ZK", "Shielded DUST fees"]) {
-      assert.ok(card.includes("<dt>" + primitive + "</dt><dd>"), slug + " needs " + primitive);
-    }
+const entries = [...hub.matchAll(/<li class="[^"]+" data-project="([^"]+)" data-kind="([^"]+)">([\s\S]*?)\n {10}<\/li>/g)]
+  .map(([, slug, kinds, html]) => ({ slug, kinds: kinds.split(" "), html }));
+
+test("the hub lists every app, tool and idea with the right status", () => {
+  const slugs = (kind) => entries.filter(({ kinds }) => kinds.includes(kind)).map(({ slug }) => slug);
+  const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
+  const contracts = live.toSpliced(2, 0, "veilvote");
+  assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
+  assert.deepEqual(slugs("try"), [...contracts, "dust-planner", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
+  assert.deepEqual(slugs("testnet"), [...live, "umbra"]);
+  assert.deepEqual(slugs("idea"), ["eclipse", "moonmanifest"]);
+  for (const { slug, kinds, html } of entries) {
+    for (const kind of kinds) assert.ok(hub.includes('data-filter="' + kind + '"'), slug + " needs a " + kind + " filter");
+    if (!contracts.includes(slug)) continue;
+    assert.match(html, /<dt>On the ledger<\/dt><dd>[^<]+<[\s\S]*<dt>Kept off it<\/dt><dd>[^<]+</, slug);
+    if (live.includes(slug)) assert.ok(html.includes("/apps/" + slug + "/RUNBOOK-LIVE-PREVIEW.md"), slug + " needs its testnet run");
+  }
+});
+
+test("contracts with an open High finding in their QA brief state the limit on the hub", () => {
+  for (const app of ["payroll", "nightward", "rosca"]) {
+    assert.match(read("research/" + app + "-qa.md"), /^\| F1 \| High \| (?!\**RESOLVED)/m, app + " finding closed: update its limit on the hub");
+    assert.match(entries.find(({ slug }) => slug === app).html, /<strong>Limit:<\/strong> [^<]+</, app);
+  }
+});
+
+test("the testnet table matches the recorded Preview runs", () => {
+  const rows = [...hub.matchAll(/<tr data-run="([^"]+)">([\s\S]*?)<\/tr>/g)];
+  const recorded = projectFiles(["apps/*/live-run-results-*.json"])
+    .map((path) => [path.split("/")[1], JSON.parse(read(path))])
+    .filter(([, run]) => run.contractAddress);
+  assert.deepEqual(rows.map(([, app]) => app).sort(), recorded.map(([app]) => app).sort());
+  for (const [app, run] of recorded) {
+    const row = rows.find(([, name]) => name === app)[2];
+    assert.equal(run.verified, true, app);
+    assert.ok(row.includes("<code>" + run.contractAddress + "</code>"), app + " contract address");
+    assert.ok(row.includes(">" + Number(run.deployBlockHeight).toLocaleString("en-US") + "</td>"), app + " block");
+  }
+});
+
+test("the example viewer shows the values recorded in the runs", () => {
+  const run = (app, date) => JSON.parse(read("apps/" + app + "/live-run-results-" + date + ".json"));
+  const example = (id) => hub.match(new RegExp('id="example-' + id + '"[\\s\\S]*?example-note'))[0];
+  const auction = run("silent-gavel", "2026-11-29");
+  for (const value of [auction.clearingPrice, String(auction.commits.length), auction.bidAmounts[0], auction.reserveAmount]) {
+    assert.ok(example("auction").includes(">" + value + "<"), "auction " + value);
+  }
+  const escrow = run("escrow", "2026-11-29");
+  for (const value of [escrow.demoAmount, Number(escrow.releaseBlockHeight).toLocaleString("en-US")]) {
+    assert.ok(example("escrow").includes(">" + value + "<"), "escrow " + value);
+  }
+  const credential = run("nightpass", "2026-11-29");
+  for (const value of [Number(credential.presentBlockHeight).toLocaleString("en-US"), credential.credentialCommitment.slice(0, 8) + "…"]) {
+    assert.ok(example("credential").includes(">" + value + "<"), "credential " + value);
   }
 });
 
 test("the hub shows Proof Station and links to the launched Android mainnet release", () => {
   assert.match(hub, /Windows x64 · v0\.2\.0/);
-  assert.doesNotMatch(hub, /v0\.1\.2/);
-  const android = hub.match(/<section\b[^>]*\bid="android-prover"[^>]*>([\s\S]*?)<\/section>/);
-  assert.ok(android, "hub needs an #android-prover section");
-  const card = android[1];
+  const card = hub.match(/<article\b[^>]*\bid="android-prover"[^>]*>([\s\S]*?)<\/article>/)?.[1];
+  assert.ok(card, "hub needs an #android-prover card");
   assert.match(card, /href="\.\/android-prover\/"[^>]*>Explore Midnight Prover/);
   assert.match(card, /Mainnet live on Android/);
+  assert.match(card, /research\/in-app-prove-verification\.md/);
   assert.match(launchPage, /Mainnet live on Android/);
   assert.match(launchPage, /\/releases\/tag\/v0\.8\.2-mainnet/);
   assert.doesNotMatch(launchPage, /href="[^"]*\.apk"/);
@@ -135,8 +161,6 @@ test("the hub shows Proof Station and links to the launched Android mainnet rele
   assert.match(launchPage, /\/releases\/tag\/v0\.8\.3">Testnet developer preview v0\.8\.3/);
   assert.match(launchPage, /http:\/\/127\.0\.0\.1:6300/);
   assert.match(launchPage, /tech\.kshot\.midnightprover\.mainnet/);
-  assert.match(card, /research\/in-app-prove-verification\.md/);
-  assert.match(card, /Holographic Android artwork · Sol/);
 });
 
 test("hub links and assets resolve from a GitHub Pages project path", async (t) => {

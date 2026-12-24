@@ -1,27 +1,29 @@
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("../../assets/fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
-  --ink: #f3f4fb;
-  --muted: #b4bed5;
-  --line: #364057;
-  --ground: #0a0d16;
-  --panel: #131a29;
-  --accent: #b7d0ff;
-  --glow: #253859;
-  --serif: Georgia, "Times New Roman", serif;
-  font-family: system-ui, sans-serif;
+  --ink: #eef0fb;
+  --muted: #b9c0e2;
+  --line: #3a4279;
+  --ground: #171c3f;
+  --panel: #212753;
+  --deep: #0e122c;
+  --accent: #ffc65c;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
   line-height: 1.55;
   scroll-padding-top: 1rem;
 }
-[data-theme="iris"] { --accent: #d2c4ff; --glow: #392a54; }
-[data-theme="mint"] { --accent: #aee8d4; --glow: #1b3c3a; }
-[data-theme="gold"] { --accent: #f6d49c; --glow: #483122; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body, h1, h2, h3, p, ul, figure, dl, dd { margin: 0; }
 body {
   min-width: 0;
   color: var(--ink);
-  background: radial-gradient(ellipse at 80% 0%, var(--glow), transparent 39rem), var(--ground);
+  background: var(--ground);
 }
 a { color: var(--accent); text-underline-offset: .23em; }
 button, input, select { font: inherit; }
@@ -48,8 +50,8 @@ summary, button { cursor: pointer; }
   height: 1.6rem;
   flex: none;
   border-radius: 50%;
-  border: 1px solid var(--accent);
-  background: radial-gradient(circle at 36% 34%, var(--ground) 50%, transparent 52%), var(--accent);
+  border: 1.5px solid var(--ink);
+  background: linear-gradient(90deg, var(--deep) 50%, var(--ink) 50%);
 }
 .site-header nav { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); font-size: .86rem; font-weight: 630; text-decoration: none; }
@@ -57,15 +59,15 @@ summary, button { cursor: pointer; }
 .hero { padding-block: clamp(2rem, 5vw, 4.2rem) clamp(1.65rem, 4vw, 2.75rem); }
 .directory-hero { padding-top: clamp(2.8rem, 8vw, 6rem); }
 .back { display: inline-block; margin-bottom: 1.1rem; color: var(--muted); font-size: .84rem; }
-.kind { color: var(--accent); font: 660 .72rem/1.5 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.kind { color: var(--muted); font-size: .92rem; font-weight: 550; }
 .kind span { margin-inline: .25rem; color: var(--muted); }
-h1, .idea-card h2, .lot figcaption strong { font-family: var(--serif); font-weight: 400; }
+h1, .idea-card h2, .lot figcaption strong { font-weight: 750; }
 h1 {
   max-width: 17ch;
   margin-block: .25rem .55rem;
-  font-size: clamp(2.55rem, 7.8vw, 6.15rem);
-  line-height: .99;
-  letter-spacing: -.062em;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
 .hero > p:last-child { max-width: 45rem; color: var(--muted); font-size: clamp(1rem, 2.3vw, 1.2rem); }
@@ -83,12 +85,12 @@ h1 {
   padding: 1.25rem;
   border: 1px solid var(--line);
   border-radius: .8rem;
-  background: radial-gradient(ellipse at 100% 0%, var(--glow), transparent 80%), var(--panel);
+  background: var(--panel);
   color: var(--ink);
   text-decoration: none;
 }
 .idea-card:hover { border-color: var(--accent); }
-.idea-card h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.08; letter-spacing: -.04em; }
+.idea-card h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.08; letter-spacing: -.02em; }
 .idea-card p, .panel p, .boundaries dd { color: var(--muted); }
 .card-link { padding-top: .35rem; color: var(--accent); font-size: .84rem; font-weight: 650; }
 .idea-card:hover .card-link { text-decoration: underline; }
@@ -100,7 +102,7 @@ h1 {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: .95rem;
-  background: #0f1728;
+  background: var(--panel);
 }
 .lot img { display: block; width: 100%; height: auto; }
 .lot figcaption { display: grid; gap: .24rem; padding: 1rem 1.2rem 1.2rem; color: var(--muted); font-size: .85rem; }
@@ -117,7 +119,7 @@ h1 {
 .featured-demo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem 1.5rem; margin-bottom: 1rem; }
 .featured-demo h2 { margin-top: .2rem; }
 .featured-demo .actions { margin-top: 0; }
-.notes { background: #101623; }
+.notes { background: var(--deep); }
 .actions, .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: 1rem; }
 .control-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: .6rem; }
 .control-row > :first-child { flex: 1 1 11rem; min-width: 0; }
@@ -130,33 +132,33 @@ h1 {
   border-radius: .42rem;
   padding: .5rem .85rem;
   background: var(--accent);
-  color: #0b1528;
+  color: var(--deep);
   font-weight: 720;
   font-size: .88rem;
   text-align: center;
   text-decoration: none;
 }
-.button:hover { background: #eef2ff; }
+.button:hover { background: #ffd88f; }
 .quiet { color: var(--accent); border-color: var(--line); background: transparent; }
-.quiet:hover { color: var(--ink); background: #25314a; border-color: var(--accent); }
+.quiet:hover { color: var(--ink); background: #2b3266; border-color: var(--accent); }
 .interactive { margin-top: 1.25rem; }
 label { display: block; margin-bottom: .35rem; font-weight: 670; }
 select, input {
   min-height: 2.75rem;
   width: 100%;
-  border: 1px solid #536581;
+  border: 1px solid #7780b8;
   border-radius: .42rem;
-  background: #0b1320;
+  background: var(--deep);
   color: var(--ink);
   padding: .48rem .66rem;
 }
 form details { margin-top: .7rem; color: var(--muted); font-size: .88rem; }
 pre, code { overflow-wrap: anywhere; }
-pre { margin-bottom: 0; white-space: pre-wrap; background: #0a101a; border-radius: .4rem; padding: .65rem; }
+pre { margin-bottom: 0; white-space: pre-wrap; background: var(--deep); border-radius: .4rem; padding: .65rem; }
 .panel .result:not(:empty), .receipt {
   margin-top: 1rem;
   padding: .76rem .85rem;
-  background: #0c1522;
+  background: var(--deep);
   border-left: 3px solid var(--accent);
   color: var(--ink);
 }

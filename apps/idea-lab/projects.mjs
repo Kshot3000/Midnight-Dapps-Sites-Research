@@ -9,7 +9,7 @@ export const projects = [
     name: "NightPass",
     summary: "Issue an expiring credential, present against a fresh challenge, and test expiry or revocation in the NightPass simulator.",
     link: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/README.md", label: "Run the NightPass simulator locally" },
-    next: "Verify the NightPass expiry flow on Preview (testnet). The earlier live proof run used NightAttest without expiry.",
+    next: "Connect the browser app to a wallet. The contract, including expiry, ran on Preview (testnet) on 2026-11-29.",
     evidence: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117", label: "NightAttest testnet evidence" },
   },
   {
@@ -17,9 +17,9 @@ export const projects = [
     slug: "veilvote",
     name: "VeilVote",
     summary: "Check eligibility and prevent duplicate ballots in one election.",
-    publicOutput: "Election identifier, per-election ballot marker and aggregate tally.",
-    privatePlan: "Credential witness and individual vote choice.",
-    next: "Specify a per-election nullifier and a tally proof bound to the complete accepted ballot set. Test that markers from distinct elections cannot be linked through the circuit outputs.",
+    publicOutput: "Voter list, ballot markers, each opened vote and the tally.",
+    privatePlan: "The voter's secret, and which voter cast which ballot.",
+    next: "Run the compiled contract on Preview (testnet) with real proofs. The simulator already covers the voter list, one ballot each and the public count.",
     examples: [
       example("First eligible ballot", { eligible: true, ballotMarker: "e1-v3", usedMarkers: ["e1-v2"], votingOpen: true }),
       example("Duplicate ballot", { eligible: true, ballotMarker: "e1-v3", usedMarkers: ["e1-v3"], votingOpen: true }),
@@ -40,7 +40,7 @@ export const projects = [
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/README.md", label: "Run the compiled simulator locally" },
     publicOutput: "Auction identifier, deadlines, deposit ceiling, bid commitments, opening and forfeiture flags, and the winning commitment and clearing price.",
     privatePlan: "The reserve, losing amounts and bid nonces stay off the simulated ledger. The finalizer receives the reserve and opened bids privately.",
-    next: "Verify the auction lifecycle on Preview (testnet). Funded settlement and private handoff recovery need separate implementation.",
+    next: "Design funded settlement and a private handoff for opened bids. The auction lifecycle ran on Preview (testnet) on 2026-11-29.",
     examples: [
       example("Highest bid meets the reserve", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 76 }, { ref: "SG-02", amount: 92 }] }),
       example("Equal bids, first accepted bid wins", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 92 }, { ref: "SG-02", amount: 92 }] }),
@@ -82,7 +82,7 @@ export const projects = [
     summary: "Evaluate one eligibility threshold for a requesting app.",
     publicOutput: "Requested policy, fresh challenge and eligibility result.",
     privatePlan: "Underlying credential value and holder witness.",
-    next: "Reuse NightAttest's challenge handling and define how to bind the response to the requester and selected policy. Test out-of-scope requests.",
+    next: "Run the updated contract on Preview (testnet). It binds each answer to the site and threshold asked for; the 2026-11-29 run used the earlier version.",
     examples: [
       example("Adult threshold met", { age: 21, minimum: 21, validCredential: true, freshChallenge: true }),
       example("Below the threshold", { age: 20, minimum: 21, validCredential: true, freshChallenge: true }),

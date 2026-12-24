@@ -1,83 +1,82 @@
 "use strict";
 
+// Catalogue filters
 const filters = document.querySelector("#catalogue-filters");
-const categoryButtons = [...filters.querySelectorAll("[data-filter]")];
+const filterButtons = [...filters.querySelectorAll("[data-filter]")];
 const search = document.querySelector("#project-search");
-const status = document.querySelector("#project-status");
 const count = document.querySelector("#result-count");
 const emptyState = document.querySelector("#empty-state");
-const clear = document.querySelector("#clear-filters");
-const projects = [...document.querySelectorAll("[data-project]")].map((card) => ({
-  card,
-  text: [...card.querySelectorAll(".project-meta, .eyebrow, h3, h3 + p, .honesty, .primitives")]
-    .map((part) => part.textContent).join(" ").toLowerCase().replace(/\s+/g, " "),
+const groups = [...document.querySelectorAll("#catalogue .group")];
+const projects = [...document.querySelectorAll("[data-project]")].map((entry) => ({
+  entry,
+  kinds: entry.dataset.kind.split(" "),
+  text: entry.textContent.toLowerCase().replace(/\s+/g, " "),
 }));
-
-let selectedCategory = "all";
+let selectedKind = "all";
 
 function applyFilters() {
   const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
   let visible = 0;
-
-  for (const { card, text } of projects) {
-    const matchesCategory = selectedCategory === "all" || card.dataset.category === selectedCategory;
-    const matchesStatus = status.value === "all" || card.dataset.status === status.value;
-    const matchesSearch = terms.every((term) => text.includes(term));
-
-    card.hidden = !(matchesCategory && matchesStatus && matchesSearch);
-    if (!card.hidden) visible += 1;
+  for (const { entry, kinds, text } of projects) {
+    entry.hidden = !((selectedKind === "all" || kinds.includes(selectedKind))
+      && terms.every((term) => text.includes(term)));
+    if (!entry.hidden) visible += 1;
   }
-
+  for (const group of groups) {
+    group.hidden = !group.querySelector("[data-project]:not([hidden])");
+  }
   emptyState.hidden = visible !== 0;
-  count.textContent = `Showing ${visible} of ${projects.length} projects`;
+  count.textContent = `Showing ${visible} of ${projects.length}`;
 }
 
-function selectCategory(category) {
-  selectedCategory = category;
-  for (const button of categoryButtons) {
-    button.setAttribute("aria-pressed", String(button.dataset.filter === category));
+function selectKind(kind) {
+  selectedKind = kind;
+  for (const button of filterButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.filter === kind));
   }
   applyFilters();
 }
 
-for (const button of categoryButtons) {
-  button.addEventListener("click", () => selectCategory(button.dataset.filter));
+for (const button of filterButtons) {
+  button.addEventListener("click", () => selectKind(button.dataset.filter));
 }
-
 search.addEventListener("input", applyFilters);
-status.addEventListener("change", applyFilters);
-clear.addEventListener("click", () => {
+document.querySelector("#clear-filters").addEventListener("click", () => {
   search.value = "";
-  status.value = "all";
-  selectCategory("all");
+  selectKind("all");
   search.focus();
 });
-
 applyFilters();
 filters.hidden = false;
-count.hidden = false;
 
-const proofModes = document.querySelector("#proof-modes");
+// Example viewer. The private values are hidden from screen readers until they are shown.
+const viewer = document.querySelector("#viewer-body");
+const tabs = document.querySelector("#viewer-tabs");
+const reveal = document.querySelector("#reveal");
+const secrets = [...viewer.querySelectorAll("[data-secret]")].map((node) => ({ node, value: node.textContent }));
 
-if (proofModes) {
-  const modes = [...proofModes.querySelectorAll("button")].map((button) => ({
-    button,
-    preview: document.getElementById(button.getAttribute("aria-controls")),
-  }));
-
-  for (const { button } of modes) {
-    button.addEventListener("click", () => {
-      for (const mode of modes) {
-        const selected = mode.button === button;
-        mode.button.setAttribute("aria-pressed", String(selected));
-        mode.preview.hidden = !selected;
-      }
-    });
-  }
-
-  proofModes.hidden = false;
+function setRevealed(shown) {
+  viewer.classList.toggle("revealed", shown);
+  reveal.setAttribute("aria-pressed", String(shown));
+  for (const { node, value } of secrets) node.textContent = shown ? value : "Private";
 }
 
+for (const tab of tabs.querySelectorAll("button")) {
+  tab.addEventListener("click", () => {
+    for (const other of tabs.querySelectorAll("button")) {
+      const selected = other === tab;
+      other.setAttribute("aria-pressed", String(selected));
+      document.getElementById(other.getAttribute("aria-controls")).hidden = !selected;
+    }
+    setRevealed(false);
+  });
+}
+reveal.addEventListener("click", () => setRevealed(reveal.getAttribute("aria-pressed") !== "true"));
+setRevealed(false);
+tabs.hidden = false;
+reveal.hidden = false;
+
+// Tip addresses
 const copyFeedback = document.querySelector("#copy-feedback");
 
 for (const button of document.querySelectorAll("[data-copy]")) {
