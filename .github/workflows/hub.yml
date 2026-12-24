@@ -24,6 +24,7 @@ on:
       - 'apps/privacy-score/**'
       - 'apps/compact-playground/**'
       - 'apps/moonshroud/**'
+      - 'apps/upgrade-check/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'

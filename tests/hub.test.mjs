@@ -98,7 +98,7 @@ test("the hub lists every app, tool and idea with the right status", () => {
   const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
   const contracts = live.toSpliced(2, 0, "veilvote");
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
-  assert.deepEqual(slugs("try"), [...contracts, "dust-planner", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
+  assert.deepEqual(slugs("try"), [...contracts, "dust-planner", "upgrade-check", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
   assert.deepEqual(slugs("testnet"), [...live, "umbra"]);
   assert.deepEqual(slugs("idea"), ["eclipse", "moonmanifest"]);
   for (const { slug, kinds, html } of entries) {

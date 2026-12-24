@@ -25,6 +25,8 @@ const tools = {
   "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs"],
   moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
 };
+// Tools that need bundling first, copied from the app's dist/ to /tools/<app>/.
+const bundledTools = ["upgrade-check"];
 const toolPages = {
   "dapp-privacy-auditor": "dapp-auditor",
   "privacy-directory": "privacy-score",
@@ -253,19 +255,30 @@ function detail(project, index, includeSimulators) {
   });
 }
 
-// The hub links straight to each simulator. Previews built without the Compact toolchain get this page instead.
-function simulatorNotBuilt(app) {
+// The hub links straight to each bundled app. Previews built without them get this page instead.
+function notBuilt(app, kind) {
   return shell({
-    title: "Simulator not built",
-    description: "This preview was built without the compiled contract simulators.",
+    title: `${kind === "tool" ? "Tool" : "Simulator"} not built`,
+    description: "This preview was built without the bundled simulators and tools.",
     base: "../../",
     slug: app,
     body: `<section class="hero" aria-labelledby="title">
-      <h1 id="title">This preview has no simulator</h1>
-      <p>Build the simulators with <code>bash scripts/build-simulators.sh</code>, then run <code>npm run build:pages -- --with-compiled-simulators</code>.</p>
+      <h1 id="title">This preview has no ${kind}</h1>
+      <p>Build the simulators and tools with <code>bash scripts/build-simulators.sh</code>, then run <code>npm run build:pages -- --with-compiled-simulators</code>.</p>
       <div class="actions"><a class="button" href="${repo}/blob/main/apps/${app}/README.md">Read the setup guide</a></div>
     </section>`,
   });
+}
+
+async function hostBundle(app, target, kind, built) {
+  // Clear the last build so its hashed bundles don't pile up.
+  await rm(target, { recursive: true, force: true });
+  if (built) {
+    await cp(new URL("../apps/" + app + "/dist/", import.meta.url), target, { recursive: true });
+  } else {
+    await mkdir(target, { recursive: true });
+    await writeFile(join(target, "index.html"), notBuilt(app, kind));
+  }
 }
 
 export async function buildIdeaPages(root = defaultRoot, { includeSimulators = false } = {}) {
@@ -277,16 +290,9 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
   const cloud = join(nightsage, "cloud");
   await Promise.all([siteAssets, planner, studio, cloud].map((dir) => mkdir(dir, { recursive: true })));
   await Promise.all(Object.entries(simulators).map(async ([slug, app]) => {
-    const target = join(ideas, slug, "simulator");
-    // Clear the last build so its hashed bundles don't pile up.
-    await rm(target, { recursive: true, force: true });
-    if (includeSimulators) {
-      await cp(new URL("../apps/" + app + "/dist/", import.meta.url), target, { recursive: true });
-    } else {
-      await mkdir(target, { recursive: true });
-      await writeFile(join(target, "index.html"), simulatorNotBuilt(app));
-    }
+    await hostBundle(app, join(ideas, slug, "simulator"), "simulator", includeSimulators);
   }));
+  await Promise.all(bundledTools.map((app) => hostBundle(app, join(root, "tools", app), "tool", includeSimulators)));
   await Promise.all(Object.entries(tools).flatMap(([app, files]) => files.map((file) =>
     cp(new URL("../apps/" + app + "/" + file, import.meta.url), join(root, "tools", app, file), { recursive: true }))));
 
