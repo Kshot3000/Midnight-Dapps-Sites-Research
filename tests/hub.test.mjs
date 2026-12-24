@@ -74,6 +74,7 @@ test("the hub and launch page copy buttons reference the exact visible address t
       assert.equal(code, address);
       assert.match(html, new RegExp('<button[^>]*data-copy="' + codeId + '"[^>]*>'));
     }
+    assert.match(html, /<h3>USDC <span>on Base/, "USDC tips need their network");
     assert.match(html, /<a href="https:\/\/x\.com\/kshot9000">@kshot9000<\/a>/);
   }
 });
