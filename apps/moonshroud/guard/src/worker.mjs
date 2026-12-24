@@ -188,6 +188,10 @@ async function nextReview() {
     await saveSession("waiting", waiting);
     await badge(waiting);
   }
+  // The window closes itself on this answer. Letting go of it here, before any
+  // other request is handled, makes the next one open its own window instead
+  // of being rejected along with the closing one.
+  if (!current) await saveSession("reviewWindow", null);
   return current ? { request: current, context: await reviewContext(current), waiting: waiting.length } : { request: null, waiting: 0 };
 }
 

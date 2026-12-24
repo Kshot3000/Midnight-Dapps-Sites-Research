@@ -13,6 +13,10 @@ const vendor = join(dist, "vendor/ledger");
 await rm(dist, { recursive: true, force: true });
 await cp(join(root, "src"), dist, { recursive: true });
 await mkdir(vendor, { recursive: true });
+const outfit = join(root, "node_modules/@fontsource-variable/outfit");
+await mkdir(join(dist, "fonts"), { recursive: true });
+await cp(join(outfit, "files/outfit-latin-wght-normal.woff2"), join(dist, "fonts/outfit.woff2"));
+await cp(join(outfit, "LICENSE"), join(dist, "fonts/LICENSE"));
 
 await cp(join(ledger, "midnight_ledger_wasm_v9_bg.js"), join(vendor, "ledger.js"));
 await cp(join(ledger, "midnight_ledger_wasm_v9_bg.wasm"), join(vendor, "ledger.wasm"));
@@ -39,5 +43,5 @@ export async function load() {
 `);
 
 await cp(join(root, "../../../LICENSE"), join(dist, "LICENSE"));
-await writeFile(join(dist, "THIRD-PARTY.txt"), "vendor/ledger is @midnightntwrk/ledger-v9 1.0.2, from https://github.com/midnightntwrk/midnight-ledger (Apache License 2.0).\n");
+await writeFile(join(dist, "THIRD-PARTY.txt"), "vendor/ledger is @midnightntwrk/ledger-v9 1.0.2, from https://github.com/midnightntwrk/midnight-ledger (Apache License 2.0).\nfonts/outfit.woff2 is Outfit, from @fontsource-variable/outfit 5.3.1 (SIL Open Font License 1.1, see fonts/LICENSE).\n");
 console.log("Built dist/");

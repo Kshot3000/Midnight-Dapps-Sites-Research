@@ -9,6 +9,8 @@ async function render() {
   let origin = null;
   try { origin = await chrome.tabs.sendMessage(tab.id, { kind: "where" }, { frameId: 0 }); } catch { /* not running here */ }
   if (!origin) {
+    document.body.dataset.mode = "inactive";
+    $("actions").hidden = true;
     $("host").textContent = "Not active on this tab";
     $("state").textContent = "If this is a normal website, reload it to turn protection on. Browser pages and app stores cannot be protected.";
     return;
@@ -17,6 +19,7 @@ async function render() {
   const { tabs = {} } = await chrome.storage.session.get("tabs");
   const site = Object.hasOwn(sites, origin) ? sites[origin] : null;
   const seen = tabs[tab.id]?.origin === origin ? tabs[tab.id] : null;
+  document.body.dataset.mode = seen?.unguarded ? "unguarded" : site?.mode ?? "guard";
   $("host").textContent = hostOf(origin);
   const wallets = seen?.wallets?.length ? `Watching requests to ${seen.wallets.join(", ")}.` : "No Midnight wallet has appeared on this page.";
   $("state").textContent = seen?.unguarded ? "Moonshroud could not protect this page. Do not use your wallet here."
@@ -26,6 +29,7 @@ async function render() {
   const findings = inspectSite(origin).findings;
   $("findings").hidden = !findings.length;
   $("findings").replaceChildren(...findings.map((f) => el("li", { "data-level": f.level }, el("span", { text: f.text }))));
+  $("access").hidden = !site || !Object.keys(site.wallets).length;
   $("access").replaceChildren(...(site ? accessList(origin, site, render) : []));
   $("actions").replaceChildren(...siteActions(origin, site, render));
 }

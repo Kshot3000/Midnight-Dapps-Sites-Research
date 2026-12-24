@@ -34,6 +34,15 @@ parent folder is the prototype it grew from.
 - It has been tested with a practice wallet, **not yet with a released Lace,
   1AM, Gero or Ctrl wallet**, and it has had no outside security audit.
 
+## Look
+
+The theme follows Midnight's published brand: black `#0A0A0A`, white, blue
+`#0000FE` and the Outfit typeface. The shroud covers more of the moon as risk
+rises, and the sky turns red for a warning. NIGHT amounts sit beside a coin.
+Site names and addresses use a monospace face, because Outfit draws capital I
+and small l alike. Moonshroud keeps its own mark and is not an official
+Midnight product.
+
 ## Privacy
 
 No server, account or tracking, and no network requests. Site permissions,

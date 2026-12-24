@@ -7,14 +7,17 @@
 <script type="module" src="popup.js"></script>
 </head>
 <body class="popup-page">
-<header class="bar"><img src="icons/moonshroud-48.png" width="28" height="28" alt=""><strong>Moonshroud</strong></header>
 <main>
-  <h1 id="host"></h1>
-  <p class="summary" id="state"></p>
+  <header class="sky">
+    <svg class="moon" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="disc"><circle cx="100" cy="100" r="82"/></clipPath></defs><circle cx="100" cy="100" r="82" fill="#fff"/><g clip-path="url(#disc)"><circle cx="118" cy="62" r="15" fill="#d9d9ff"/><circle cx="142" cy="104" r="22" fill="#d9d9ff"/><circle cx="104" cy="136" r="12" fill="#d9d9ff"/><circle cx="70" cy="58" r="8" fill="#d9d9ff"/><circle cx="150" cy="60" r="6" fill="#d9d9ff"/><circle class="shroud" cx="100" cy="100" r="84" fill="#0a0a0a"/></g><circle cx="100" cy="100" r="93" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/></svg>
+    <p class="name"><img src="icons/moonshroud-48.png" alt="">Moonshroud</p>
+    <h1 id="host"></h1>
+    <p class="summary" id="state"></p>
+  </header>
   <ul class="findings" id="findings" hidden></ul>
   <div id="access"></div>
   <div class="stack" id="actions"></div>
 </main>
-<footer class="bar"><button type="button" class="link" id="open">Sites and activity</button></footer>
+<footer><button type="button" class="link" id="open">Sites and activity</button></footer>
 </body>
 </html>

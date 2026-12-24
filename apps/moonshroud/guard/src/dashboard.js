@@ -21,7 +21,15 @@ async function render() {
   const { sites = {}, activity = [], recipients = [], settings = {} } = await chrome.storage.local.get(null);
   const entries = Object.entries(sites).sort((a, b) => b[1].lastSeen - a[1].lastSeen);
   $("no-sites").hidden = entries.length > 0;
-  $("sites").replaceChildren(...entries.map(([origin, site]) => {
+  const times = (list) => list.reduce((n, a) => n + (a.count ?? 1), 0);
+  const tally = [
+    ["Connected now", entries.filter(([, s]) => Object.values(s.wallets).some((w) => w.active)).length],
+    ["Requests checked", times(activity)],
+    ["Stopped", times(activity.filter((a) => a.decision === "rejected" || a.decision === "auto-refused"))],
+  ];
+  $("tally").hidden = !entries.length;
+  $("tally").replaceChildren(...tally.map(([label, value]) => el("div", {}, el("dt", { text: label }), el("dd", { text: String(value) }))));
+  $("site-list").replaceChildren(...entries.map(([origin, site]) => {
     const serious = inspectSite(origin).findings.filter((f) => f.level !== "info");
     const mode = { blocked: "Blocked", off: "Protection off" }[site.mode];
     return el("article", { className: "card", "data-origin": origin },
@@ -34,11 +42,14 @@ async function render() {
 
   $("no-activity").hidden = activity.length > 0;
   $("export").hidden = !activity.length;
-  $("activity").replaceChildren(...activity.map((a) => el("li", { "data-decision": a.decision },
-    el("p", { className: "activity-head" }, el("strong", { text: a.title }), el("span", { text: `${DECISIONS[a.decision] ?? a.decision}${a.count > 1 ? `, ${a.count} times` : ""}` })),
-    a.summary ? el("p", { text: a.summary }) : null,
-    a.outcome ? el("p", { text: a.outcome }) : null,
-    el("p", { className: "quiet", text: [hostOf(a.origin), a.network, ago(a.at)].filter(Boolean).join(" · ") }))));
+  $("activity-list").replaceChildren(...activity.map((a) => el("li", { "data-decision": a.decision },
+    el("p", { className: "verdict", text: DECISIONS[a.decision] ?? a.decision }),
+    el("div", {},
+      el("h3", { text: a.count > 1 ? `${a.title}, ${a.count} times` : a.title }),
+      a.summary ? el("p", { text: a.summary }) : null,
+      a.outcome ? el("p", { text: a.outcome }) : null,
+      el("p", { className: "quiet mono", text: [hostOf(a.origin), a.network].filter(Boolean).join(" · ") })),
+    el("p", { className: "quiet", text: ago(a.at) }))));
 
   for (const key of Object.keys(DEFAULT_SETTINGS)) $(key).checked = settings[key] ?? DEFAULT_SETTINGS[key];
   $("no-recipients").hidden = recipients.length > 0;

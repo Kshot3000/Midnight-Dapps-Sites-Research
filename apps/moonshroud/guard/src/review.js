@@ -11,7 +11,14 @@ let review = null;
 let ready = false;
 let busy = false;
 let timer = 0;
+let closing = false;
 
+const SCALE = {
+  info: [0, "No warnings found"],
+  caution: [1, "Check the details"],
+  danger: [2, "Warning"],
+  critical: [3, "Stop and read this"],
+};
 const LABELS = { info: "Note", caution: "Check", danger: "Warning", critical: "Stop" };
 
 function fill(list, items) {
@@ -30,13 +37,20 @@ function render(opening) {
   document.body.dataset.level = review.level;
   $("host").textContent = review.host;
   const net = review.network;
-  $("meta").textContent = [review.official ? `Official ${review.official} site` : null, `Wallet: ${current.walletName}`, net.real ? `${net.label}, real money` : net.label].filter(Boolean).join(" · ");
+  $("meta").replaceChildren(...[review.official ? `Official ${review.official} site` : null, `Wallet: ${current.walletName}`, net.real ? `${net.label}, real money` : net.label].filter(Boolean).map((text) => el("span", { text })));
+  const [lit, word] = opening ? [0, "Checking"] : SCALE[review.level];
+  $("scale").replaceChildren(...[1, 2, 3].map((n) => el("i", { className: n <= lit ? "on" : "" })), el("span", { text: word }));
   $("title").textContent = review.title;
+  // The headline figure sits in the sky, with a coin when it is NIGHT.
+  const amount = review.facts.find((f) => f.strong);
+  $("amount").hidden = !amount;
+  $("amount").replaceChildren(...(amount ? [el("dt", { text: amount.label }), el("dd", { className: amount.value.length > 18 ? "long" : "" },
+    / NIGHT$/.test(amount.value) ? el("img", { className: "coin", src: "art/coin.svg", alt: "" }) : null, el("span", { text: amount.value }))] : []));
   $("summary").textContent = opening ? "Opening the transaction to see what it does…" : review.summary;
   $("findings").replaceChildren(...review.findings.map((f) => el("li", { "data-level": f.level }, el("strong", { text: LABELS[f.level] }), el("span", { text: f.text }))));
   $("findings").hidden = !review.findings.length;
-  $("facts").replaceChildren(...(review.facts ?? []).map((f) => el("div", {}, el("dt", { text: f.label }), el("dd", { text: f.value, className: [f.mono && "mono", f.strong && "strong", f.block && "block"].filter(Boolean).join(" ") }))));
-  $("facts").hidden = !review.facts?.length;
+  $("facts").replaceChildren(...review.facts.filter((f) => f !== amount).map((f) => el("div", {}, el("dt", { text: f.label }), el("dd", { text: f.value, className: [f.mono && "mono", f.strong && "strong", f.block && "block"].filter(Boolean).join(" ") }))));
+  $("facts").hidden = !$("facts").childElementCount;
   fill($("gets"), review.gets);
   fill($("keeps"), review.keeps);
   $("keeps-block").hidden = !review.keeps.length;
@@ -47,8 +61,9 @@ function render(opening) {
 }
 
 async function load() {
+  if (closing) return;
   const next = await ask({ kind: "next-review" });
-  if (!next?.request) { window.close(); return; }
+  if (!next?.request) { closing = true; window.close(); return; }
   $("count").textContent = next.waiting > 1 ? `${next.waiting - 1} more waiting` : "";
   if (current?.id === next.request.id) return;
   current = next.request;

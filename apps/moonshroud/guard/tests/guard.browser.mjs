@@ -48,12 +48,15 @@ const received = (page) => page.evaluate(() => window.walletReceived.map((r) => 
 const start = (page, body, arg) => page.evaluate(`(() => { const arg = ${JSON.stringify(arg ?? null)}; window.out = undefined; (async () => { ${body} })().then((v) => { window.out = { ok: v ?? null }; }, (e) => { window.out = { code: e.code, type: e.type, reason: e.reason, message: e.message }; }); })()`);
 const outcome = async (page) => { await page.waitForFunction(() => window.out !== undefined); return page.evaluate(() => JSON.parse(JSON.stringify(window.out, (_, v) => (typeof v === "bigint" ? `${v}` : v)))); };
 const reviewWindow = async () => {
-  const find = () => context.pages().find((p) => p.url() === `${home}review.html`);
-  for (let i = 0; i < 100 && !find(); i += 1) await new Promise((r) => setTimeout(r, 50));
-  const page = find();
-  assert.ok(page, "the review window opened");
-  await page.locator("#review").waitFor();
-  return page;
+  // The previous window may still be closing, so skip any that goes away.
+  for (let i = 0; i < 100; i += 1) {
+    for (const page of context.pages().filter((p) => p.url() === `${home}review.html`)) {
+      const open = await page.evaluate(() => !document.getElementById("review").hidden && !document.getElementById("reject").disabled).catch(() => false);
+      if (open) return page;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return assert.fail("the review window opened");
 };
 const approve = async (title) => {
   const w = await reviewWindow();
@@ -75,7 +78,7 @@ for (const how of ["assign", "spread", "define", "define-entry"]) {
     await start(page, `return Object.values(window.midnight)[0].connect("preview");`);
     const w = await reviewWindow();
     assert.equal(await w.locator("#host").textContent(), `localhost:${PORT}`);
-    assert.match(await w.locator("#meta").textContent(), /Practice Wallet · Preview testnet/);
+    assert.match(await w.locator("#meta").textContent(), /Practice Wallet.*Preview testnet/);
     await w.locator("#reject").click();
     const out = await outcome(page);
     assert.deepEqual([out.type, out.code], ["DAppConnectorAPIError", "Rejected"]);
@@ -177,6 +180,17 @@ test("closing the window rejects, and the next request opens a new one", async (
   assert.deepEqual(await received(page), []);
   await connect(page);
   assert.deepEqual(await received(page), ["connect"]);
+});
+
+test("a request sent the instant the last one is answered still gets its own review", async () => {
+  const page = await open();
+  await start(page, `
+    window.api = await Object.values(window.midnight)[0].connect("preview");
+    for (let i = 0; i < 4; i += 1) await window.api.getUnshieldedBalances();
+    return "all answered";`);
+  await approve("Connect to your wallet");
+  for (let i = 0; i < 4; i += 1) await approve("See your public balances");
+  assert.deepEqual(await outcome(page), { ok: "all answered" });
 });
 
 test("approve cannot be pressed at once, and warnings must be acknowledged", async () => {

@@ -243,7 +243,6 @@ export function withTransaction(review, tx, context = {}) {
   if (!submitting) {
     facts.push({ label: "You pay", value: tx.walletPays.length ? totals(tx.walletPays) : "No tokens, apart from any network fee", strong: true });
     if (tx.walletGets.length) facts.push({ label: "Left over for you", value: totals(tx.walletGets), strong: true });
-    if (tx.walletPays.length) findings.push(note("caution", "pays", `Approving takes ${totals(tx.walletPays)} from your wallet.`));
     if (tx.walletPays.length && !tx.calls.length && !tx.deploys.length) findings.push(note("danger", "plain-payment", "This is a payment out of your wallet. It does not use any app contract."));
   }
   for (const call of tx.calls) facts.push({ label: "Runs", value: `${revealHidden(call.entryPoint)} on contract ${shorten(call.address, 10, 8)}` });

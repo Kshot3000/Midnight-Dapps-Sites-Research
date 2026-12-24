@@ -10,13 +10,13 @@
 </head>
 <body class="dashboard">
 <header class="top">
-  <a class="brand" href="#sites"><img src="icons/moonshroud-48.png" width="32" height="32" alt="">Moonshroud</a>
+  <a class="name" href="#sites"><img src="icons/moonshroud-48.png" alt="">Moonshroud</a>
   <nav aria-label="Sections"><a href="#sites">Sites</a><a href="#activity">Activity</a><a href="#settings">Settings</a><a href="#about">How it works</a></nav>
 </header>
 <main>
   <section id="view-welcome" hidden>
-    <h1>Your wallet now has a guard</h1>
-    <p class="lead">When a site asks your Midnight wallet for something, Moonshroud opens a window first. It tells you what will happen, and nothing reaches your wallet until you approve.</p>
+    <div class="band"><h1>Your wallet now has a guard</h1><p>When a site asks your Midnight wallet for something, Moonshroud opens a window first. It tells you what will happen, and nothing reaches your wallet until you approve.</p></div>
+    <div class="under-band">
     <h2>Before you start</h2>
     <ul class="plain">
       <li>Reload any tabs that were already open. Protection starts when a page loads.</li>
@@ -24,23 +24,30 @@
       <li>Moonshroud never asks for your recovery phrase or password. Anyone who does is trying to rob you.</li>
     </ul>
     <p><a class="button strong" href="#about">See what it can and cannot stop</a></p>
+    </div>
   </section>
 
   <section id="view-sites" hidden>
-    <h1>Sites</h1>
+    <div class="band"><h1>Sites</h1><p>Every site that has asked for your wallet, and what you let it do.</p></div>
+    <div class="under-band">
+    <dl class="tally" id="tally" hidden></dl>
     <p id="no-sites" class="empty" hidden>No site has asked for your wallet yet. Sites you connect to will appear here, so you can disconnect or block them.</p>
-    <div id="sites" class="cards"></div>
+    <div id="site-list" class="cards"></div>
+    </div>
   </section>
 
   <section id="view-activity" hidden>
-    <h1>Activity</h1>
+    <div class="band"><h1>Activity</h1><p>What sites asked for, and what you decided.</p></div>
+    <div class="under-band">
     <p id="no-activity" class="empty" hidden>Nothing yet. Every wallet request, and what you decided, will be listed here.</p>
-    <ol id="activity" class="activity"></ol>
+    <ol id="activity-list" class="activity"></ol>
     <button type="button" class="button" id="export" hidden>Save as a file</button>
+    </div>
   </section>
 
   <section id="view-settings" hidden>
-    <h1>Settings</h1>
+    <div class="band"><h1>Settings</h1><p>Everything Moonshroud remembers stays in this browser.</p></div>
+    <div class="under-band">
     <label class="check"><input type="checkbox" id="keepActivity"> <span>Keep a list of activity on this computer</span></label>
     <label class="check"><input type="checkbox" id="keepRecipients"> <span>Remember addresses I pay, to catch copycat addresses</span></label>
     <h2>Addresses you have paid</h2>
@@ -51,10 +58,13 @@
     <button type="button" class="button" id="erase">Erase Moonshroud data</button>
     <div id="erase-confirm" hidden><p>This cannot be undone.</p><button type="button" class="button strong" id="erase-yes">Erase it all</button> <button type="button" class="button" id="erase-no">Keep it</button></div>
     <p id="settings-status" role="status"></p>
+    </div>
   </section>
 
   <section id="view-about" hidden>
-    <h1>How it works</h1>
+    <div class="band"><h1>How it works</h1><p>Moonshroud stands between websites and your wallet.</p></div>
+    <div class="under-band">
+    <div class="two"><div>
     <h2>What it does</h2>
     <ul class="plain">
       <li>Checks every standard request a site makes to a Midnight wallet, and asks you before anything is shared, signed or paid.</li>
@@ -62,6 +72,7 @@
       <li>Warns about copycat sites and addresses, wrong networks, one-sided trades, hidden text and messages meant for another site.</li>
       <li>Sends your wallet exactly what you reviewed, even if the page changes it afterwards.</li>
     </ul>
+    </div><div>
     <h2>What it cannot do</h2>
     <ul class="plain">
       <li>It cannot promise a site is safe. No warning means only that no check found a problem.</li>
@@ -70,8 +81,10 @@
       <li>It cannot see inside private payments, or tell whether a contract’s code is honest.</li>
       <li>It cannot undo a transaction, or protect a computer that already has malware.</li>
     </ul>
+    </div></div>
     <h2>Your data</h2>
     <p>Everything stays in this browser. Moonshroud has no server, no account and no tracking, and it makes no network requests.</p>
+    </div>
   </section>
 </main>
 <footer class="foot">
