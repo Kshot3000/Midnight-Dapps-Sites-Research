@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshroud practice site</title>
+<style>
+:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+body { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem; }
+h1 { line-height: 1.15; letter-spacing: -.02em; }
+button { font: inherit; min-height: 44px; padding: .4rem 1rem; margin: 0 .4rem .6rem 0; border-radius: 8px; border: 1.5px solid currentColor; background: none; cursor: pointer; }
+button:disabled { opacity: .4; }
+#result { min-height: 3rem; padding: .8rem; border: 1px solid #8886; border-radius: 8px; overflow-wrap: anywhere; }
+dd { margin: 0 0 .6rem; overflow-wrap: anywhere; }
+footer { margin-top: 3rem; }
+</style>
+<script src="practice-wallet.js"></script>
+<script type="module" src="demo.js"></script>
+</head>
+<body>
+<h1>Moonshroud practice site</h1>
+<p>This page has a pretend wallet with no money in it. Press a button to see what Moonshroud shows you. Nothing here can cost you anything.</p>
+<p><button id="connect">Connect</button></p>
+<h2>Ordinary requests</h2>
+<div id="ordinary"></div>
+<h2>Tricks scam sites use</h2>
+<div id="tricks"></div>
+<h2>What the site got back</h2>
+<p id="result" role="status">Nothing yet.</p>
+<footer><details><summary>Support the project</summary><dl class="tips">
+    <dt>Cardano (ADA)</dt><dd class="mono">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</dd>
+    <dt>Midnight (shielded)</dt><dd class="mono">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</dd>
+    <dt>Bitcoin</dt><dd class="mono">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</dd>
+    <dt>USDC, on Base only</dt><dd class="mono">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</dd>
+  </dl></details><p>Made by @kshot9000. Independent builder — not affiliated with the Midnight Foundation or IOG.</p></footer>
+</body>
+</html>

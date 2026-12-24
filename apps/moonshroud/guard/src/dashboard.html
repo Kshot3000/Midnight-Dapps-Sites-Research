@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshroud</title>
+<link rel="icon" href="icons/moonshroud-32.png">
+<link rel="stylesheet" href="ui.css">
+<script type="module" src="dashboard.js"></script>
+</head>
+<body class="dashboard">
+<header class="top">
+  <a class="brand" href="#sites"><img src="icons/moonshroud-48.png" width="32" height="32" alt="">Moonshroud</a>
+  <nav aria-label="Sections"><a href="#sites">Sites</a><a href="#activity">Activity</a><a href="#settings">Settings</a><a href="#about">How it works</a></nav>
+</header>
+<main>
+  <section id="view-welcome" hidden>
+    <h1>Your wallet now has a guard</h1>
+    <p class="lead">When a site asks your Midnight wallet for something, Moonshroud opens a window first. It tells you what will happen, and nothing reaches your wallet until you approve.</p>
+    <h2>Before you start</h2>
+    <ul class="plain">
+      <li>Reload any tabs that were already open. Protection starts when a page loads.</li>
+      <li>Keep using your wallet as usual. It still asks for its own approval after Moonshroud.</li>
+      <li>Moonshroud never asks for your recovery phrase or password. Anyone who does is trying to rob you.</li>
+    </ul>
+    <p><a class="button strong" href="#about">See what it can and cannot stop</a></p>
+  </section>
+
+  <section id="view-sites" hidden>
+    <h1>Sites</h1>
+    <p id="no-sites" class="empty" hidden>No site has asked for your wallet yet. Sites you connect to will appear here, so you can disconnect or block them.</p>
+    <div id="sites" class="cards"></div>
+  </section>
+
+  <section id="view-activity" hidden>
+    <h1>Activity</h1>
+    <p id="no-activity" class="empty" hidden>Nothing yet. Every wallet request, and what you decided, will be listed here.</p>
+    <ol id="activity" class="activity"></ol>
+    <button type="button" class="button" id="export" hidden>Save as a file</button>
+  </section>
+
+  <section id="view-settings" hidden>
+    <h1>Settings</h1>
+    <label class="check"><input type="checkbox" id="keepActivity"> <span>Keep a list of activity on this computer</span></label>
+    <label class="check"><input type="checkbox" id="keepRecipients"> <span>Remember addresses I pay, to catch copycat addresses</span></label>
+    <h2>Addresses you have paid</h2>
+    <p id="no-recipients" class="empty" hidden>None yet.</p>
+    <ul id="recipients" class="rows"></ul>
+    <h2>Erase everything</h2>
+    <p>Removes all sites, permissions, activity and saved addresses from Moonshroud. Your wallet is not affected.</p>
+    <button type="button" class="button" id="erase">Erase Moonshroud data</button>
+    <div id="erase-confirm" hidden><p>This cannot be undone.</p><button type="button" class="button strong" id="erase-yes">Erase it all</button> <button type="button" class="button" id="erase-no">Keep it</button></div>
+    <p id="settings-status" role="status"></p>
+  </section>
+
+  <section id="view-about" hidden>
+    <h1>How it works</h1>
+    <h2>What it does</h2>
+    <ul class="plain">
+      <li>Checks every standard request a site makes to a Midnight wallet, and asks you before anything is shared, signed or paid.</li>
+      <li>Opens transactions on your computer with Midnight’s own ledger library, to show what they cost you and which contracts they use.</li>
+      <li>Warns about copycat sites and addresses, wrong networks, one-sided trades, hidden text and messages meant for another site.</li>
+      <li>Sends your wallet exactly what you reviewed, even if the page changes it afterwards.</li>
+    </ul>
+    <h2>What it cannot do</h2>
+    <ul class="plain">
+      <li>It cannot promise a site is safe. No warning means only that no check found a problem.</li>
+      <li>It cannot see what you type into a page. Never type your recovery phrase into a website.</li>
+      <li>It guards the standard Midnight wallet connection. A site built to talk to one wallet’s private channel could go around it, so read your wallet’s own prompt too.</li>
+      <li>It cannot see inside private payments, or tell whether a contract’s code is honest.</li>
+      <li>It cannot undo a transaction, or protect a computer that already has malware.</li>
+    </ul>
+    <h2>Your data</h2>
+    <p>Everything stays in this browser. Moonshroud has no server, no account and no tracking, and it makes no network requests.</p>
+  </section>
+</main>
+<footer class="foot">
+  <details><summary>Support the project</summary>
+  <p>Moonshroud is free. Tips are welcome.</p>
+  <dl class="tips">
+    <dt>Cardano (ADA)</dt><dd class="mono">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</dd>
+    <dt>Midnight (shielded)</dt><dd class="mono">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</dd>
+    <dt>Bitcoin</dt><dd class="mono">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</dd>
+    <dt>USDC, on Base only</dt><dd class="mono">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</dd>
+  </dl>
+  </details>
+  <p class="quiet">Made by @kshot9000. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+</footer>
+</body>
+</html>

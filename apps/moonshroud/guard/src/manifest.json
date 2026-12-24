@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Moonshroud: wallet guard for Midnight",
+  "short_name": "Moonshroud",
+  "version": "1.0.0",
+  "description": "See what a site is really asking your Midnight wallet for, and stop it before it happens.",
+  "minimum_chrome_version": "119",
+  "icons": { "16": "icons/moonshroud-16.png", "32": "icons/moonshroud-32.png", "48": "icons/moonshroud-48.png", "128": "icons/moonshroud-128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Moonshroud", "default_icon": { "16": "icons/moonshroud-16.png", "32": "icons/moonshroud-32.png" } },
+  "options_page": "dashboard.html",
+  "background": { "service_worker": "worker.mjs", "type": "module" },
+  "permissions": ["storage"],
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["bridge.js"], "run_at": "document_start", "all_frames": true, "match_origin_as_fallback": true },
+    { "matches": ["http://*/*", "https://*/*"], "js": ["inpage.js"], "run_at": "document_start", "all_frames": true, "match_origin_as_fallback": true, "world": "MAIN" }
+  ],
+  "content_security_policy": { "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }
+}

@@ -1,5 +1,8 @@
 # Moonshroud — request-review core (slice 1)
 
+> The working extension that guards real wallets is in [`guard/`](guard/README.md).
+> This page describes the earlier simulator.
+
 Backlog idea #15: a browser where the user reviews what a site is
 asking for **before** sharing a proof or submitting a transaction.
 This slice is the review brain, not the browser: a pure, tested model
