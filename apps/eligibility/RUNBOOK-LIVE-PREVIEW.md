@@ -4,18 +4,23 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
+> **The recorded results below are for the earlier contract.** On 2026-12-24
+> the contract changed so that each answer is bound to the site and the
+> threshold it asked for. That contract needs a new deployment. The runner
+> and the steps below match the new contract, but **have not been run**.
+
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 CLAUDE-LIVE-1 NightPass run: deploy the Eligibility contract from the
 shared team Preview wallet, issue one credential with an attested
 attribute and an expiry epoch, confirm an above-threshold presentation
-is rejected, present against a fresh off-chain challenge at a threshold
+is rejected, answer a fresh off-chain request at a threshold
 the attribute meets, advance the epoch past the expiry, confirm a
 second present is rejected as expired, and read the outcome back
 through the Midnight-hosted Preview indexer.
 
 The attested attribute is a **witness**: it never appears in a circuit
 argument, a transaction, or the results file. The only disclosed fact
-is whether the threshold comparison passed for a given challenge.
+is whether the threshold comparison passed for a given request.
 
 ## Stack (project matrix)
 
@@ -94,25 +99,26 @@ What the runner does, in order:
 3. Deploys the contract and calls `issue(commitment, 1)` as the issuer
    (expiry epoch 1, ledger epoch starts at 0).
 4. Attempts a presentation at threshold 31 — above the attested
-   attribute — against a fresh challenge. The circuit's threshold
+   attribute — against a fresh request. The circuit's threshold
    assert must reject it (`Attribute does not meet the threshold`).
    The rejection happens when the circuit executes, so no transaction
    is submitted; the runner records the rejection and its error text.
-5. Generates a fresh 32-byte challenge off-chain and calls
-   `presentEligibility(challenge, 21)` as the holder (proof generated
+5. Makes a fresh request off-chain (`https://shop.example`, threshold
+   21, random nonce) and calls
+   `presentEligibility(siteId, 21, nonce, 1)` as the holder (proof generated
    against the local proof server) — the attribute meets threshold 21,
-   so the presentation is accepted and the challenge recorded.
+   so the presentation is accepted and the request key recorded.
 6. Calls `advanceEpoch()` twice as the issuer (epoch 0 → 2, past the
-   expiry), then attempts a present against a fresh challenge again —
+   expiry), then attempts a present against a fresh request again —
    the contract's expiry assert must reject it (`Credential has
    expired`), again at circuit execution with no tx submitted.
 7. Verifies through the hosted indexer: polls the finalized contract
-   state until the in-threshold challenge appears in the accepted
+   state until the in-threshold request appears in the accepted
    records (Ledger 9 state), confirms the above-threshold and expired
-   challenges are absent, `issuedCount` = 1, `acceptedCount` = 1 and
+   requests are absent, `issuedCount` = 1, `acceptedCount` = 1 and
    the epoch reads 2, then writes the results JSON (public data only).
 
-## Results — 2026-11-29 run (Preview testnet)
+## Results — 2026-11-29 run of the earlier contract (Preview testnet)
 
 **VERIFIED end to end on Preview (testnet), 2026-11-29**
 (run window 2026-11-30T01:35:35Z → 02:00:36Z UTC).
@@ -141,7 +147,7 @@ read-back itself polled the finalized state until the values above
 were observed. Honesty note, unchanged from the contract slice
 (GROK-42's High finding): the threshold is a holder-supplied circuit
 argument, not bound to the relying site's challenge on the ledger —
-HERMES-13 is designing the binding; this run proves the flow as built,
+the 2026-12-24 contract change fixes this in source, not in this deployment; this run proves the flow as built,
 not a bound-policy claim.
 
 Support — all work in this repo carries both addresses:

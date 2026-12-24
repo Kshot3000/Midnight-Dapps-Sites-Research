@@ -4,14 +4,15 @@ import {
   dummyContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/eligibility/contract/index.js";
+import { createRequest, isAnswered, requestKeyOf } from "./site-request.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
 // Fixed simulated setup so the three role panels can share one widget:
-// the relying site's public policy is "attested attribute >= 21" (an
-// over-21 check in the demo's terms), and credentials expire at epoch 3
-// so the issuer's Advance epoch control can walk a session past expiry.
-const THRESHOLD = 21n;
+// a made-up relying site picks its own minimum for each request, and
+// credentials are valid through epoch 3 so the issuer's Advance epoch
+// control can walk a session past expiry.
+const SITE = "https://shop.example";
 const EXPIRES_AT_EPOCH = 3n;
 
 function randomBytes() {
@@ -40,11 +41,11 @@ const contract = new Contract({
 // Browser counterpart of src/simulator.mjs: same compiled contract and the
 // same role separation (each call carries only that role's secrets, and the
 // holder's attribute travels as a witness, never as an argument). Two demo
-// holders are fixed for the session — Alice (attested attribute 30, meets
-// the site's threshold) and Bob (attested 19, below it) — with random
+// holders are fixed for the session — Alice (attested attribute 30, above
+// every minimum on offer) and Bob (attested 19, below most) — with random
 // secrets per session. The attributes live only in this tab's memory; the
 // simulated ledger holds commitments, status records and accepted
-// challenges. No proofs are generated and nothing leaves this tab.
+// request keys. No proofs are generated and nothing leaves this tab.
 export async function openSimulator() {
   const issuerSecret = randomBytes();
   const deployed = await contract.initialState(
@@ -53,7 +54,7 @@ export async function openSimulator() {
   );
   let state = deployed.currentContractState.data;
   let pending = false;
-  let challenge = null;
+  let request = null; // Kept by the relying site. The holder only receives a copy.
 
   const holders = {
     alice: { secret: randomBytes(), attribute: 30n },
@@ -86,7 +87,7 @@ export async function openSimulator() {
   const asHolder = (holder) => ({ holderSecret: holder.secret, holderAttribute: holder.attribute });
 
   return {
-    threshold: Number(THRESHOLD),
+    site: SITE,
     expiresAtEpoch: Number(EXPIRES_AT_EPOCH),
     issue(name) {
       return apply("issue", asIssuer(), commitments[name], EXPIRES_AT_EPOCH);
@@ -97,13 +98,15 @@ export async function openSimulator() {
     advanceEpoch() {
       return apply("advanceEpoch", asIssuer());
     },
-    newChallenge() {
-      challenge = randomBytes();
-      return shortHex(challenge);
+    async newRequest(minimum) {
+      request = await createRequest(SITE, minimum);
     },
-    present(name) {
-      if (!challenge) throw new Error("The relying site has not issued a challenge yet. Open the Relying site panel and choose New challenge.");
-      return apply("presentEligibility", asHolder(holders[name]), challenge, THRESHOLD, EXPIRES_AT_EPOCH);
+    // A holder's own software decides what it submits, so it can swap the
+    // minimum. The site's request does not change when it does.
+    present(name, minimum) {
+      if (!request) throw new Error("The relying site has not made a request yet. Open the Relying site panel and choose New request.");
+      const threshold = minimum === undefined ? request.threshold : BigInt(minimum);
+      return apply("presentEligibility", asHolder(holders[name]), request.siteId, threshold, request.nonce, EXPIRES_AT_EPOCH);
     },
     snapshot() {
       const publicState = ledger(state);
@@ -120,7 +123,11 @@ export async function openSimulator() {
         epoch: Number(publicState.epoch),
         alice: status("alice"),
         bob: status("bob"),
-        challenge: challenge ? shortHex(challenge) : "None",
+        request: request && {
+          key: shortHex(requestKeyOf(request)),
+          minimum: Number(request.threshold),
+          answered: isAnswered(publicState, request),
+        },
       };
     },
   };
