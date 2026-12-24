@@ -19,6 +19,7 @@ on:
       - 'apps/payroll/**'
       - 'apps/rosca/**'
       - 'apps/nightward/**'
+      - 'apps/veil-vote/**'
       - 'apps/dapp-auditor/**'
       - 'apps/privacy-score/**'
       - 'apps/compact-playground/**'

@@ -8,7 +8,7 @@ I’m kshot. I build and publish open-source Midnight dApps, sites, and privacy 
 - **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
 - **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
 
-The [hub](sites/hub/) hosts eight contract simulators and a set of browser tools, and lists nine contracts with verified runs on the Preview testnet. Each entry shows what reaches the ledger, what stays off it, and any known limit. The testnet run notes are in each app’s `RUNBOOK-LIVE-PREVIEW.md`.
+The [hub](sites/hub/) hosts nine contract simulators and a set of browser tools, and lists nine contracts with verified runs on the Preview testnet. Each entry shows what reaches the ledger, what stays off it, and any known limit. The testnet run notes are in each app’s `RUNBOOK-LIVE-PREVIEW.md`.
 
 [Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
 

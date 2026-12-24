@@ -95,22 +95,23 @@ const entries = [...hub.matchAll(/<li class="[^"]+" data-project="([^"]+)" data-
 
 test("the hub lists every app, tool and idea with the right status", () => {
   const slugs = (kind) => entries.filter(({ kinds }) => kinds.includes(kind)).map(({ slug }) => slug);
-  const contracts = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
+  const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
+  const contracts = live.toSpliced(2, 0, "veilvote");
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
   assert.deepEqual(slugs("try"), [...contracts, "dust-planner", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
-  assert.deepEqual(slugs("testnet"), [...contracts, "umbra"]);
-  assert.deepEqual(slugs("idea"), ["veilvote", "eclipse", "moonmanifest"]);
+  assert.deepEqual(slugs("testnet"), [...live, "umbra"]);
+  assert.deepEqual(slugs("idea"), ["eclipse", "moonmanifest"]);
   for (const { slug, kinds, html } of entries) {
     for (const kind of kinds) assert.ok(hub.includes('data-filter="' + kind + '"'), slug + " needs a " + kind + " filter");
     if (!contracts.includes(slug)) continue;
     assert.match(html, /<dt>On the ledger<\/dt><dd>[^<]+<[\s\S]*<dt>Kept off it<\/dt><dd>[^<]+</, slug);
-    assert.ok(html.includes("/apps/" + slug + "/RUNBOOK-LIVE-PREVIEW.md"), slug + " needs its testnet run");
+    if (live.includes(slug)) assert.ok(html.includes("/apps/" + slug + "/RUNBOOK-LIVE-PREVIEW.md"), slug + " needs its testnet run");
   }
 });
 
 test("contracts with an open High finding in their QA brief state the limit on the hub", () => {
-  for (const app of ["payroll", "eligibility", "nightward", "rosca"]) {
-    assert.match(read("research/" + app + "-qa.md"), /^\| F1 \| High \| (?!RESOLVED)/m, app + " finding closed: update its limit on the hub");
+  for (const app of ["payroll", "nightward", "rosca"]) {
+    assert.match(read("research/" + app + "-qa.md"), /^\| F1 \| High \| (?!\**RESOLVED)/m, app + " finding closed: update its limit on the hub");
     assert.match(entries.find(({ slug }) => slug === app).html, /<strong>Limit:<\/strong> [^<]+</, app);
   }
 });

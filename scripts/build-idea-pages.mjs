@@ -16,6 +16,7 @@ const simulators = {
   "private-payroll": "payroll",
   "rotating-savings": "rosca",
   nightward: "nightward",
+  veilvote: "veil-vote",
 };
 // Static browser tools, copied from the app's own files to /tools/<app>/.
 const tools = {
@@ -32,7 +33,7 @@ const toolPages = {
 };
 const presentation = {
   nightpass: ["Credentials", "iris", "A private credential you can present one fact at a time."],
-  veilvote: ["Governance", "iris", "Private ballots with a public, auditable result."],
+  veilvote: ["Governance", "iris", "Sealed ballots, opened by each voter and counted in public."],
   "silent-gavel": ["Commerce", "ice", "Commit a sealed bid, open it after bidding, and see the finalized result."],
   "freelance-escrow": ["Commerce", "gold", "Track a milestone from funding to release. This version moves no tokens."],
   "eligibility-widget": ["Credentials", "mint", "Give a website an eligibility answer with less disclosure."],
