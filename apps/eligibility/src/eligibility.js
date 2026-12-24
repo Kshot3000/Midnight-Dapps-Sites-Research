@@ -29,7 +29,13 @@ async function start() {
     byId("epoch").textContent = String(snap.epoch);
     byId("alice-status").textContent = snap.alice;
     byId("bob-status").textContent = snap.bob;
-    byId("challenge").textContent = snap.challenge;
+    const { request } = snap;
+    byId("request").textContent = request ? request.key : "None";
+    byId("answer").textContent = !request ? "No request yet" : request.answered ? "Yes, minimum met" : "Not answered";
+    byId("asked").textContent = request
+      ? simulator.site + " asks for " + request.minimum + " or higher"
+      : "No request yet. Make one in the Relying site panel.";
+    return snap;
   }
 
   function run(role, action, message) {
@@ -38,8 +44,8 @@ async function start() {
       busy = true;
       try {
         await action();
-        updateLedger();
-        if (message) announce(role, message);
+        const snap = updateLedger();
+        announce(role, typeof message === "function" ? message(snap) : message);
       } catch (error) {
         announce(role, error.message, "error");
       } finally {
@@ -59,16 +65,18 @@ async function start() {
   byId("revoke-alice").addEventListener("click", run("issuer", () => simulator.revoke("alice"),
     "Alice's credential revoked in the simulated ledger. Her presentations will now fail."));
   byId("advance-epoch").addEventListener("click", run("issuer", () => simulator.advanceEpoch(),
-    "Epoch advanced. Credentials expire at epoch " + simulator.expiresAtEpoch + "."));
+    "Epoch advanced. Credentials are valid through epoch " + simulator.expiresAtEpoch + "."));
 
-  byId("present-alice").addEventListener("click", run("holder", () => simulator.present("alice"),
-    "Eligibility proven for this challenge. The site learned only that the threshold was met — not Alice's attribute or identity."));
-  byId("present-bob").addEventListener("click", run("holder", () => simulator.present("bob"),
-    "Eligibility proven for this challenge. The site learned only that the threshold was met."));
+  const answered = "Accepted in the simulated ledger. The site can see that its minimum was met, but not the attribute or who answered.";
+  byId("present-alice").addEventListener("click", run("holder", () => simulator.present("alice"), answered));
+  byId("present-bob").addEventListener("click", run("holder", () => simulator.present("bob"), answered));
+  byId("cheat-bob").addEventListener("click", run("holder", () => simulator.present("bob", 10), (snap) =>
+    "Bob showed 10 or higher, and the contract recorded that as a different request. The site's own request for "
+    + snap.request.minimum + " or higher is " + (snap.request.answered ? "already answered by someone else." : "still not answered.")));
 
-  byId("new-challenge").addEventListener("click", run("site", async () => {
-    simulator.newChallenge();
-  }, "Fresh challenge issued. An accepted answer to it cannot be replayed — ask the holder to present."));
+  byId("new-request").addEventListener("click", run("site",
+    () => simulator.newRequest(byId("minimum").value),
+    (snap) => "New request made for " + snap.request.minimum + " or higher. Ask the holder to answer it."));
 
   updateLedger();
   for (const fieldset of document.querySelectorAll("fieldset")) {

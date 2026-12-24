@@ -1,0 +1,34 @@
+{
+  "name": "@plutusshield/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/snapshot-pool.mjs && node scripts/oracle-history.mjs && node --experimental-strip-types --no-warnings scripts/snapshot-midnight.mjs && node ../../scripts/test-report.mjs --check && next build && node scripts/check-links.mjs",
+    "build:pages": "NEXT_PUBLIC_BASE_PATH=/PlutusShield pnpm build",
+    "preview": "npx --yes serve@14 out",
+    "lint": "eslint",
+    "check:links": "node scripts/check-links.mjs",
+    "snapshot": "node scripts/snapshot-pool.mjs && node scripts/oracle-history.mjs && node --experimental-strip-types --no-warnings scripts/snapshot-midnight.mjs"
+  },
+  "dependencies": {
+    "@lucid-evolution/lucid": "0.6.7",
+    "@midnight-ntwrk/dapp-connector-api": "4.0.1",
+    "@plutusshield/sdk": "workspace:*",
+    "next": "16.3.8",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.8",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "description": "PlutusShield marketing site and dApp shell"
+}

@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "Shade Wallet",
+  "version": "0.0.1",
+  "description": "Shade Wallet for Midnight. Preview (testnet) only. Syncs balances and exposes a read-only DApp Connector (window.midnight, API 4.1.0). Does not sign or send. Not mainnet-ready. Do not use with real funds.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Shade Wallet (testnet)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "permissions": [
+    "storage",
+    "geolocation"
+  ],
+  "author": "Kshot Applications",
+  "host_permissions": [
+    "https://indexer.preview.midnight.network/*",
+    "wss://indexer.preview.midnight.network/*",
+    "https://rpc.preview.midnight.network/*",
+    "wss://rpc.preview.midnight.network/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "inject.js",
+        "icons/icon128.png"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ]
+    }
+  ]
+}

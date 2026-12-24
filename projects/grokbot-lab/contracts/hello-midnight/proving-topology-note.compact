@@ -1,0 +1,30 @@
+/*
+ * proving-topology-note.compact — Compact has no proving API.
+ * Proving happens outside the circuit, via the proof server or a wallet
+ * getProvingProvider, after circuit execution.
+ *
+ * Official (do not invent):
+ *   https://docs.midnight.network/guides/local-proving
+ *   https://docs.midnight.network/guides/run-proof-server
+ *   https://docs.midnight.network/concepts/how-midnight-works/end-to-end-architecture
+ *   https://docs.midnight.network/api-reference/dapp-connector
+ *
+ * Upstream: midnightntwrk/midnight-docs#1383
+ * Pins: Compact ~0.31.1 / language ~0.23, midnight-js 4.1.1,
+ * DApp Connector 4.0.1, proof-server 8.1.0.
+ * LOCAL-TRUE. Source only. Not compiled. Not deployed.
+ * This file does not fix the public indexer or node.
+ *
+ * Built by @kshot9000 https://x.com/kshot9000
+ * Email: @kshot9000
+ * Cardano donation: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+ * Teams: @midnightntwrk @MidnightNtwrk @midnightfdn @Cardano @InputOutputHK @cardano-foundation
+ */
+
+pragma language_version >= 0.22 && <= 0.23;
+
+import CompactStandardLibrary;
+
+// No exported circuit. Proving topology is an off-chain concern.
+// See docs/PROVING-TOPOLOGY.md and
+// packages/preprod-hello-stub/src/proving-topology-decode.mjs.

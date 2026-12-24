@@ -23,6 +23,7 @@ The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to
 | --- | --- |
 | [sites/](sites/) | Websites, starting with the [static hub](sites/hub/) |
 | [apps/](apps/) | dApp implementations, [Midnight Proof Station](apps/proof-station/), and [DUST Planner Pro](apps/dust-planner/) |
+| [projects/](projects/) | Copies of my Midnight work from other repositories, with the status of each |
 | [research/](research/) | Sourced research briefs |
 | [ideas/](ideas/) | The [build backlog](ideas/backlog.md) |
 | [council/](council/) | [Claims](council/board.md), specs, and [submission log](council/submissions.md) |

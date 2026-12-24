@@ -1,0 +1,10 @@
+{
+  "name": "@ergo-midnight/ergo-adapter",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/watcherScanner.mjs",
+  "dependencies": {
+    "@fleet-sdk/core": "^0.7.0",
+    "@fleet-sdk/serializer": "^0.7.0"
+  }
+}

@@ -44,7 +44,7 @@
 
         <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
           <h2 id="issuer-title">Attest a credential</h2>
-          <p class="role-intro">The issuer attests a numeric attribute once — Alice at 30, Bob at 19 in this simulated session — and it is bound into a credential commitment. Only the commitment lands on the ledger; the attribute itself never does. Credentials expire at epoch 3, and advancing the epoch walks the session toward expiry. Revoking Alice removes her leaf from the active tree.</p>
+          <p class="role-intro">The issuer attests a numeric attribute once — Alice at 30, Bob at 19 in this simulated session — and it is bound into a credential commitment. Only the commitment lands on the ledger; the attribute itself never does. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, and a revoked credential cannot be issued again.</p>
           <fieldset id="issuer-controls" disabled>
             <div class="actions">
               <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
@@ -57,23 +57,32 @@
         </section>
 
         <section id="holder" class="role-panel" aria-labelledby="holder-title" hidden>
-          <h2 id="holder-title">Answer the site's challenge</h2>
-          <p class="role-intro">The holder answers the relying site's fresh challenge themselves — disclosure on Midnight is holder-mediated, so there is no silent background check. The circuit proves the attested attribute meets the site's threshold; the attribute stays a witness and is never revealed. A failed answer consumes nothing: the same challenge can still be answered by a holder who meets the threshold.</p>
+          <h2 id="holder-title">Answer the site's request</h2>
+          <p class="role-intro">The holder sees who is asking and for what, then answers themselves. There is no silent background check. The circuit checks the attested attribute against the minimum without revealing it. A failed answer uses nothing up.</p>
+          <p class="asked"><span>Request</span> <strong id="asked">No request yet. Make one in the Relying site panel.</strong></p>
           <fieldset id="holder-controls" disabled>
             <div class="actions">
               <button id="present-alice" class="button primary" type="button">Present as Alice</button>
               <button id="present-bob" class="button" type="button">Present as Bob</button>
+              <button id="cheat-bob" class="button" type="button">Bob lowers the minimum to 10</button>
             </div>
+            <p class="hint">Bob is attested at 19. The last button is a cheating attempt: he answers an easier question than the one the site asked.</p>
           </fieldset>
           <p id="holder-status" class="feedback" role="status"></p>
         </section>
 
         <section id="site" class="role-panel" aria-labelledby="site-title" hidden>
           <h2 id="site-title">Ask one boolean</h2>
-          <p class="role-intro">The relying site's public policy is a threshold of 21 on the attested attribute. Each check starts with a fresh challenge, so an accepted answer cannot be replayed — here or anywhere else. The site learns the boolean for its challenge and nothing else: not the attribute, not the holder's identity.</p>
+          <p class="role-intro">The site picks a minimum and makes a new request for each visitor. The request ties together the site, the minimum and a random number, so an answer to an easier question, or to another site, does not count. An accepted answer cannot be used twice in this contract.</p>
           <fieldset id="site-controls" disabled>
+            <label for="minimum">Minimum attribute</label>
+            <select id="minimum">
+              <option value="18">18 or higher</option>
+              <option value="21" selected>21 or higher</option>
+              <option value="25">25 or higher</option>
+            </select>
             <div class="actions">
-              <button id="new-challenge" class="button primary" type="button">New challenge</button>
+              <button id="new-request" class="button primary" type="button">New request</button>
             </div>
           </fieldset>
           <p id="site-status" class="feedback" role="status"></p>
@@ -85,22 +94,28 @@
           <h2 id="ledger-title">Simulated ledger</h2>
           <dl class="ledger">
             <div><dt>Credentials issued</dt><dd id="issued">—</dd></div>
-            <div><dt>Challenges accepted</dt><dd id="accepted">—</dd></div>
+            <div><dt>Answers accepted</dt><dd id="accepted">—</dd></div>
             <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
             <div><dt>Alice's credential</dt><dd id="alice-status">—</dd></div>
             <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
-            <div><dt>Current challenge</dt><dd id="challenge">—</dd></div>
+            </dl>
+        </section>
+        <section class="context-card" aria-labelledby="site-view-title">
+          <h2 id="site-view-title">What the site sees</h2>
+          <dl class="ledger">
+            <div><dt>Request key</dt><dd id="request">—</dd></div>
+            <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
           </dl>
         </section>
         <section class="context-card privacy" aria-labelledby="privacy-title">
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each holder's secret and attested attribute, and the issuer's secret. The ledger holds only credential commitments, status records and accepted challenges.</dd>
+            <dd>Each holder's secret and attested attribute, and the issuer's secret. The ledger holds only credential commitments, status records and accepted request keys.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>The issuer digest, the commitments, expiry epochs, the site's threshold, and which challenges were accepted. Transaction timing and metadata can still reveal patterns.</dd>
+            <dd>The issuer digest, the commitments, expiry epochs, and a key for each accepted request. The key hides the site and its minimum from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>
-            <dd>This slice generates no proofs and verifies no real-world identity: the circuit proves the attribute the issuer attested meets the threshold — whether the issuer checked a real document is the issuer's own process. There is no passive viewing key and no silent background check.</dd>
+            <dd>A site that asks one person for 18, then 19, then 20 can narrow down their attribute, so the holder should always see the minimum. An answer shows that someone eligible replied, not that it was the visitor in front of you. This slice generates no proofs and verifies no real-world identity: the circuit proves the attribute the issuer attested meets the threshold — whether the issuer checked a real document is the issuer's own process. There is no passive viewing key and no silent background check.</dd>
           </dl>
         </section>
       </aside>

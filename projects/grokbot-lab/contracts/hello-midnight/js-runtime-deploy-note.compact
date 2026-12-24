@@ -1,0 +1,31 @@
+/*
+ * js-runtime-deploy-note.compact — source note only.
+ *
+ * Upstream: https://github.com/midnightntwrk/midnight-docs/issues/1579
+ * The JavaScript runtime and deploy-and-operate guides still use the
+ * bulletin board contract as their worked example. example-bboard is
+ * planned for archival. This file does not declare a contract type or
+ * invent APIs.
+ *
+ * Official:
+ *   https://docs.midnight.network/guides/compact-javascript-runtime
+ *   https://docs.midnight.network/guides/deploy-and-operate
+ *   https://docs.midnight.network/compact/reference/compact-reference
+ *
+ * Pins: Compact ~0.31.1 / language ~0.23. LOCAL-TRUE. No deploy claimed.
+ *
+ * Built by @kshot9000 https://x.com/kshot9000
+ * Email: @kshot9000
+ * Cardano donation: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
+ * Teams: @midnightntwrk @MidnightNtwrk @midnightfdn @Cardano @InputOutputHK @cardano-foundation
+ */
+
+pragma language_version >= 0.23;
+
+import CompactStandardLibrary;
+
+export ledger noteCount: Counter;
+
+export circuit recordRewriteNote(): [] {
+  noteCount.increment(1);
+}
