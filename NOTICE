@@ -33,6 +33,9 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   entries) in this repository's package lockfiles have no license field, so
   this NOTICE makes no claim about that runtime's license. Obtain and follow
   the applicable upstream terms before redistributing the bundle or runtime.
+- apps/upgrade-check/fixtures/midnight-js/ holds compiled contract files copied
+  from https://github.com/midnightntwrk/midnight-js, Copyright (C) Midnight
+  Foundation, licensed under Apache-2.0. See the README in that folder's parent.
 - Dependencies named in package.json and package-lock.json files are not
   relicensed here. Where a lockfile records a dependency license, that
   dependency's own license and notices govern; where it records none, no

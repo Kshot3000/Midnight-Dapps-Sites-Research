@@ -16,6 +16,7 @@ The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to
 
 [DUST Planner Pro](apps/dust-planner/) is a static modelled-estimate tool for DUST generation and decay. It does not connect to a wallet.
 
+[Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. It reads builds and public contract state. It does not sign or submit anything.
 
 ## Repository
 

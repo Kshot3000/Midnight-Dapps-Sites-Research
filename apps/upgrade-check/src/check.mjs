@@ -1,0 +1,187 @@
+// The decision itself: which circuits need a new key, whether anyone can
+// install one, and in what order. Pure functions with no I/O.
+
+// Compact toolchain versions that Midnight.js 6 accepts, from the December
+// 2026 release (https://midnight.network/blog/state-of-the-network-december-2026).
+const CURRENT_TOOLCHAIN = "0.37.";
+
+/** What the maintenance authority allows, in the order the cases must be tested. */
+export function judgeAuthority({ committee, threshold }) {
+  const size = committee.length;
+  if (threshold === 0) {
+    return { kind: "open", canChange: true, text: "The signature threshold is 0. Treat this contract as changeable by anyone until you have confirmed otherwise." };
+  }
+  if (threshold > size) {
+    return { kind: "locked", canChange: false, text: size === 0
+      ? "There is no maintenance committee. Nobody can ever change this contract's keys."
+      : `Changes need ${threshold} signatures but the committee has only ${size} ${size === 1 ? "key" : "keys"}. Nobody can ever change this contract's keys.` };
+  }
+  if (threshold > 1) {
+    return { kind: "multi", canChange: true, text: `Changes need ${threshold} of ${size} committee signatures. Midnight.js signs maintenance updates with one key, so its built-in calls cannot complete this alone.` };
+  }
+  if (size > 1) {
+    return { kind: "any-one", canChange: true, text: `Any one of ${size} committee keys can change this contract. Midnight.js always signs as the first key on the list.` };
+  }
+  return { kind: "single", canChange: true, text: "One key controls this contract. Whoever holds it can change what the contract accepts, and if it is lost nobody can." };
+}
+
+function compareZkir(before, after) {
+  for (const kind of ["zkir", "bzkir"]) {
+    if (before.zkir[kind] && after.zkir[kind]) return before.zkir[kind] === after.zkir[kind];
+  }
+  return null;
+}
+
+/** Compares one circuit of the new build with what is there now. */
+function compareCircuit(now, next, onChain) {
+  if (!now) return "add";
+  if (!next) return "drop";
+  if (onChain && now.keyHash === null) return "blank";
+  if (now.keyHash && next.keyHash) return now.keyHash === next.keyHash ? "same" : "replace";
+  const sameZkir = now.zkir && compareZkir(now, next);
+  if (sameZkir === true) return "likely-same";
+  if (sameZkir === false) return "likely-replace";
+  return "unknown";
+}
+
+/**
+ * Stored data keeps its old layout when keys change, so a new build that
+ * expects another layout would misread it. Field names are not stored.
+ */
+export function compareLedger(before, after) {
+  if (!before || !after) return { known: false, changes: [] };
+  const shape = ({ name, exported, ...rest }) => JSON.stringify(rest, (_, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value);
+  const changes = [];
+  for (let index = 0; index < Math.max(before.length, after.length); index += 1) {
+    const [old, next] = [before[index], after[index]];
+    if (!old) changes.push(`${next.name} is new`);
+    else if (!next) changes.push(`${old.name} is gone`);
+    else if (shape(old) !== shape(next)) {
+      changes.push(old.name === next.name ? `${old.name} changed type or position` : `${old.name} was replaced by ${next.name}`);
+    }
+  }
+  return { known: true, changes };
+}
+
+/**
+ * @param {{next: object, previous?: object|null, chain?: object|null}} input
+ *   `next` is the new build. `previous` is the build that was deployed.
+ *   `chain` is the decoded on-chain state, which wins over `previous`.
+ */
+export function checkUpgrade({ next, previous = null, chain = null }) {
+  if (!previous && !chain) throw new Error("Give the build that was deployed, the contract on chain, or both.");
+  const now = chain ? chain.operations : previous.circuits;
+  const names = [...new Set([...Object.keys(now), ...Object.keys(next.circuits)])].sort();
+  const circuits = names.map((name) => {
+    const [current, coming] = [now, next.circuits].map((set) => (Object.hasOwn(set, name) ? set[name] : null));
+    let status = compareCircuit(current, coming, Boolean(chain));
+    // Without the new key, the deployed build's ZKIR can still hint at the
+    // answer, but only if that build really is the one on chain.
+    if (status === "unknown" && chain && previous && Object.hasOwn(previous.circuits, name)) {
+      const deployed = previous.circuits[name];
+      if (deployed.keyHash && deployed.keyHash === current.keyHash) status = compareCircuit({ ...deployed, keyHash: null }, coming, false);
+    }
+    return { name, status, now: current?.keyHash ?? null, next: coming?.keyHash ?? null, nowTag: current?.keyTag ?? null, nextTag: coming?.keyTag ?? null };
+  });
+  const having = (...statuses) => circuits.filter(({ status }) => statuses.includes(status)).map(({ name }) => name);
+
+  const steps = [];
+  for (const name of having("replace", "likely-replace")) steps.push({ action: "remove", circuit: name }, { action: "insert", circuit: name });
+  for (const name of having("add", "blank")) steps.push({ action: "insert", circuit: name });
+
+  const authority = chain ? { ...chain.authority, ...judgeAuthority(chain.authority) } : null;
+  const ledger = previous ? compareLedger(previous.ledger, next.ledger) : { known: false, changes: [] };
+
+  const notes = [];
+  for (const [label, build] of [["New build", next], ["Deployed build", previous]]) {
+    for (const problem of build?.problems ?? []) notes.push(`${label}: ${problem}`);
+  }
+  if (chain && previous) {
+    const strays = Object.entries(previous.circuits)
+      .filter(([name, { keyHash }]) => keyHash && Object.hasOwn(chain.operations, name) && chain.operations[name].keyHash !== keyHash)
+      .map(([name]) => name);
+    if (strays.length) notes.push(`The build you gave as deployed is not the one on chain. These keys differ: ${strays.join(", ")}. The data layout comparison cannot be trusted.`);
+  }
+  if (!next.compiler.startsWith(CURRENT_TOOLCHAIN)) {
+    notes.push(`The new build was made with toolchain ${next.compiler}. Midnight.js 6.0.0 accepts builds from 0.37.0.`);
+  }
+  if (having("drop").length) {
+    notes.push(`Not in the new build, still callable on chain until its key is removed: ${having("drop").join(", ")}.`);
+  }
+  if (!chain) notes.push("The contract on chain was not checked, so this does not show whether anyone can still change its keys.");
+  if (!ledger.known) notes.push("The stored data layout was not compared. Add the build that was deployed to check it.");
+
+  const unsure = having("unknown", "likely-same", "likely-replace").length > 0;
+  let verdict;
+  if (next.problems.length) verdict = "unsure";
+  else if (ledger.changes.length) verdict = "layout";
+  else if (steps.length && authority && !authority.canChange) verdict = "locked";
+  else if (steps.length) verdict = "update";
+  else if (having("unknown").length) verdict = "unsure";
+  else verdict = "none";
+
+  return { verdict, exact: !unsure, circuits, steps, authority, ledger, notes, compilers: { next: next.compiler, previous: previous?.compiler ?? null } };
+}
+
+const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+export function headline({ verdict, exact, steps, circuits, ledger }) {
+  const touched = new Set(steps.map(({ circuit }) => circuit)).size;
+  switch (verdict) {
+    case "none": return exact
+      ? { title: "No key changes needed", text: `All ${plural(circuits.filter(({ status }) => status === "same").length, "key")} in the new build match. You can switch to it without touching the contract.` }
+      : { title: "Probably no key changes", text: "The circuits are identical, but at least one key was not there to compare. Compile the new build without --skip-zk to be certain." };
+    case "update": return {
+      title: `${plural(touched, "circuit needs", "circuits need")} a new key`,
+      text: `That takes ${plural(steps.length, "maintenance transaction")}. The contract keeps its address and its data.${exact ? "" : " Some keys were missing, so part of this is judged from the circuits alone."}`,
+    };
+    case "locked": return { title: "This contract cannot be upgraded", text: "The new build needs different keys and nobody can install them. Keep using the deployed build, or deploy the new one as a separate contract." };
+    case "layout": return { title: "Do not swap these keys", text: `The new build stores its data differently: ${ledger.changes.join("; ")}. New keys would not convert what is already stored.` };
+    default: return { title: "Not enough to decide", text: "Some keys could not be compared. The notes below say what is missing." };
+  }
+}
+
+/** Midnight.js 6 code for the steps, or null when its built-in calls cannot do them. */
+export function upgradeCode(result, address = "<contract address>") {
+  if (result.verdict !== "update" || !result.exact || ["multi", "open"].includes(result.authority?.kind)) return null;
+  const list = (action) => result.steps.filter((step) => step.action === action).map(({ circuit }) => circuit);
+  const replace = list("remove");
+  const insert = list("insert").filter((name) => !replace.includes(name));
+  const lines = [
+    'import { submitInsertVerifierKeyTx, submitRemoveVerifierKeyTx } from "@midnightntwrk/midnight-js-contracts";',
+    "",
+    "// providers and compiledContract come from the NEW build.",
+    "// The maintenance key must already be in providers.privateStateProvider.",
+    `const address = ${JSON.stringify(address)};`,
+  ];
+  if (replace.length) lines.push(
+    "",
+    "// A circuit cannot be called between its removal and its insert.",
+    "// If this stops halfway, do not rerun it. Check the contract again for the steps left.",
+    `for (const circuit of ${JSON.stringify(replace)}) {`,
+    "  const key = await providers.zkConfigProvider.getVerifierKey(circuit);",
+    "  await submitRemoveVerifierKeyTx(providers, compiledContract, address, circuit);",
+    "  await submitInsertVerifierKeyTx(providers, compiledContract, address, circuit, key);",
+    "}");
+  if (insert.length) lines.push(
+    "",
+    `for (const circuit of ${JSON.stringify(insert)}) {`,
+    "  const key = await providers.zkConfigProvider.getVerifierKey(circuit);",
+    "  await submitInsertVerifierKeyTx(providers, compiledContract, address, circuit, key);",
+    "}");
+  return lines.join("\n");
+}
+
+export const STATUS_TEXT = {
+  same: "Same key",
+  replace: "Replace key",
+  add: "Add key",
+  blank: "No key on chain, add it",
+  drop: "Not in new build",
+  "likely-same": "Probably the same",
+  "likely-replace": "Replace key (circuit changed)",
+  unknown: "Cannot tell",
+};

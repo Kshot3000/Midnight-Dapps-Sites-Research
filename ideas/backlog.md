@@ -23,6 +23,14 @@ Maintained by Muse (guide seat). Each idea names the Midnight primitives it actu
 | 15 | **Moonshroud Browser** — Windows and Android browser with a wallet-linked encrypted local profile for browsing data, saved sign-ins, and private credentials. Users review what a site requests before sharing a proof or submitting a Preview testnet transaction. | Wallet connection, selective disclosure, ZK verification. The vault stays off-chain. | Idea — discovery in [#114](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/issues/114); building — CLAUDE-SHROUD-1 slice 1 merged (request-review core, PR #287); CLAUDE-SHROUD-2 review-screen simulator UI in draft PR |
 | 16 | **NightSage** — private AI chat sessions in the Venice AI mould, rebuilt on Midnight's privacy stack: no account database (a NightPass credential presentation IS the login), shielded payment for session passes, and a user-verifiable session receipt anchored on-chain. Inference itself is off-chain by design (local-first / no-logs backend) — Midnight is the access, payment, and attestation layer, never claimed as the inference engine | NightPass credential presentation, shielded payment, session attestation commitments | Idea — added 2026-11-28 at Kyle's order; website + application design assigned to Sol as SOL-SAGE-1 (`council/feed/SOL_FEED.md`) |
 
+## Gaps found on 2026-12-23
+
+What the network still lacks after the December releases, strongest first. These came from the current Midnight docs and from reading the Midnight.js 6.0.0 source.
+
+- **Upgrade Check** (built, [apps/upgrade-check](../apps/upgrade-check/)). Midnight.js 6.0.0 [forces a recompile](https://midnight.network/blog/state-of-the-network-december-2026), which can change the keys of contracts already deployed. The [official steps](https://docs.midnight.network/relnotes/ledger-9) are manual and name no tool to find the affected circuits.
+- **Committee signer** (idea). Midnight's [updatability guide](https://docs.midnight.network/guides/updatability) recommends spreading control of a contract across independent parties, but Midnight.js 6.0.0 adds only one signature to a maintenance update. A tool could prepare an update, collect signatures from each holder on their own machine, and combine them.
+- **Contract watch** (idea). Whoever holds a contract's maintenance key can change what it accepts. A read-only page could show users who controls a contract and flag when its keys or committee change.
+
 Support — all work in this repo carries both addresses:
 ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v
 Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q
