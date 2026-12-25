@@ -47,11 +47,17 @@
   const randomValues = crypto.getRandomValues;
   const cryptoObj = crypto;
   const parseHex = parseInt;
+  const sortList = Array.prototype.sort;
+  const stopEvent = Event.prototype.stopImmediatePropagation;
+  const messageData = getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
+  const messageSource = getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
+  const isTrusted = getOwnPropertyDescriptor(new Event("x"), "isTrusted").get;
   const slice = String.prototype.slice;
 
   const MAX_TEXT = 4_000_000;
   const MAX_DEPTH = 12;
 
+  const isObject = (v) => (typeof v === "object" && v !== null) || typeof v === "function";
   const hex = (bytes) => {
     let out = "";
     for (let i = 0; i < bytes.length; i += 1) {
@@ -157,6 +163,165 @@
     return error;
   };
 
+  // --- The wallets' own page messages ---------------------------------------
+  // Released wallets carry requests from the page to their extension with
+  // window.postMessage. Any script can post the same message, which would reach
+  // the wallet without touching window.midnight. So those messages are stopped
+  // here unless they match a call that was just allowed: same wallet, same
+  // method, same arguments, once.
+  //
+  // This listener is a capturing one. Wallets listen in the bubbling phase, so
+  // it runs first whichever extension Chrome started first.
+  const ONEAM = "com.midnight.1am";
+  const LACE = "io.lace.wallet";
+  const FREE = { __proto__: null, hintUsage: true, getConnectionStatus: true, getConfiguration: true };
+  // 1AM names its arguments; the list puts them back in calling order.
+  const oneamCalls = {
+    __proto__: null,
+    ONEAM_CONNECT: ["connect", "networkId"],
+    ONEAM_GET_SHIELDED_BALANCES: ["getShieldedBalances"],
+    ONEAM_GET_UNSHIELDED_BALANCES: ["getUnshieldedBalances"],
+    ONEAM_GET_DUST_BALANCE: ["getDustBalance"],
+    ONEAM_GET_SHIELDED_ADDRESSES: ["getShieldedAddresses"],
+    ONEAM_GET_UNSHIELDED_ADDRESS: ["getUnshieldedAddress"],
+    ONEAM_GET_DUST_ADDRESS: ["getDustAddress"],
+    ONEAM_GET_TX_HISTORY: ["getTxHistory", "pageNumber", "pageSize"],
+    ONEAM_BALANCE_UNSEALED_TX: ["balanceUnsealedTransaction", "tx", "options"],
+    ONEAM_BALANCE_SEALED_TX: ["balanceSealedTransaction", "tx", "options"],
+    ONEAM_MAKE_TRANSFER: ["makeTransfer", "desiredOutputs", "options"],
+    ONEAM_MAKE_INTENT: ["makeIntent", "desiredInputs", "desiredOutputs", "options"],
+    ONEAM_SIGN_DATA: ["signData", "data", "options"],
+    ONEAM_SUBMIT_TRANSACTION: ["submitTransaction", "tx"],
+    ONEAM_DECRYPT_TX_OUTPUTS: ["decryptTransactionOutputs", "txHash"],
+    ONEAM_GET_CONFIGURATION: ["getConfiguration"],
+    ONEAM_GET_CONNECTION_STATUS: ["getConnectionStatus"],
+    ONEAM_HINT_USAGE: ["hintUsage", "methodNames"],
+  };
+  const oneamProofs = { __proto__: null, ONEAM_HAS_HOSTED_PROVING_KEY: true, ONEAM_PROVING_CHECK: true, ONEAM_PROVING_PROVE: true };
+  const laceProofs = { __proto__: null, proofCommand: true, checkCircuit: true, proveCircuit: true };
+  // Questions Lace asks itself while connecting. They say nothing about the person.
+  const laceFree = { __proto__: null, haveAccess: true, checkNetworkSupport: true, getNetworkId: true, isLocked: true };
+
+  const own = (object, key) => {
+    const found = getOwnPropertyDescriptor(object, key);
+    return found ? found.value : undefined;
+  };
+  // One text for equal arguments, however the wallet encodes them. Wallets turn
+  // bigints into text on the way, so numbers and text compare by their digits.
+  const canon = (value, lace) => {
+    if (value === undefined) return "u";
+    if (value === null) return "null";
+    if (typeof value === "boolean") return value ? "true" : "false";
+    if (typeof value !== "object") return typeof value === "function" ? "f" : toText("" + value);
+    if (isView(value)) return "b" + hex(new U8(apply(viewBuffer, value, []), apply(viewOffset, value, []), apply(viewLength, value, [])));
+    let out = "";
+    if (isArray(value)) {
+      let end = value.length;
+      while (end && canon(own(value, "" + (end - 1)), lace) === "u") end -= 1;
+      for (let i = 0; i < end; i += 1) out += canon(own(value, "" + i), lace) + ",";
+      return "[" + out + "]";
+    }
+    const tag = lace ? own(value, "__type") : undefined;
+    if (tag === "undefined") return "u";
+    if (tag === "bigint" || tag === "Buffer") {
+      // Anything but text here could turn into one value for this check and
+      // another for the wallet.
+      const inner = own(value, "value");
+      if (typeof inner !== "string") throw new ErrorCtor("unreadable value");
+      return tag === "bigint" ? toText(inner) : "b" + inner;
+    }
+    const keys = apply(sortList, objectKeys(value), []);
+    for (let i = 0; i < keys.length; i += 1) {
+      const text = canon(own(value, keys[i]), lace);
+      if (text !== "u") out += toText(keys[i]) + ":" + text + ",";
+    }
+    return "{" + out + "}";
+  };
+
+  const passes = { __proto__: null };
+  const proofs = { __proto__: null };
+  const usePass = (wallet, method, args) => {
+    if (FREE[method]) return true;
+    for (const id in passes) {
+      const pass = passes[id];
+      if (pass.wallet !== wallet || pass.method !== method || (args !== null && pass.args !== args)) continue;
+      // Connecting to Lace can take two rounds, the second after unlocking it.
+      if (method !== "connect") delete passes[id];
+      return true;
+    }
+    return false;
+  };
+  // A method this list does not know can only follow a call it does not know,
+  // which the person was warned about before allowing it.
+  const useUnknown = (wallet, isKnown) => {
+    for (const id in passes) {
+      if (passes[id].wallet === wallet && !isKnown(passes[id].method)) { delete passes[id]; return true; }
+    }
+    return false;
+  };
+  const oneamKnows = (method) => {
+    for (const type in oneamCalls) if (oneamCalls[type][0] === method) return true;
+    return method === "getProvingProvider";
+  };
+  const allowOneam = (type, payload) => {
+    if (oneamProofs[type]) return proofs[ONEAM] === true;
+    const call = oneamCalls[type];
+    if (!call) return useUnknown(ONEAM, oneamKnows);
+    const given = isObject(payload) ? objectKeys(payload) : [];
+    const args = [];
+    for (let i = 1; i < call.length; i += 1) {
+      defineProperty(args, i - 1, { __proto__: null, value: isObject(payload) ? own(payload, call[i]) : undefined, writable: true, enumerable: true, configurable: true });
+    }
+    for (let g = 0; g < given.length; g += 1) {
+      let named = false;
+      for (let i = 1; i < call.length; i += 1) if (call[i] === given[g]) named = true;
+      if (!named) return false;
+    }
+    return usePass(ONEAM, call[0], canon(args, false));
+  };
+  const laceMethods = { __proto__: null };
+  for (const type in oneamCalls) if (oneamCalls[type][0] !== "decryptTransactionOutputs") laceMethods[oneamCalls[type][0]] = true;
+  const laceKnows = (method) => method === "getProvingProvider" || laceMethods[method] === true;
+  const allowLace = (channel, method, args) => {
+    if (channel === "midnight-authenticator" && method === "requestAccess") return usePass(LACE, "connect", null);
+    if (laceFree[method]) return true;
+    if (channel !== "midnight-wallet") return false;
+    if (laceProofs[method]) return proofs[LACE] === true;
+    if (!laceMethods[method] || method === "connect") return useUnknown(LACE, laceKnows);
+    return usePass(LACE, method, canon(args, true));
+  };
+  // Returns the wallet a message must be kept from, or "" to let it through.
+  const judge = (data) => {
+    if (!isObject(data)) return "";
+    if (own(data, "source") === "1am-injected") {
+      const type = own(data, "type");
+      // 1AM's Cardano side is not Midnight, so it is not guarded here.
+      if (typeof type !== "string" || apply(slice, type, [0, 14]) === "ONEAM_CARDANO_") return "";
+      return allowOneam(type, own(data, "payload")) ? "" : "1AM";
+    }
+    const request = own(data, "request");
+    const name = isObject(request) ? own(request, "method") : undefined;
+    if (typeof name !== "string" || apply(slice, name, [0, 9]) !== "midnight-") return "";
+    let cut = 9;
+    while (cut < name.length && name[cut] !== "#") cut += 1;
+    return allowLace(apply(slice, name, [0, cut]), apply(slice, name, [cut + 1]), own(request, "args")) ? "" : "Lace";
+  };
+  let told = false;
+  apply(listen, win, ["message", (event) => {
+    let blocked = "a wallet";
+    try {
+      if (apply(messageSource, event, []) !== win) return;
+      // An event the page builds itself can carry data that reads differently
+      // each time, so what is checked here may not be what a wallet gets.
+      if (apply(isTrusted, event, [])) blocked = judge(apply(messageData, event, []));
+    } catch { /* unreadable: stop it */ }
+    if (!blocked) return;
+    apply(stopEvent, event, []);
+    if (told || blocked === "a wallet") return;
+    told = true;
+    send('{"kind":"bypass","walletName":' + toText(blocked) + "}");
+  }, true]);
+
   // --- Guarded calls -------------------------------------------------------
   const describe = (meta) => '"wallet":' + toText(meta.key) + ',"walletName":' + toText(meta.name) + ',"network":' + toText(meta.network);
   const guardCall = (owner, fn, method, meta, wrapResult) => function (...args) {
@@ -188,21 +353,25 @@
           rejectCall(apiError(verdict.code || "Rejected", verdict.reason || "Rejected in Moonshroud."));
           return;
         }
+        if (method === "getProvingProvider") proofs[meta.key] = true;
+        else passes[id] = { __proto__: null, wallet: meta.key, method, args: canon(forward, false) };
         let result;
         try {
           result = apply(resolve, P, [apply(fn, owner, forward)]);
         } catch (cause) {
+          delete passes[id];
           report(false);
           rejectCall(cause);
           return;
         }
         apply(then, result, [
           (value) => {
+            delete passes[id];
             const tx = value !== null && typeof value === "object" ? value.tx : undefined;
             report(true, typeof tx === "string" && tx.length <= MAX_TEXT ? ',"tx":' + toText(tx) : "");
             resolveCall(wrapResult ? wrapResult(value, callMeta) : value);
           },
-          (cause) => { report(false); rejectCall(cause); },
+          (cause) => { delete passes[id]; report(false); rejectCall(cause); },
         ]);
       };
       send('{"kind":"request","id":"' + id + '","method":' + toText(method) + "," + describe(callMeta) + ',"args":' + toText(text) + "}");
@@ -213,7 +382,6 @@
   const wrappedOf = new WeakMap();
   const isOurs = new WeakSet();
   const remember = (raw, wrapped) => { apply(wmSet, wrappedOf, [raw, wrapped]); apply(wsAdd, isOurs, [wrapped]); return wrapped; };
-  const isObject = (v) => (typeof v === "object" && v !== null) || typeof v === "function";
   const isPlainValue = (v) => !isObject(v) && typeof v !== "symbol";
 
   // Copies the shape of a wallet object: plain values are read live, functions
@@ -339,7 +507,7 @@
 
   // Some wallets install themselves with Object.defineProperty(window,
   // "midnight", …). The property is locked, so that would throw and the wallet
-  // would vanish. Route that one call into the guard instead.
+  // would vanish. Route that call into the guard instead.
   if (installed) {
     const reroute = (holder) => {
       const original = holder.defineProperty;
@@ -347,6 +515,14 @@
         if (target === win && key === "midnight" && isObject(descriptor)) {
           adopt(typeof descriptor.get === "function" ? apply(descriptor.get, win, []) : descriptor.value);
           return holder === Reflect ? true : target;
+        }
+        // A proxy may not swap the value of a locked property, so a wallet
+        // that locks its entry (1AM does) would get an error after it was
+        // added, and the rest of its script would not run.
+        if (target === guarded && isObject(descriptor)) {
+          if (holder !== Reflect) apply(original, holder, [registry, key, wrapDescriptor(descriptor, key)]);
+          else return defineProperty(registry, key, wrapDescriptor(descriptor, key));
+          return target;
         }
         return apply(original, this, [target, key, descriptor]);
       } }.defineProperty;

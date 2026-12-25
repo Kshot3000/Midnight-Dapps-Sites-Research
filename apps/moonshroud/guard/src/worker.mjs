@@ -166,6 +166,12 @@ async function onReport(message, sender) {
   }
 }
 
+// The page posted a message straight to a wallet's extension. It was stopped.
+async function onBypass(message, sender) {
+  const walletName = String(message.walletName);
+  await record({ origin: originOf(sender), method: "bypass", wallet: walletName, network: "", title: "Tried to go around Moonshroud", summary: `This site sent a message straight to ${walletName}. Moonshroud stopped it.`, level: "danger", decision: "auto-refused", quiet: true });
+}
+
 async function reviewContext(item) {
   const recipients = await local("recipients", []);
   const sites = await local("sites", {});
@@ -217,7 +223,7 @@ async function onSite({ origin, change }) {
   return { ok: true };
 }
 
-const fromPage = { request: onRequest, report: onReport };
+const fromPage = { request: onRequest, report: onReport, bypass: onBypass };
 const fromUs = {
   "next-review": nextReview,
   answer: onAnswer,
