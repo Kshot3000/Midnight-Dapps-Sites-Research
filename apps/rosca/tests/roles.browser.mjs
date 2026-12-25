@@ -214,3 +214,57 @@ test("the circle cannot start before two members join, and contributions wait fo
     await page.close();
   }
 });
+
+for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["phone", { width: 390, height: 844 }]]) {
+  test("a circle stuck on a missed round moves again after a late payment, on a " + device, async () => {
+    const page = await browser.newPage({ viewport });
+    try {
+      await page.goto(url);
+      await joinAll(page);
+      await startCircle(page);
+      await role(page, "Members");
+      const late = (name) => page.getByRole("button", { name: "Pay missed round as " + name, exact: true });
+      await click(page, "Contribute as Ada");
+      await message(page, "Ada contributed 10 units");
+      for (const name of ["Ada", "Bo", "Cy"]) assert.equal(await late(name).isEnabled(), false, name);
+
+      // Only Ada paid, so only Ada can be drawn. Bo and Cy now both owe.
+      await role(page, "Draw & payout");
+      await click(page, "Commit draw as Ada");
+      await message(page, "Ada committed a secret number");
+      await click(page, "Wait one hour");
+      await message(page, "One simulated hour has passed");
+      await click(page, "Reveal draw as Ada");
+      await message(page, "Ada revealed their number");
+      await click(page, "Run draw");
+      await message(page, "receiver is Ada");
+      await click(page, "Claim pot");
+      await message(page, "Round 2 is now open");
+      await role(page, "Members");
+      for (const name of ["Ada", "Bo", "Cy"]) {
+        await click(page, "Contribute as " + name);
+        await message(page, name + " contributed 10 units");
+      }
+      await role(page, "Draw & payout");
+      await click(page, "Commit draw as Bo");
+      await message(page, "must pay for it before entering the draw");
+
+      await role(page, "Members");
+      assert.equal(await late("Ada").isEnabled(), false);
+      assert.equal(await late("Cy").isEnabled(), true);
+      await late("Bo").click();
+      await message(page, "They went to Ada, who received that round.");
+      assert.equal(await late("Bo").isEnabled(), false);
+      assert.equal(await page.locator("#total-paid").textContent(), "20");
+      assert.equal(await page.locator("#contributions").textContent(), "3");
+      assert.match(await page.locator("#payments li").last().textContent(), /^10 units, late for round 1 \(to Ada\)/);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await screenshot(page, "05-simulated-late-payment-" + device + ".png");
+      await role(page, "Draw & payout");
+      await click(page, "Commit draw as Bo");
+      await message(page, "Bo committed a secret number");
+    } finally {
+      await page.close();
+    }
+  });
+}

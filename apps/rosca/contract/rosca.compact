@@ -28,7 +28,8 @@ import CompactStandardLibrary;
 // on a simulated ledger, exactly as Silent Gavel's deposit is a unit record.
 // Rounds advance when a pot is claimed. The only deadlines are the two draw
 // windows, which stop one absent member from blocking a draw; contributions
-// have no deadline in this slice.
+// have no deadline in this slice. A missed round can be paid late, which goes
+// to that round's receiver and lets the member into later draws.
 
 struct Candidate {
   slot: Uint<8>,
@@ -181,6 +182,15 @@ export circuit startCircle(): [] {
   round.increment(1);
 }
 
+// Records one payment for a round: the nullifier in both the set and the tree,
+// and the number of payments made for that round.
+circuit recordContribution(roundNumber: Uint<64>, nullifier: Bytes<32>): [] {
+  spentNullifiers.insert(nullifier);
+  contributionTree.insert(nullifier);
+  const count = roundContributions.member(roundNumber) ? roundContributions.lookup(roundNumber) : 0 as Uint<8>;
+  roundContributions.insert(roundNumber, (count + 1) as Uint<8>);
+}
+
 export circuit contribute(amount: Uint<32>): [] {
   assert(started && !completed, "Circle is not in a contribution round");
   const secret = memberSecret();
@@ -190,10 +200,26 @@ export circuit contribute(amount: Uint<32>): [] {
   const currentRound = round.read();
   const nullifier = disclose(contributionNullifier(currentRound, secret));
   assert(!spentNullifiers.member(nullifier), "Member has already contributed this round");
-  spentNullifiers.insert(nullifier);
-  contributionTree.insert(nullifier);
-  const count = roundContributions.member(currentRound) ? roundContributions.lookup(currentRound) : 0 as Uint<8>;
-  roundContributions.insert(currentRound, (count + 1) as Uint<8>);
+  recordContribution(currentRound, nullifier);
+}
+
+// Pays for an earlier round that the member missed. Without this, a circle in
+// which every unpaid member has missed a round could never draw again. That
+// round's receiver has already claimed a pot that was short by this amount, so
+// the units go to them, not into the current pot. Which round is being paid is
+// public; which member is paying is not.
+export circuit payMissedRound(roundNumber: Uint<64>, amount: Uint<32>): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  const secret = memberSecret();
+  requireSomeMember(secret);
+  const value = disclose(amount);
+  assert(value == contributionUnits, "Contribution must equal the fixed circle amount");
+  const missedRound = disclose(roundNumber);
+  assert(missedRound >= 1 && missedRound < round.read(), "Only an earlier round can be paid late");
+  const nullifier = disclose(contributionNullifier(missedRound, secret));
+  assert(!spentNullifiers.member(nullifier), "Member has already paid for that round");
+  recordContribution(missedRound, nullifier);
+  totalPaidOut = (totalPaidOut + (value as Uint<64>)) as Uint<64>;
 }
 
 // A contract can compare block time but not read it, so the member who opens a
@@ -210,12 +236,13 @@ circuit windowEnd(now: Uint<64>): Uint<64> {
 // current one, the member's contribution nullifier must be in the tree. The
 // nullifier itself stays private, because publishing it next to the slot would
 // show which payment was theirs. A member who missed a round cannot enter the
-// draw, so the pot always goes to someone who paid every round.
+// draw until they have paid for it, so the pot always goes to someone who has
+// paid for every round.
 circuit requireRoundContribution(idx: Uint<64>, secret: Bytes<32>, upto: Uint<64>): Uint<64> {
   if (idx <= upto) {
     const path = contributionPath(idx);
-    assert(disclose(path.leaf == contributionNullifier(idx, secret)), "Member missed a round and cannot enter the draw");
-    assert(contributionTree.checkRoot(disclose(merkleTreePathRoot<6, Bytes<32>>(path))), "Member missed a round and cannot enter the draw");
+    assert(disclose(path.leaf == contributionNullifier(idx, secret)), "Member missed a round and must pay for it before entering the draw");
+    assert(contributionTree.checkRoot(disclose(merkleTreePathRoot<6, Bytes<32>>(path))), "Member missed a round and must pay for it before entering the draw");
   }
   return idx;
 }

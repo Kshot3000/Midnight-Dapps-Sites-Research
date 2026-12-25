@@ -84,6 +84,9 @@ export async function openSimulator({
     contribute(who, amount) {
       return apply("contribute", who, BigInt(amount));
     },
+    payMissedRound(who, round, amount) {
+      return apply("payMissedRound", who, BigInt(round), BigInt(amount));
+    },
     now: () => time,
     advance(seconds) {
       time += seconds;

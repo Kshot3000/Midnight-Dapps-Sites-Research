@@ -367,3 +367,75 @@ test("a member who missed a round cannot enter the draw, so whoever is drawn can
   await sim.contribute(who[misser], UNITS);
   await assert.rejects(sim.commitDraw(who[misser], draws[misser]), /missed a round/);
 });
+
+// Only Ada pays in round 1, so Ada receives it and both unpaid members owe for
+// it. Round 2 is then paid in full.
+async function stalledCircle() {
+  const ctx = await startedCircle();
+  const { sim, who, slots } = ctx;
+  await sim.contribute(who.ada, UNITS);
+  await sim.commitDraw(who.ada, draws.ada);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.revealDraw(who.ada, draws.ada);
+  await sim.draw();
+  await sim.claim(who.ada);
+  assert.equal(sim.ledger().receiverByRound.lookup(1n), BigInt(slots.ada));
+  await contributeAll(sim, who);
+  return ctx;
+}
+
+test("a circle where every unpaid member missed a round recovers when they pay late", async () => {
+  const { sim, who } = await stalledCircle();
+  // Nobody can enter: Ada has been paid, and Bo and Cy both owe for round 1.
+  await assert.rejects(sim.commitDraw(who.ada, draws.ada), /already been paid/);
+  for (const name of ["bo", "cy"]) await assert.rejects(sim.commitDraw(who[name], draws[name]), /missed a round/);
+
+  assert.equal(sim.ledger().totalPaidOut, 10n);
+  await sim.payMissedRound(who.bo, 1, UNITS);
+  // The late units belong to round 1, whose receiver got a short pot.
+  assert.equal(sim.ledger().totalPaidOut, 20n);
+  assert.equal(sim.ledger().roundContributions.lookup(1n), 2n);
+  assert.equal(sim.ledger().roundContributions.lookup(2n), 3n);
+  // Bo's payment does not let Cy in.
+  await assert.rejects(sim.commitDraw(who.cy, draws.cy), /missed a round/);
+
+  await sim.commitDraw(who.bo, draws.bo);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.revealDraw(who.bo, draws.bo);
+  await sim.draw();
+  await sim.claim(who.bo);
+  assert.equal(sim.ledger().totalPaidOut, 50n);
+
+  await contributeAll(sim, who);
+  await sim.payMissedRound(who.cy, 1, UNITS);
+  await sim.commitDraw(who.cy, draws.cy);
+  await sim.revealDraw(who.cy, draws.cy);
+  await sim.draw();
+  await sim.claim(who.cy);
+  assert.equal(sim.ledger().completed, true);
+  // Three members, three rounds: everything paid in was paid out.
+  assert.equal(sim.ledger().totalPaidOut, 90n);
+  await assert.rejects(sim.payMissedRound(who.bo, 1, UNITS), /not in a contribution round/);
+});
+
+test("a late payment is only for an earlier round, once, in full, and from a member", async () => {
+  const { sim, who } = await stalledCircle();
+  for (const round of [0, 2, 3, 2n ** 64n - 1n]) {
+    await assert.rejects(sim.payMissedRound(who.bo, round, UNITS), /Only an earlier round/, String(round));
+  }
+  await assert.rejects(sim.payMissedRound(who.bo, 1, UNITS - 1), /fixed circle amount/);
+  await assert.rejects(sim.payMissedRound(sim.member(bytes(7), 1), 1, UNITS), /does not belong to this circle/);
+  await assert.rejects(sim.payMissedRound(who.ada, 1, UNITS), /already paid for that round/);
+  await sim.payMissedRound(who.bo, 1, UNITS);
+  await assert.rejects(sim.payMissedRound(who.bo, 1, UNITS), /already paid for that round/);
+});
+
+test("a late payment shows the round, not which member paid", async () => {
+  const { sim, who } = await stalledCircle();
+  const [bo, cy] = await Promise.all(["bo", "cy"].map((name) => publicData(sim, "payMissedRound", who[name], 1n, BigInt(UNITS))));
+  const differing = bo.flatMap((op, index) => (op === cy[index] ? [] : [index]));
+  assert.equal(bo.length, cy.length);
+  assert.equal(differing.length, 3);
+  const code = Buffer.from(contributionNullifier(1n, secrets.bo)).toString("hex");
+  assert.equal(differing.filter((index) => bo[index].includes(code)).length, 2);
+});
