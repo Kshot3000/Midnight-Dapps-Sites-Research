@@ -4,6 +4,12 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
+> **The recorded results below are for the earlier contract.** On 2026-12-24
+> the contract changed so that each answer is bound to the verifier, the
+> fact and the threshold it asked about. That contract needs a new
+> deployment. The runner and the steps below match the new contract, but
+> **have not been run**.
+
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 earlier going-live ladder runs (CLAUDE-LIVE-1 through CLAUDE-LIVE-5):
 deploy the Payroll contract from the shared team Preview wallet, issue
@@ -11,14 +17,14 @@ one payroll credential (attested salary 85000 and tenure 36 months,
 expiry epoch 1), confirm an above-threshold compensation presentation
 (threshold 90000) is rejected, accept an in-threshold compensation
 presentation (threshold 80000) and a tenure presentation (threshold 24
-months) against fresh challenges, advance the epoch past expiry,
+months) against fresh requests, advance the epoch past expiry,
 confirm an expired presentation is rejected, and read the final counts
 back through the Midnight-hosted Preview indexer.
 
 The attested salary and tenure are **witnesses**: they never appear in
-a circuit argument, a transaction, or the results file — only the
-threshold asked at presentation time is public, and only commitments
-and counts land on the ledger. Each presentation recomputes the full
+a circuit argument or a transaction. The runner does write its two
+made-up values to the results file. Only commitments, request keys and
+counts land on the ledger. Each presentation recomputes the full
 commitment, so the un-asked fact stays private. One shared wallet
 submits every transaction; the issuer / holder identities are
 circuit-level witnesses. A proof shows the issuer **attested** the
@@ -109,8 +115,8 @@ What the runner does, in order:
    the contract's threshold assert must reject it
    (`Salary does not meet the threshold`). The rejection happens when
    the circuit executes, so no transaction is submitted; the runner
-   records the rejection and its error text, and the challenge stays
-   unconsumed.
+   records the rejection and its error text, and the request stays
+   open.
 6. Presents compensation against a threshold of 80000 — accepted.
 7. Presents tenure against a threshold of 24 months — accepted.
 8. Advances the epoch past the credential expiry (to epoch 2) and
@@ -119,10 +125,10 @@ What the runner does, in order:
    circuit execution with no transaction submitted.
 9. Verifies through the hosted indexer: polls the finalized contract
    state until the counts read issued 1, accepted 2 at epoch 2, the
-   accepted challenges are present and the rejected challenges absent,
+   accepted requests are present and the rejected requests absent,
    then writes the results JSON (public data only).
 
-## Results — 2026-11-30 run (Preview testnet)
+## Results — 2026-11-30 run of the earlier contract (Preview testnet)
 
 **VERIFIED end to end on Preview (testnet), 2026-11-30**
 (run window 2026-11-30T06:06:58Z → 06:27:50Z UTC).
@@ -150,7 +156,10 @@ unchanged from the contract slice: a proof shows the issuer attested
 the fact, not that the payroll record was honest; the salary and
 tenure witnesses never land on the ledger; disclosure is
 holder-mediated only; role identities are circuit-level witnesses
-under one submitting wallet, not separate on-chain accounts.
+under one submitting wallet, not separate on-chain accounts. In this
+deployment the holder supplied the threshold and nothing tied it to the
+verifier's challenge; the 2026-12-24 change fixes that in source, not in
+this deployment.
 
 Support — all work in this repo carries both addresses:
 ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v

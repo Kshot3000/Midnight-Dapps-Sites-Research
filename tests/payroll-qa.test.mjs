@@ -50,7 +50,7 @@ test("the brief names every exported circuit and witness, and both facts stay wi
   const pure = [...source.matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
   const witnesses = [...source.matchAll(/^witness (\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(impure, ["issue", "revoke", "advanceEpoch", "presentCompensation", "presentTenure"]);
-  assert.equal(pure.length, 3);
+  assert.deepEqual(pure, ["issuerKey", "credentialCommitment", "credentialLeaf", "salaryRequestKey", "tenureRequestKey"]);
   for (const name of [...impure, ...pure, ...witnesses]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("5 impure circuits"));
   for (const fact of ["holderSalary", "holderTenureMonths"]) assert.ok(witnesses.includes(fact), fact + " must be a witness");
@@ -60,7 +60,7 @@ test("the brief names every exported circuit and witness, and both facts stay wi
   }
   const ledgerLines = source.split("\n").filter((l) => /^export (sealed )?ledger /.test(l));
   assert.ok(!ledgerLines.some((l) => /salary|tenure|employer/i.test(l)), "no fact or employer field on the ledger");
-  for (const tag of ["payroll:issuer:v1", "payroll:credential:v1", "payroll:leaf:v1"]) {
+  for (const tag of ["payroll:issuer:v1", "payroll:credential:v1", "payroll:leaf:v1", "payroll:request:salary:v1", "payroll:request:tenure:v1"]) {
     assert.ok(source.includes('"' + tag + '"'), tag + " domain tag");
     assert.ok(content.includes(tag));
   }
@@ -121,13 +121,22 @@ test("the payroll surfaces still carry the lines the brief cites, byte-exact foo
   assert.ok(readme.includes("**Attestation is not verification.**"));
   assert.ok(readme.includes("**Who can honestly issue.**"));
   assert.ok(readme.includes("Preview and Preprod are testnets"));
-  assert.ok(readme.includes("Real proving and a Preview testnet run are separate later work."));
+  assert.ok(readme.includes("The current contract has not been proven or deployed"));
   assert.ok(page.includes("This browser runs a simulated contract."));
   const content = brief();
   // F1 stays open while no ledger field records the threshold and challenges are a plain Set.
   const ledgerLines = contract().split("\n").filter((l) => /^export (sealed )?ledger /.test(l));
   const f1Open = !ledgerLines.some((l) => /threshold/i.test(l)) && ledgerLines.some((l) => /acceptedChallenges: Set</.test(l));
   assert.equal(/^\| F1 \| High \| `apps\/payroll\/contract\/payroll\.compact:42, 132-154`/m.test(content), f1Open);
+  // The fix holds only while each recorded key comes from the threshold that circuit compares.
+  for (const [circuit, fact, minimum, key] of [
+    ["presentCompensation", "holderSalary", "minSalary", "salaryRequestKey"],
+    ["presentTenure", "holderTenureMonths", "minTenureMonths", "tenureRequestKey"],
+  ]) {
+    const body = contract().split("export circuit " + circuit + "(")[1].split("\n}")[0];
+    assert.ok(body.includes(fact + "() >= " + minimum), circuit + " comparison");
+    assert.ok(body.includes("recordAnswer(" + key + "(verifierId, " + minimum + ", nonce))"), circuit + " key");
+  }
   // F5 stays open while the README still calls the Eligibility widget "in review".
   const f5Open = readme.includes("CLAUDE-ELIG-1, in review");
   assert.equal(/^\| F5 \| Low \| `apps\/payroll\/README\.md:61`/m.test(content), f5Open);

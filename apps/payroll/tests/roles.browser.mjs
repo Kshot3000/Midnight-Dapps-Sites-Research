@@ -46,13 +46,14 @@ async function issueAlice(page) {
   assert.equal(await page.locator("#alice-status").textContent(), "Active");
 }
 
-async function newChallenge(page) {
+async function newRequest(page, question = "salary") {
   await role(page, "Verifier");
-  await click(page, "New challenge");
-  await message(page, "Fresh challenge issued.");
+  await page.getByLabel("Question", { exact: true }).selectOption(question);
+  await click(page, "New request");
+  await message(page, "New request made for");
 }
 
-test("a holder who meets the salary threshold proves it once, and the accepted challenge cannot be replayed", async () => {
+test("a holder who meets the salary threshold proves it once, and the answer cannot be replayed", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   const errors = [];
   const requests = [];
@@ -62,16 +63,18 @@ test("a holder who meets the salary threshold proves it once, and the accepted c
     await page.goto(url);
     await issueAlice(page);
     await screenshot(page, "01-simulated-issuer.png");
-    await newChallenge(page);
+    await newRequest(page);
 
     await role(page, "Holder");
-    await click(page, "Present Alice's salary proof");
-    await message(page, "Salary threshold proven for this challenge.");
+    await message(page, "https://lender.example asks for a salary of 50000 or higher");
+    await click(page, "Answer as Alice");
+    await message(page, "Accepted in the simulated ledger.");
     assert.equal(await page.locator("#accepted").textContent(), "1");
+    assert.equal(await page.locator("#answer").textContent(), "Yes, minimum met");
     await screenshot(page, "02-simulated-holder.png");
 
-    await click(page, "Present Alice's salary proof");
-    await message(page, "already been used");
+    await click(page, "Answer as Alice");
+    await message(page, "already been answered");
     assert.equal(await page.locator("#accepted").textContent(), "1");
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
@@ -80,7 +83,7 @@ test("a holder who meets the salary threshold proves it once, and the accepted c
   }
 });
 
-test("a holder below both thresholds is rejected and the challenge stays unconsumed; tenure proves separately", async () => {
+test("a holder below both thresholds is rejected and the request stays open; tenure is asked separately", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   try {
     await page.goto(url);
@@ -88,19 +91,56 @@ test("a holder below both thresholds is rejected and the challenge stays unconsu
     await click(page, "Issue Bob's credential");
     await message(page, "Bob's credential issued in the simulated ledger.");
     await issueAlice(page);
-    await newChallenge(page);
+    await newRequest(page);
 
     await role(page, "Holder");
-    await click(page, "Present Bob's salary proof");
+    await click(page, "Answer as Bob");
     await message(page, "Salary does not meet the threshold");
     assert.equal(await page.locator("#accepted").textContent(), "0");
-    await click(page, "Present Bob's tenure proof");
+
+    await newRequest(page, "tenure");
+    await role(page, "Holder");
+    await message(page, "https://lender.example asks for a tenure of 24 months or more");
+    await click(page, "Answer as Bob");
     await message(page, "Tenure does not meet the threshold");
     assert.equal(await page.locator("#accepted").textContent(), "0");
-
-    await click(page, "Present Alice's tenure proof");
-    await message(page, "Tenure threshold proven for this challenge.");
+    await click(page, "Answer as Alice");
+    await message(page, "Accepted in the simulated ledger.");
     assert.equal(await page.locator("#accepted").textContent(), "1");
+    assert.equal(await page.locator("#answer").textContent(), "Yes, minimum met");
+  } finally {
+    await page.close();
+  }
+});
+
+test("a holder who answers an easier question does not satisfy the verifier", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(url);
+    await issueAlice(page);
+    await click(page, "Issue Bob's credential");
+    await message(page, "Bob's credential issued in the simulated ledger.");
+    for (const question of ["tenure", "salary"]) {
+      await newRequest(page, question);
+      await role(page, "Holder");
+      const accepted = Number(await page.locator("#accepted").textContent());
+      await click(page, "Bob lowers the minimum");
+      await message(page, "Bob met a lower minimum, and the contract recorded that as a different request.");
+      assert.equal(await page.locator("#answer").textContent(), "Not answered");
+      await click(page, "Bob answers about the other fact");
+      await message(page, "Bob answered about the other fact, and the contract recorded that as a different request.");
+      assert.equal(await page.locator("#accepted").textContent(), String(accepted + 2));
+      assert.equal(await page.locator("#answer").textContent(), "Not answered");
+      if (question === "salary") {
+        await screenshot(page, "05-simulated-easier-question.png");
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await screenshot(page, "06-simulated-easier-question-mobile.png");
+      }
+      await click(page, "Answer as Alice");
+      await message(page, "Accepted in the simulated ledger.");
+      assert.equal(await page.locator("#answer").textContent(), "Yes, minimum met");
+    }
   } finally {
     await page.close();
   }
@@ -114,9 +154,9 @@ test("revocation and expiry both end presentations", async () => {
     await click(page, "Revoke Alice's credential");
     await message(page, "Alice's credential revoked in the simulated ledger.");
     assert.equal(await page.locator("#alice-status").textContent(), "Revoked");
-    await newChallenge(page);
+    await newRequest(page);
     await role(page, "Holder");
-    await click(page, "Present Alice's salary proof");
+    await click(page, "Answer as Alice");
     // Revocation removed Alice's leaf from the active tree, so no active
     // path exists for her credential and the presentation cannot be built.
     await message(page, "No active credential path available");
@@ -130,9 +170,9 @@ test("revocation and expiry both end presentations", async () => {
       await message(page, "Epoch advanced.");
     }
     assert.equal(await page.locator("#epoch").textContent(), "4");
-    await newChallenge(page);
+    await newRequest(page);
     await role(page, "Holder");
-    await click(page, "Present Alice's salary proof");
+    await click(page, "Answer as Alice");
     await message(page, "Credential has expired");
     assert.equal(await page.locator("#accepted").textContent(), "0");
     await screenshot(page, "03-simulated-expiry.png");

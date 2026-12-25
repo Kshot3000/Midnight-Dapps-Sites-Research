@@ -29,7 +29,17 @@ async function start() {
     byId("epoch").textContent = String(snap.epoch);
     byId("alice-status").textContent = snap.alice;
     byId("bob-status").textContent = snap.bob;
-    byId("challenge").textContent = snap.challenge;
+    const { request } = snap;
+    byId("request").textContent = request ? request.key : "None";
+    byId("answer").textContent = !request ? "No request yet" : request.answered ? "Yes, minimum met" : "Not answered";
+    byId("asked").textContent = request
+      ? simulator.verifier + " asks for " + question(request)
+      : "No request yet. Make one in the Verifier panel.";
+    return snap;
+  }
+
+  function question({ fact, minimum }) {
+    return fact === "salary" ? "a salary of " + minimum + " or higher" : "a tenure of " + minimum + " months or more";
   }
 
   function run(role, action, message) {
@@ -38,8 +48,8 @@ async function start() {
       busy = true;
       try {
         await action();
-        updateLedger();
-        if (message) announce(role, message);
+        const snap = updateLedger();
+        announce(role, typeof message === "function" ? message(snap) : message);
       } catch (error) {
         announce(role, error.message, "error");
       } finally {
@@ -51,28 +61,27 @@ async function start() {
   byId("issue-alice").addEventListener("click", run("issuer", async () => {
     await simulator.issue("alice");
     byId("issue-alice").disabled = true;
-  }, "Alice's credential issued in the simulated ledger. Only the commitment is public — her salary, tenure and employer are not."));
+  }, "Alice's credential issued in the simulated ledger. Only the commitment is public — her salary and tenure are not."));
   byId("issue-bob").addEventListener("click", run("issuer", async () => {
     await simulator.issue("bob");
     byId("issue-bob").disabled = true;
-  }, "Bob's credential issued in the simulated ledger. Only the commitment is public — his salary, tenure and employer are not."));
+  }, "Bob's credential issued in the simulated ledger. Only the commitment is public — his salary and tenure are not."));
   byId("revoke-alice").addEventListener("click", run("issuer", () => simulator.revoke("alice"),
     "Alice's credential revoked in the simulated ledger. Her presentations will now fail."));
   byId("advance-epoch").addEventListener("click", run("issuer", () => simulator.advanceEpoch(),
-    "Epoch advanced. Credentials expire at epoch " + simulator.expiresAtEpoch + "."));
+    "Epoch advanced. Credentials are valid through epoch " + simulator.expiresAtEpoch + "."));
 
-  byId("present-comp-alice").addEventListener("click", run("holder", () => simulator.presentCompensation("alice"),
-    "Salary threshold proven for this challenge. The verifier learned only that the threshold was met — not Alice's salary, tenure or employer."));
-  byId("present-comp-bob").addEventListener("click", run("holder", () => simulator.presentCompensation("bob"),
-    "Salary threshold proven for this challenge. The verifier learned only that the threshold was met."));
-  byId("present-tenure-alice").addEventListener("click", run("holder", () => simulator.presentTenure("alice"),
-    "Tenure threshold proven for this challenge. The verifier learned only that the threshold was met — not Alice's tenure, salary or employer."));
-  byId("present-tenure-bob").addEventListener("click", run("holder", () => simulator.presentTenure("bob"),
-    "Tenure threshold proven for this challenge. The verifier learned only that the threshold was met."));
+  const answered = "Accepted in the simulated ledger. The verifier can see that its minimum was met, but not the salary, the tenure or who answered.";
+  const cheated = (what) => ({ request }) => what + ", and the contract recorded that as a different request. The verifier's own request for "
+    + question(request) + " is " + (request.answered ? "already answered by someone else." : "still not answered.");
+  byId("present-alice").addEventListener("click", run("holder", () => simulator.present("alice"), answered));
+  byId("present-bob").addEventListener("click", run("holder", () => simulator.present("bob"), answered));
+  byId("cheat-minimum").addEventListener("click", run("holder", () => simulator.presentLowerMinimum("bob"), cheated("Bob met a lower minimum")));
+  byId("cheat-fact").addEventListener("click", run("holder", () => simulator.presentOtherFact("bob"), cheated("Bob answered about the other fact")));
 
-  byId("new-challenge").addEventListener("click", run("verifier", async () => {
-    simulator.newChallenge();
-  }, "Fresh challenge issued. An accepted answer to it cannot be replayed — ask the holder to present."));
+  byId("new-request").addEventListener("click", run("verifier",
+    () => simulator.newRequest(byId("question").value),
+    ({ request }) => "New request made for " + question(request) + ". Ask the holder to answer it."));
 
   updateLedger();
   for (const fieldset of document.querySelectorAll("fieldset")) {
