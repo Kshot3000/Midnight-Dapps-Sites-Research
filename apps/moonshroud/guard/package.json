@@ -1,0 +1,21 @@
+{
+  "name": "moonshroud-guard",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo": "node scripts/serve-demo.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "npm run build && node --test tests/guard.browser.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/outfit": "5.3.1",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "playwright": "1.62.1"
+  }
+}

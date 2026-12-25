@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshroud: review a request</title>
+<link rel="icon" href="icons/moonshroud-32.png">
+<link rel="stylesheet" href="ui.css">
+<script type="module" src="review.js"></script>
+</head>
+<body class="review-page">
+<main id="main" tabindex="-1">
+  <p id="loading" role="status">Loading the request</p>
+  <article id="review" hidden>
+    <header class="sky">
+      <svg class="moon" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="disc"><circle cx="100" cy="100" r="82"/></clipPath></defs><circle cx="100" cy="100" r="82" fill="#fff"/><g clip-path="url(#disc)"><circle cx="118" cy="62" r="15" fill="#d9d9ff"/><circle cx="142" cy="104" r="22" fill="#d9d9ff"/><circle cx="104" cy="136" r="12" fill="#d9d9ff"/><circle cx="70" cy="58" r="8" fill="#d9d9ff"/><circle cx="150" cy="60" r="6" fill="#d9d9ff"/><circle class="shroud" cx="100" cy="100" r="84" fill="#0a0a0a"/></g><circle cx="100" cy="100" r="93" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/></svg>
+      <div class="asker">
+        <p class="asker-host" id="host"></p>
+        <p class="asker-meta" id="meta"></p>
+      </div>
+      <p class="scale" id="scale"></p>
+      <h1 id="title"></h1>
+      <dl class="amount" id="amount" hidden></dl>
+      <p class="summary" id="summary"></p>
+    </header>
+    <div class="body">
+    <ul class="findings" id="findings" aria-label="What Moonshroud found"></ul>
+    <dl class="facts" id="facts"></dl>
+    <section id="gets-block"><h2>The site gets</h2><ul class="plain" id="gets"></ul></section>
+    <section id="keeps-block"><h2>Stays with you</h2><ul class="plain" id="keeps"></ul></section>
+    <details><summary>Full request</summary><pre id="raw" tabindex="0"></pre></details>
+    </div>
+  </article>
+</main>
+<footer class="decide" id="decide" hidden>
+  <label class="check" id="understand-row" hidden><input type="checkbox" id="understand"> <span>I have read the warnings and still want to continue</span></label>
+  <label class="check" id="remember-row" hidden><input type="checkbox" id="remember"> <span>Remember my answer for this site</span></label>
+  <div class="buttons">
+    <button type="button" class="button strong" id="reject">Reject</button>
+    <button type="button" class="button" id="approve" disabled>Approve</button>
+  </div>
+  <div class="under"><button type="button" class="link" id="block">Block this site</button><span id="count" role="status"></span></div>
+</footer>
+</body>
+</html>

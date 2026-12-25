@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshroud practice site</title>
+<style>
+@font-face { font-family: "Outfit"; src: url("outfit.woff2") format("woff2"); font-weight: 100 900; }
+:root { color-scheme: dark; font: 17px/1.5 "Outfit", system-ui, sans-serif; background: #0a0a0a; color: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; --edge: max(1.25rem, calc(50vw - 30rem)); }
+h1, h2, p { margin: 0; }
+.band { min-height: 22rem; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: .9rem; padding: 3rem var(--edge) 2.6rem; background: #0000fe url("moon.svg") right calc(var(--edge) - 2rem) top 1.4rem / 21rem no-repeat; }
+h1 { font-size: 3.1rem; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; max-width: 9em; }
+.band p { max-width: 32rem; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.2rem 3rem; padding: 2.4rem var(--edge) 3rem; }
+h2 { font-size: 1.35rem; font-weight: 600; margin-bottom: .9rem; }
+button { font: inherit; font-weight: 600; min-height: 46px; padding: .45rem 1.3rem; margin: 0 .4rem .7rem 0; border-radius: 999px; border: 1.5px solid #77777f; background: none; color: inherit; cursor: pointer; }
+button:hover:not(:disabled) { background: #222226; border-color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+#connect { background: #fff; color: #0a0a0a; border-color: #fff; margin: 0; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.answer { grid-column: 1 / -1; }
+#result { min-height: 4rem; padding: 1rem 1.2rem; border-radius: 14px; background: #17171a; overflow-wrap: anywhere; }
+footer { padding: 1.4rem var(--edge) 2rem; border-top: 1px solid #34343a; }
+summary { cursor: pointer; } dt { font-weight: 600; margin-top: .7rem; } dd { margin: 0; overflow-wrap: anywhere; }
+footer > p { margin-top: .7rem; color: #b4b4bd; }
+@media (max-width: 760px) { .band { background-size: 13rem; background-position: right -3rem top -2rem; } h1 { font-size: 2.3rem; } }
+</style>
+<script src="practice-wallet.js"></script>
+<script type="module" src="demo.js"></script>
+</head>
+<body>
+<header class="band">
+  <h1>Moonshroud practice site</h1>
+  <p>This page has a pretend wallet with no money in it. Press a button to see what Moonshroud shows you. Nothing here can cost you anything.</p>
+  <button id="connect">Connect the practice wallet</button>
+</header>
+<main>
+  <section><h2>Ordinary requests</h2><div id="ordinary"></div></section>
+  <section><h2>Tricks scam sites use</h2><div id="tricks"></div></section>
+  <section class="answer"><h2>What the site got back</h2><p id="result" role="status">Nothing yet.</p></section>
+</main>
+<footer><details><summary>Support the project</summary><dl class="tips">
+    <dt>Cardano (ADA)</dt><dd class="mono">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</dd>
+    <dt>Midnight (shielded)</dt><dd class="mono">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</dd>
+    <dt>Bitcoin</dt><dd class="mono">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</dd>
+    <dt>USDC, on Base only</dt><dd class="mono">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</dd>
+  </dl></details><p>Made by @kshot9000. Independent builder — not affiliated with the Midnight Foundation or IOG.</p></footer>
+</body>
+</html>

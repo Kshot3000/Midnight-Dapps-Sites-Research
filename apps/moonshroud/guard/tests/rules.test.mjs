@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { encodeAddress } from "../src/lib/address.mjs";
+import { decodeTransaction } from "../src/lib/decode.mjs";
+import { assess, withTransaction } from "../src/lib/rules.mjs";
+import { contractCall, deploy, dustRedirect, ledger, maintenance, NIGHT, payment, shieldedPayment } from "./samples.mjs";
+
+const me = encodeAddress("unshielded", "preview", new Uint8Array(32).fill(7));
+const tag = (v) => {
+  if (typeof v === "bigint") return { $: "n", v: `${v}` };
+  if (v === undefined) return { $: "u" };
+  if (Array.isArray(v)) return v.map(tag);
+  if (v && typeof v === "object") return { $: "o", v: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tag(x)])) };
+  return v;
+};
+const review = (method, args = [], context = { known: [me] }, extra = {}) => assess({ method, args: JSON.stringify(tag(args)), origin: "https://shop.example", top: null, network: "preview", walletName: "W", ...extra }, context);
+const codes = (r) => r.findings.map((f) => f.code);
+const pay = (over) => [{ kind: "unshielded", type: NIGHT, value: 10_000_000n, recipient: me, ...over }];
+
+test("a plain payment says what, where and who can see it", () => {
+  const r = review("makeTransfer", [pay()]);
+  assert.match(r.summary, /^Send 10 NIGHT to mn_addr_preview1/);
+  assert.equal(r.level, "caution");
+  assert.deepEqual(codes(r), []);
+  assert.ok(r.facts.some((f) => f.value === me));
+  assert.equal(r.canRemember, false);
+});
+
+test("bad payments are stopped", () => {
+  assert.ok(codes(review("makeTransfer", [pay({ recipient: "mn_addr1nope" })])).includes("bad-address"));
+  assert.ok(codes(review("makeTransfer", [pay({ recipient: encodeAddress("unshielded", "mainnet", new Uint8Array(32)) })])).includes("wrong-network"));
+  assert.ok(codes(review("makeTransfer", [pay({ kind: "shielded" })])).includes("wrong-kind"));
+  assert.ok(codes(review("makeTransfer", [pay({ value: 0n })])).includes("bad-amount"));
+  for (const args of [[], [null], [[]], ["x"], [{}]]) assert.equal(review("makeTransfer", args).level, "critical", JSON.stringify(args));
+  assert.ok(codes(review("makeTransfer", [pay()], { known: [] })).includes("new-recipient"));
+  assert.ok(codes(review("makeTransfer", [[...pay(), ...pay()]])).includes("many"));
+});
+
+test("a trade that returns nothing is stopped", () => {
+  assert.ok(codes(review("makeIntent", [[{ kind: "unshielded", type: NIGHT, value: 1n }], []])).includes("one-sided"));
+  assert.equal(review("makeIntent", [[{ kind: "unshielded", type: NIGHT, value: 1n }], pay()]).level, "caution");
+});
+
+test("signing: other sites, hidden characters and coded data are called out", () => {
+  const sign = (data, encoding = "text") => review("signData", [data, { encoding, keyType: "unshielded" }]);
+  assert.deepEqual(codes(sign("shop.example wants you to sign in with your account")), []);
+  assert.ok(codes(sign("lace.io wants you to sign in with your account")).includes("other-site"));
+  assert.ok(codes(sign("Log in at https://bank.example/x")).includes("other-site"));
+  const hidden = sign("pay \u202eecila");
+  assert.ok(codes(hidden).includes("hidden"));
+  assert.match(hidden.facts[0].value, /\[U\+202E\]/);
+  assert.ok(codes(sign("ff00ff00", "hex")).includes("unreadable"));
+  const decoded = sign(Buffer.from("hello").toString("hex"), "hex");
+  assert.equal(decoded.facts[0].value, "hello");
+  assert.ok(codes(sign("ab".repeat(32))).includes("unreadable"));
+  assert.equal(sign("").level, "critical");
+});
+
+test("unknown methods and embedded pages are warned about", () => {
+  assert.equal(review("drainEverything").level, "danger");
+  assert.equal(review("toString").level, "danger");
+  assert.ok(codes(review("connect", ["preview"], {}, { top: "https://other.example" })).includes("embedded"));
+  assert.equal(review("connect", ["preview"]).level, "info");
+});
+
+const open = (sample, method = "balanceUnsealedTransaction") => {
+  const r = review(method, [sample.hex]);
+  return withTransaction(r, decodeTransaction(ledger, r.transaction, "preview"), { known: [] });
+};
+
+test("a transaction that only takes money is exposed as a payment", () => {
+  const sample = payment({ value: 4_200_000_000n });
+  const r = open(sample);
+  assert.equal(r.level, "danger");
+  assert.ok(codes(r).includes("plain-payment"));
+  assert.equal(r.facts[0].value, "4,200 NIGHT");
+  assert.match(r.summary, /^Take 4,200 NIGHT from your wallet/);
+  assert.ok(r.facts.some((f) => f.label === "Public payment" && f.value.endsWith(encodeAddress("unshielded", "preview", Uint8Array.from(Buffer.from(sample.owner, "hex"))))));
+});
+
+test("hidden payments still show what they cost", () => {
+  const r = open(shieldedPayment(500n));
+  assert.match(r.facts[0].value, /^500 units/);
+  assert.ok(codes(r).includes("private-parts"));
+});
+
+test("contract calls, deploys and risky changes are named", () => {
+  const call = open(contractCall("vote"));
+  assert.match(call.summary, /^Run vote\. No tokens leave your wallet/);
+  assert.equal(call.level, "caution");
+  assert.match(open(deploy()).summary, /^Create a contract/);
+  assert.ok(codes(open(maintenance())).includes("maintenance"));
+  assert.ok(codes(open(dustRedirect())).includes("dust"));
+  assert.ok(codes(open(payment({ network: "mainnet" }))).includes("wrong-network"));
+});
+
+test("a transaction that cannot be opened is never presented as fine", () => {
+  const good = deploy().hex;
+  for (const hex of ["zz", "00ff", good.slice(0, -40), good.replace(/^.{40}/, "00".repeat(20)), "practice-transaction-1"]) assert.equal(open({ hex }).level, "danger", hex.slice(0, 20));
+  assert.equal(review("submitTransaction", []).level, "critical");
+  assert.ok(codes(open(deploy(), "submitTransaction")).includes("unseen"));
+});
+
+test("damaged request details are treated as critical", () => {
+  assert.equal(assess({ method: "makeTransfer", args: "{", origin: "https://a.example", network: "preview" }).level, "critical");
+});

@@ -14,7 +14,7 @@ const projectFiles = (patterns) => globSync(patterns, {
   // Gradle output and NightAttest's Vite bundle are generated, not authored.
   // Held upstream-issue drafts are meant to be pasted into another repo and must not
   // carry this project's tip addresses. Guarded separately in tests/grok-16-fixup.test.mjs.
-  exclude: ["**/node_modules", "apps/**/managed", "apps/nightattest/dist", "research/upstream-drafts/**", "apps/android-prover/**/build", "apps/android-prover/**/.gradle"],
+  exclude: ["**/node_modules", "apps/**/managed", "apps/nightattest/dist", "apps/moonshroud/guard/dist", "research/upstream-drafts/**", "apps/android-prover/**/build", "apps/android-prover/**/.gradle"],
 })
   .map((path) => path.replaceAll("\\", "/"));
 const hub = read("sites/hub/index.html");
@@ -32,6 +32,9 @@ const launchAddresses = {
   usdc: "0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0",
 };
 const launchPages = new Set(["sites/hub/index.html", "sites/hub/android-prover/index.html"]);
+// Windows where someone decides whether to send money. An extra payment address
+// there could be mistaken for the recipient, so they must show none.
+const walletPrompts = new Set(["apps/moonshroud/guard/src/review.html", "apps/moonshroud/guard/src/popup.html"]);
 const affiliation = "Independent builder — not affiliated with the Midnight Foundation or IOG.";
 
 function assertAttribution(content, path, expectedAddresses = addresses) {
@@ -57,12 +60,19 @@ test("each authored HTML page has exact donation addresses and attribution in it
   assert.ok(pages.includes("sites/hub/index.html"));
 
   for (const path of pages) {
+    if (walletPrompts.has(path)) continue;
     const html = read(path);
     const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1];
     assert.ok(footer, path + " is missing a footer");
     const footerText = footer.replace(/<[^>]*>/g, " ");
     assertAttribution(footerText, path, launchPages.has(path) ? launchAddresses : addresses);
     assert.ok(footerText.includes(affiliation), path + " is missing the independence line");
+  }
+});
+
+test("wallet approval windows never show a donation address", () => {
+  for (const path of walletPrompts) {
+    for (const address of [...Object.values(addresses), ...Object.values(launchAddresses)]) assert.ok(!read(path).includes(address), path);
   }
 });
 
