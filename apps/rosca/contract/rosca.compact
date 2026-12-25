@@ -6,10 +6,12 @@ import CompactStandardLibrary;
 // Design source: research/rosca-feasibility.md (GROK-27). The two mechanisms
 // the brief marks INVENTED are implemented here as specified and labelled:
 //   - the private contribution ledger (HERMES-2 gap 7): a member proves they
-//     hold the secret behind a slot and spends a per-round nullifier. The
-//     secret stays private, but the SLOT is public in every contribution
-//     transaction, so observers can see which slot paid. Hiding that is not
-//     delivered in this slice;
+//     hold the secret behind one of the joined commitments, without saying
+//     which, and spends a per-round nullifier. The transaction shows that a
+//     member paid, not which slot. Entering a draw is still a public act by a
+//     slot, and only members who paid every round can do it, so it shows that
+//     the slot has paid. The proof entering a draw does not say which payments
+//     were that member's;
 //   - the multi-party draw (HERMES-2 gap 6): every member not yet paid
 //     commits a secret number. Reveals open only once commits are closed. The
 //     revealed numbers are added up, the total is hashed into one ticket per
@@ -46,9 +48,18 @@ export ledger completed: Boolean;
 export ledger memberCount: Uint<8>;
 export ledger members: Map<Uint<8>, Bytes<32>>;
 export ledger memberCommitments: Set<Bytes<32>>;
+// The same commitments as a tree, so a contribution can prove it comes from
+// one of them without naming it. Joining closes before the first contribution,
+// so one current root is enough. Depth 3 holds the maximum of 8 members.
+export ledger memberTree: MerkleTree<3, Bytes<32>>;
 export ledger round: Counter;
 export ledger roundContributions: Map<Uint<64>, Uint<8>>;
 export ledger spentNullifiers: Set<Bytes<32>>;
+// Every contribution nullifier again, as a tree: a member entering a draw
+// proves theirs are in it without pointing at them. It keeps old roots, so a
+// contribution landing meanwhile does not spoil a proof. Depth 6 holds the
+// maximum of 8 members over 8 rounds.
+export ledger contributionTree: HistoricMerkleTree<6, Bytes<32>>;
 export ledger drawCommitments: Map<Bytes<32>, Bytes<32>>;
 export ledger revealedSeeds: Map<Bytes<32>, Uint<64>>;
 export ledger drawCommitCount: Map<Uint<64>, Uint<8>>;
@@ -66,6 +77,8 @@ export ledger totalPaidOut: Uint<64>;
 witness organizerSecret(): Bytes<32>;
 witness memberSecret(): Bytes<32>;
 witness memberSlot(): Uint<8>;
+witness memberPath(): MerkleTreePath<3, Bytes<32>>;
+witness contributionPath(roundNumber: Uint<64>): MerkleTreePath<6, Bytes<32>>;
 witness drawSeed(): Uint<64>;
 witness drawSalt(): Bytes<32>;
 
@@ -130,13 +143,21 @@ circuit requireOrganizer(): [] {
 }
 
 circuit requireMember(): Uint<8> {
-  // The slot is public by design: every circuit that acts for a member
-  // records round state against that member's slot.
+  // The slot is public by design in the draw and the claim, which record
+  // round state against it. Contributing uses requireSomeMember instead.
   const slot = disclose(memberSlot());
   assert(members.member(slot), "Member slot is not in this circle");
   const commitment = memberCommitment(memberSecret());
   assert(disclose(members.lookup(slot) == commitment), "Member secret does not match this slot");
   return slot;
+}
+
+// Proves the caller holds the secret behind one of the joined commitments.
+// Only the tree's root, which is the same for every member, becomes public.
+circuit requireSomeMember(secret: Bytes<32>): [] {
+  const path = memberPath();
+  assert(disclose(path.leaf == memberCommitment(secret)), "Member secret does not belong to this circle");
+  assert(memberTree.checkRoot(disclose(merkleTreePathRoot<3, Bytes<32>>(path))), "Member secret does not belong to this circle");
 }
 
 export circuit join(): [] {
@@ -148,6 +169,7 @@ export circuit join(): [] {
   assert(!memberCommitments.member(commitment), "Member has already joined this circle");
   members.insert(slot, commitment);
   memberCommitments.insert(commitment);
+  memberTree.insert(commitment);
   memberCount = (slot + 1) as Uint<8>;
 }
 
@@ -161,13 +183,15 @@ export circuit startCircle(): [] {
 
 export circuit contribute(amount: Uint<32>): [] {
   assert(started && !completed, "Circle is not in a contribution round");
-  const slot = requireMember();
+  const secret = memberSecret();
+  requireSomeMember(secret);
   const value = disclose(amount);
   assert(value == contributionUnits, "Contribution must equal the fixed circle amount");
   const currentRound = round.read();
-  const nullifier = disclose(contributionNullifier(currentRound, memberSecret()));
+  const nullifier = disclose(contributionNullifier(currentRound, secret));
   assert(!spentNullifiers.member(nullifier), "Member has already contributed this round");
   spentNullifiers.insert(nullifier);
+  contributionTree.insert(nullifier);
   const count = roundContributions.member(currentRound) ? roundContributions.lookup(currentRound) : 0 as Uint<8>;
   roundContributions.insert(currentRound, (count + 1) as Uint<8>);
 }
@@ -183,12 +207,15 @@ circuit windowEnd(now: Uint<64>): Uint<64> {
 }
 
 // Fold step for the draw entry check: for every round up to and including the
-// current one, the member's contribution nullifier must be spent. A member who
-// missed a round cannot enter the draw, so they can never be drawn for a pot
-// they are not allowed to claim.
+// current one, the member's contribution nullifier must be in the tree. The
+// nullifier itself stays private, because publishing it next to the slot would
+// show which payment was theirs. A member who missed a round cannot enter the
+// draw, so the pot always goes to someone who paid every round.
 circuit requireRoundContribution(idx: Uint<64>, secret: Bytes<32>, upto: Uint<64>): Uint<64> {
   if (idx <= upto) {
-    assert(spentNullifiers.member(disclose(contributionNullifier(idx, secret))), "Member missed a round and cannot enter the draw");
+    const path = contributionPath(idx);
+    assert(disclose(path.leaf == contributionNullifier(idx, secret)), "Member missed a round and cannot enter the draw");
+    assert(contributionTree.checkRoot(disclose(merkleTreePathRoot<6, Bytes<32>>(path))), "Member missed a round and cannot enter the draw");
   }
   return idx;
 }

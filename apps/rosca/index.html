@@ -55,7 +55,7 @@
 
         <section id="members" class="role-panel" aria-labelledby="members-title" hidden>
           <h2 id="members-title">Join and contribute</h2>
-          <p class="role-intro">Joining records only a commitment — a hash of the member's private secret — in the slot the ledger assigns. Contributing checks that secret and spends a per-round nullifier, so nobody can pay twice or pay as someone else. The secret stays private, but on a deployed contract the transaction shows which slot paid. This private contribution ledger is invented for this project: no official example covers it. The amount is fixed at 10 units, once per member per round.</p>
+          <p class="role-intro">Joining records only a commitment — a hash of the member's private secret — in the slot the ledger assigns. Contributing proves the member belongs to the circle without saying which member they are, and leaves a one-time code (a nullifier), so nobody can pay twice in a round. This private contribution ledger is invented for this project: no official example covers it. The amount is fixed at 10 units, once per member per round.</p>
           <fieldset id="members-controls" disabled>
             <div class="actions">
               <button id="join-ada" class="button" type="button">Join as Ada</button>
@@ -110,15 +110,20 @@
             <div><dt>Cy</dt><dd id="cy-status">—</dd></div>
           </dl>
         </section>
+        <section class="context-card" aria-labelledby="payments-title">
+          <h2 id="payments-title">Payments anyone can see this round</h2>
+          <p id="payments-empty" class="hint">None yet.</p>
+          <ul id="payments" class="payments"></ul>
+        </section>
         <section class="context-card privacy" aria-labelledby="privacy-title">
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
+            <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>Which slot paid each round, member commitments by slot, contribution counts, revealed draw numbers, each round's receiver slot, and payout totals. Hiding which member paid is not built yet.</dd>
+            <dd>Member commitments by slot, how many members paid each round, which slots enter each draw, revealed draw numbers, each round's receiver slot, and payout totals.</dd>
             <dt>Honest limits</dt>
-            <dd>There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in.</dd>
+            <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in.</dd>
           </dl>
         </section>
       </aside>

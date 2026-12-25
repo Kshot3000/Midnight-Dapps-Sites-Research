@@ -111,6 +111,7 @@ test("a full three-round circle pays each member once and completes", async () =
     await click(page, "Claim pot");
     await message(page, "Pot claimed by this round's receiver. Round 2 is now open.");
     assert.equal(await page.locator("#paid").textContent(), "1");
+    assert.equal(await page.locator("#payments li").count(), 0);
     assert.equal(await page.locator("#" + first.toLowerCase() + "-status").textContent(), "Paid");
 
     const second = await playRound(page, unpaid);
@@ -184,7 +185,10 @@ test("a second contribution in the same round is rejected and the round count do
     await startCircle(page);
     await role(page, "Members");
     await click(page, "Contribute as Ada");
-    await message(page, "Ada contributed 10 units");
+    await message(page, "not that it was Ada");
+    const payments = await page.locator("#payments li").allTextContents();
+    assert.equal(payments.length, 1);
+    assert.match(payments[0], /^10 unitsfrom one of the 3 members · code [0-9a-f]{8}…$/);
     await click(page, "Contribute as Ada");
     await message(page, "already contributed this round");
     assert.equal(await page.locator("#contributions").textContent(), "1");

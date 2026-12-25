@@ -4,7 +4,7 @@
 
 **Checked:** 2026-12-01. **Network:** none — this brief touches no chain. It models the merged tree and cites (not re-runs) the CLAUDE-LIVE-7 run, which is labelled Preview (testnet) throughout.
 
-**Update 2026-12-25:** the draw has since changed (seed-total tickets, commit and reveal windows, entry only for members who paid every round). This brief, including its line numbers, describes the contract as checked on 2026-12-01; see [`apps/rosca/README.md`](../apps/rosca/README.md) for the current one.
+**Update 2026-12-25:** the draw has since changed (seed-total tickets, commit and reveal windows, entry only for members who paid every round), and a contribution no longer shows which slot paid. This brief, including its line numbers, describes the contract as checked on 2026-12-01; see [`apps/rosca/README.md`](../apps/rosca/README.md) for the current one.
 
 **Stack pins (ledger 9):** Compact toolchain 0.36.1 (contract `pragma language_version 0.28`) · Midnight.js 5.0.1 · Wallet SDK 2.0.1 · proof server 9.0.2 · DApp Connector 4.1.0 · indexer 4.4.101.
 

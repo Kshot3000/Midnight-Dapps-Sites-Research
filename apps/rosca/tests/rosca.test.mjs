@@ -134,7 +134,7 @@ test("joining is unique and capped, and only the organizer can start", async () 
 test("contributions are fixed-amount, once per member per round, and keep the secret off the ledger", async () => {
   const { sim, who } = await startedCircle();
   const stranger = sim.member(bytes(7), 0);
-  await assert.rejects(sim.contribute(stranger, UNITS), /does not match this slot/);
+  await assert.rejects(sim.contribute(stranger, UNITS), /does not belong to this circle/);
   await assert.rejects(sim.contribute(who.ada, UNITS - 1), /fixed circle amount/);
   await sim.contribute(who.ada, UNITS);
   await assert.rejects(sim.contribute(who.ada, UNITS), /already contributed this round/);
@@ -146,6 +146,91 @@ test("contributions are fixed-amount, once per member per round, and keep the se
   assert.equal(sim.ledger().spentNullifiers.member(nullifier), true);
   assert.equal(sim.ledger().members.lookup(0n).toString(), memberCommitment(secrets.ada).toString());
   assert.notEqual(sim.ledger().members.lookup(0n).toString(), secrets.ada.toString());
+});
+
+// Everything a circuit call puts in its public transaction, as text.
+async function publicData(sim, circuit, who, ...args) {
+  const result = await sim.evaluate(circuit, who, ...args);
+  return result.context.callProofDataTrace.flatMap(({ publicTranscript }) => publicTranscript.map((op) =>
+    JSON.stringify(op, (key, value) => {
+      if (value instanceof Uint8Array) return Buffer.from(value).toString("hex");
+      return typeof value === "bigint" ? String(value) : value;
+    })));
+}
+
+test("a contribution shows that a member paid, not which one", async () => {
+  const { sim, who } = await startedCircle();
+  const seen = {};
+  for (const name of all) seen[name] = await publicData(sim, "contribute", who[name], BigInt(UNITS));
+  // From the same state, the three transactions differ in one thing only: the
+  // one-time code (and its hash in the tree), which needs the secret to make.
+  const code = (name) => Buffer.from(contributionNullifier(1n, secrets[name])).toString("hex");
+  for (const name of ["bo", "cy"]) {
+    assert.equal(seen[name].length, seen.ada.length);
+    const differing = seen[name].flatMap((op, index) => (op === seen.ada[index] ? [] : [index]));
+    assert.equal(differing.length, 3, name);
+    assert.equal(differing.filter((index) => seen[name][index].includes(code(name))).length, 2, name);
+  }
+  // A wrong slot changes nothing, because the slot is never asked for.
+  assert.deepEqual(await publicData(sim, "contribute", { ...who.ada, memberSlot: 2n }, BigInt(UNITS)), seen.ada);
+});
+
+test("entering the draw does not point at the member's own payments", async () => {
+  const { sim, who, slots } = await startedCircle();
+  const paidWith = Object.fromEntries(all.map((name) => [name, new Set()]));
+  const pay = async (name) => {
+    const values = (await publicData(sim, "contribute", who[name], BigInt(UNITS))).join().match(/[0-9a-f]{40,}/g);
+    // The member tree's root is the same for everyone, so it identifies nobody.
+    const root = sim.ledger().memberTree.root().field;
+    const rootHex = Buffer.from(root.toString(16).padStart(64, "0"), "hex").reverse().toString("hex");
+    for (const value of values) if (!rootHex.startsWith(value)) paidWith[name].add(value);
+    await sim.contribute(who[name], UNITS);
+  };
+  for (const name of all) await pay(name);
+  for (const name of all) await sim.commitDraw(who[name], draws[name]);
+  for (const name of all) await sim.revealDraw(who[name], draws[name]);
+  await sim.draw();
+  const first = expectedWinner(sim, 1, all, slots);
+  await sim.claim(who[first]);
+  for (const name of all) await pay(name);
+  for (const name of all.filter((name) => name !== first)) {
+    assert.equal(paidWith[name].size, 4, "a code and a tree hash for each of two rounds");
+    const entry = (await publicData(
+      sim, "commitDraw", { ...who[name], drawSeed: 30n, drawSalt: draws[name].salt }, BigInt(sim.now()),
+    )).join();
+    for (const value of paidWith[name]) assert.ok(!entry.includes(value), name);
+  }
+});
+
+test("someone else's payment, or an outsider's slot, does not get anyone into the draw", async () => {
+  const { sim, who } = await startedCircle();
+  await sim.contribute(who.ada, UNITS);
+  await sim.contribute(who.cy, UNITS);
+  await assert.rejects(sim.commitDraw(who.bo, draws.bo), /missed a round/);
+  // Ada's paid-up secret cannot be used from Bo's slot.
+  await assert.rejects(sim.commitDraw({ ...who.ada, memberSlot: who.bo.memberSlot }, draws.bo), /does not match this slot/);
+});
+
+test("the largest circle fits: eight members over eight rounds", async () => {
+  const sim = await openSimulator({ circleId, capacity: 8, contributionUnits: UNITS, organizerSecret });
+  const members = [];
+  for (let slot = 0; slot < 8; slot += 1) {
+    const secret = bytes(20 + slot);
+    members.push(sim.member(secret, await sim.join(secret)));
+  }
+  await sim.start();
+  let unpaid = [...members];
+  for (let round = 1n; round <= 8n; round += 1n) {
+    for (const member of members) await sim.contribute(member, UNITS);
+    for (const member of unpaid) await sim.commitDraw(member, draws.ada);
+    for (const member of unpaid) await sim.revealDraw(member, draws.ada);
+    await sim.draw();
+    const winner = members[Number(sim.ledger().receiverByRound.lookup(round))];
+    await sim.claim(winner);
+    unpaid = unpaid.filter((member) => member !== winner);
+  }
+  assert.equal(sim.ledger().completed, true);
+  assert.equal(sim.ledger().totalPaidOut, 640n);
 });
 
 test("a full three-round circle pays each member once and completes", async () => {

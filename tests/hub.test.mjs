@@ -123,9 +123,11 @@ test("the hub lists every app, tool and idea with the right status", () => {
 });
 
 test("contracts with an open High finding in their QA brief state the limit on the hub", () => {
-  for (const app of ["rosca"]) {
-    assert.match(read("research/" + app + "-qa.md"), /^\| F1 \| High \| (?!\**RESOLVED)/m, app + " finding closed: update its limit on the hub");
-    assert.match(entries.find(({ slug }) => slug === app).html, /<strong>Limit:<\/strong> [^<]+</, app);
+  // Contract entries are the ones that say what the ledger shows.
+  for (const { slug: app, html } of entries.filter((entry) => entry.html.includes("<dt>On the ledger</dt>"))) {
+    const brief = "research/" + app + "-qa.md";
+    if (!existsSync(join(root, brief)) || !/^\| F\d+ \| High \| (?!\**RESOLVED)/m.test(read(brief))) continue;
+    assert.match(html, /<strong>Limit:<\/strong> [^<]+</, app);
   }
 });
 
