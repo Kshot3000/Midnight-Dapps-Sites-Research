@@ -1,11 +1,11 @@
 // Follows private values through Compact source text.
 //
 // A small parser for the statements and expressions Compact circuits use,
-// plus a walk that tracks where each witness value goes: through local
-// variables, tuples, structs, arithmetic and helper circuits, up to the
-// places where a value can become public. It never runs or compiles the
-// contract. Anything it cannot read is reported as not followed, never as
-// private.
+// plus a walk that tracks where each witness value, and each value handed to
+// an exported circuit, goes: through local variables, tuples, structs,
+// arithmetic and helper circuits, up to the places where a value can become
+// public. It never runs or compiles the contract. Anything it cannot read is
+// reported as not followed, never as private.
 
 // Compact standard library calls whose result does not give the input back.
 const HIDING = new Set([
@@ -369,6 +369,7 @@ export function findCircuits(code, declaredNames = []) {
       name,
       // Only a top-level export is callable from outside the contract.
       exported: depth === 0 && (marked || exportedByList.has(name)),
+      pure: tokens[i - 1]?.text === "pure",
       start: tokens[open].start,
       end: tokens[Math.min(close, tokens.length - 1)].end,
       params: null,
@@ -390,9 +391,10 @@ export function findCircuits(code, declaredNames = []) {
 }
 
 // What is known about a value:
-//   raw    — witnesses it carries unprotected
-//   unsure — witnesses that went through code this read cannot see
-//   deps   — every witness that influences it, hashed or compared included
+//   raw    — private values it carries unprotected: a witness's name, or an
+//            input object ({ circuit, name }) for a value the caller hands in
+//   unsure — private values that went through code this read cannot see
+//   deps   — every one that influences it, hashed or compared included
 //   parts  — the same per tuple position or struct field, when known
 const NOTHING = { raw: new Set(), unsure: new Set(), deps: new Set(), parts: null };
 function join(values, parts = null) {
@@ -407,9 +409,14 @@ function bind(env, pattern, value) {
   else for (const [key, inner] of pattern.entries) bind(env, inner, value.parts?.get(key) ?? { ...value, parts: null });
 }
 
-// Walk every circuit and report where witness values end up. `onSink` gets
+const boundNames = (pattern) => (pattern.name ? [pattern.name] : pattern.entries.flatMap(([, inner]) => boundNames(inner)));
+
+// Walk every circuit and report where private values end up. `onSink` gets
 // { kind, circuit, root, witness, sure, node, field } and `onAssert` gets
-// (circuit, witnesses).
+// (circuit, private values). The result lists the inputs that were followed:
+// what callers hand to an exported circuit, or the deployer to the
+// constructor. The compiler treats those as private until disclosed. Pure
+// circuits are left out, because they cannot touch the ledger.
 export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onAssert }) {
   const witnessNames = new Set(witnesses);
   const ledger = new Set([...ledgerFields, "kernel"]);
@@ -560,10 +567,17 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onA
   }
 
   const unread = [];
+  const inputs = [];
   for (const circuit of circuits) {
     if (!circuit.params) { unread.push(circuit); continue; }
     const env = new Map();
-    for (const pattern of circuit.params) bind(env, pattern, NOTHING);
+    const callable = circuit.name === "constructor" || (circuit.exported && !circuit.pure);
+    for (const name of circuit.params.flatMap(boundNames)) {
+      if (!callable) { env.set(name, NOTHING); continue; }
+      const input = { circuit, name };
+      inputs.push(input);
+      env.set(name, { raw: new Set([input]), unsure: new Set(), deps: new Set([input]), parts: null });
+    }
     stack.length = 0;
     stack.push(circuit);
     try {
@@ -573,5 +587,5 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onA
       unread.push(circuit);
     }
   }
-  return { unread };
+  return { unread, inputs };
 }

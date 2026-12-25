@@ -3,14 +3,16 @@
 // Given a Compact contract's source text, it produces a plain-English
 // breakdown in the three buckets a user actually cares about:
 //
-//   SHARE       — what becomes public: ledger fields and every value a
-//                 circuit explicitly passes through disclose().
+//   SHARE       — what becomes public: ledger fields, every value a
+//                 circuit explicitly passes through disclose(), and the
+//                 circuit inputs that get there unprotected.
 //   PROVE       — circuits with an assert() that depends on a private
 //                 input. It does not judge what the check means.
 //   KEEP PRIVATE — witnesses whose value was followed through the source
 //                 and not seen reaching disclose(), the ledger or a
 //                 returned result without a hash, a commitment or a
-//                 comparison in between.
+//                 comparison in between, and circuit inputs not seen
+//                 reaching disclose() or the ledger that way.
 //
 // This is a STATIC, HEURISTIC read of the source text — it does not
 // compile the contract, does not run circuits, and does not prove the
@@ -95,13 +97,21 @@ export function auditContract(source, name = "contract") {
   };
 
   const checked = new Map(circuits.map((c) => [c, new Set()]));
-  const { unread } = followWitnesses({
+  const publicInputs = new Set();
+  const unclearInputs = new Set();
+  const { unread, inputs: followed } = followWitnesses({
     circuits,
     witnesses,
     ledgerFields,
     onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
     onSink: (leak) => {
       const { circuit, witness } = leak;
+      if (typeof witness === "object") {
+        // Handing an input back to the caller who supplied it is not a leak,
+        // and the compiler asks for no disclose() there.
+        if (leak.kind !== "return") (leak.sure ? publicInputs : unclearInputs).add(witness);
+        return;
+      }
       if (leak.sure) warn(KINDS[leak.kind], circuit.name, witness, describe(leak, clean));
       else {
         warn("not-followed", circuit.name, witness,
@@ -117,20 +127,32 @@ export function auditContract(source, name = "contract") {
     }
   }
 
+  const inputs = followed.map((input) => {
+    let status = "private";
+    if (publicInputs.has(input)) status = "public";
+    else if (unclearInputs.has(input) || unread.includes(input.circuit)) status = "not-followed";
+    return { circuit: input.circuit.name, name: input.name, status };
+  });
+
   const flagged = new Set(warnings.map((w) => w.witness));
   const details = circuits.map((c) => ({
     name: c.name,
     disclosed: discloseArgs(code, clean, c.start, c.end),
     usedWitnesses: witnesses.filter((w) => mentions(c, w)),
-    checkedWitnesses: witnesses.filter((w) => checked.get(c).has(w)),
+    checkedInputs: [
+      ...witnesses.filter((w) => checked.get(c).has(w)),
+      ...followed.filter((input, i) => input.circuit === c && inputs[i].status === "private" && checked.get(c).has(input))
+        .map((input) => input.name),
+    ],
   }));
 
   return {
     name,
     share: { ledgerFields, disclosedExpressions: unique(details.flatMap((c) => c.disclosed)) },
-    prove: details.filter((c) => c.checkedWitnesses.length > 0)
-      .map((c) => ({ circuit: c.name, privateInputs: c.checkedWitnesses })),
+    prove: details.filter((c) => c.checkedInputs.length > 0)
+      .map((c) => ({ circuit: c.name, privateInputs: c.checkedInputs })),
     keepPrivate: witnesses.filter((w) => !flagged.has(w)),
+    inputs,
     unreadCircuits: unread.map((c) => c.name),
     unseenImports,
     circuits: details,
@@ -139,35 +161,48 @@ export function auditContract(source, name = "contract") {
 }
 
 // One line that says how to take the report, for the top of it.
-export function headline({ warnings, unreadCircuits, unseenImports }) {
+export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
   const leaks = warnings.filter((w) => w.kind !== "not-followed").length;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  if (leaks > 0) return `${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.`;
-  if (warnings.length > 0 || unreadCircuits.length > 0 || unseenImports.length > 0) return "No leak found in the parts this read could follow, but some parts need a check by hand.";
+  const shared = inputs.filter((i) => i.status === "public").length;
+  const inputNote = shared > 0 ? ` ${plural(shared, "circuit input becomes", "circuit inputs become")} public. Check that ${shared === 1 ? "it is not" : "none of them is"} a secret.` : "";
+  if (leaks > 0) return `${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.${inputNote}`;
+  if (warnings.length > 0 || unreadCircuits.length > 0 || unseenImports.length > 0 || inputs.some((i) => i.status === "not-followed")) {
+    return `No ${shared > 0 ? "witness " : ""}leak found in the parts this read could follow, but some parts need a check by hand.${inputNote}`;
+  }
+  if (shared > 0) return `No witness leak found.${inputNote} This is not a security proof.`;
   return "No checked leak shape found. This is not a security proof.";
 }
 
+const inputLabel = ({ circuit, name }) => (circuit === "constructor" ? `Input ${name}, set when the contract is deployed` : `Input ${name} of circuit ${circuit}`);
+
 // The report's lines, shared by the page and the markdown report.
 export function reportLines(report) {
-  const { share, prove, keepPrivate, unreadCircuits, unseenImports, warnings } = report;
+  const { share, prove, keepPrivate, inputs, unreadCircuits, unseenImports, warnings } = report;
+  const inputsThat = (status) => inputs.filter((i) => i.status === status);
   const orElse = (lines, empty) => (lines.length > 0 ? lines : [empty]);
   return {
     share: orElse([
       ...share.ledgerFields.map((f) => `Ledger field: ${f}`),
+      ...inputsThat("public").map((i) => `${inputLabel(i)}: all or part of it becomes public, so it must not be a secret`),
       ...share.disclosedExpressions.map((e) => `Disclosed value: ${e}`),
     ], "Nothing found: no ledger fields and no disclose() calls."),
     prove: orElse(prove.map((p) => `Circuit ${p.circuit} has an assert() check that depends on private input(s): ${p.privateInputs.join(", ")}. Read the check itself to see what it proves.`),
-      "No assert() check that depends on a witness was found."),
-    keepPrivate: orElse(keepPrivate.map((w) => `Witness: ${w}()`),
-      warnings.length > 0
+      "No assert() check that depends on a private input was found."),
+    keepPrivate: orElse([
+      ...keepPrivate.map((w) => `Witness: ${w}()`),
+      ...inputsThat("private").map(inputLabel),
+    ], warnings.length > 0
         ? "No witness stays fully private under this heuristic — see warnings."
         : "No witnesses found in this source."),
     warnings: orElse([
       ...warnings.map((w) => `[${w.kind}] ${w.detail}`),
       ...unreadCircuits.filter((c) => !warnings.some((w) => w.kind === "not-followed" && w.circuit === c))
         .map((c) => `[not-followed] Circuit ${c} could not be read in full — check it by hand.`),
+      ...inputsThat("not-followed").filter((i) => !unreadCircuits.includes(i.circuit))
+        .map((i) => `[not-followed] ${inputLabel(i)}: it goes through code this read cannot see before it can become public. Check that code by hand.`),
       ...unseenImports.map((i) => `[not-followed] This source imports ${i}, which is not part of what you pasted — anything in it is not covered here.`),
-    ], "None of the checked leak shapes was found: no witness value was seen reaching disclose(), the ledger or a returned result without a hash, commitment or comparison. This is not a security proof."),
+    ], `None of the checked leak shapes was found for witnesses: no witness value was seen reaching disclose(), the ledger or a returned result without a hash, commitment or comparison. ${inputsThat("public").length > 0 ? "Circuit inputs do become public: check the ones listed under It SHARES. " : ""}This is not a security proof.`),
   };
 }
 
