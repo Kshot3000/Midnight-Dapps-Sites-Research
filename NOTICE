@@ -10,6 +10,8 @@ Copied projects
 Each folder in projects/ is a copy of another Kshot3000 repository and
 keeps the license and notices in that folder, several of them MIT. The
 Apache-2.0 grant of this repository does not replace them.
+projects/sha256-challenge/ has no license in its original repository and may
+include work by other zkGolf contestants, so no license is granted for it here.
 
 Excluded key material
 ---------------------

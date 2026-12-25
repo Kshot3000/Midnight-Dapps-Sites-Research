@@ -1,6 +1,7 @@
 {
   "name": "upgrade-check",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Checks whether a deployed Midnight contract needs new verifier keys after a recompile, and whether anyone can still change them.",
   "bin": { "upgrade-check": "./cli.mjs" },

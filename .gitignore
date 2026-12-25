@@ -9,3 +9,6 @@ node_modules/
 /sites/hub/nightsage/
 /sites/hub/blackbox/
 /sites/hub/tools/
+
+# Private signing keys never belong here, even though the code is open source.
+*.pem

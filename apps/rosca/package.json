@@ -7,6 +7,7 @@
   },
   "name": "rosca",
   "private": true,
+  "license": "Apache-2.0",
   "scripts": {
     "build": "vite build",
     "compile": "compact compile +0.36.1 contract/rosca.compact managed/rosca",

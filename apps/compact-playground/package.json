@@ -4,6 +4,7 @@
   },
   "name": "compact-playground",
   "private": true,
+  "license": "Apache-2.0",
   "scripts": {
     "build:catalogue": "node tools/build-catalogue.mjs",
     "compile:all": "node tools/compile-all.mjs",
