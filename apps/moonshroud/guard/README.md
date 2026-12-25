@@ -37,16 +37,18 @@ parent folder is the prototype it grew from.
 ## Tested with real wallets
 
 On 25 December 2026 the released 1AM 6.4.37 and Lace 2.5.3 extensions each ran
-beside Moonshroud in Chromium, with a new empty wallet set to Preview.
+beside Moonshroud in Chromium, with new throwaway wallets.
 
-- **Works in both:** rejecting and approving a connection, status,
-  configuration, the shielded address, signing a message, and handing over the
-  proof service. Messages posted straight to the wallet were stopped.
-- **Works in Lace, unfinished in 1AM:** public address, DUST address and public
-  balances. 1AM received the approved requests but could not sync there.
-- **Not tested:** anything with funds. Neither wallet could reach the network,
-  so no payment, balancing or sending was completed. Transaction history gave
-  no result in either. Gero and Ctrl were not tried.
+- **Works in both:** connecting, status, configuration, addresses, public
+  balances, signing a message, handing over the proof service, and paying 1
+  test NIGHT. A rejected request never reached the wallet, and messages posted
+  straight to the wallet were stopped.
+- **Payments** ran on a private Midnight network (node 2.1.300, indexer
+  4.4.200, proof server 9.0.2) with test tokens, and were confirmed on its
+  chain. The test machine could not sync with the public Preview network, so
+  only connecting, the shielded address and signing were run there in both.
+- **Not tested:** private payments, contract calls that spend tokens, and real
+  money. Lace does not offer transaction history. Gero and Ctrl were not tried.
 
 ## Look
 
