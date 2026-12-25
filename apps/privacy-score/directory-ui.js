@@ -6,7 +6,7 @@
 // entry can never inject markup into the page.
 
 import { DIRECTORY } from "./src/directory.mjs";
-import { scoreDirectory } from "./src/score.mjs";
+import { provesHeading, scoreDirectory } from "./src/score.mjs";
 
 const scored = scoreDirectory(DIRECTORY);
 const filter = document.querySelector("#network-filter");
@@ -46,7 +46,7 @@ function renderCard({ entry, result }) {
   card.append(el("p", "card-summary", entry.summary));
 
   card.append(listSection("Shares publicly", entry.shares.map((s) => `${s.item}${s.sensitive ? " (sensitive)" : ""}`), "Nothing declared public."));
-  card.append(listSection("Proves without revealing", entry.proves, "No zero-knowledge proofs declared."));
+  card.append(listSection(provesHeading(entry), entry.proves, "No zero-knowledge proofs declared."));
   card.append(listSection("Keeps private", entry.keepsPrivate, "Nothing declared private."));
   card.append(listSection("Hands off-chain", entry.collectsOffChain, "Nothing handed to a server or operator off-chain."));
 

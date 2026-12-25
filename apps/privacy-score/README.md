@@ -1,12 +1,14 @@
 # Privacy Score Directory
 
-Backlog idea #8: a catalogue of Midnight dApps rated by what data they
-actually collect, share and prove — in the same share / prove /
-keep-private language as the "What Does This dApp See?" auditor
-(`apps/dapp-auditor`).
+Backlog idea #8: a catalogue of Midnight dApps rated by what each
+app's own README says it shares, proves, keeps private and hands
+off-chain — in the same language as the "What Does This dApp See?"
+auditor (`apps/dapp-auditor`). A score is an editorial summary of those
+declarations. It is not a measurement, and an A is not evidence that an
+app is private or safe.
 
 **This slice (CLAUDE-SCORE-1) is the scoring core plus the first
-dataset.** The dataset rates **only the apps in this repository**,
+dataset.** The dataset rates **only apps in this repository, seven of them so far**,
 self-assessed from each app's own README — the entry names the file its
 claims were read from, and the tests fail if that file disappears.
 Rating external dApps is a later slice: their scores need their
@@ -32,29 +34,34 @@ python3 -m http.server 8000   # then open http://127.0.0.1:8000/
 Anyone can recompute a score by hand:
 
 - Start at **100**.
-- **−15** for each thing the dApp hands to a server or operator
-  off-chain.
+- **−15** for each thing the dApp hands to a server, an operator or other
+  software off-chain, where someone else may be able to read it.
 - **−10** for each sensitive thing it makes public.
 - **−5** for each non-sensitive thing it makes public (public by
   design — a winning auction price, an opaque commitment hash).
 - **0** for facts it proves in zero knowledge and for data that never
   leaves the user's side — those reduce exposure, so they never cost
   points.
+- Each line on a card counts once. How finely an entry splits its lines
+  affects its score, so treat small differences as noise.
 - Floor 0. Grades: **A** ≥ 90, **B** ≥ 75, **C** ≥ 60, **D** ≥ 40,
   **F** < 40.
 
 The rubric is deliberately crude. Its job is to make the trade-offs
 visible and comparable, not to pretend a single number is an audit.
 Where an app's README states a caveat — Silent Gavel's finalizer
-receiving opened bids off-chain in the simulator slice, Proof
-Station's database URI retained in Docker's local container config —
-the caveat is scored, not hidden.
+receiving opened bids off-chain, NightAttest's issuer checking
+eligibility off-chain, Proof Station's database URI retained in Docker's
+local container config — the caveat is scored, not hidden. The tests
+hold every one of these deductions in place.
 
 ## Honesty labels
 
 - Entries carry the network the app actually runs on: local-only and
   local-simulator tools say so; Preview and Preprod are **testnets**
   and are labelled testnet wherever a score depends on a live run.
+- An app that is only a simulator gets the heading "Designed to prove
+  (simulated, no real proofs yet)" instead of "Proves without revealing".
 - Nothing here is a third-party audit. "Self-assessed from repo docs"
   is the evidence level, stated on every entry via its `evidence`
   path.

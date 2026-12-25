@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="A directory of this repository's own Midnight apps, scored by what they share, prove, keep private and hand off-chain. Self-assessed from each app's README — not a third-party audit. Runs entirely in your browser.">
   <title>Privacy Score Directory · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./directory.css?v=1">
-  <script defer type="module" src="./directory-ui.js?v=1"></script>
+  <link rel="stylesheet" href="./directory.css?v=2">
+  <script defer type="module" src="./directory-ui.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -31,7 +31,7 @@
       <div class="wrap hero-content">
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">What does each dApp expose?<br><em>Scored in plain English.</em></h1>
-        <p class="hero-intro">Every entry below is one of <strong>this repository's own apps</strong>, scored by the same rubric: what it <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, what it <strong>keeps private</strong>, and what it <strong>hands off-chain</strong> to someone else's machine.</p>
+        <p class="hero-intro">Every entry below is one of <strong>this repository's own apps</strong>, scored by the same rubric from what its own README says: what it <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, what it <strong>keeps private</strong>, and what it <strong>hands off-chain</strong>, where someone else may see it.</p>
         <div class="hero-flags">
           <span class="flag">Self-assessed from each app's README — not a third-party audit</span>
           <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
@@ -65,17 +65,18 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="rubric-title">The rubric</h2>
-          <p>Deliberately crude. Its job is to make the trade-offs visible and comparable, not to pretend a single number is an audit.</p>
+          <p>Deliberately crude. Its job is to make the trade-offs visible and comparable, not to pretend a single number is an audit. An A does not show that an app is private or safe.</p>
         </div>
         <ul class="how-list">
           <li><strong>Start at 100.</strong></li>
-          <li><strong>−15</strong> for each thing the dApp hands to a server or operator off-chain.</li>
+          <li><strong>−15</strong> for each thing the dApp hands to a server, an operator or other software off-chain, where someone else may be able to read it.</li>
           <li><strong>−10</strong> for each sensitive thing it makes public.</li>
           <li><strong>−5</strong> for each non-sensitive thing it makes public (public by design — a winning auction price, an opaque commitment hash).</li>
           <li><strong>0</strong> for facts it proves in zero knowledge and for data that never leaves the user's side.</li>
+          <li>Each line on a card counts once. How finely an entry splits its lines affects its score, so treat small differences as noise.</li>
           <li>Floor 0. Grades: <strong>A</strong> ≥ 90, <strong>B</strong> ≥ 75, <strong>C</strong> ≥ 60, <strong>D</strong> ≥ 40, <strong>F</strong> &lt; 40.</li>
         </ul>
-        <p class="how-note">Where an app's README states a caveat — Silent Gavel's finalizer receiving opened bids off-chain in the simulator slice, the Android prover's payload going to a user-configured server — the caveat is <strong>scored, not hidden</strong>.</p>
+        <p class="how-note">Where an app's README states a caveat — Silent Gavel's finalizer receiving opened bids off-chain, NightAttest's issuer checking eligibility off-chain, Proof Station's database login kept in Docker's settings, the Android prover's payload going to a user-configured server — the caveat is <strong>scored, not hidden</strong>.</p>
       </div>
     </section>
   </main>

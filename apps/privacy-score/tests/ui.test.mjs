@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { DIRECTORY } from "../src/directory.mjs";
-import { scoreDirectory } from "../src/score.mjs";
+import { provesHeading, scoreDirectory } from "../src/score.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -39,8 +39,8 @@ test("the UI wires the real dataset and scorer and renders with textContent only
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/directory-ui\.js\?v=1"/);
-  assert.match(html, /href="\.\/directory\.css\?v=1"/);
+  assert.match(html, /src="\.\/directory-ui\.js\?v=2"/);
+  assert.match(html, /href="\.\/directory\.css\?v=2"/);
 });
 
 test("the scored directory the page renders is sorted best-first and covers every entry", () => {
@@ -51,11 +51,26 @@ test("the scored directory the page renders is sorted best-first and covers ever
     assert.ok(scored[i - 1].result.score >= scored[i].result.score, "not sorted by score");
   }
   assert.equal(scored[0].result.score, 100, "a local-only app that exposes nothing tops the directory");
-  for (const { entry } of scored) {
-    if (entry.network.includes("testnet")) {
-      assert.match(entry.network, /testnet/, `${entry.id}: testnet networks must be labelled testnet`);
-    }
+});
+
+test("an app whose README records a verified Preview run is labelled Preview testnet", async () => {
+  let checked = 0;
+  for (const entry of DIRECTORY) {
+    const evidence = await read(`../../../${entry.evidence}`);
+    if (!/^\*\*(?:Done — )?verified on Preview \(testnet\)/im.test(evidence)) continue;
+    checked++;
+    assert.equal(entry.network, "Preview testnet", entry.id);
   }
+  assert.equal(checked, 2, "NightAttest and Silent Gavel record a verified run");
+});
+
+test("a simulator's card never says that it proves something today", () => {
+  for (const { entry, result } of scoreDirectory(DIRECTORY)) {
+    const simulated = entry.network === "local simulator";
+    assert.equal(/simulated/.test(provesHeading(entry)), simulated, entry.id);
+    if (simulated) assert.ok(!result.findings.some((f) => f.startsWith("Proves without revealing")), entry.id);
+  }
+  assert.ok(DIRECTORY.some((entry) => entry.network === "local simulator" && entry.proves.length > 0));
 });
 
 test("every network in the dataset is an option the filter can offer", () => {

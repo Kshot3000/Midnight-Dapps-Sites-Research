@@ -44,7 +44,9 @@ Run `npm run build` to produce the local static preview, then `npm run preview` 
 | Complete opened set | Compiled local simulator. Missing, swapped and modified required openings reject finalization and leave state unchanged. |
 | Reserve | Compiled local simulator. A changed reserve opening fails, a bid exactly at the committed threshold qualifies, and a below-threshold auction has no winner. |
 | Unopened and losing bids | Compiled local simulator verifies unopened forfeiture. The contract's ledger schema stores commitments in the bid slots and records only the winning amount after finalization. |
-| Proving and funded settlement | Open. Key generation and simulated circuit evaluation establish the build and local rules. A live Preview testnet run, proof transport, and token accounting are separate work. |
+| Proving and funded settlement | Open. Key generation and simulated circuit evaluation establish the build and local rules. The contract has one verified Preview testnet run (below). Proof transport and token accounting are separate work. |
+
+**Verified on Preview (testnet), 2026-11-29.** The contract was deployed and ran two sealed bids through reveal and finalization with real proofs and no auction funds. Steps and transaction IDs are in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md).
 
 Pattern references: [Silent Gavel design brief](../../research/brief-2026-11-28-analysis.md#silent-gavel-sealed-bid-auction), [Compact pattern outline](../../research/compact-patterns-outline.md), [Hermes’s auction handoff](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/123).
 

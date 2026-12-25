@@ -91,3 +91,21 @@ test("directory scores are deterministic, in range, and sorted best-first", () =
     scored.map((s) => [s.result.id, s.result.score]),
   );
 });
+
+test("a caveat that an app's own README states always costs points", () => {
+  const scores = Object.fromEntries(scoreDirectory(DIRECTORY).map(({ result }) => [result.id, `${result.score} ${result.grade}`]));
+  assert.deepEqual(scores, {
+    "dust-planner": "100 A",
+    "idea-lab": "100 A",
+    "android-prover": "85 B",
+    nightpass: "85 B",
+    "proof-station": "85 B",
+    nightattest: "75 B",
+    "silent-gavel": "75 B",
+  });
+  const handsOff = (id) => DIRECTORY.find((entry) => entry.id === id).collectsOffChain.join(" ");
+  assert.match(handsOff("proof-station"), /Docker/);
+  assert.match(handsOff("nightattest"), /issuer/);
+  assert.match(handsOff("silent-gavel"), /losing bids included/);
+  assert.match(handsOff("android-prover"), /payload/);
+});
