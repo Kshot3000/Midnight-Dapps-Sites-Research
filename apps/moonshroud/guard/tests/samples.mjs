@@ -23,6 +23,14 @@ export function shieldedPayment(value = 5n) {
   const output = ledger.ZswapOutput.new(coin, 0, ledger.sampleCoinPublicKey(), ledger.sampleEncryptionPublicKey());
   return prove(undefined, "preview", ledger.ZswapOffer.fromOutput(output));
 }
+// The payment sits in a segment that no intent mentions.
+export function strayPayment(value = 33n) {
+  const coin = ledger.createShieldedCoinInfo(ledger.shieldedToken().raw, value);
+  const output = ledger.ZswapOutput.new(coin, 7, ledger.sampleCoinPublicKey(), ledger.sampleEncryptionPublicKey());
+  const tx = ledger.Transaction.fromParts("preview", undefined, undefined, ledger.Intent.new(far()));
+  tx.fallibleOffer = new Map([[7, ledger.ZswapOffer.fromOutput(output)]]);
+  return pack(tx.mockProve());
+}
 export function dustRedirect() {
   const key = ledger.sampleSigningKey();
   const intent = ledger.Intent.new(far());
@@ -30,11 +38,13 @@ export function dustRedirect() {
   intent.dustActions = new ledger.DustActions("signature", "pre-proof", new Date(), [], [registration]);
   return prove(intent);
 }
-export const sampleTransactions = () => ({ drain: payment({ value: 4_200_000_000n }), deploy: deploy() });
+export const sampleTransactions = () => ({ drain: payment({ value: 4_200_000_000n }), deploy: deploy(), stray: strayPayment() });
 // A contract call without its proof: the ledger only creates real proofs with
 // the contract's keys, and decoding does not depend on them.
-export function contractCall(name) {
+export function contractCall(name, { address = ledger.sampleContractAddress(), pays } = {}) {
   const value = { value: [new Uint8Array()], alignment: [{ tag: "atom", value: { tag: "field" } }] };
-  const call = new ledger.ContractCallPrototype(ledger.sampleContractAddress(), name, new ledger.ContractOperation(), undefined, undefined, [], value, value, ledger.communicationCommitmentRandomness(), name);
-  return pack(ledger.Transaction.fromParts("preview", undefined, undefined, ledger.Intent.new(far()).addCall(call)));
+  const call = new ledger.ContractCallPrototype(address, name, new ledger.ContractOperation(), undefined, undefined, [], value, value, ledger.communicationCommitmentRandomness(), name);
+  const intent = ledger.Intent.new(far()).addCall(call);
+  if (pays) intent.guaranteedUnshieldedOffer = ledger.UnshieldedOffer.new([], [{ value: pays, owner: ledger.sampleUserAddress(), type: NIGHT }], []);
+  return pack(ledger.Transaction.fromParts("preview", undefined, undefined, intent));
 }

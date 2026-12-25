@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { encodeAddress } from "../src/lib/address.mjs";
 import { decodeTransaction } from "../src/lib/decode.mjs";
 import { assess, withTransaction } from "../src/lib/rules.mjs";
-import { contractCall, deploy, dustRedirect, ledger, maintenance, NIGHT, payment, shieldedPayment } from "./samples.mjs";
+import { contractCall, deploy, dustRedirect, ledger, maintenance, NIGHT, payment, shieldedPayment, strayPayment } from "./samples.mjs";
 
 const me = encodeAddress("unshielded", "preview", new Uint8Array(32).fill(7));
 const tag = (v) => {
@@ -63,9 +63,9 @@ test("unknown methods and embedded pages are warned about", () => {
   assert.equal(review("connect", ["preview"]).level, "info");
 });
 
-const open = (sample, method = "balanceUnsealedTransaction") => {
+const open = (sample, method = "balanceUnsealedTransaction", context = { known: [] }) => {
   const r = review(method, [sample.hex]);
-  return withTransaction(r, decodeTransaction(ledger, r.transaction, "preview"), { known: [] });
+  return withTransaction(r, decodeTransaction(ledger, r.transaction, "preview"), context);
 };
 
 test("a transaction that only takes money is exposed as a payment", () => {
@@ -82,6 +82,40 @@ test("hidden payments still show what they cost", () => {
   const r = open(shieldedPayment(500n));
   assert.match(r.facts[0].value, /^500 units/);
   assert.ok(codes(r).includes("private-parts"));
+});
+
+test("a private payment in a segment of its own is counted", () => {
+  const r = open(strayPayment(33n));
+  assert.match(r.facts[0].value, /^33 units/);
+  assert.match(r.summary, /^Take 33 units/);
+  assert.ok(codes(r).includes("plain-payment"));
+});
+
+test("taking nearly everything is called out", () => {
+  const holding = (amount) => ({ known: [me], balances: { unshielded: { [NIGHT]: `${amount}` } } });
+  const drain = payment({ value: 95n });
+  const found = (r) => r.findings.find((f) => f.code === "nearly-all")?.level;
+  assert.equal(found(open(drain, undefined, holding(100n))), "danger");
+  assert.equal(found(open(drain, undefined, holding(1000n))), undefined);
+  assert.equal(found(open(drain, undefined, { known: [] })), undefined);
+  assert.ok(codes(open(drain, undefined, holding(90n))).includes("over-balance"));
+  // Several small payments count together, and a person may mean to send it all.
+  assert.equal(found(review("makeTransfer", [[...pay({ value: 50n }), ...pay({ value: 50n })]], holding(100n))), "caution");
+  assert.equal(found(review("makeIntent", [pay({ value: 100n }), pay({ value: 1n })], holding(100n))), "danger");
+  // Public and private balances are not mixed up.
+  assert.equal(found(open(shieldedPayment(95n), undefined, holding(95n))), undefined);
+});
+
+test("a contract the site never used before, and payments beside a contract, are pointed out", () => {
+  const [mine, other] = ["ab".repeat(32), "cd".repeat(32)];
+  const with_ = (contracts, address = mine, pays) => open(contractCall("vote", { address, pays }), undefined, { known: [], contracts });
+  assert.ok(!codes(with_([])).includes("new-contract"));
+  assert.ok(!codes(with_([other, mine])).includes("new-contract"));
+  assert.ok(codes(with_([other])).includes("new-contract"));
+  assert.deepEqual(with_([]).contracts, [mine]);
+  assert.ok(!codes(with_([])).includes("side-payment"));
+  const paying = with_([], mine, 5_000_000n);
+  assert.match(paying.findings.find((f) => f.code === "side-payment").text, /5 NIGHT goes straight to an address/);
 });
 
 test("contract calls, deploys and risky changes are named", () => {

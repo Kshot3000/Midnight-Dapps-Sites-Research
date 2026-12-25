@@ -170,8 +170,9 @@
   // here unless they match a call that was just allowed: same wallet, same
   // method, same arguments, once.
   //
-  // This listener is a capturing one. Wallets listen in the bubbling phase, so
-  // it runs first whichever extension Chrome started first.
+  // On window itself Chrome calls listeners in the order they were added, so
+  // this one must be added before the wallets' own. The key in manifest.json
+  // sees to that.
   const ONEAM = "com.midnight.1am";
   const LACE = "io.lace.wallet";
   const FREE = { __proto__: null, hintUsage: true, getConnectionStatus: true, getConfiguration: true };
@@ -368,7 +369,13 @@
           (value) => {
             delete passes[id];
             const tx = value !== null && typeof value === "object" ? value.tx : undefined;
-            report(true, typeof tx === "string" && tx.length <= MAX_TEXT ? ',"tx":' + toText(tx) : "");
+            let extra = typeof tx === "string" && tx.length <= MAX_TEXT ? ',"tx":' + toText(tx) : "";
+            // Balances the site was allowed to see let the next review say
+            // when a request takes nearly all of them.
+            if (method === "getUnshieldedBalances" || method === "getShieldedBalances") {
+              try { extra = ',"method":' + toText(method) + "," + describe(callMeta) + ',"balances":' + toText(encode(value, 0)); } catch { extra = ""; }
+            }
+            report(true, extra);
             resolveCall(wrapResult ? wrapResult(value, callMeta) : value);
           },
           (cause) => { delete passes[id]; report(false); rejectCall(cause); },

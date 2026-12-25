@@ -66,6 +66,9 @@ function summarize(ledger, tx, network) {
 
   // A shortfall is what the transaction spends without paying for. Balancing
   // it means the wallet pays, so this is the real price of approving.
+  // A private payment can sit in a segment that has no intent, so those
+  // segments count as well. Missing one would hide what it takes.
+  segments.push(...(tx.fallibleOffer?.keys() ?? []));
   const cost = new Map();
   const surplus = new Map();
   for (const segment of new Set(segments)) {

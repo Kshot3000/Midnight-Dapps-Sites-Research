@@ -1,6 +1,6 @@
 import { $, ago, ask, el, hostOf } from "./dom.mjs";
 import { inspectSite } from "./lib/site.mjs";
-import { shortAddress } from "./lib/format.mjs";
+import { networkInfo, shortAddress, shorten } from "./lib/format.mjs";
 import { DEFAULT_SETTINGS } from "./lib/state.mjs";
 import { accessList, siteActions } from "./sites.mjs";
 
@@ -37,6 +37,7 @@ async function render() {
       el("p", { className: "quiet", text: [mode, `last used ${ago(site.lastSeen)}`].filter(Boolean).join(", ") }),
       serious.length ? el("ul", { className: "findings" }, ...serious.map((f) => el("li", { "data-level": f.level }, el("span", { text: f.text })))) : null,
       ...accessList(origin, site, render),
+      ...Object.entries(site.contracts ?? {}).filter(([, used]) => used.length).map(([network, used]) => el("p", { className: "quiet", text: `Contracts you approved on ${networkInfo(network).label}: ${used.slice(-3).reverse().map((a) => shorten(a, 8, 6)).join(", ")}${used.length > 3 ? ` and ${used.length - 3} more` : ""}` })),
       el("div", { className: "stack" }, ...siteActions(origin, site, render), el("button", { type: "button", className: "link", text: "Forget this site", on: { click: async () => { await ask({ kind: "site", origin, change: "forget" }); render(); } } })));
   }));
 

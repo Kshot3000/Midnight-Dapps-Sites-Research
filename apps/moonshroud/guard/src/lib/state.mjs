@@ -3,7 +3,8 @@ export const ACTIVITY_LIMIT = 500;
 export const MAX_WAITING_PER_SITE = 5;
 export const DEFAULT_SETTINGS = { keepActivity: true, keepRecipients: true };
 
-export const newSite = (now) => ({ mode: "guard", firstSeen: now, lastSeen: now, wallets: {} });
+export const CONTRACT_LIMIT = 100;
+export const newSite = (now) => ({ mode: "guard", firstSeen: now, lastSeen: now, wallets: {}, contracts: {} });
 export const newWallet = (name) => ({ name, active: false, always: false, networks: [], reads: {}, proofs: false });
 
 // Decides without asking when the person has already answered, or when the
@@ -34,6 +35,16 @@ export function applyAnswer(site, request, approved, remember) {
   } else if (remember && request.method === "getProvingProvider") wallet.proofs = approved;
   else if (remember) wallet.reads[request.method] = approved ? "allow" : "deny";
 }
+
+// Contracts the person has approved on this site, newest last. A site that
+// suddenly calls another one may have been tampered with.
+export function rememberContracts(site, network, addresses) {
+  const all = site.contracts ??= {};
+  const before = Object.hasOwn(all, network) ? all[network] : [];
+  const used = [...new Set(addresses)].filter((a) => /^[0-9a-f]{64}$/.test(a));
+  all[network] = [...before.filter((a) => !used.includes(a)), ...used].slice(-CONTRACT_LIMIT);
+}
+export const contractsOf = (site, network) => (site?.contracts && Object.hasOwn(site.contracts, network) ? site.contracts[network] : []);
 
 export function disconnect(site) {
   for (const wallet of Object.values(site.wallets)) Object.assign(wallet, { active: false, always: false, networks: [], reads: {}, proofs: false });

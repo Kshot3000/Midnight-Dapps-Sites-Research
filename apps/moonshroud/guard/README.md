@@ -19,6 +19,10 @@ parent folder is the prototype it grew from.
 - **Tricks.** Copycat sites and addresses, wrong networks, trades that return
   nothing, redirected DUST, hidden characters, messages meant for another
   site, and requests from embedded pages.
+- **Drains and swapped contracts.** It warns when a request takes 90% or more
+  of the balance your wallet last showed that site, when a site uses a contract
+  you have not approved there before, and when a payment to an address rides
+  along with a contract call.
 - **Swaps after review.** The wallet gets the exact copy you reviewed, even if
   the page changes its request afterwards.
 
@@ -40,15 +44,18 @@ On 25 December 2026 the released 1AM 6.4.37 and Lace 2.5.3 extensions each ran
 beside Moonshroud in Chromium, with new throwaway wallets.
 
 - **Works in both:** connecting, status, configuration, addresses, public
-  balances, signing a message, handing over the proof service, and paying 1
-  test NIGHT. A rejected request never reached the wallet, and messages posted
+  balances, signing a message, handing over the proof service, paying 1 test
+  NIGHT, paying a private test token, and contract calls that take public and
+  private tokens. A rejected request never reached the wallet, and messages posted
   straight to the wallet were stopped.
-- **Payments** ran on a private Midnight network (node 2.1.300, indexer
+- **Payments and contract calls** ran on a private Midnight network (node 2.1.300, indexer
   4.4.200, proof server 9.0.2) with test tokens, and were confirmed on its
   chain. The test machine could not sync with the public Preview network, so
   only connecting, the shielded address and signing were run there in both.
-- **Not tested:** private payments, contract calls that spend tokens, and real
-  money. Lace does not offer transaction history. Gero and Ctrl were not tried.
+- **Found and fixed in 1.3.0:** up to 1.2.0, a site could put a private payment
+  in a part of a transaction Moonshroud did not add up. It said no tokens would
+  leave, and both wallets paid. Use 1.3.0 or later.
+- **Not tested:** real money, and contracts from other projects. Lace does not offer transaction history. Gero and Ctrl were not tried.
 
 ## Look
 
@@ -62,7 +69,7 @@ Midnight product.
 ## Privacy
 
 No server, account or tracking, and no network requests. Site permissions,
-activity and paid addresses stay in the browser and can be erased in Settings.
+activity, paid addresses and approved contracts stay in the browser and can be erased in Settings.
 Moonshroud never handles a recovery phrase or key. Chrome says it can "read
 and change data on all websites" because it must load before any page that
 could contact a wallet.

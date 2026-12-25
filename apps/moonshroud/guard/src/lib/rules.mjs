@@ -53,6 +53,27 @@ function totals(entries) {
   return entries.map((entry) => tokenAmount(entry?.value, tokenType(entry), entry?.kind)).join(" + ");
 }
 
+// Compares what leaves with the balance the wallet last reported to this site.
+// The page could have altered that report, so it only ever adds a warning.
+function checkShare(entries, balances, plain) {
+  const spent = new Map();
+  for (const entry of entries) {
+    const amount = toAmount(entry?.value);
+    const key = `${entry?.kind}:${tokenType(entry)}`;
+    if (amount !== null && amount > 0n) spent.set(key, (spent.get(key) ?? 0n) + amount);
+  }
+  const out = [];
+  for (const [key, amount] of spent) {
+    const [kind, type] = key.split(":");
+    const held = balances?.[kind] && Object.hasOwn(balances[kind], type) ? BigInt(balances[kind][type]) : 0n;
+    if (held <= 0n) continue;
+    const name = isNight(type, kind) ? "public NIGHT" : `${kind === "shielded" ? "private" : "public"} token ${shorten(type)}`;
+    if (amount > held) out.push(note("caution", "over-balance", `This is more ${name} than your wallet last reported.`));
+    else if (amount * 10n >= held * 9n) out.push(note(isNight(type, kind) && !plain ? "danger" : "caution", "nearly-all", `This takes ${amount === held ? "all" : "nearly all"} of your ${name}, going by the balance your wallet last reported.`));
+  }
+  return out;
+}
+
 const HANDLERS = {
   connect({ host, network }) {
     const net = networkInfo(network);
@@ -66,7 +87,7 @@ const HANDLERS = {
     };
   },
 
-  makeTransfer({ args, network, known }) {
+  makeTransfer({ args, network, known, balances }) {
     const outputs = list(args[0]);
     const findings = [];
     if (!outputs.length) findings.push(note("critical", "empty", "The request does not say who would be paid or how much."));
@@ -83,18 +104,19 @@ const HANDLERS = {
       if (!isNight(tokenType(out), out?.kind)) findings.push(note("caution", "token", "Moonshroud cannot name this token, so the amount is shown in its smallest units."));
     }
     if (outputs.length > 1) findings.push(note("caution", "many", `This one approval makes ${outputs.length} separate payments.`));
+    findings.push(...checkShare(outputs, balances, true));
     return {
       title: "Send money",
       summary: outputs.length ? `Send ${totals(outputs)}${outputs.length === 1 && typeof outputs[0]?.recipient === "string" ? ` to ${shortAddress(outputs[0].recipient)}` : ""}.` : "Send money, without saying where.",
       facts, findings, floor: "caution",
-      gets: ["The finished payment, ready to send. It cannot be undone after that"],
+      gets: ["The finished payment. Some wallets, like 1AM, send it right away. It cannot be undone after that"],
       keeps: ["Your recovery phrase and keys", "The rest of your balance"],
       approve: "Approve payment",
       recipients: outputs.map((o) => o?.recipient).filter((r) => parseAddress(r).ok),
     };
   },
 
-  makeIntent({ args, network, known }) {
+  makeIntent({ args, network, known, balances }) {
     const gives = list(args[0]);
     const receives = list(args[1]);
     const findings = [];
@@ -104,6 +126,7 @@ const HANDLERS = {
       const amount = toAmount(entry?.value);
       if (amount === null || amount <= 0n) findings.push(note("critical", "bad-amount", "An amount is missing or not valid."));
     }
+    findings.push(...checkShare(gives, balances));
     for (const out of receives) {
       findings.push(...checkRecipient(out?.recipient, out?.kind, network, known).filter((f) => f.code !== "new-recipient"));
     }
@@ -198,7 +221,7 @@ export function assess(request, context = {}) {
   let args = [];
   let broken = false;
   try { args = decodeArgs(request.args); } catch { broken = true; }
-  const ctx = { args, method: request.method, network: request.network, host: site.host, site, known: context.known ?? [] };
+  const ctx = { args, method: request.method, network: request.network, host: site.host, site, known: context.known ?? [], balances: context.balances };
 
   let review;
   if (Object.hasOwn(READS, request.method)) {
@@ -219,7 +242,7 @@ export function assess(request, context = {}) {
   if (context.firstVisit && !site.local) review.findings.push(note("info", "first-visit", "This is the first time this site has asked for your wallet."));
   return finish({
     facts: [], recipients: [], transaction: null, ...review,
-    host: site.host, official: site.official?.name ?? null, network: networkInfo(request.network),
+    host: site.host, contracts: [], official: site.official?.name ?? null, network: networkInfo(request.network),
     canRemember: canRemember(request.method), raw: broken ? String(request.args) : showArgs(args),
     known: KNOWN.has(request.method), requestNetwork: request.network, method: request.method,
   });
@@ -244,7 +267,13 @@ export function withTransaction(review, tx, context = {}) {
     facts.push({ label: "You pay", value: tx.walletPays.length ? totals(tx.walletPays) : "No tokens, apart from any network fee", strong: true });
     if (tx.walletGets.length) facts.push({ label: "Left over for you", value: totals(tx.walletGets), strong: true });
     if (tx.walletPays.length && !tx.calls.length && !tx.deploys.length) findings.push(note("danger", "plain-payment", "This is a payment out of your wallet. It does not use any app contract."));
+    findings.push(...checkShare(tx.walletPays, context.balances));
+    // The wallet pays for the public payments in here, not only the contract.
+    const direct = tx.outputs.filter((out) => tx.walletPays.some((pay) => pay.kind === "unshielded" && pay.type === out.type));
+    if (direct.length && tx.calls.length) findings.push(note("caution", "side-payment", `Besides the contract, ${totals(direct.map((out) => ({ ...out, kind: "unshielded" })))} goes straight to ${direct.length === 1 ? "an address" : `${direct.length} addresses`}. Check that you expect that.`));
   }
+  const used = context.contracts ?? [];
+  if (used.length && tx.calls.some((call) => !used.includes(call.address))) findings.push(note("caution", "new-contract", "This site is using a contract you have not approved here before. Sites do add contracts, but a hacked site can swap in its own."));
   for (const call of tx.calls) facts.push({ label: "Runs", value: `${revealHidden(call.entryPoint)} on contract ${shorten(call.address, 10, 8)}` });
   for (const deploy of tx.deploys) facts.push({ label: "Creates", value: `New contract ${shorten(deploy.address, 10, 8)}` });
   for (const update of tx.updates) facts.push({ label: "Changes", value: `Rules of contract ${shorten(update.address, 10, 8)}` });
@@ -264,5 +293,5 @@ export function withTransaction(review, tx, context = {}) {
   const does = tx.calls.length ? `Run ${tx.calls.map((c) => revealHidden(c.entryPoint)).join(", ")}` : tx.deploys.length ? "Create a contract" : tx.updates.length ? "Change a contract" : tx.claimsRewards ? "Claim rewards" : "Make a payment";
   const onlyPays = tx.walletPays.length && !tx.calls.length && !tx.deploys.length && !tx.updates.length && !tx.claimsRewards;
   const summary = submitting ? `${does}. This is the final step and cannot be undone.` : onlyPays ? `Take ${totals(tx.walletPays)} from your wallet.` : tx.walletPays.length ? `${does} and pay ${totals(tx.walletPays)}.` : `${does}. No tokens leave your wallet, apart from any network fee.`;
-  return finish({ ...review, summary, facts: [...facts, ...review.facts], findings });
+  return finish({ ...review, summary, facts: [...facts, ...review.facts], findings, contracts: tx.calls.map((call) => call.address) });
 }
