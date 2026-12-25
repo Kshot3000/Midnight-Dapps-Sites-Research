@@ -8,16 +8,15 @@ import { Contract, ledger, pureCircuits } from "../managed/rosca/contract/index.
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
 // Fixed simulated setup so the role panels can share one circle: three
-// members, a fixed contribution of 10 units, and fixed draw seeds
-// (Ada 30, Bo 20, Cy 10) so the demo draw is deterministic — Ada wins
-// round 1, then already-paid members are skipped, so Bo wins round 2
-// and Cy round 3. Member secrets and draw salts are random per session
-// and live only in this tab's memory; the simulated ledger holds
-// commitments, nullifiers, revealed seeds and payout records. No proofs
-// are generated and nothing leaves this tab.
+// members and a contribution of 10 units. Each member's draw number, salt and
+// secret come from the browser's secure random source and live only in this
+// tab's memory; the simulated ledger holds commitments, nullifiers, revealed
+// numbers and payout records. Block time is simulated and moves only when the
+// page asks. No proofs are generated and nothing leaves this tab.
 export const UNITS = 10;
+export const LARGEST_NUMBER = 2n ** 64n - 1n;
 const CAPACITY = 3;
-const SEEDS = { ada: 30n, bo: 20n, cy: 10n };
+const DRAW_WINDOW_SECONDS = 3600;
 const NAMES = { ada: "Ada", bo: "Bo", cy: "Cy" };
 
 function randomBytes() {
@@ -26,6 +25,10 @@ function randomBytes() {
     bytes = crypto.getRandomValues(new Uint8Array(32));
   } while (bytes.every((byte) => byte === 0));
   return bytes;
+}
+
+function randomNumber() {
+  return crypto.getRandomValues(new BigUint64Array(1))[0];
 }
 
 const contract = new Contract({
@@ -45,12 +48,14 @@ export async function openSimulator() {
     BigInt(CAPACITY),
     BigInt(UNITS),
     pureCircuits.organizerKey(organizerSecret),
+    BigInt(DRAW_WINDOW_SECONDS),
   );
   let state = deployed.currentContractState.data;
   let pending = false;
+  let time = 1_800_000_000; // Simulated block time, in seconds.
 
   const members = {};
-  for (const name of Object.keys(SEEDS)) {
+  for (const name of Object.keys(NAMES)) {
     members[name] = { secret: randomBytes(), slot: null, draw: null };
   }
 
@@ -64,6 +69,7 @@ export async function openSimulator() {
         coinPublicKeyOrZswapState: coinPublicKey,
         contractState: state,
         privateState,
+        time,
       });
       const result = await contract.impureCircuits[circuit](context, ...args);
       state = result.context.callContext.currentQueryContext.state;
@@ -97,21 +103,46 @@ export async function openSimulator() {
     contribute(name) {
       return apply("contribute", asMember(name), BigInt(UNITS));
     },
-    async commitDraw(name) {
-      const draw = { drawSeed: SEEDS[name], drawSalt: randomBytes() };
-      await apply("commitDraw", asMember(name, draw));
+    async commitDraw(name, number = randomNumber()) {
+      const draw = { drawSeed: number, drawSalt: randomBytes() };
+      await apply("commitDraw", asMember(name, draw), BigInt(time));
       members[name].draw = draw;
     },
     async revealDraw(name) {
       const member = members[name];
-      if (!member.draw) throw new Error(NAMES[name] + " has not committed a draw seed this round.");
-      await apply("revealDraw", asMember(name, member.draw));
+      if (!member.draw) throw new Error(NAMES[name] + " has not committed a number this round.");
+      await apply("revealDraw", asMember(name, member.draw), BigInt(time));
     },
     draw() {
       return apply("draw", {});
     },
-    claim(name) {
-      return apply("claim", asMember(name));
+    waitOneWindow() {
+      time += DRAW_WINDOW_SECONDS;
+    },
+    // Every line of the draw, rebuilt from public ledger data only.
+    drawLines() {
+      const publicState = ledger(state);
+      const round = publicState.round;
+      if (!publicState.receiverByRound.member(round)) return [];
+      const winner = Number(publicState.receiverByRound.lookup(round));
+      const total = publicState.seedTotals.lookup(round);
+      return Object.keys(members).flatMap((name) => {
+        const { slot } = members[name];
+        if (slot === null) return [];
+        const key = pureCircuits.drawKey(round, BigInt(slot));
+        if (!publicState.drawCommitments.member(key)) return [];
+        if (!publicState.revealedSeeds.member(key)) return [{ name: NAMES[name], forfeited: true }];
+        return [{
+          name: NAMES[name],
+          number: publicState.revealedSeeds.lookup(key),
+          ticket: pureCircuits.drawTicket(publicState.circleId, key, total),
+          won: slot === winner,
+        }];
+      });
+    },
+    async claim(name) {
+      await apply("claim", asMember(name));
+      for (const member of Object.values(members)) member.draw = null;
     },
     snapshot() {
       const publicState = ledger(state);

@@ -18,7 +18,7 @@ function announce(role, message, tone = "success") {
 }
 
 async function start() {
-  const { openSimulator } = await import("./browser-simulator.js");
+  const { openSimulator, LARGEST_NUMBER } = await import("./browser-simulator.js");
   const simulator = await openSimulator();
   let busy = false;
 
@@ -35,6 +35,37 @@ async function start() {
     byId("cy-status").textContent = snap.cy;
   }
 
+  // Tickets are 64-bit numbers. Show them on a 0 to 100 scale.
+  const outOf100 = (ticket) => (Number(ticket / 2n ** 40n) / 2 ** 24 * 100).toFixed(2);
+
+  function showDraw() {
+    const lines = simulator.drawLines();
+    byId("draw-result").hidden = lines.length === 0;
+    byId("draw-lines").replaceChildren(...lines.map((line) => {
+      const item = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = line.name + (line.won ? " — receives the pot" : "");
+      const number = document.createElement("span");
+      number.textContent = line.forfeited
+        ? "Never revealed, so out of this round's draw"
+        : "Number " + (line.number === LARGEST_NUMBER ? "(the largest possible) " : "") + line.number;
+      item.append(name, number);
+      if (!line.forfeited) {
+        const meter = document.createElement("meter");
+        meter.max = 100;
+        meter.value = Number(outOf100(line.ticket));
+        meter.textContent = outOf100(line.ticket);
+        meter.setAttribute("aria-label", line.name + "'s ticket");
+        const ticket = document.createElement("span");
+        ticket.className = "ticket";
+        ticket.textContent = "Ticket " + outOf100(line.ticket) + " of 100";
+        item.append(meter, ticket);
+      }
+      item.classList.toggle("won", Boolean(line.won));
+      return item;
+    }));
+  }
+
   function run(role, action, message) {
     return async () => {
       if (busy) return;
@@ -42,6 +73,7 @@ async function start() {
       try {
         await action();
         updateLedger();
+        showDraw();
         if (message) announce(role, typeof message === "function" ? message() : message);
       } catch (error) {
         announce(role, error.message, "error");
@@ -57,30 +89,35 @@ async function start() {
       byId("join-" + name).disabled = true;
     }, label + " joined the circle in the simulated ledger. Only a commitment to the member secret is public — the secret itself is not."));
     byId("contribute-" + name).addEventListener("click", run("members", () => simulator.contribute(name),
-      label + " contributed " + simulator.units + " units. The ledger records that a member contributed this round — never which member."));
+      label + " contributed " + simulator.units + " units. The member secret stays private. On a deployed contract the transaction shows which slot paid."));
     byId("commit-" + name).addEventListener("click", run("draw", async () => {
-      await simulator.commitDraw(name);
+      await (name === "cy" && byId("rig-cy").checked
+        ? simulator.commitDraw(name, LARGEST_NUMBER)
+        : simulator.commitDraw(name));
       byId("commit-" + name).disabled = true;
-    }, label + " committed a draw seed. Only the commitment is public until the reveal."));
+    }, label + " committed a secret number. Only the commitment is public until the reveal."));
     byId("reveal-" + name).addEventListener("click", run("draw", async () => {
       await simulator.revealDraw(name);
       byId("reveal-" + name).disabled = true;
-      byId("commit-" + name).disabled = false;
-    }, label + " revealed their draw seed — a public act, so the draw can scan only public state."));
+    }, label + " revealed their number — a public act, so anyone can check the draw."));
   }
 
   byId("start-circle").addEventListener("click", run("organizer", () => simulator.start(),
     "Circle started. Round 1 is open for contributions."));
+  byId("wait-window").addEventListener("click", run("draw", () => simulator.waitOneWindow(),
+    "One simulated hour has passed. Members who have not acted no longer hold up the draw."));
   byId("run-draw").addEventListener("click", run("draw", () => simulator.draw(),
-    () => "Draw complete. This round's receiver is " + simulator.snapshot().receiver + " — already-paid members were skipped and unrevealed commitments forfeited."));
+    () => "Draw complete. This round's receiver is " + simulator.snapshot().receiver + " — the highest ticket, worked out from every revealed number added together."));
   byId("claim-pot").addEventListener("click", run("draw", async () => {
     const receiver = simulator.snapshot().receiver;
     const name = { Ada: "ada", Bo: "bo", Cy: "cy" }[receiver];
     if (!name) throw new Error("This round has not been drawn yet.");
     await simulator.claim(name);
+    const snap = simulator.snapshot();
     for (const member of ["ada", "bo", "cy"]) {
-      byId("commit-" + member).disabled = false;
-      byId("reveal-" + member).disabled = false;
+      const paid = snap[member] === "Paid";
+      byId("commit-" + member).disabled = paid;
+      byId("reveal-" + member).disabled = paid;
     }
   }, () => {
     const snap = simulator.snapshot();

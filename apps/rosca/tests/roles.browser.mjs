@@ -54,7 +54,9 @@ async function startCircle(page) {
   await message(page, "Circle started. Round 1 is open");
 }
 
-async function playRound(page, receiver) {
+// Draw numbers are random, so the receiver is read from the page. It must be
+// an unpaid member, and the one with the highest ticket shown.
+async function playRound(page, unpaid) {
   await role(page, "Members");
   for (const name of ["Ada", "Bo", "Cy"]) {
     await click(page, "Contribute as " + name);
@@ -63,17 +65,31 @@ async function playRound(page, receiver) {
   assert.equal(await page.locator("#contributions").textContent(), "3");
   await role(page, "Draw & payout");
   for (const name of ["Ada", "Bo", "Cy"]) {
-    await click(page, "Commit draw as " + name);
-    await message(page, name + " committed a draw seed");
+    const commit = page.getByRole("button", { name: "Commit draw as " + name, exact: true });
+    assert.equal(await commit.isEnabled(), unpaid.includes(name), name);
   }
-  for (const name of ["Ada", "Bo", "Cy"]) {
+  for (const name of unpaid) {
+    await click(page, "Commit draw as " + name);
+    await message(page, name + " committed a secret number");
+  }
+  for (const name of unpaid) {
     await click(page, "Reveal draw as " + name);
-    await message(page, name + " revealed their draw seed");
+    await message(page, name + " revealed their number");
   }
   await click(page, "Run draw");
-  await message(page, "Draw complete. This round's receiver is " + receiver);
-  assert.equal(await page.locator("#receiver").textContent(), receiver);
-  await click(page, "Claim pot");
+  await message(page, "Draw complete. This round's receiver is ");
+  const receiver = await page.locator("#receiver").textContent();
+  const lines = await page.locator("#draw-lines li").evaluateAll((items) => items.map((item) => ({
+    text: item.textContent,
+    ticket: item.querySelector("meter").value,
+    won: item.classList.contains("won"),
+  })));
+  assert.equal(lines.length, unpaid.length);
+  const winner = lines.filter((line) => line.won);
+  assert.equal(winner.length, 1);
+  assert.ok(winner[0].text.startsWith(receiver) && unpaid.includes(receiver));
+  assert.equal(winner[0].ticket, Math.max(...lines.map((line) => line.ticket)));
+  return receiver;
 }
 
 test("a full three-round circle pays each member once and completes", async () => {
@@ -88,19 +104,23 @@ test("a full three-round circle pays each member once and completes", async () =
     await screenshot(page, "01-simulated-members.png");
     await startCircle(page);
 
-    // Fixed demo seeds (Ada 30, Bo 20, Cy 10): Ada wins round 1, then
-    // already-paid members are skipped, so Bo wins round 2 and Cy round 3.
-    await playRound(page, "Ada");
+    let unpaid = ["Ada", "Bo", "Cy"];
+    const first = await playRound(page, unpaid);
+    unpaid = unpaid.filter((name) => name !== first);
+    await screenshot(page, "02-simulated-draw.png");
+    await click(page, "Claim pot");
     await message(page, "Pot claimed by this round's receiver. Round 2 is now open.");
     assert.equal(await page.locator("#paid").textContent(), "1");
-    assert.equal(await page.locator("#ada-status").textContent(), "Paid");
-    await screenshot(page, "02-simulated-round-1.png");
+    assert.equal(await page.locator("#" + first.toLowerCase() + "-status").textContent(), "Paid");
 
-    await playRound(page, "Bo");
+    const second = await playRound(page, unpaid);
+    unpaid = unpaid.filter((name) => name !== second);
+    await click(page, "Claim pot");
     await message(page, "Pot claimed by this round's receiver. Round 3 is now open.");
     assert.equal(await page.locator("#paid").textContent(), "2");
 
-    await playRound(page, "Cy");
+    assert.equal(await playRound(page, unpaid), unpaid[0]);
+    await click(page, "Claim pot");
     await message(page, "Final pot claimed. The circle is complete");
     assert.equal(await page.locator("#paid").textContent(), "3");
     assert.equal(await page.locator("#total-paid").textContent(), "90");
@@ -109,6 +129,48 @@ test("a full three-round circle pays each member once and completes", async () =
 
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
+  } finally {
+    await page.close();
+  }
+});
+
+test("the draw waits for every member, then goes on without one who stays silent, on a phone", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(url);
+    await joinAll(page);
+    await startCircle(page);
+    await role(page, "Members");
+    for (const name of ["Ada", "Bo", "Cy"]) {
+      await click(page, "Contribute as " + name);
+      await message(page, name + " contributed 10 units");
+    }
+    await role(page, "Draw & payout");
+    await page.getByLabel("Let Cy try to rig the draw").check();
+    await click(page, "Commit draw as Cy");
+    await message(page, "Cy committed a secret number");
+    await click(page, "Reveal draw as Cy");
+    await message(page, "Other members can still commit");
+    for (const name of ["Ada", "Bo"]) {
+      await click(page, "Commit draw as " + name);
+      await message(page, name + " committed a secret number");
+    }
+    for (const name of ["Cy", "Bo"]) {
+      await click(page, "Reveal draw as " + name);
+      await message(page, name + " revealed their number");
+    }
+    await click(page, "Run draw");
+    await message(page, "Other members can still reveal");
+    await click(page, "Wait one hour");
+    await message(page, "One simulated hour has passed");
+    await click(page, "Run draw");
+    await message(page, "Draw complete");
+    const lines = await page.locator("#draw-lines li").allTextContents();
+    assert.match(lines[0], /^AdaNever revealed/);
+    assert.match(lines[2], /^Cy.*\(the largest possible\) 18446744073709551615/);
+    assert.notEqual(await page.locator("#receiver").textContent(), "Ada");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await screenshot(page, "04-simulated-draw-phone.png");
   } finally {
     await page.close();
   }

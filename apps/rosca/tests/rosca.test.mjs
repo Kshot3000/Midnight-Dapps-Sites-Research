@@ -4,6 +4,8 @@ import {
   contributionNullifier,
   drawCommitment,
   drawKey,
+  drawTicket,
+  DRAW_WINDOW_SECONDS,
   memberCommitment,
   openSimulator,
 } from "../src/simulator.mjs";
@@ -42,13 +44,36 @@ async function startedCircle() {
   return ctx;
 }
 
-// One full round: everyone in `payers` contributes, everyone in `revealers`
-// commits and reveals a draw seed, then the draw runs.
-async function playRound(sim, who, { payers, revealers }) {
-  for (const name of payers) await sim.contribute(who[name], UNITS);
-  for (const name of revealers) await sim.commitDraw(who[name], draws[name]);
-  for (const name of revealers) await sim.revealDraw(who[name], draws[name]);
+const all = ["ada", "bo", "cy"];
+const MAX_SEED = 2n ** 64n - 1n;
+
+async function contributeAll(sim, who) {
+  for (const name of all) await sim.contribute(who[name], UNITS);
+}
+
+// The winner worked out from public ledger data alone, the way any observer
+// can: add up the revealed numbers, hash one ticket per slot, highest wins.
+function expectedWinner(sim, round, names, slots, picks = draws) {
+  const total = names.reduce((sum, name) => sum + BigInt(picks[name].seed), 0n);
+  const ticket = (name) => drawTicket(circleId, drawKey(BigInt(round), BigInt(slots[name])), total);
+  assert.equal(sim.ledger().seedTotals.lookup(BigInt(round)), total);
+  return names.reduce((best, name) => (ticket(name) > ticket(best) ? name : best));
+}
+
+// One full round: everyone contributes, every unpaid member commits and
+// reveals a draw seed, the draw runs, and the receiver claims.
+async function playRound(sim, who, slots, unpaid) {
+  const round = sim.ledger().round;
+  await contributeAll(sim, who);
+  for (const name of all.filter((name) => !unpaid.includes(name))) {
+    await assert.rejects(sim.commitDraw(who[name], draws[name]), /already been paid/);
+  }
+  for (const name of unpaid) await sim.commitDraw(who[name], draws[name]);
+  for (const name of unpaid) await sim.revealDraw(who[name], draws[name]);
   await sim.draw();
+  const winner = expectedWinner(sim, round, unpaid, slots);
+  assert.equal(sim.ledger().receiverByRound.lookup(round), BigInt(slots[winner]));
+  return winner;
 }
 
 test("deployment seals the circle terms and rejects invalid ones", async () => {
@@ -68,13 +93,19 @@ test("deployment seals the circle terms and rejects invalid ones", async () => {
     openSimulator({ circleId, capacity: 3, contributionUnits: 0, organizerSecret }),
     /Contribution must be positive/,
   );
+  for (const drawWindowSeconds of [0, 3599, 2592001]) {
+    await assert.rejects(
+      openSimulator({ circleId, capacity: 3, contributionUnits: UNITS, organizerSecret, drawWindowSeconds }),
+      /between one hour and thirty days/,
+    );
+  }
   const { sim } = await circle();
   assert.equal(sim.ledger().memberCapacity, 3n);
   assert.equal(sim.ledger().contributionUnits, BigInt(UNITS));
   assert.equal(sim.ledger().started, false);
   // The draw and member domains are distinct.
   assert.notDeepEqual(
-    drawCommitment(30n, draws.ada.salt),
+    drawCommitment(circleId, drawKey(1n, 0n), 30n, draws.ada.salt),
     memberCommitment(secrets.ada),
   );
 });
@@ -100,7 +131,7 @@ test("joining is unique and capped, and only the organizer can start", async () 
   await assert.rejects(sim.join(bytes(5)), /already started/);
 });
 
-test("contributions are fixed-amount, once per member per round, and member-private", async () => {
+test("contributions are fixed-amount, once per member per round, and keep the secret off the ledger", async () => {
   const { sim, who } = await startedCircle();
   const stranger = sim.member(bytes(7), 0);
   await assert.rejects(sim.contribute(stranger, UNITS), /does not match this slot/);
@@ -109,7 +140,7 @@ test("contributions are fixed-amount, once per member per round, and member-priv
   await assert.rejects(sim.contribute(who.ada, UNITS), /already contributed this round/);
   assert.equal(sim.ledger().roundContributions.lookup(1n), 1n);
 
-  // The public transcript carries the nullifier, never the member secret:
+  // The ledger carries the nullifier, never the member secret:
   // the nullifier for round 1 is present, and no ledger field equals a secret.
   const nullifier = contributionNullifier(1n, secrets.ada);
   assert.equal(sim.ledger().spentNullifiers.member(nullifier), true);
@@ -119,52 +150,110 @@ test("contributions are fixed-amount, once per member per round, and member-priv
 
 test("a full three-round circle pays each member once and completes", async () => {
   const { sim, who, slots } = await startedCircle();
-  const all = ["ada", "bo", "cy"];
-
-  // Round 1: Ada has the highest revealed seed and claims the 30-unit pot.
-  await playRound(sim, who, { payers: all, revealers: all });
-  assert.equal(sim.ledger().receiverByRound.lookup(1n), BigInt(slots.ada));
-  await assert.rejects(sim.claim(who.bo), /drawn receiver/);
-  await sim.claim(who.ada);
-  assert.equal(sim.ledger().totalPaidOut, 30n);
-  assert.equal(sim.ledger().round, 2n);
-
-  // Round 2: Ada's seed is still the highest, but a paid member is skipped,
-  // so Bo (next highest) is drawn.
-  await playRound(sim, who, { payers: all, revealers: all });
-  assert.equal(sim.ledger().receiverByRound.lookup(2n), BigInt(slots.bo));
-  await sim.claim(who.bo);
-  assert.equal(sim.ledger().totalPaidOut, 60n);
-
-  // Round 3: only Cy is unpaid, so Cy is drawn and the circle completes.
-  await playRound(sim, who, { payers: all, revealers: all });
-  assert.equal(sim.ledger().receiverByRound.lookup(3n), BigInt(slots.cy));
-  await sim.claim(who.cy);
+  let unpaid = [...all];
+  for (const round of [1, 2, 3]) {
+    const winner = await playRound(sim, who, slots, unpaid);
+    for (const name of all.filter((name) => name !== winner)) {
+      await assert.rejects(sim.claim(who[name]), /drawn receiver/);
+    }
+    await sim.claim(who[winner]);
+    unpaid = unpaid.filter((name) => name !== winner);
+    assert.equal(sim.ledger().totalPaidOut, BigInt(round * 30));
+  }
   assert.equal(sim.ledger().paidCount, 3n);
-  assert.equal(sim.ledger().totalPaidOut, 90n);
   assert.equal(sim.ledger().completed, true);
   await assert.rejects(sim.contribute(who.ada, UNITS), /not in a contribution round/);
 });
 
-test("a withheld reveal is forfeited for the round and the draw still finishes", async () => {
+test("committing the largest number gives no advantage", async () => {
   const { sim, who, slots } = await startedCircle();
-  const all = ["ada", "bo", "cy"];
-  for (const name of all) await sim.contribute(who[name], UNITS);
-  // Cy commits the highest seed but never reveals it.
-  for (const name of all) await sim.commitDraw(who[name], draws[name]);
+  await contributeAll(sim, who);
+  const start = sim.save();
+  let cyWins = 0;
+  const games = 60;
+  // Each game starts from the same open round, so only the numbers differ.
+  for (let game = 1; game <= games; game += 1) {
+    sim.restore(start);
+    const picks = {
+      ada: { seed: game * 7919, salt: bytes(12) },
+      bo: { seed: game * 104729, salt: bytes(13) },
+      cy: { seed: MAX_SEED, salt: bytes(14) },
+    };
+    for (const name of all) await sim.commitDraw(who[name], picks[name]);
+    for (const name of all) await sim.revealDraw(who[name], picks[name]);
+    await sim.draw();
+    const winner = expectedWinner(sim, 1, all, slots, picks);
+    assert.equal(sim.ledger().receiverByRound.lookup(1n), BigInt(slots[winner]));
+    if (winner === "cy") cyWins += 1;
+  }
+  // Under the old highest-number rule Cy won every game. A fair share is 20.
+  assert.ok(cyWins >= 8 && cyWins <= 32, "Cy won " + cyWins + " of " + games);
+});
+
+test("nobody can commit after seeing a number, and reveals wait for everyone still able to commit", async () => {
+  const { sim, who } = await startedCircle();
+  await contributeAll(sim, who);
+  await sim.commitDraw(who.ada, draws.ada);
+  await assert.rejects(sim.revealDraw(who.ada, draws.ada), /can still commit/);
+  await sim.commitDraw(who.bo, draws.bo);
+  sim.advance(DRAW_WINDOW_SECONDS - 1);
+  await assert.rejects(sim.revealDraw(who.ada, draws.ada), /can still commit/);
+  // Once the window is over, an absent member no longer blocks the draw.
+  sim.advance(1);
   await sim.revealDraw(who.ada, draws.ada);
+  await assert.rejects(sim.commitDraw(who.cy, draws.cy), /commits are closed/);
   await sim.revealDraw(who.bo, draws.bo);
   await sim.draw();
+});
+
+test("a caller cannot run the draw early to cut a member off", async () => {
+  const { sim, who, slots } = await startedCircle();
+  await contributeAll(sim, who);
+  await assert.rejects(sim.draw(), /No revealed draw/);
+  for (const name of all) await sim.commitDraw(who[name], draws[name]);
+  await assert.rejects(sim.draw(), /No revealed draw/);
+  // The commit window's age does not matter: the reveal window starts now.
+  sim.advance(DRAW_WINDOW_SECONDS * 5);
+  await sim.revealDraw(who.ada, draws.ada);
+  await assert.rejects(sim.draw(), /can still reveal/);
+  await sim.revealDraw(who.bo, draws.bo);
+  sim.advance(DRAW_WINDOW_SECONDS - 1);
+  await assert.rejects(sim.draw(), /can still reveal/);
+  // Cy never reveals: the slot is forfeited and the draw still finishes.
+  sim.advance(1);
+  await sim.draw();
   assert.equal(sim.ledger().forfeitedDraws.member(drawKey(1n, BigInt(slots.cy))), true);
-  // Ada wins among the revealed seeds, despite Cy's higher committed seed.
-  assert.equal(sim.ledger().receiverByRound.lookup(1n), BigInt(slots.ada));
+  const winner = expectedWinner(sim, 1, ["ada", "bo"], slots);
+  assert.equal(sim.ledger().receiverByRound.lookup(1n), BigInt(slots[winner]));
+});
+
+test("the member who opens a window cannot shorten or stretch it with a wrong time", async () => {
+  const { sim, who } = await startedCircle();
+  await contributeAll(sim, who);
+  await assert.rejects(sim.commitDraw(who.ada, draws.ada, sim.now() + 1), /in the future/);
+  await assert.rejects(sim.commitDraw(who.ada, draws.ada, sim.now() - 600), /ten minutes old/);
+  await assert.rejects(sim.commitDraw(who.ada, draws.ada, 10n ** 12n), /out of range/);
+  await sim.commitDraw(who.ada, draws.ada, sim.now() - 599);
+  assert.equal(sim.ledger().commitsCloseAt.lookup(1n), BigInt(sim.now() - 599 + DRAW_WINDOW_SECONDS));
 });
 
 test("draw openings must match their commitments, and commits are once per round", async () => {
-  const { sim, who } = await startedCircle();
-  await sim.contribute(who.ada, UNITS);
+  const { sim, who, slots } = await startedCircle();
+  await contributeAll(sim, who);
   await sim.commitDraw(who.ada, draws.ada);
   await assert.rejects(sim.commitDraw(who.ada, draws.ada), /already committed/);
+  // The same number and salt give a different commitment for every slot,
+  // round and circle, so a commitment cannot be copied or replayed.
+  const key = drawKey(1n, BigInt(slots.ada));
+  const posted = sim.ledger().drawCommitments.lookup(key);
+  const make = (circle, drawKeyBytes) => drawCommitment(circle, drawKeyBytes, 30n, draws.ada.salt);
+  assert.deepEqual(posted, make(circleId, key));
+  for (const other of [
+    make(circleId, drawKey(1n, BigInt(slots.bo))),
+    make(circleId, drawKey(2n, BigInt(slots.ada))),
+    make(bytes(8), key),
+  ]) assert.notDeepEqual(other, posted);
+  for (const name of ["bo", "cy"]) await sim.commitDraw(who[name], draws[name]);
   await assert.rejects(
     sim.revealDraw(who.ada, { seed: 99, salt: draws.ada.salt }),
     /does not match its commitment/,
@@ -173,23 +262,23 @@ test("draw openings must match their commitments, and commits are once per round
   await assert.rejects(sim.revealDraw(who.ada, draws.ada), /already revealed/);
 });
 
-test("a member who missed a round cannot claim, and the pot is only what was paid in", async () => {
+test("a member who missed a round cannot enter the draw, so whoever is drawn can claim", async () => {
   const { sim, who, slots } = await startedCircle();
-  // Round 1 completes normally with Ada as receiver.
-  await playRound(sim, who, { payers: ["ada", "bo", "cy"], revealers: ["ada", "bo", "cy"] });
-  await sim.claim(who.ada);
+  const first = await playRound(sim, who, slots, all);
+  await sim.claim(who[first]);
 
-  // Round 2: Cy does not contribute, but commits and reveals the winning
-  // seed (use a fresh high seed for Cy this round).
-  draws.cy = { seed: 99, salt: bytes(15) };
-  await sim.contribute(who.ada, UNITS);
-  await sim.contribute(who.bo, UNITS);
-  for (const name of ["ada", "bo", "cy"]) await sim.commitDraw(who[name], draws[name]);
-  for (const name of ["ada", "bo", "cy"]) await sim.revealDraw(who[name], draws[name]);
+  const [payer, misser] = all.filter((name) => name !== first);
+  await sim.contribute(who[first], UNITS);
+  await sim.contribute(who[payer], UNITS);
+  await assert.rejects(sim.commitDraw(who[misser], draws[misser]), /missed a round/);
+  await sim.commitDraw(who[payer], draws[payer]);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.revealDraw(who[payer], draws[payer]);
   await sim.draw();
-  assert.equal(sim.ledger().receiverByRound.lookup(2n), BigInt(slots.cy));
-  await assert.rejects(sim.claim(who.cy), /missed a round/);
-  // Nothing was paid out for round 2: the pot stays unclaimed.
-  assert.equal(sim.ledger().totalPaidOut, 30n);
-  assert.equal(sim.ledger().roundContributions.lookup(2n), 2n);
+  await sim.claim(who[payer]);
+  // The short round pays a smaller pot: only the two contributions made.
+  assert.equal(sim.ledger().totalPaidOut, 50n);
+  // Paying in a later round does not make up for the missed one.
+  await sim.contribute(who[misser], UNITS);
+  await assert.rejects(sim.commitDraw(who[misser], draws[misser]), /missed a round/);
 });

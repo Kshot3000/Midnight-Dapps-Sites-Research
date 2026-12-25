@@ -6,13 +6,17 @@
 // member contributes the fixed amount each round (member secrets are
 // witnesses; the contribution nullifier is per-round, and the acting
 // member's SLOT is disclosed by design — see the contract header),
-// commits and reveals a draw seed, the draw picks the highest revealed
-// seed among members not yet paid, and the drawn receiver claims the
+// not yet paid commits and reveals a random draw seed, the draw hashes
+// the total of all revealed seeds into one ticket per slot (highest
+// ticket wins), and the drawn receiver claims the
 // pot (pot = contributions actually recorded that round; the contract
 // moves NO tokens — contributions and pots are unit records). A
 // duplicate contribution in round 1 must be rejected by the contract's
 // nullifier assert. Final state is verified by reading the contract
 // back through the Midnight-hosted Preview indexer.
+//
+// NOT YET RUN with the current contract: the recorded 2026-11-30 run
+// used the earlier one, where the highest seed itself won.
 //
 // Honest limits (from GROK-27 / the contract header): the draw is only
 // as fair as the commit-reveal inputs — there is no trustless on-chain
@@ -24,9 +28,10 @@
 // Wallet: the shared team Preview testnet wallet, rebuilt from its
 // seed. The seed is read from the JSON file named by ROSCA_SEED_FILE
 // ({"seed": "<hex>"}), which must live OUTSIDE this repository. The
-// seed, the organizer/member secrets, the draw seeds/salts and all
-// private witnesses stay in memory and in the local private-state
-// store only — never in git, logs, or output. The results JSON
+// seed, the organizer/member secrets, the draw salts and all private
+// witnesses stay in memory and in the local private-state
+// store only — never in git, logs, or output. Draw seeds are private
+// until revealDraw puts them on the ledger, by design. The results JSON
 // (public data only) is written to the path named by ROSCA_RESULTS
 // (default: ./live-run-results.json). One shared wallet submits every
 // transaction — the organizer / member identities are circuit-level
@@ -242,24 +247,41 @@ async function main() {
   // state store, never printed): one organizer, three members. The
   // circle is per-run random too. Fixed demo shape: capacity 3,
   // contribution 10 units, three rounds to completion. Draw seeds are
-  // chosen so each round's winner is determined among unpaid members:
-  // round 1 → slot 1 (300 highest), round 2 → slot 0 (500 highest among
-  // unpaid {0,2}; slot 1's 999 is skipped as already paid), round 3 →
-  // slot 2 (the only unpaid member).
+  // random, so the receivers are read from the chain, not known ahead.
   const organizerSecret = nonzeroRandom();
   const memberSecrets = [nonzeroRandom(), nonzeroRandom(), nonzeroRandom()];
   const tag = nonzeroRandom();
   const CAPACITY = 3n;
   const UNITS = 10n;
-  const SEEDS = [
-    [100n, 300n, 200n],
-    [500n, 999n, 400n],
-    [111n, 222n, 333n],
-  ];
-  const EXPECTED_WINNERS = [1, 0, 2];
+  const DRAW_WINDOW_SECONDS = 3600n;
+  const readState = async () => {
+    const read = await providers.publicDataProvider.queryContractState(results.contractAddress);
+    if (!read) return null;
+    if (read.contractState.era !== 'v9') throw new Error(`expected ledger 9 state, got ${read.contractState.era}`);
+    return ledger(read.contractState.deserialize({ v9: ContractState }).data);
+  };
+  // The indexer can lag the transaction, so wait until the round's receiver shows.
+  const readReceiver = async (roundNo) => {
+    const deadline = Date.now() + 300_000;
+    for (;;) {
+      const state = await readState();
+      if (state?.receiverByRound.member(roundNo)) {
+        return {
+          slot: Number(state.receiverByRound.lookup(roundNo)),
+          pot: state.roundContributions.lookup(roundNo) * UNITS,
+        };
+      }
+      if (Date.now() > deadline) throw new Error(`round ${roundNo} receiver not visible in indexer state within 300 s`);
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+    }
+  };
+  // The contract accepts a time up to ten minutes old and never a future one,
+  // so allow a minute for block time to lag this machine's clock.
+  const chainNow = () => BigInt(Math.floor(Date.now() / 1000) - 60);
   results.circleId = hex(tag);
   results.capacity = String(CAPACITY);
   results.contributionUnits = String(UNITS);
+  results.drawWindowSeconds = String(DRAW_WINDOW_SECONDS);
   results.memberCommitments = memberSecrets.map((s) => hex(pureCircuits.memberCommitment(s)));
   const organizerDigest = pureCircuits.organizerKey(organizerSecret);
 
@@ -268,7 +290,7 @@ async function main() {
       compiledContract: CompiledRosca,
       privateStateId: 'rosca-live-organizer',
       initialPrivateState: { organizerSecret },
-      args: [tag, CAPACITY, UNITS, organizerDigest],
+      args: [tag, CAPACITY, UNITS, organizerDigest, DRAW_WINDOW_SECONDS],
     }),
   );
   results.steps.deployMs = deployMs;
@@ -302,13 +324,14 @@ async function main() {
   log(`circle started: tx=${results.startTxId}`);
 
   results.rounds = [];
+  let unpaid = [0, 1, 2];
   for (let r = 0; r < 3; r++) {
     const roundNo = r + 1;
     const roundResult = { round: roundNo, contributions: [], commits: [], reveals: [] };
     const handles = [];
     for (let i = 0; i < 3; i++) {
       handles.push(
-        await memberHandle(i, { drawSeed: SEEDS[r][i], drawSalt: nonzeroRandom() }, `-r${roundNo}`),
+        await memberHandle(i, { drawSeed: randomBytes(8).readBigUInt64BE(), drawSalt: nonzeroRandom() }, `-r${roundNo}`),
       );
     }
     for (let i = 0; i < 3; i++) {
@@ -325,16 +348,16 @@ async function main() {
       await expectReject('duplicate contribute (round 1, member 0)', 'duplicateContribute', () =>
         handles[0].callTx.contribute(UNITS), results);
     }
-    for (let i = 0; i < 3; i++) {
+    for (const i of unpaid) {
       const { out: tx, ms } = await timed(`round ${roundNo} commitDraw (member ${i})`, () =>
-        handles[i].callTx.commitDraw(),
+        handles[i].callTx.commitDraw(chainNow()),
       );
       results.steps[`round${roundNo}Commit${i}Ms`] = ms;
       roundResult.commits.push({ member: i, txId: tx.public.txId, blockHeight: String(tx.public.blockHeight) });
     }
-    for (let i = 0; i < 3; i++) {
+    for (const i of unpaid) {
       const { out: tx, ms } = await timed(`round ${roundNo} revealDraw (member ${i})`, () =>
-        handles[i].callTx.revealDraw(),
+        handles[i].callTx.revealDraw(chainNow()),
       );
       results.steps[`round${roundNo}Reveal${i}Ms`] = ms;
       roundResult.reveals.push({ member: i, txId: tx.public.txId, blockHeight: String(tx.public.blockHeight) });
@@ -343,17 +366,19 @@ async function main() {
     results.steps[`round${roundNo}DrawMs`] = drawMs;
     roundResult.drawTxId = drawTx.public.txId;
     roundResult.drawBlockHeight = String(drawTx.public.blockHeight);
-    roundResult.winnerSlot = EXPECTED_WINNERS[r];
-    log(`round ${roundNo} drawn: tx=${drawTx.public.txId} (expected winner slot ${EXPECTED_WINNERS[r]})`);
+    const { slot: winner, pot } = await readReceiver(BigInt(roundNo));
+    if (!unpaid.includes(winner)) throw new Error(`round ${roundNo} drew slot ${winner}, which was already paid`);
+    unpaid = unpaid.filter((slot) => slot !== winner);
+    roundResult.winnerSlot = winner;
+    log(`round ${roundNo} drawn: tx=${drawTx.public.txId} (receiver slot ${winner}, read from the indexer)`);
 
-    const winner = EXPECTED_WINNERS[r];
     const { out: claimTx, ms: claimMs } = await timed(`round ${roundNo} claim (slot ${winner})`, () =>
       handles[winner].callTx.claim(),
     );
     results.steps[`round${roundNo}ClaimMs`] = claimMs;
     roundResult.claimTxId = claimTx.public.txId;
     roundResult.claimBlockHeight = String(claimTx.public.blockHeight);
-    roundResult.pot = String(3n * UNITS);
+    roundResult.pot = String(pot);
     log(`round ${roundNo} claimed by slot ${winner}: tx=${claimTx.public.txId}`);
     results.rounds.push(roundResult);
   }
@@ -369,8 +394,7 @@ async function main() {
       const read = await providers.publicDataProvider.queryContractState(results.contractAddress);
       if (read) {
         if (read.contractState.era !== 'v9') throw new Error(`expected ledger 9 state, got ${read.contractState.era}`);
-        const data = read.contractState.deserialize({ v9: ContractState }).data;
-        const state = ledger(data);
+        const state = ledger(read.contractState.deserialize({ v9: ContractState }).data);
         if (
           state.completed === true &&
           String(state.memberCount) === '3' &&
@@ -380,8 +404,8 @@ async function main() {
           for (let r = 0; r < 3; r++) {
             const roundNo = BigInt(r + 1);
             if (!state.receiverByRound.member(roundNo)) throw new Error(`round ${r + 1} receiver missing from indexer state`);
-            if (String(state.receiverByRound.lookup(roundNo)) !== String(EXPECTED_WINNERS[r])) {
-              throw new Error(`round ${r + 1} receiver is ${state.receiverByRound.lookup(roundNo)}, expected ${EXPECTED_WINNERS[r]}`);
+            if (String(state.receiverByRound.lookup(roundNo)) !== String(results.rounds[r].winnerSlot)) {
+              throw new Error(`round ${r + 1} receiver is ${state.receiverByRound.lookup(roundNo)}, expected ${results.rounds[r].winnerSlot}`);
             }
             if (String(state.roundContributions.lookup(roundNo)) !== '3') {
               throw new Error(`round ${r + 1} contribution count is not 3 in indexer state`);
