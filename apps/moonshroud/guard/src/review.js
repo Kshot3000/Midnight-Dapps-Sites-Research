@@ -98,7 +98,7 @@ async function answer(approved) {
   if (busy || !current || (approved && $("approve").disabled)) return;
   busy = true;
   updateButtons();
-  await ask({ kind: "answer", id: current.id, approved, remember: review.canRemember && $("remember").checked, summary: review.summary, level: review.level });
+  await ask({ kind: "answer", id: current.id, approved, remember: review.canRemember && $("remember").checked, summary: review.summary, level: review.level, contracts: review.contracts });
   await load();
 }
 

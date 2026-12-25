@@ -9,6 +9,7 @@ import { after, afterEach, before, test } from "node:test";
 import { chromium } from "playwright";
 import { encodeAddress } from "../src/lib/address.mjs";
 import { serveDemo } from "../scripts/serve-demo.mjs";
+import { contractCall } from "./samples.mjs";
 
 const dist = fileURLToPath(new URL("../dist", import.meta.url));
 const PORT = 4179;
@@ -218,6 +219,47 @@ test("a disguised payment is opened and its real price shown", async () => {
   await w.locator("#reject").click();
   assert.equal((await outcome(page)).code, "Rejected");
   assert.deepEqual(await received(page), ["connect"]);
+});
+
+test("a balance the site was shown is used to warn about a drain", async () => {
+  const page = await open();
+  await connect(page);
+  await start(page, `return window.api.getUnshieldedBalances();`);
+  await approve("See your public balances");
+  await outcome(page);
+  await start(page, `return window.api.makeIntent([{ kind: "unshielded", type: "${NIGHT}", value: 1_450_000_000n }], [{ kind: "unshielded", type: "${NIGHT}", value: 1n, recipient: arg }]);`, friend);
+  const w = await reviewWindow();
+  await w.getByText("This takes nearly all of your public NIGHT").waitFor();
+  assert.ok(await w.locator("#understand").isVisible());
+  await w.locator("#reject").click();
+  await outcome(page);
+});
+
+test("a site that switches to another contract is noticed", async () => {
+  const page = await open();
+  await connect(page);
+  const call = (address) => start(page, `return window.api.balanceUnsealedTransaction(arg);`, contractCall("vote", { address }).hex);
+  const notice = "a contract you have not approved here before";
+  const usual = "ab".repeat(32);
+  for (let i = 0; i < 2; i += 1) {
+    await call(usual);
+    const w = await reviewWindow();
+    await w.getByText("Run vote.").waitFor();
+    assert.equal(await w.getByText(notice).count(), 0);
+    await approve();
+    await outcome(page);
+  }
+  for (let i = 0; i < 2; i += 1) {
+    // Rejecting it does not make it familiar.
+    await call("cd".repeat(32));
+    const w = await reviewWindow();
+    await w.getByText(notice).waitFor();
+    await w.locator("#reject").click();
+    await outcome(page);
+  }
+  const dashboard = await context.newPage();
+  await dashboard.goto(`${home}dashboard.html#sites`);
+  await dashboard.getByText("Contracts you approved on Preview testnet: abababab…ababab").waitFor();
 });
 
 test("sending the approved transaction passes once; any other transaction is asked about", async () => {

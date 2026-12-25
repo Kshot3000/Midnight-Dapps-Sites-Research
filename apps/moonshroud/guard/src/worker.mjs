@@ -3,11 +3,13 @@
 // claim to be another site. Requests wait until the person answers; closing
 // the review window counts as a rejection.
 import { assess, canRemember, carriesTransaction, PASS_THROUGH, READ_METHODS } from "./lib/rules.mjs";
-import { applyAnswer, decide, DEFAULT_SETTINGS, disconnect, logActivity, MAX_WAITING_PER_SITE, newSite } from "./lib/state.mjs";
+import { decodeArgs } from "./lib/codec.mjs";
+import { applyAnswer, contractsOf, decide, DEFAULT_SETTINGS, disconnect, logActivity, MAX_WAITING_PER_SITE, newSite, rememberContracts } from "./lib/state.mjs";
 
 const HOME = chrome.runtime.getURL("");
 const isRead = (method) => READ_METHODS.includes(method);
 const LINK_MINUTES = 30;
+const BALANCE_MINUTES = 60;
 
 // One change at a time, so two requests can never overwrite each other.
 let queue = Promise.resolve();
@@ -106,7 +108,7 @@ async function onRequest(message, sender) {
   return { pending: true };
 }
 
-async function onAnswer({ id, approved, remember, summary, level }) {
+async function onAnswer({ id, approved, remember, summary, level, contracts }) {
   const waiting = await session("waiting", []);
   const item = waiting.find((w) => w.id === id);
   if (!item) return { ok: false };
@@ -121,6 +123,7 @@ async function onAnswer({ id, approved, remember, summary, level }) {
   const review = assess(item, { known });
   if (approved || remember || !firstVisit) {
     applyAnswer(site, item, approved, remember && canRemember(item.method));
+    if (approved && Array.isArray(contracts) && contracts.length && (await settings()).keepRecipients) rememberContracts(site, item.network, contracts);
     site.lastSeen = Date.now();
     sites[item.origin] = site;
     await saveLocal("sites", sites);
@@ -145,7 +148,25 @@ async function onAnswer({ id, approved, remember, summary, level }) {
   return { ok: true, delivered: Boolean(delivered), left: rest.length };
 }
 
+const balanceKey = (origin, wallet, network) => JSON.stringify([origin, wallet, network]);
+
+// Kept in memory only, and gone when the browser closes.
+async function keepBalances(message, sender) {
+  const amounts = {};
+  let count = 0;
+  for (const [type, value] of Object.entries(decodeArgs(message.balances) ?? {})) {
+    if (typeof value === "bigint" && value >= 0n && (count += 1) <= 200) amounts[type] = `${value}`;
+  }
+  const balances = await session("balances", {});
+  const now = Date.now();
+  for (const key of Object.keys(balances)) if (now - balances[key].at > BALANCE_MINUTES * 60_000) delete balances[key];
+  const key = balanceKey(originOf(sender), String(message.wallet), String(message.network));
+  balances[key] = { ...balances[key], at: now, [message.method === "getShieldedBalances" ? "shielded" : "unshielded"]: amounts };
+  await saveSession("balances", balances);
+}
+
 async function onReport(message, sender) {
+  if (message.ok && typeof message.balances === "string") await keepBalances(message, sender);
   const running = await session("running", {});
   const job = running[message.id];
   if (job && job.documentId === sender.documentId) {
@@ -175,7 +196,12 @@ async function onBypass(message, sender) {
 async function reviewContext(item) {
   const recipients = await local("recipients", []);
   const sites = await local("sites", {});
-  return { known: recipients.map((r) => r.address), firstVisit: !Object.hasOwn(sites, item.origin) };
+  const seen = (await session("balances", {}))[balanceKey(item.origin, item.wallet, item.network)];
+  return {
+    known: recipients.map((r) => r.address), firstVisit: !Object.hasOwn(sites, item.origin),
+    contracts: contractsOf(Object.hasOwn(sites, item.origin) ? sites[item.origin] : null, item.network),
+    balances: seen && Date.now() - seen.at <= BALANCE_MINUTES * 60_000 ? seen : undefined,
+  };
 }
 
 // The oldest request whose page is still open and still waiting for it.
@@ -228,7 +254,7 @@ const fromUs = {
   "next-review": nextReview,
   answer: onAnswer,
   site: onSite,
-  "clear-data": async () => { await rejectAll(); await chrome.storage.local.clear(); return { ok: true }; },
+  "clear-data": async () => { await rejectAll(); await chrome.storage.local.clear(); await chrome.storage.session.remove("balances"); return { ok: true }; },
 };
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
