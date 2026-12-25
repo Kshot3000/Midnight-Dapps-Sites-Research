@@ -268,3 +268,43 @@ for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["p
     }
   });
 }
+
+for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["phone", { width: 390, height: 844 }]]) {
+  test("a stuck circle can be closed and its payments returned, on a " + device, async () => {
+    const page = await browser.newPage({ viewport });
+    try {
+      await page.goto(url);
+      await joinAll(page);
+      await startCircle(page);
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      await role(page, "Members");
+      for (const name of ["Ada", "Bo"]) {
+        await click(page, "Contribute as " + name);
+        await message(page, name + " contributed 10 units");
+      }
+      await role(page, "Close early");
+      assert.equal(await button("Close circle").isEnabled(), false);
+      assert.equal(await button("Take refund as Ada").isEnabled(), false);
+      await click(page, "Give notice as Bo");
+      await message(page, "that a member gave it, but not that it was Bo");
+      assert.equal(await page.locator("#notice").textContent(), "60 minutes left");
+      await click(page, "Close circle");
+      await message(page, "Members still have time to continue the circle");
+      await click(page, "Let one hour pass");
+      await message(page, "One simulated hour has passed");
+      await click(page, "Close circle");
+      await message(page, "Circle closed. Everyone who paid");
+      assert.equal(await page.locator("#round").textContent(), "1 (closed early)");
+      // Cy never paid this round, so there is nothing to give back.
+      assert.equal(await button("Take refund as Cy").isEnabled(), false);
+      await click(page, "Take refund as Ada");
+      await message(page, "Ada took back 10 units");
+      assert.equal(await button("Take refund as Ada").isEnabled(), false);
+      assert.equal(await page.locator("#total-refunded").textContent(), "10");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await screenshot(page, "06-simulated-close-" + device + ".png");
+    } finally {
+      await page.close();
+    }
+  });
+}

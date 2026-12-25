@@ -103,6 +103,15 @@ export async function openSimulator({
     claim(who) {
       return apply("claim", who);
     },
+    giveCloseNotice(who, now = time) {
+      return apply("giveCloseNotice", who, BigInt(now));
+    },
+    closeCircle() {
+      return apply("closeCircle", {});
+    },
+    takeRefund(who) {
+      return apply("takeRefund", who);
+    },
     evaluate,
     // Ledger states are immutable, so tests can return to an earlier one.
     save: () => state,

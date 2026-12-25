@@ -40,6 +40,7 @@
           <button type="button" data-role="organizer" aria-controls="organizer" aria-pressed="true">Organizer</button>
           <button type="button" data-role="members" aria-controls="members" aria-pressed="false">Members</button>
           <button type="button" data-role="draw" aria-controls="draw" aria-pressed="false">Draw &amp; payout</button>
+          <button type="button" data-role="close" aria-controls="close" aria-pressed="false">Close early</button>
         </nav>
 
         <section id="organizer" class="role-panel" aria-labelledby="organizer-title">
@@ -100,6 +101,31 @@
             <p class="hint">Rebuilt from public ledger data, so any observer can check it.</p>
           </div>
         </section>
+
+        <section id="close" class="role-panel" aria-labelledby="close-title" hidden>
+          <h2 id="close-title">Close a stuck circle</h2>
+          <p class="role-intro">If members owe for earlier rounds and never pay, nobody can enter the draw and this round's payments are stuck. Any member can give notice, without showing which member they are. If one hour then passes with nobody entering the draw, the circle can be closed, and each member who paid this round takes that payment back. A new draw entry cancels the notice.</p>
+          <fieldset id="close-controls" disabled>
+            <h3>1. Give notice</h3>
+            <div class="actions">
+              <button id="notice-ada" class="button" type="button">Give notice as Ada</button>
+              <button id="notice-bo" class="button" type="button">Give notice as Bo</button>
+              <button id="notice-cy" class="button" type="button">Give notice as Cy</button>
+            </div>
+            <h3>2. Close when time is up</h3>
+            <div class="actions">
+              <button id="wait-notice" class="button" type="button">Let one hour pass</button>
+              <button id="close-circle" class="button primary" type="button">Close circle</button>
+            </div>
+            <h3>3. Take this round's payments back</h3>
+            <div class="actions">
+              <button id="refund-ada" class="button" type="button">Take refund as Ada</button>
+              <button id="refund-bo" class="button" type="button">Take refund as Bo</button>
+              <button id="refund-cy" class="button" type="button">Take refund as Cy</button>
+            </div>
+          </fieldset>
+          <p id="close-status" class="feedback" role="status"></p>
+        </section>
       </div>
 
       <aside class="context" aria-label="Simulation and privacy">
@@ -112,6 +138,8 @@
             <div><dt>This round's receiver</dt><dd id="receiver">—</dd></div>
             <div><dt>Members paid</dt><dd id="paid">—</dd></div>
             <div><dt>Total paid out (units)</dt><dd id="total-paid">—</dd></div>
+            <div><dt>Notice to close</dt><dd id="notice">—</dd></div>
+            <div><dt>Total returned (units)</dt><dd id="total-refunded">—</dd></div>
             <div><dt>Ada</dt><dd id="ada-status">—</dd></div>
             <div><dt>Bo</dt><dd id="bo-status">—</dd></div>
             <div><dt>Cy</dt><dd id="cy-status">—</dd></div>
@@ -128,9 +156,9 @@
             <dt>Private throughout</dt>
             <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, and payout totals.</dd>
+            <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, payout totals, any notice to close, and which payments were returned after closing (by one-time code, not by slot).</dd>
             <dt>Honest limits</dt>
-            <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in.</dd>
+            <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Closing early returns only the current round's payments. What went into earlier pots stays with the members who received them, so a member who was never drawn can still lose money.</dd>
           </dl>
         </section>
       </aside>

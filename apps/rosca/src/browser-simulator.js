@@ -180,6 +180,15 @@ export async function openSimulator() {
       for (const member of Object.values(members)) member.draw = null;
       payments = [];
     },
+    async giveCloseNotice(name) {
+      await apply("giveCloseNotice", asMember(name), BigInt(time));
+    },
+    closeCircle() {
+      return apply("closeCircle", {});
+    },
+    async takeRefund(name) {
+      await apply("takeRefund", asMember(name));
+    },
     snapshot() {
       const publicState = ledger(state);
       const round = Number(publicState.round);
@@ -191,7 +200,19 @@ export async function openSimulator() {
         if (member.slot === null) return "Not joined";
         return publicState.paidSlots.member(BigInt(member.slot)) ? "Paid" : "Joined";
       };
+      const notice = publicState.closeNoticeEndsAt.member(BigInt(round))
+        ? Number(publicState.closeNoticeEndsAt.lookup(BigInt(round)))
+        : null;
+      // Only the member can work this out, as with missed rounds.
+      const canRefund = (name) => {
+        const code = pureCircuits.contributionNullifier(BigInt(round), members[name].secret);
+        return publicState.closedEarly && publicState.spentNullifiers.member(code) && !publicState.refundedNullifiers.member(code);
+      };
       return {
+        noticeSecondsLeft: notice === null ? null : Math.max(0, notice - time),
+        closedEarly: publicState.closedEarly,
+        totalRefunded: Number(publicState.totalRefunded),
+        refundable: Object.fromEntries(Object.keys(members).map((name) => [name, canRefund(name)])),
         joined: Number(publicState.memberCount),
         started: publicState.started,
         round,

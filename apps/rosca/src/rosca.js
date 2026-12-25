@@ -25,7 +25,7 @@ async function start() {
   function updateLedger() {
     const snap = simulator.snapshot();
     byId("joined").textContent = String(snap.joined);
-    byId("round").textContent = snap.completed ? "Complete" : String(snap.round);
+    byId("round").textContent = snap.closedEarly ? snap.round + " (closed early)" : snap.completed ? "Complete" : String(snap.round);
     byId("contributions").textContent = String(snap.contributions);
     byId("receiver").textContent = snap.receiver;
     byId("payments-empty").hidden = snap.payments.length > 0;
@@ -44,6 +44,17 @@ async function start() {
       : "Nobody owes for an earlier round.";
     byId("paid").textContent = String(snap.paid);
     byId("total-paid").textContent = String(snap.totalPaidOut);
+    byId("total-refunded").textContent = String(snap.totalRefunded);
+    const noticeOpen = snap.noticeSecondsLeft !== null && !snap.closedEarly;
+    byId("notice").textContent = snap.closedEarly ? "Circle closed"
+      : !noticeOpen ? "None"
+      : snap.noticeSecondsLeft === 0 ? "Time is up" : Math.ceil(snap.noticeSecondsLeft / 60) + " minutes left";
+    for (const [name, refundable] of Object.entries(snap.refundable)) {
+      byId("notice-" + name).disabled = !snap.started || snap.completed || noticeOpen;
+      byId("refund-" + name).disabled = !refundable;
+    }
+    byId("close-circle").disabled = !noticeOpen;
+    byId("wait-notice").disabled = !noticeOpen;
     byId("ada-status").textContent = snap.ada;
     byId("bo-status").textContent = snap.bo;
     byId("cy-status").textContent = snap.cy;
@@ -111,6 +122,10 @@ async function start() {
       + ", who received that round. " + (late.stillMissed > 0
         ? label + " still has " + late.stillMissed + " missed " + (late.stillMissed === 1 ? "round" : "rounds") + " to pay."
         : label + " has no earlier round left to pay.")));
+    byId("notice-" + name).addEventListener("click", run("close", () => simulator.giveCloseNotice(name),
+      "Notice given. The ledger shows that a member gave it, but not that it was " + label + ". Members now have one hour to pay what they owe and enter the draw, which cancels the notice."));
+    byId("refund-" + name).addEventListener("click", run("close", () => simulator.takeRefund(name),
+      label + " took back " + simulator.units + " units. The ledger shows which payment was returned, but not that it was " + label + "’s."));
     byId("commit-" + name).addEventListener("click", run("draw", async () => {
       await (name === "cy" && byId("rig-cy").checked
         ? simulator.commitDraw(name, LARGEST_NUMBER)
@@ -127,6 +142,10 @@ async function start() {
     "Circle started. Round 1 is open for contributions."));
   byId("wait-window").addEventListener("click", run("draw", () => simulator.waitOneWindow(),
     "One simulated hour has passed. Members who have not acted no longer hold up the draw."));
+  byId("wait-notice").addEventListener("click", run("close", () => simulator.waitOneWindow(),
+    "One simulated hour has passed."));
+  byId("close-circle").addEventListener("click", run("close", () => simulator.closeCircle(),
+    "Circle closed. Everyone who paid this round can take that payment back. Pots from earlier rounds are final."));
   byId("run-draw").addEventListener("click", run("draw", () => simulator.draw(),
     () => "Draw complete. This round's receiver is " + simulator.snapshot().receiver + " — the highest ticket, worked out from every revealed number added together."));
   byId("claim-pot").addEventListener("click", run("draw", async () => {

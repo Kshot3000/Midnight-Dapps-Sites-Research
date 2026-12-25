@@ -439,3 +439,95 @@ test("a late payment shows the round, not which member paid", async () => {
   const code = Buffer.from(contributionNullifier(1n, secrets.bo)).toString("hex");
   assert.equal(differing.filter((index) => bo[index].includes(code)).length, 2);
 });
+
+test("a stuck circle can be closed after a full window, and this round's payments go back once each", async () => {
+  const { sim, who } = await stalledCircle();
+  await assert.rejects(sim.closeCircle(), /No notice to close/);
+  await assert.rejects(sim.takeRefund(who.bo), /not been closed early/);
+  await assert.rejects(sim.giveCloseNotice(sim.member(bytes(7), 1)), /does not belong to this circle/);
+  await assert.rejects(sim.giveCloseNotice(who.bo, sim.now() - 600), /ten minutes old/);
+  await assert.rejects(sim.giveCloseNotice(who.bo, sim.now() + 1), /in the future/);
+  await sim.giveCloseNotice(who.bo);
+  await assert.rejects(sim.giveCloseNotice(who.cy), /already been given/);
+  sim.advance(DRAW_WINDOW_SECONDS - 1);
+  await assert.rejects(sim.closeCircle(), /still have time/);
+  sim.advance(1);
+  await sim.closeCircle();
+
+  assert.equal(sim.ledger().closedEarly, true);
+  await assert.rejects(sim.closeCircle(), /not in a contribution round/);
+  await assert.rejects(sim.contribute(who.ada, UNITS), /not in a contribution round/);
+  await assert.rejects(sim.payMissedRound(who.bo, 1, UNITS), /not in a contribution round/);
+  await assert.rejects(sim.commitDraw(who.bo, draws.bo), /not in a contribution round/);
+  await assert.rejects(sim.takeRefund(sim.member(bytes(7), 1)), /does not belong to this circle/);
+  for (const name of all) {
+    await sim.takeRefund(who[name]);
+    await assert.rejects(sim.takeRefund(who[name]), /already taken this payment back/);
+  }
+  // Four payments were made: one was paid out in round 1, three came back.
+  assert.equal(sim.ledger().totalPaidOut, 10n);
+  assert.equal(sim.ledger().totalRefunded, 30n);
+});
+
+test("only a member who paid for the closed round gets a refund", async () => {
+  const { sim, who } = await startedCircle();
+  await sim.contribute(who.ada, UNITS);
+  await sim.giveCloseNotice(who.cy);
+  // Paying while the notice runs is still refundable, but does not cancel it.
+  await sim.contribute(who.bo, UNITS);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.closeCircle();
+  await assert.rejects(sim.takeRefund(who.cy), /made no payment/);
+  await sim.takeRefund(who.ada);
+  await sim.takeRefund(who.bo);
+  assert.equal(sim.ledger().totalRefunded, 20n);
+});
+
+test("paying up and entering the draw cancels the notice, and the circle carries on", async () => {
+  const { sim, who } = await stalledCircle();
+  await sim.giveCloseNotice(who.ada);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  // Even after the time is up, entering first beats closing.
+  await sim.payMissedRound(who.bo, 1, UNITS);
+  await sim.commitDraw(who.bo, draws.bo);
+  await assert.rejects(sim.closeCircle(), /No notice to close/);
+  // Members who can still enter get their whole commit window.
+  await assert.rejects(sim.giveCloseNotice(who.ada), /can still commit/);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.giveCloseNotice(who.ada);
+  await sim.revealDraw(who.bo, draws.bo);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await assert.rejects(sim.closeCircle(), /No notice to close/);
+  await assert.rejects(sim.giveCloseNotice(who.ada), /Reveals have started/);
+  await sim.draw();
+  await assert.rejects(sim.giveCloseNotice(who.ada), /Reveals have started/);
+  await sim.claim(who.bo);
+  assert.equal(sim.ledger().round, 3n);
+  assert.equal(sim.ledger().closedEarly, false);
+});
+
+test("a draw that members entered but nobody reveals can be closed too", async () => {
+  const { sim, who } = await startedCircle();
+  await contributeAll(sim, who);
+  for (const name of all) await sim.commitDraw(who[name], draws[name]);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.giveCloseNotice(who.ada);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.closeCircle();
+  await assert.rejects(sim.revealDraw(who.ada, draws.ada), /not in a contribution round/);
+  for (const name of all) await sim.takeRefund(who[name]);
+  assert.equal(sim.ledger().totalRefunded, 30n);
+});
+
+test("a notice hides who gave it, and a refund shows only which payment went back", async () => {
+  const { sim, who } = await stalledCircle();
+  const notices = await Promise.all(["bo", "cy"].map((name) => publicData(sim, "giveCloseNotice", who[name], BigInt(sim.now()))));
+  assert.deepEqual(notices[0], notices[1]);
+  await sim.giveCloseNotice(who.ada);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.closeCircle();
+  const [bo, cy] = await Promise.all(["bo", "cy"].map((name) => publicData(sim, "takeRefund", who[name])));
+  const code = (name) => Buffer.from(contributionNullifier(2n, secrets[name])).toString("hex");
+  assert.deepEqual(bo.map((op) => op.replaceAll(code("bo"), "code")), cy.map((op) => op.replaceAll(code("cy"), "code")));
+  assert.ok(bo.join().includes(code("bo")));
+});

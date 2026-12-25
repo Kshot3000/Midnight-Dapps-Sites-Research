@@ -26,10 +26,13 @@ import CompactStandardLibrary;
 // pays out only what members paid in.
 // This slice has NO token transfers: contributions and pots are unit records
 // on a simulated ledger, exactly as Silent Gavel's deposit is a unit record.
-// Rounds advance when a pot is claimed. The only deadlines are the two draw
-// windows, which stop one absent member from blocking a draw; contributions
-// have no deadline in this slice. A missed round can be paid late, which goes
-// to that round's receiver and lets the member into later draws.
+// Rounds advance when a pot is claimed. The two draw windows stop one absent
+// member from blocking a draw. Contributions have no deadline of their own. A
+// missed round can be paid late, which goes to that round's receiver and lets
+// the member into later draws. If a round stops moving before anyone reveals,
+// any member can give notice; when one full window passes with no new draw
+// entry and no reveal, the circle can be closed and each payment made for that
+// round goes back to whoever made it.
 
 struct Candidate {
   slot: Uint<8>,
@@ -74,6 +77,13 @@ export ledger claimedRounds: Set<Uint<64>>;
 export ledger paidSlots: Set<Uint<8>>;
 export ledger paidCount: Counter;
 export ledger totalPaidOut: Uint<64>;
+// When an open notice to close the current round runs out. A new draw entry or
+// the first reveal removes it.
+export ledger closeNoticeEndsAt: Map<Uint<64>, Uint<64>>;
+// Set together with `completed`, so every other circuit stops as well.
+export ledger closedEarly: Boolean;
+export ledger refundedNullifiers: Set<Bytes<32>>;
+export ledger totalRefunded: Uint<64>;
 
 witness organizerSecret(): Bytes<32>;
 witness memberSecret(): Bytes<32>;
@@ -265,6 +275,8 @@ export circuit commitDraw(now: Uint<64>): [] {
     0 as Uint<64>, rounds
   );
 
+  // Someone can still be drawn, so the round is moving again.
+  closeNoticeEndsAt.remove(currentRound);
   const salt = drawSalt();
   assert(disclose(salt != default<Bytes<32>>), "Draw salt must be nonzero");
   drawCommitments.insert(key, disclose(drawCommitment(circleId, key, drawSeed(), salt)));
@@ -297,6 +309,8 @@ export circuit revealDraw(now: Uint<64>): [] {
     if ((drawCommitCount.lookup(currentRound) as Uint<64>) + paidCount.read() < (memberCount as Uint<64>)) {
       assert(blockTimeGte(commitsCloseAt.lookup(currentRound)), "Other members can still commit");
     }
+    // From here the draw always finishes, so closing is off for this round.
+    closeNoticeEndsAt.remove(currentRound);
     revealsCloseAt.insert(currentRound, windowEnd(disclose(now)));
     drawRevealCount.insert(currentRound, 1);
     seedTotals.insert(currentRound, disclose(seed) as Uint<128>);
@@ -366,4 +380,45 @@ export circuit claim(): [] {
   } else {
     round.increment(1);
   }
+}
+
+// Any member can start the clock on closing a stuck circle, without showing
+// which member they are. It cannot run while members can still enter a draw
+// that has begun, or once a number has been revealed, because then the draw
+// can always finish. Members who owe have one full window to pay and enter.
+export circuit giveCloseNotice(now: Uint<64>): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  requireSomeMember(memberSecret());
+  const currentRound = round.read();
+  assert(!drawRevealCount.member(currentRound), "Reveals have started, so this round can finish");
+  assert(!closeNoticeEndsAt.member(currentRound), "Notice to close has already been given");
+  if (commitsCloseAt.member(currentRound)) {
+    assert(blockTimeGte(commitsCloseAt.lookup(currentRound)), "Other members can still commit");
+  }
+  closeNoticeEndsAt.insert(currentRound, windowEnd(disclose(now)));
+}
+
+// Anyone can close once the notice has run out. Earlier pots are final: only
+// payments for the round that never paid out can be returned.
+export circuit closeCircle(): [] {
+  assert(started && !completed, "Circle is not in a contribution round");
+  const currentRound = round.read();
+  assert(closeNoticeEndsAt.member(currentRound), "No notice to close is open");
+  assert(blockTimeGte(closeNoticeEndsAt.lookup(currentRound)), "Members still have time to continue the circle");
+  closedEarly = true;
+  completed = true;
+}
+
+// Returns one payment to the member who made it. It publishes that payment's
+// one-time code, so everyone sees which payment went back, but not which slot
+// it belonged to.
+export circuit takeRefund(): [] {
+  assert(closedEarly, "Circle has not been closed early");
+  const secret = memberSecret();
+  requireSomeMember(secret);
+  const nullifier = disclose(contributionNullifier(round.read(), secret));
+  assert(spentNullifiers.member(nullifier), "Member made no payment in the closed round");
+  assert(!refundedNullifiers.member(nullifier), "Member has already taken this payment back");
+  refundedNullifiers.insert(nullifier);
+  totalRefunded = (totalRefunded + (contributionUnits as Uint<64>)) as Uint<64>;
 }
