@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
   <title>What Does This dApp See? · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./auditor.css?v=1">
-  <script defer type="module" src="./auditor-ui.js?v=1"></script>
+  <link rel="stylesheet" href="./auditor.css?v=2">
+  <script defer type="module" src="./auditor-ui.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -31,13 +31,13 @@
       <div class="wrap hero-content">
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">What does this dApp see?<br><em>A plain-English read of a Compact contract.</em></h1>
-        <p class="hero-intro">Paste a contract's source below. The auditor sorts what it finds into three buckets — what the dApp <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, and what it <strong>keeps private</strong> — and flags the two leak shapes a static read can see.</p>
+        <p class="hero-intro">Paste a contract's source below. The auditor sorts what it finds into three buckets — what the dApp <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, and what it <strong>keeps private</strong> — and follows each private value through the code to flag where it can leak.</p>
         <div class="hero-flags">
           <span class="flag">Static heuristic read — not a security proof</span>
           <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
           <span class="flag">No wallet, no network, no chain</span>
         </div>
-        <p class="network-note">A clean report means only that neither checked leak shape was found in the source you pasted.</p>
+        <p class="network-note">A clean report means only that none of the checked leak shapes was found in the source you pasted.</p>
       </div>
     </section>
 
@@ -46,7 +46,7 @@
         <form class="form-card" id="auditor-form" novalidate>
           <div class="section-intro">
             <h2 id="auditor-title">Audit a contract</h2>
-            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample trips both warnings on purpose.</p>
+            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample is a broken draft that publishes its secret on purpose.</p>
           </div>
 
           <div class="field">
@@ -73,18 +73,19 @@
           <p class="results-empty" id="results-empty">No audit yet. Paste a contract — or load a sample — and run the auditor.</p>
           <div id="results" hidden>
             <p class="results-for">Report for <strong id="report-name"></strong></p>
+            <p class="verdict" id="verdict"></p>
+
+            <h3>Warnings</h3>
+            <ul id="warning-list"></ul>
 
             <h3>It SHARES <span class="bucket-note">public on the ledger</span></h3>
             <ul id="share-list"></ul>
 
-            <h3>It PROVES <span class="bucket-note">private inputs, public yes/no</span></h3>
+            <h3>It PROVES <span class="bucket-note">checks on private inputs</span></h3>
             <ul id="prove-list"></ul>
 
-            <h3>It KEEPS PRIVATE <span class="bucket-note">never disclosed in the source</span></h3>
+            <h3>It KEEPS PRIVATE <span class="bucket-note">no leak found by this read</span></h3>
             <ul id="private-list"></ul>
-
-            <h3>Warnings</h3>
-            <ul id="warning-list"></ul>
           </div>
         </section>
       </div>
@@ -98,11 +99,13 @@
         </div>
         <ul class="how-list">
           <li><strong>SHARE</strong> — ledger fields, plus every value a circuit passes through <code>disclose()</code>.</li>
-          <li><strong>PROVE</strong> — circuits that read witnesses and gate on <code>assert()</code>: the verifier learns the outcome, not the inputs.</li>
-          <li><strong>KEEP PRIVATE</strong> — witnesses never passed bare to <code>disclose()</code> and never written raw to a ledger field.</li>
-          <li><strong>Warnings</strong> — exactly two shapes: a witness passed bare to <code>disclose()</code>, and a ledger write whose statement mentions a witness with no hash or commitment step in between.</li>
+          <li><strong>PROVE</strong> — circuits with an <code>assert()</code> that depends on a private input. It does not judge what the check means, so read it.</li>
+          <li><strong>KEEP PRIVATE</strong> — witnesses whose value was followed through variables, structs, arithmetic and helper circuits without reaching <code>disclose()</code>, the ledger or a returned result unprotected.</li>
+          <li><strong>Warnings</strong> — a private value reaching <code>disclose()</code>, the ledger or a returned result with no hash, commitment or comparison on the way. Some contracts publish a value on purpose, such as a winning price, so check whether each one is meant.</li>
+          <li><strong>Not followed</strong> — code this read cannot see or read, such as an imported file. Private values that pass through it are never listed as private.</li>
+          <li><strong>Still your job</strong> — a plain hash of something guessable, such as an age, can be guessed. Yes/no answers also give a little away each time.</li>
         </ul>
-        <p class="how-note">A clean report is <strong>not a security proof</strong>. It means neither of the two checked leak shapes was found in the source — nothing more.</p>
+        <p class="how-note">A clean report is <strong>not a security proof</strong>. It means none of the checked leak shapes was found in the source — nothing more.</p>
       </div>
     </section>
   </main>

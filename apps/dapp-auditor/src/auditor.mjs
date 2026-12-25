@@ -5,184 +5,183 @@
 //
 //   SHARE       — what becomes public: ledger fields and every value a
 //                 circuit explicitly passes through disclose().
-//   PROVE       — what is proven with private inputs: circuits that read
-//                 witnesses and gate on assert()s, so a verifier learns
-//                 the outcome, not the inputs.
-//   KEEP PRIVATE — witnesses that never appear inside a disclose() call
-//                 and are never written raw to a ledger field.
+//   PROVE       — circuits with an assert() that depends on a private
+//                 input. It does not judge what the check means.
+//   KEEP PRIVATE — witnesses whose value was followed through the source
+//                 and not seen reaching disclose(), the ledger or a
+//                 returned result without a hash, a commitment or a
+//                 comparison in between.
 //
 // This is a STATIC, HEURISTIC read of the source text — it does not
 // compile the contract, does not run circuits, and does not prove the
 // absence of leaks through channels it cannot see (off-chain witness
-// implementations, side channels, metadata). Warnings flag the two
-// patterns the heuristic can see: a witness passed bare to disclose(),
-// and a ledger write whose value mentions a witness without a hash /
-// commitment step in between. Treat a clean report as "no leak of these
-// two shapes was found in the source", never as a security proof.
+// implementations, side channels, metadata, guessing a hashed value).
+// Code it cannot follow is a warning, and the witnesses in it are not
+// listed as private. Treat a clean report as "no leak of the checked
+// shapes was found in the source", never as a security proof.
 
-const HASHY = /(persistentHash|transientHash|hash<|commitment|Commitment|merkleTreePathRoot|persistentCommit|transientCommit)/;
+import { findCircuits, followWitnesses, prepareSource } from "./flow.mjs";
 
-function stripComments(source) {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/\/\/[^\n]*/g, " ");
-}
+const oneLine = (text) => text.replace(/\s+/g, " ").trim();
+const shorten = (text) => (text.length > 90 ? `${text.slice(0, 87)}...` : text);
+const unique = (items) => [...new Set(items)];
 
-// Return the balanced-delimiter slice starting at index `open`.
-function balanced(text, open, openCh, closeCh) {
-  let depth = 0;
-  for (let i = open; i < text.length; i += 1) {
-    if (text[i] === openCh) depth += 1;
-    else if (text[i] === closeCh) {
-      depth -= 1;
-      if (depth === 0) return { body: text.slice(open + 1, i), end: i };
-    }
-  }
-  return { body: text.slice(open + 1), end: text.length };
-}
-
-function findCircuits(clean) {
-  const circuits = [];
-  const re = /(?:export\s+)?(?:pure\s+)?circuit\s+(\w+)\s*\(/g;
-  let m;
-  while ((m = re.exec(clean)) !== null) {
-    const paramsOpen = clean.indexOf("(", m.index);
-    const params = balanced(clean, paramsOpen, "(", ")");
-    const bodyOpen = clean.indexOf("{", params.end);
-    if (bodyOpen === -1) continue;
-    const body = balanced(clean, bodyOpen, "{", "}");
-    circuits.push({ name: m[1], params: params.body, body: body.body });
-    re.lastIndex = body.end;
-  }
-  return circuits;
-}
-
-function discloseArgs(body) {
+// The text inside every disclose( ... ) in this stretch of source.
+function discloseArgs(code, clean, from, to) {
   const args = [];
-  const re = /disclose\s*\(/g;
+  const re = /\bdisclose\s*\(/g;
+  re.lastIndex = from;
   let m;
-  while ((m = re.exec(body)) !== null) {
-    const open = body.indexOf("(", m.index);
-    args.push(balanced(body, open, "(", ")").body.trim());
+  while ((m = re.exec(code)) !== null && m.index < to) {
+    const open = re.lastIndex;
+    let depth = 1;
+    let end = open;
+    for (; end < to; end += 1) {
+      if (code[end] === "(") depth += 1;
+      else if (code[end] === ")" && (depth -= 1) === 0) break;
+    }
+    args.push(oneLine(clean.slice(open, end)));
   }
   return args;
 }
+
+function describe(leak, clean) {
+  const { kind, circuit, root, witness, node, field } = leak;
+  const via = circuit === root ? "" : ` (the value comes from circuit ${root.name})`;
+  if (kind === "disclose") {
+    const [arg] = node.args;
+    if (node.args.length === 1 && arg.kind === "call" && arg.name === witness) {
+      return `Witness ${witness}() is the whole argument of a disclose() call in circuit ${circuit.name} — the raw private value itself can become public.`;
+    }
+    const shown = shorten(oneLine(clean.slice(node.start, node.end)));
+    return `Witness ${witness}() reaches ${shown} in circuit ${circuit.name}${via} with no hash or commitment on the way — the private value, or something that can reveal it, can become public.`;
+  }
+  if (kind === "ledger") {
+    return `Circuit ${circuit.name} uses witness ${witness}() with ${field} on the public ledger${via} with no hash/commitment step — check the value is not the raw private input.`;
+  }
+  return `Circuit ${circuit.name} returns witness ${witness}() to its caller with no hash/commitment step — a returned value is public.`;
+}
+
+const KINDS = {
+  disclose: "witness-disclosed",
+  ledger: "possible-raw-witness-to-ledger",
+  return: "witness-returned",
+};
 
 export function auditContract(source, name = "contract") {
   if (typeof source !== "string" || source.trim() === "") {
     throw new Error("Contract source must be a non-empty string");
   }
-  const clean = stripComments(source);
+  const { clean, code } = prepareSource(source);
+  const ledgerFields = unique([...code.matchAll(/\bledger\s+([\w$]+)\s*:/g)].map((m) => m[1]));
+  const witnesses = unique([...code.matchAll(/\bwitness\s+([\w$]+)\s*[(<]/g)].map((m) => m[1]));
+  const circuits = findCircuits(code, [...witnesses, ...ledgerFields]);
 
-  const ledgerFields = [];
-  for (const m of clean.matchAll(/(?:export\s+)?(?:sealed\s+)?ledger\s+(\w+)\s*:/g)) {
-    ledgerFields.push(m[1]);
-  }
-
-  const witnesses = [];
-  for (const m of clean.matchAll(/witness\s+(\w+)\s*\(/g)) {
-    witnesses.push(m[1]);
-  }
-
-  const circuits = findCircuits(clean).map((c) => {
-    const disclosed = discloseArgs(c.body);
-    const usedWitnesses = witnesses.filter((w) => new RegExp(`\\b${w}\\s*\\(`).test(c.body));
-    const writesLedger = ledgerFields.filter((f) =>
-      new RegExp(`\\b${f}\\s*(=|\\.|\\.insert|\\.increment|\\.decrement)`).test(c.body)
-      && new RegExp(`\\b${f}\\b`).test(c.body)
-      && (c.body.includes(`${f} =`) || c.body.includes(`${f}.`)));
-    return {
-      name: c.name,
-      body: c.body,
-      disclosed,
-      usedWitnesses,
-      writesLedger: [...new Set(writesLedger)],
-      provesWithPrivateInput: usedWitnesses.length > 0 && /\bassert\s*\(/.test(c.body),
-    };
-  });
+  // Imported files that are not part of the pasted source.
+  const modules = new Set([...code.matchAll(/\bmodule\s+([\w$]+)/g)].map((m) => m[1]));
+  const unseenImports = unique([...code.matchAll(/^\s*(?:import|include)\b[^;]*/gm)].flatMap((m) => {
+    const text = clean.slice(m.index, m.index + m[0].length);
+    const target = text.match(/"([^"]*)"/)?.[1] ?? text.match(/(?:\bfrom|\bimport)\s+([\w$]+)/)?.[1];
+    return !target || target === "CompactStandardLibrary" || target === "std" || modules.has(target) ? [] : [target];
+  }));
 
   const warnings = [];
-  const disclosedWitnesses = new Set();
-  for (const c of circuits) {
-    for (const arg of c.disclosed) {
-      for (const w of witnesses) {
-        // Only a BARE witness call as the whole disclose() argument
-        // publishes the witness value itself. A witness nested inside
-        // another call or a comparison — e.g. NightAttest's
-        // disclose(keyOf(secret) == digest) — publishes only the
-        // derived result, which is already listed under SHARE as a
-        // disclosed expression; the witness stays private.
-        if (new RegExp(`^${w}\\s*\\([\\s\\S]*\\)$`).test(arg.trim())) {
-          disclosedWitnesses.add(w);
-          warnings.push({
-            kind: "witness-disclosed",
-            circuit: c.name,
-            witness: w,
-            detail: `Witness ${w}() is the whole argument of a disclose() call in circuit ${c.name} — the raw private value itself becomes public.`,
-          });
-        }
+  const seen = new Set();
+  const warn = (kind, circuit, witness, detail) => {
+    const key = `${kind}|${circuit}|${witness}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    warnings.push({ kind, circuit, witness, detail });
+  };
+
+  const checked = new Map(circuits.map((c) => [c, new Set()]));
+  const { unread } = followWitnesses({
+    circuits,
+    witnesses,
+    ledgerFields,
+    onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
+    onSink: (leak) => {
+      const { circuit, witness } = leak;
+      if (leak.sure) warn(KINDS[leak.kind], circuit.name, witness, describe(leak, clean));
+      else {
+        warn("not-followed", circuit.name, witness,
+          `Witness ${witness}() goes through code this read cannot see before it can become public in circuit ${circuit.name} — check that code by hand.`);
       }
-    }
-    // Ledger writes whose right-hand side mentions a witness call with
-    // no hash/commitment step in the same statement.
-    for (const stmt of c.body.split(";")) {
-      const write = stmt.match(new RegExp(`\\b(${ledgerFields.join("|")})\\b[\\s\\S]*?(=|\\.insert\\w*\\s*\\()`));
-      if (!write || ledgerFields.length === 0) continue;
-      for (const w of witnesses) {
-        if (new RegExp(`\\b${w}\\s*\\(`).test(stmt) && !HASHY.test(stmt) && !/disclose\s*\(/.test(stmt)) {
-          warnings.push({
-            kind: "possible-raw-witness-to-ledger",
-            circuit: c.name,
-            witness: w,
-            detail: `Circuit ${c.name} writes ledger field ${write[1]} in a statement that mentions witness ${w}() with no hash/commitment step — check the value is not the raw private input.`,
-          });
-        }
-      }
+    },
+  });
+  const mentions = (circuit, w) => new RegExp(`(?<![\\w$])${w.replaceAll("$", "\\$")}\\s*[(<]`).test(code.slice(circuit.start, circuit.end));
+  for (const circuit of unread) {
+    for (const w of witnesses.filter((x) => mentions(circuit, x))) {
+      warn("not-followed", circuit.name, w,
+        `Circuit ${circuit.name} uses witness ${w}() but could not be read in full — check it by hand.`);
     }
   }
 
-  const keepPrivate = witnesses.filter((w) => !disclosedWitnesses.has(w)
-    && !warnings.some((x) => x.kind === "possible-raw-witness-to-ledger" && x.witness === w));
-
-  const sharedExpressions = [...new Set(circuits.flatMap((c) => c.disclosed))];
+  const flagged = new Set(warnings.map((w) => w.witness));
+  const details = circuits.map((c) => ({
+    name: c.name,
+    disclosed: discloseArgs(code, clean, c.start, c.end),
+    usedWitnesses: witnesses.filter((w) => mentions(c, w)),
+    checkedWitnesses: witnesses.filter((w) => checked.get(c).has(w)),
+  }));
 
   return {
     name,
-    share: { ledgerFields, disclosedExpressions: sharedExpressions },
-    prove: circuits.filter((c) => c.provesWithPrivateInput)
-      .map((c) => ({ circuit: c.name, privateInputs: c.usedWitnesses })),
-    keepPrivate,
-    circuits,
+    share: { ledgerFields, disclosedExpressions: unique(details.flatMap((c) => c.disclosed)) },
+    prove: details.filter((c) => c.checkedWitnesses.length > 0)
+      .map((c) => ({ circuit: c.name, privateInputs: c.checkedWitnesses })),
+    keepPrivate: witnesses.filter((w) => !flagged.has(w)),
+    unreadCircuits: unread.map((c) => c.name),
+    unseenImports,
+    circuits: details,
     warnings,
   };
 }
 
+// One line that says how to take the report, for the top of it.
+export function headline({ warnings, unreadCircuits, unseenImports }) {
+  const leaks = warnings.filter((w) => w.kind !== "not-followed").length;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  if (leaks > 0) return `${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.`;
+  if (warnings.length > 0 || unreadCircuits.length > 0 || unseenImports.length > 0) return "No leak found in the parts this read could follow, but some parts need a check by hand.";
+  return "No checked leak shape found. This is not a security proof.";
+}
+
+// The report's lines, shared by the page and the markdown report.
+export function reportLines(report) {
+  const { share, prove, keepPrivate, unreadCircuits, unseenImports, warnings } = report;
+  const orElse = (lines, empty) => (lines.length > 0 ? lines : [empty]);
+  return {
+    share: orElse([
+      ...share.ledgerFields.map((f) => `Ledger field: ${f}`),
+      ...share.disclosedExpressions.map((e) => `Disclosed value: ${e}`),
+    ], "Nothing found: no ledger fields and no disclose() calls."),
+    prove: orElse(prove.map((p) => `Circuit ${p.circuit} has an assert() check that depends on private input(s): ${p.privateInputs.join(", ")}. Read the check itself to see what it proves.`),
+      "No assert() check that depends on a witness was found."),
+    keepPrivate: orElse(keepPrivate.map((w) => `Witness: ${w}()`),
+      warnings.length > 0
+        ? "No witness stays fully private under this heuristic — see warnings."
+        : "No witnesses found in this source."),
+    warnings: orElse([
+      ...warnings.map((w) => `[${w.kind}] ${w.detail}`),
+      ...unreadCircuits.filter((c) => !warnings.some((w) => w.kind === "not-followed" && w.circuit === c))
+        .map((c) => `[not-followed] Circuit ${c} could not be read in full — check it by hand.`),
+      ...unseenImports.map((i) => `[not-followed] This source imports ${i}, which is not part of what you pasted — anything in it is not covered here.`),
+    ], "None of the checked leak shapes was found: no witness value was seen reaching disclose(), the ledger or a returned result without a hash, commitment or comparison. This is not a security proof."),
+  };
+}
+
 export function formatReport(report) {
-  const lines = [];
-  lines.push(`# What does this dApp see? — ${report.name}`);
-  lines.push("");
-  lines.push("Static heuristic read of the Compact source. It does not compile or run the contract and is not a security proof.");
-  lines.push("");
-  lines.push("## It SHARES (public on the ledger)");
-  if (report.share.ledgerFields.length === 0 && report.share.disclosedExpressions.length === 0) {
-    lines.push("- Nothing found: no ledger fields and no disclose() calls.");
-  }
-  for (const f of report.share.ledgerFields) lines.push(`- Ledger field: ${f}`);
-  for (const e of report.share.disclosedExpressions) lines.push(`- Disclosed value: ${e}`);
-  lines.push("");
-  lines.push("## It PROVES (private inputs, public yes/no)");
-  if (report.prove.length === 0) lines.push("- No circuit gates on a private witness with assert().");
-  for (const p of report.prove) {
-    lines.push(`- Circuit ${p.circuit} proves using private input(s): ${p.privateInputs.join(", ")} — the verifier learns the outcome, not the inputs.`);
-  }
-  lines.push("");
-  lines.push("## It KEEPS PRIVATE (never disclosed in the source)");
-  if (report.keepPrivate.length === 0) lines.push("- No witness stays fully private under this heuristic — see warnings.");
-  for (const w of report.keepPrivate) lines.push(`- Witness: ${w}()`);
-  lines.push("");
-  lines.push("## Warnings");
-  if (report.warnings.length === 0) lines.push("- None of the two checked leak shapes (a witness passed bare to disclose(); a raw witness written to a ledger field) was found.");
-  for (const w of report.warnings) lines.push(`- [${w.kind}] ${w.detail}`);
-  lines.push("");
-  return lines.join("\n");
+  const lines = reportLines(report);
+  const section = (title, items) => [`## ${title}`, ...items.map((item) => `- ${item}`), ""];
+  return [
+    `# What does this dApp see? — ${report.name}`,
+    "",
+    "Static heuristic read of the Compact source. It does not compile or run the contract and is not a security proof.",
+    "",
+    ...section("It SHARES (public on the ledger)", lines.share),
+    ...section("It PROVES (checks on private inputs)", lines.prove),
+    ...section("It KEEPS PRIVATE (no leak found by this read)", lines.keepPrivate),
+    ...section("Warnings", lines.warnings),
+  ].join("\n");
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { auditContract, formatReport } from "../src/auditor.mjs";
+import { auditContract, formatReport, headline } from "../src/auditor.mjs";
 
 const LEAKY = `
 pragma language_version 0.28;
@@ -75,27 +75,120 @@ test("the report renders the three buckets in plain English", () => {
   assert.match(md, /not a security proof/);
 });
 
-// The auditor run against this repo's own shipped contracts: the
-// credential secret witnesses must stay private in all three.
-for (const [app, file, secret] of [
-  ["nightattest", "nightattest.compact", "holderSecret"],
-  ["nightpass", "nightpass.compact", "holderSecret"],
+const HEADER = `
+struct Pair { a: Bytes<32>, b: Bytes<32> }
+export ledger pub: Bytes<32>;
+export ledger n: Uint<64>;
+export ledger commitments: Set<Bytes<32>>;
+witness s(): Bytes<32>;
+witness amt(): Uint<64>;
+witness flag(): Boolean;
+witness pairs(): Vector<2, Pair>;
+circuit publish(x: Bytes<32>): [] { pub = disclose(x); }
+circuit same<T>(x: T): T { return x; }
+`;
+const audit = (body) => auditContract(`${HEADER}export circuit c(): [] { ${body} }`);
+const found = (r) => r.warnings.map((w) => `${w.kind}:${w.witness}:${w.circuit}`);
+
+for (const [what, body, expected] of [
+  ["inside a tuple", "const x = disclose([s(), s()]);", "witness-disclosed:s:c"],
+  ["through a local variable", "const v = s(); pub = disclose(v);", "witness-disclosed:s:c"],
+  ["through arithmetic", "n = disclose(amt() + 0);", "witness-disclosed:amt:c"],
+  ["through a cast", "n = disclose((amt() as Field) as Uint<64>);", "witness-disclosed:amt:c"],
+  ["through a struct field", 'const r = Pair { a: s(), b: pad(32, "") }; pub = disclose(r.a);', "witness-disclosed:s:c"],
+  ["through a destructured name", 'const {a: q, b} = Pair { a: s(), b: pad(32, "") }; pub = disclose(q);', "witness-disclosed:s:c"],
+  ["through a helper that discloses", "publish(s());", "witness-disclosed:s:publish"],
+  ["through a generic helper's result", "pub = disclose(same<Bytes<32>>(s()));", "witness-disclosed:s:c"],
+  ["through a fold", 'pub = disclose(fold((acc: Bytes<32>, p: Pair): Bytes<32> => p.a, pad(32, ""), pairs()));', "witness-disclosed:pairs:c"],
+  ["inside a loop", "for (const i of 0..3) { n = disclose(amt()); }", "witness-disclosed:amt:c"],
+  ["as a Boolean compared with true", "n = disclose(flag() == true ? 1 : 0);", "witness-disclosed:flag:c"],
+  ["past a string that looks like a comment", 'assert(n > 0, "// no"); pub = disclose(s());', "witness-disclosed:s:c"],
+  ["into a field whose name says commitments", "commitments.insert(s());", "possible-raw-witness-to-ledger:s:c"],
 ]) {
-  test(`${app}: ${secret} stays private`, async () => {
-    const src = await readFile(new URL(`../../${app}/contract/${file}`, import.meta.url), "utf8");
-    const r = auditContract(src, app);
-    assert.ok(r.share.ledgerFields.length > 0, "expected public ledger fields");
-    assert.ok(r.keepPrivate.includes(secret), `${secret} should be private in ${app}`);
-    assert.ok(!r.warnings.some((w) => w.witness === secret), `no warning should name ${secret} in ${app}`);
+  test(`a private value is caught ${what}`, () => {
+    const r = audit(body);
+    assert.deepEqual(found(r), [expected]);
+    assert.ok(!r.keepPrivate.includes(expected.split(":")[1]));
   });
 }
 
-test("silent-gavel: the bid-amount witness is never disclosed raw", async () => {
-  const src = await readFile(new URL("../../silent-gavel/contract/silent-gavel.compact", import.meta.url), "utf8");
-  const r = auditContract(src, "silent-gavel");
-  assert.ok(r.share.ledgerFields.length > 0);
-  for (const w of r.warnings.filter((x) => x.kind === "witness-disclosed")) {
-    assert.ok(!/amount|bid/i.test(w.detail) || /hash|commit/i.test(w.detail),
-      `unexpected raw bid disclosure: ${w.detail}`);
+for (const [what, body] of [
+  ["hashed", "pub = disclose(persistentHash<Bytes<32>>(s()));"],
+  ["compared, even when the comparison ends in a bracket", "assert(disclose(amt() == disclose(n)), \"no\");"],
+  ["used only to pick a yes/no", "n = disclose(amt() > 5 ? 1 : 0);"],
+  ["next to a disclosed hash in one struct", "const r = Pair { a: s(), b: persistentHash<Bytes<32>>(s()) }; pub = disclose(r.b);"],
+  ["next to a disclosed hash in one tuple", "const [a, b] = [persistentHash<Bytes<32>>(s()), s()]; pub = disclose(a);"],
+  ["only named inside a string", 'assert(n > 0, "disclose(s())");'],
+]) {
+  test(`no false alarm for a private value ${what}`, () => {
+    const r = audit(body);
+    assert.deepEqual(r.warnings, []);
+    assert.deepEqual(r.keepPrivate, ["s", "amt", "flag", "pairs"]);
+  });
+}
+
+test("a private value returned by an exported circuit is flagged, by an inner helper it is not", () => {
+  const r = auditContract(`${HEADER}circuit inner(): Bytes<32> { return s(); } export circuit out(): Uint<64> { return amt(); }`);
+  assert.deepEqual(found(r), ["witness-returned:amt:out"]);
+});
+
+test("a private value is caught through a module import that renames it", () => {
+  const module = "module M { export circuit get(): Bytes<32> { return s(); } }";
+  for (const [line, name] of [["import M prefix K_;", "K_get"], ["import { get as fetched } from M;", "fetched"]]) {
+    const r = auditContract(`${line}\n${module}\n${HEADER}export circuit c(): [] { pub = disclose(${name}()); }`);
+    assert.deepEqual(found(r), ["witness-disclosed:s:c"]);
+    assert.deepEqual(r.unseenImports, []);
   }
 });
+
+test("code the auditor cannot see or read is said so, and its witnesses are not called private", () => {
+  const unseen = audit("pub = disclose(elsewhere(s()));");
+  assert.deepEqual(found(unseen), ["not-followed:s:c"]);
+  assert.ok(!unseen.keepPrivate.includes("s"));
+  const unread = audit("const v = s() @ 3; n = 1;");
+  assert.deepEqual(unread.unreadCircuits, ["c"]);
+  assert.deepEqual(found(unread), ["not-followed:s:c"]);
+  assert.match(formatReport(audit("@")), /Circuit c could not be read in full/);
+  const imported = auditContract(`import CompactStandardLibrary;\nimport "./keys/Secrets" prefix K_;\n${HEADER}`);
+  assert.deepEqual(imported.unseenImports, ["./keys/Secrets"]);
+  assert.match(formatReport(imported), /imports \.\/keys\/Secrets, which is not part of what you pasted/);
+  for (const r of [unseen, unread, imported]) assert.match(headline(r), /need a check by hand/);
+});
+
+test("source built to be slow or deeply nested still ends with an honest answer", () => {
+  const nested = audit(`pub = disclose(${"(".repeat(20000)}s()${")".repeat(20000)});`);
+  assert.ok(!nested.keepPrivate.includes("s"));
+  const chain = Array.from({ length: 60 }, (_, i) => `circuit f${i}(x: Bytes<32>): Bytes<32> { return ${i ? `f${i - 1}(f${i - 1}(x))` : "x"}; }`).join("\n");
+  const r = auditContract(`${HEADER}${chain}\nexport circuit c(): [] { pub = disclose(f59(s())); }`);
+  assert.ok(!r.keepPrivate.includes("s"));
+});
+
+test("PROVE lists only asserts that depend on a private input", () => {
+  assert.deepEqual(audit('const a = amt(); assert(n > 0, "x"); n = disclose(a > 1 ? 1 : 0);').prove, []);
+  assert.deepEqual(audit('const a = amt(); assert(a > 0, "x");').prove, [{ circuit: "c", privateInputs: ["amt"] }]);
+});
+
+// The auditor run against this repo's own contracts, with every warning
+// expected. The ones listed are real: ROSCA names the member's slot and
+// reveals draw seeds, and Silent Gavel publishes the winning price.
+for (const [path, secrets, expected] of [
+  ["nightattest/contract/nightattest", ["holderSecret"], []],
+  ["nightpass/contract/nightpass", ["holderSecret"], []],
+  ["blackbox/contract/threshold-escrow", ["reporterSecret"], []],
+  ["eligibility/contract/eligibility", ["holderSecret", "holderAttribute"], []],
+  ["escrow/contract/escrow", ["arbiterSecret"], []],
+  ["nightward/contract/nightward", ["holderSecret", "holderPurpose", "holderCriteriaClass"], []],
+  ["payroll/contract/payroll", ["holderSecret", "holderSalary"], []],
+  ["veil-vote/contract/veil-vote", ["secretKey"], []],
+  ["rosca/contract/rosca", ["memberSecret"], ["witness-disclosed:memberSlot:requireMember", "witness-disclosed:drawSeed:revealDraw"]],
+  ["silent-gavel/contract/silent-gavel", ["bidOpening"], ["witness-disclosed:openedBids:finalize"]],
+]) {
+  test(`${path.split("/")[0]}: read in full, with exactly the expected warnings`, async () => {
+    const src = await readFile(new URL(`../../${path}.compact`, import.meta.url), "utf8");
+    const r = auditContract(src);
+    assert.ok(r.share.ledgerFields.length > 0, "expected public ledger fields");
+    assert.deepEqual(r.unreadCircuits, []);
+    assert.deepEqual(found(r).sort(), [...expected].sort());
+    for (const secret of secrets) assert.ok(r.keepPrivate.includes(secret), `${secret} should be private`);
+  });
+}

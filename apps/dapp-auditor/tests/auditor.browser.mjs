@@ -60,8 +60,9 @@ test("the credential sample audits clean: secrets stay private, no warnings", as
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("Witness: holderSecret()").waitFor({ state: "visible" });
   await page.getByText("Witness: issuerSecret()").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#verdict").textContent(), "No checked leak shape found. This is not a security proof.");
   const warnings = await page.locator("#warning-list").textContent();
-  assert.match(warnings, /None of the two checked leak shapes/);
+  assert.match(warnings, /None of the checked leak shapes/);
   assert.match(warnings, /not a security proof/);
 });
 
@@ -71,6 +72,7 @@ test("the leaky sample surfaces both warning shapes", async (t) => {
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("[witness-disclosed]").waitFor({ state: "visible" });
   await page.getByText("[possible-raw-witness-to-ledger]").waitFor({ state: "visible" });
+  assert.match(await page.locator("#verdict").textContent(), /^2 places where a private value can become public/);
   const privates = await page.locator("#private-list").textContent();
   assert.match(privates, /No witness stays fully private/);
 });
