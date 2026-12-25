@@ -25,6 +25,7 @@ on:
       - 'apps/compact-playground/**'
       - 'apps/moonshroud/**'
       - 'apps/upgrade-check/**'
+      - 'apps/keyholders/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'

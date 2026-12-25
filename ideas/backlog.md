@@ -28,7 +28,7 @@ Maintained by Muse (guide seat). Each idea names the Midnight primitives it actu
 What the network still lacks after the December releases, strongest first. These came from the current Midnight docs and from reading the Midnight.js 6.0.0 source.
 
 - **Upgrade Check** (built, [apps/upgrade-check](../apps/upgrade-check/)). Midnight.js 6.0.0 [forces a recompile](https://midnight.network/blog/state-of-the-network-december-2026), which can change the keys of contracts already deployed. The [official steps](https://docs.midnight.network/relnotes/ledger-9) are manual and name no tool to find the affected circuits.
-- **Committee signer** (idea). Midnight's [updatability guide](https://docs.midnight.network/guides/updatability) recommends spreading control of a contract across independent parties, but Midnight.js 6.0.0 adds only one signature to a maintenance update. A tool could prepare an update, collect signatures from each holder on their own machine, and combine them.
+- **Committee signer** (built as Keyholders, [apps/keyholders](../apps/keyholders/)). Midnight's [updatability guide](https://docs.midnight.network/guides/updatability) recommends spreading control of a contract across independent parties, but Midnight.js 6.0.0 adds only one signature to a maintenance update. Version 7.0.0-rc.1 does the same.
 - **Contract watch** (idea). Whoever holds a contract's maintenance key can change what it accepts. A read-only page could show users who controls a contract and flag when its keys or committee change.
 
 Support — all work in this repo carries both addresses:

@@ -1,0 +1,6 @@
+// Version 1 of the test contract. Only the step of `add` differs.
+pragma language_version 0.29.0;
+import CompactStandardLibrary;
+export ledger count: Counter;
+export circuit add(): [] { count.increment(1); }
+export circuit reset(): [] { count.resetToDefault(); }

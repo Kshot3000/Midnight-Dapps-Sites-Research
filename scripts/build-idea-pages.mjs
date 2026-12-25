@@ -26,7 +26,7 @@ const tools = {
   moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
 };
 // Tools that need bundling first, copied from the app's dist/ to /tools/<app>/.
-const bundledTools = ["upgrade-check"];
+const bundledTools = ["upgrade-check", "keyholders"];
 const toolPages = {
   "dapp-privacy-auditor": "dapp-auditor",
   "privacy-directory": "privacy-score",
