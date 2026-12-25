@@ -1,0 +1,18 @@
+{
+  "name": "keyholders-live",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Runs Keyholders against a real Midnight node, with a contract deployed by Midnight.js.",
+  "scripts": {
+    "start": "node run.mjs"
+  },
+  "dependencies": {
+    "@midnightntwrk/midnight-js-contracts": "6.0.0",
+    "@midnightntwrk/midnight-js-protocol": "6.0.0",
+    "@midnightntwrk/testkit-js": "6.0.0",
+    "https-proxy-agent": "^7.0.6",
+    "pino": "10.4.0",
+    "ws": "^8.23.4"
+  }
+}
