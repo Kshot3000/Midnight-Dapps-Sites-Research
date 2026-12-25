@@ -7,7 +7,11 @@ import { accessList, siteActions } from "./sites.mjs";
 const VIEWS = ["welcome", "sites", "activity", "settings", "about"];
 const DECISIONS = { approved: "You approved", rejected: "You rejected", "auto-allowed": "Allowed", "auto-refused": "Refused" };
 
+let ready = true;
+
 function showView() {
+  // Until the person agrees, nothing works, so every link leads to the setup.
+  if (!ready) history.replaceState(null, "", "#welcome");
   const wanted = location.hash.slice(1);
   const view = VIEWS.includes(wanted) ? wanted : "sites";
   for (const name of VIEWS) $(`view-${name}`).hidden = name !== view;
@@ -19,8 +23,12 @@ function showView() {
 
 async function render() {
   const { sites = {}, activity = [], recipients = [], settings = {}, agreed } = await chrome.storage.local.get(null);
-  $("setup").hidden = Boolean(agreed);
-  $("on").hidden = !agreed;
+  if (ready !== Boolean(agreed)) {
+    ready = Boolean(agreed);
+    showView();
+  }
+  $("setup").hidden = ready;
+  $("on").hidden = !ready;
   const entries = Object.entries(sites).sort((a, b) => b[1].lastSeen - a[1].lastSeen);
   $("no-sites").hidden = entries.length > 0;
   const times = (list) => list.reduce((n, a) => n + (a.count ?? 1), 0);

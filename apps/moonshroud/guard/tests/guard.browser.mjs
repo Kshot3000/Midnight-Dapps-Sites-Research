@@ -39,6 +39,7 @@ before(async () => {
   const setup = await context.newPage();
   await setup.goto(`${home}dashboard.html#welcome`);
   beforeSetup.kept = await setup.evaluate(async () => Object.keys(await chrome.storage.local.get(null)));
+  await setup.goto(`${setup.url().split("#")[0]}#sites`);
   await setup.getByRole("button", { name: "Agree and turn on" }).click();
   await setup.getByText("Moonshroud is on.").waitFor();
   await setup.close();
