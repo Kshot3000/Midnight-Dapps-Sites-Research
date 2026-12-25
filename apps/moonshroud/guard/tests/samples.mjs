@@ -31,6 +31,30 @@ export function strayPayment(value = 33n) {
   tx.fallibleOffer = new Map([[7, ledger.ZswapOffer.fromOutput(output)]]);
   return pack(tx.mockProve());
 }
+// The site lists a coin of the person's for the wallet to sign. Inputs and
+// outputs match, so the transaction looks as if it costs nothing.
+export function coinTheft({ value = 50_000_000n, change = 0n, signed = false } = {}) {
+  const key = ledger.sampleSigningKey();
+  const owner = ledger.signatureVerifyingKey(key);
+  const input = { value, owner, type: NIGHT, intentHash: "ab".repeat(32), outputNo: 0 };
+  const outputs = [{ value: value - change, owner: ledger.sampleUserAddress(), type: NIGHT }];
+  if (change) outputs.push({ value: change, owner: ledger.addressFromKey(owner), type: NIGHT });
+  const intent = ledger.Intent.new(far());
+  const signatures = signed ? [new ledger.SignatureEnabled(ledger.signData(key, new Uint8Array(4)))] : [];
+  intent.guaranteedUnshieldedOffer = ledger.UnshieldedOffer.new([input], outputs.sort((a, b) => (a.owner < b.owner ? -1 : 1)), signatures);
+  return prove(intent);
+}
+// Pays in segment 1 or up front, and gains a coin in segment 1.
+export function splitTrade(paySegment) {
+  const intent = ledger.Intent.new(far());
+  const key = ledger.sampleSigningKey();
+  const coin = { value: 9n, owner: ledger.signatureVerifyingKey(key), type: "11".repeat(32), intentHash: "cd".repeat(32), outputNo: 0 };
+  const price = [{ value: 5n, owner: ledger.sampleUserAddress(), type: NIGHT }];
+  const signatures = [new ledger.SignatureEnabled(ledger.signData(key, new Uint8Array(4)))];
+  intent.fallibleUnshieldedOffer = ledger.UnshieldedOffer.new([coin], paySegment ? price : [], signatures);
+  if (!paySegment) intent.guaranteedUnshieldedOffer = ledger.UnshieldedOffer.new([], price, []);
+  return prove(intent);
+}
 export function dustRedirect() {
   const key = ledger.sampleSigningKey();
   const intent = ledger.Intent.new(far());
@@ -38,7 +62,7 @@ export function dustRedirect() {
   intent.dustActions = new ledger.DustActions("signature", "pre-proof", new Date(), [], [registration]);
   return prove(intent);
 }
-export const sampleTransactions = () => ({ drain: payment({ value: 4_200_000_000n }), deploy: deploy(), stray: strayPayment() });
+export const sampleTransactions = () => ({ drain: payment({ value: 4_200_000_000n }), deploy: deploy(), stray: strayPayment(), theft: coinTheft({ value: 4_200_000_000n }) });
 // A contract call without its proof: the ledger only creates real proofs with
 // the contract's keys, and decoding does not depend on them.
 export function contractCall(name, { address = ledger.sampleContractAddress(), pays } = {}) {

@@ -45,6 +45,7 @@ function summarize(ledger, tx, network) {
   const outputs = [];
   const dustChanges = [];
   const segments = [0];
+  const ownCoins = new Map();
 
   for (const [segment, intent] of tx.intents ?? []) {
     segments.push(segment);
@@ -57,6 +58,23 @@ function summarize(ledger, tx, network) {
       else throw new Error("unknown contract action");
     }
     for (const offer of [intent.guaranteedUnshieldedOffer, intent.fallibleUnshieldedOffer]) {
+      // Coins listed here without a signature are for the wallet to sign. They
+      // balance out inside the transaction, so nothing below would show them,
+      // yet signing hands them over. Only what returns to the same owner stays.
+      const unsigned = (offer?.inputs ?? []).filter((_, i) => !offer.signatures[i]);
+      const back = new Map();
+      for (const coin of unsigned) {
+        const key = `${ledger.addressFromKey(coin.owner)}:${coin.type}`;
+        back.set(key, (back.get(key) ?? 0n) + coin.value);
+      }
+      for (const out of offer?.outputs ?? []) {
+        const key = `${out.owner}:${out.type}`;
+        if (back.has(key)) back.set(key, back.get(key) - out.value);
+      }
+      for (const [key, value] of back) {
+        const type = key.split(":")[1];
+        if (value > 0n) ownCoins.set(type, (ownCoins.get(type) ?? 0n) + value);
+      }
       for (const out of offer?.outputs ?? []) {
         outputs.push({ value: out.value, type: out.type, recipient: encodeAddress("unshielded", shownNetwork, fromHex(out.owner)) });
       }
@@ -71,14 +89,21 @@ function summarize(ledger, tx, network) {
   segments.push(...(tx.fallibleOffer?.keys() ?? []));
   const cost = new Map();
   const surplus = new Map();
+  const paidIn = new Set();
+  const gainedIn = new Set();
   for (const segment of new Set(segments)) {
     for (const [token, amount] of tx.imbalances(segment)) {
       if (token.tag === "dust" || amount === 0n) continue;
       const side = amount < 0n ? cost : surplus;
+      (amount < 0n ? paidIn : gainedIn).add(segment);
       const key = `${token.tag}:${token.raw}`;
       side.set(key, (side.get(key) ?? 0n) + (amount < 0n ? -amount : amount));
     }
   }
+  for (const [type, value] of ownCoins) cost.set(`unshielded:${type}`, (cost.get(`unshielded:${type}`) ?? 0n) + value);
+  // Every segment but the first can fail by itself. A gain there is only safe
+  // when what pays for it is in the same one.
+  const gainCanFail = [...gainedIn].some((g) => g !== 0 && [...paidIn].some((p) => p !== g));
   const list = (side) => [...side].map(([key, value]) => ({ kind: key.split(":")[0], type: key.split(":")[1], value }));
   const offers = [tx.guaranteedOffer, ...(tx.fallibleOffer?.values() ?? [])].filter(Boolean);
   return {
@@ -86,6 +111,8 @@ function summarize(ledger, tx, network) {
     calls, deploys, updates, outputs, dustChanges,
     walletPays: list(cost),
     walletGets: list(surplus),
+    ownCoins: list(new Map([...ownCoins].map(([type, value]) => [`unshielded:${type}`, value]))),
+    gainCanFail,
     shieldedOutputs: offers.reduce((n, offer) => n + offer.outputs.length, 0),
     claimsRewards: tx.rewards ? { value: tx.rewards.value } : null,
   };

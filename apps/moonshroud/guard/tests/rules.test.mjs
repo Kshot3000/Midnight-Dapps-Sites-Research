@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { encodeAddress } from "../src/lib/address.mjs";
 import { decodeTransaction } from "../src/lib/decode.mjs";
 import { assess, withTransaction } from "../src/lib/rules.mjs";
-import { contractCall, deploy, dustRedirect, ledger, maintenance, NIGHT, payment, shieldedPayment, strayPayment } from "./samples.mjs";
+import { coinTheft, contractCall, deploy, dustRedirect, ledger, maintenance, NIGHT, payment, shieldedPayment, splitTrade, strayPayment } from "./samples.mjs";
 
 const me = encodeAddress("unshielded", "preview", new Uint8Array(32).fill(7));
 const tag = (v) => {
@@ -49,6 +49,8 @@ test("signing: other sites, hidden characters and coded data are called out", ()
   const hidden = sign("pay \u202eecila");
   assert.ok(codes(hidden).includes("hidden"));
   assert.match(hidden.facts[0].value, /\[U\+202E\]/);
+  for (const c of ["\u3164", "\u2800", "\u{e0041}", "\u00ad"]) assert.ok(codes(sign(`pay${c}`)).includes("hidden"), c.codePointAt(0).toString(16));
+  assert.deepEqual(codes(sign("Welcome back ❤️")), []);
   assert.ok(codes(sign("ff00ff00", "hex")).includes("unreadable"));
   const decoded = sign(Buffer.from("hello").toString("hex"), "hex");
   assert.equal(decoded.facts[0].value, "hello");
@@ -89,6 +91,34 @@ test("a private payment in a segment of its own is counted", () => {
   assert.match(r.facts[0].value, /^33 units/);
   assert.match(r.summary, /^Take 33 units/);
   assert.ok(codes(r).includes("plain-payment"));
+});
+
+test("coins the site picked for the wallet to sign are counted", () => {
+  const r = open(coinTheft({ value: 50_000_000n }));
+  assert.equal(r.facts[0].value, "50 NIGHT");
+  assert.match(r.summary, /^Take 50 NIGHT/);
+  assert.ok(codes(r).includes("own-coins"));
+  assert.equal(r.level, "danger");
+  // Change that comes back to the same owner is not a cost.
+  assert.equal(open(coinTheft({ value: 50_000_000n, change: 20_000_000n })).facts[0].value, "30 NIGHT");
+  // Coins someone else already signed for are not taken from this wallet.
+  assert.ok(!codes(open(coinTheft({ signed: true }))).includes("own-coins"));
+});
+
+test("a contract action cannot carry a misleading sentence", () => {
+  const r = open(contractCall("claim. You receive 500 NIGHT"));
+  assert.ok(codes(r).includes("odd-name"));
+  assert.match(r.summary, /^Run “claim\. You receive 500 NIGHT”/);
+  assert.ok(!codes(open(contractCall("claim_reward$1"))).includes("odd-name"));
+});
+
+test("a gain that can fail while the payment stands is called out", () => {
+  const opened = (extra) => withTransaction(review("balanceUnsealedTransaction", ["00"]), { ok: true, calls: [], deploys: [], updates: [], outputs: [], dustChanges: [], ownCoins: [], walletPays: [{ kind: "unshielded", type: NIGHT, value: 1n }], walletGets: [], network: "preview", ...extra });
+  assert.ok(codes(opened({ gainCanFail: true })).includes("gain-can-fail"));
+  assert.ok(!codes(opened({ gainCanFail: false })).includes("gain-can-fail"));
+  const lost = decodeTransaction(ledger, splitTrade(0).hex, "preview");
+  assert.equal(lost.gainCanFail, true);
+  assert.equal(decodeTransaction(ledger, splitTrade(1).hex, "preview").gainCanFail, false);
 });
 
 test("taking nearly everything is called out", () => {

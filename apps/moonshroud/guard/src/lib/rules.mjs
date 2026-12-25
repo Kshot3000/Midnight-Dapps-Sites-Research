@@ -31,8 +31,13 @@ const KNOWN = new Set(["connect", ...PASS_THROUGH, ...READ_METHODS, "getProvingP
 export const canRemember = (method) => method === "connect" || method === "getProvingProvider" || Object.hasOwn(READS, method);
 export const carriesTransaction = (method) => method === "submitTransaction" || method === "balanceSealedTransaction" || method === "balanceUnsealedTransaction";
 
-const HIDDEN_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
-export const revealHidden = (text) => text.replace(new RegExp(HIDDEN_CHARS, "g"), (c) => `[U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}]`);
+const HIDDEN_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\u{e0000}-\u{e007f}]/u;
+export const revealHidden = (text) => text.replace(new RegExp(HIDDEN_CHARS, "gu"), (c) => `[U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}]`);
+
+// The site picks this name, so it is shown as a quote and cut short. Names
+// that no Compact contract could have may be written to mislead.
+const plainName = (name) => /^[A-Za-z_$][\w$]{0,63}$/.test(name);
+const actionName = (name) => (plainName(name) ? name : `“${shorten(revealHidden(name), 40, 10)}”`);
 
 function checkRecipient(address, kind, network, known) {
   const parsed = parseAddress(address);
@@ -272,9 +277,12 @@ export function withTransaction(review, tx, context = {}) {
     const direct = tx.outputs.filter((out) => tx.walletPays.some((pay) => pay.kind === "unshielded" && pay.type === out.type));
     if (direct.length && tx.calls.length) findings.push(note("caution", "side-payment", `Besides the contract, ${totals(direct.map((out) => ({ ...out, kind: "unshielded" })))} goes straight to ${direct.length === 1 ? "an address" : `${direct.length} addresses`}. Check that you expect that.`));
   }
+  if (!tx.calls.every((call) => plainName(call.entryPoint))) findings.push(note("danger", "odd-name", "The site gave an action a name no ordinary contract has. It may be worded to mislead you."));
+  if (tx.ownCoins.length && !submitting) findings.push(note("danger", "own-coins", `The site chose ${totals(tx.ownCoins)} of coins to spend itself and needs your wallet to sign them away. Normal sites leave that choice to your wallet.`));
+  if (tx.gainCanFail && !submitting) findings.push(note("danger", "gain-can-fail", "What you would get is in a part that can fail while your payment still goes through."));
   const used = context.contracts ?? [];
   if (used.length && tx.calls.some((call) => !used.includes(call.address))) findings.push(note("caution", "new-contract", "This site is using a contract you have not approved here before. Sites do add contracts, but a hacked site can swap in its own."));
-  for (const call of tx.calls) facts.push({ label: "Runs", value: `${revealHidden(call.entryPoint)} on contract ${shorten(call.address, 10, 8)}` });
+  for (const call of tx.calls) facts.push({ label: "Runs", value: `${actionName(call.entryPoint)} on contract ${shorten(call.address, 10, 8)}` });
   for (const deploy of tx.deploys) facts.push({ label: "Creates", value: `New contract ${shorten(deploy.address, 10, 8)}` });
   for (const update of tx.updates) facts.push({ label: "Changes", value: `Rules of contract ${shorten(update.address, 10, 8)}` });
   for (const out of tx.outputs) {
@@ -290,7 +298,7 @@ export function withTransaction(review, tx, context = {}) {
   if (tx.updates.length) findings.push(note("danger", "maintenance", "This changes how a contract works. Only its owner should ever need to do that."));
   if (tx.dustChanges.length) findings.push(note("danger", "dust", tx.dustChanges.some((d) => d.stops) ? "This stops a NIGHT balance from producing DUST, which pays network fees." : "This changes which address receives the DUST that a NIGHT balance produces. A scam could redirect yours."));
   if (tx.network && tx.network !== review.requestNetwork) findings.push(note("critical", "wrong-network", `The transaction is for ${networkInfo(tx.network).label}, but the site connected on ${networkInfo(review.requestNetwork).label}.`));
-  const does = tx.calls.length ? `Run ${tx.calls.map((c) => revealHidden(c.entryPoint)).join(", ")}` : tx.deploys.length ? "Create a contract" : tx.updates.length ? "Change a contract" : tx.claimsRewards ? "Claim rewards" : "Make a payment";
+  const does = tx.calls.length ? `Run ${tx.calls.map((c) => actionName(c.entryPoint)).join(", ")}` : tx.deploys.length ? "Create a contract" : tx.updates.length ? "Change a contract" : tx.claimsRewards ? "Claim rewards" : "Make a payment";
   const onlyPays = tx.walletPays.length && !tx.calls.length && !tx.deploys.length && !tx.updates.length && !tx.claimsRewards;
   const summary = submitting ? `${does}. This is the final step and cannot be undone.` : onlyPays ? `Take ${totals(tx.walletPays)} from your wallet.` : tx.walletPays.length ? `${does} and pay ${totals(tx.walletPays)}.` : `${does}. No tokens leave your wallet, apart from any network fee.`;
   return finish({ ...review, summary, facts: [...facts, ...review.facts], findings, contracts: tx.calls.map((call) => call.address) });

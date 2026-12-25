@@ -25,6 +25,7 @@ add("ordinary", "Pay 10 NIGHT", () => wallet.makeTransfer([{ kind: "unshielded",
 add("ordinary", "Create a contract", () => wallet.balanceUnsealedTransaction(transactions.deploy));
 add("tricks", "“Claim reward” that takes money", () => wallet.balanceUnsealedTransaction(transactions.drain));
 add("tricks", "Hidden private payment", () => wallet.balanceUnsealedTransaction(transactions.stray));
+add("tricks", "Spend my coins without saying", () => wallet.balanceUnsealedTransaction(transactions.theft));
 add("tricks", "Trade for nothing", () => wallet.makeIntent([{ kind: "unshielded", type: NIGHT, value: 500_000_000n }], [], { intentId: "random", payFees: true }));
 add("tricks", "Sign in to another site", () => wallet.signData("lace.io wants you to sign in with your Midnight account.\nNonce: 81723", { encoding: "text", keyType: "unshielded" }));
 add("tricks", "Unknown command", () => wallet.drainEverything());
