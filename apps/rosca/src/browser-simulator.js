@@ -49,7 +49,8 @@ export async function openSimulator() {
   let pending = false;
   let time = 1_800_000_000; // Simulated block time, in seconds.
 
-  // One-time codes seen so far this round, read from the public ledger only.
+  // Payments seen so far this round, read from the public ledger only: each
+  // one's one-time code and, for a late payment, the earlier round it is for.
   let payments = [];
 
   const members = {};
@@ -76,6 +77,34 @@ export async function openSimulator() {
     }
   }
 
+  async function pay(circuit, privateState, lateFor, ...args) {
+    const before = ledger(state).spentNullifiers;
+    await apply(circuit, privateState, ...args);
+    for (const nullifier of ledger(state).spentNullifiers) {
+      if (before.member(nullifier)) continue;
+      const code = Array.from(nullifier.slice(0, 4), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      payments.push({ code, lateFor });
+    }
+  }
+
+  const receiverName = (round) => {
+    const { receiverByRound } = ledger(state);
+    if (!receiverByRound.member(BigInt(round))) return "—";
+    const slot = Number(receiverByRound.lookup(BigInt(round)));
+    return NAMES[Object.keys(members).find((name) => members[name].slot === slot)] ?? "—";
+  };
+
+  // Earlier rounds a member has not paid for. Only the member can work this
+  // out, because it takes their secret to recognise their own codes.
+  const missedRounds = (name) => {
+    const { round, spentNullifiers } = ledger(state);
+    const missed = [];
+    for (let earlier = 1n; earlier < round; earlier += 1n) {
+      if (!spentNullifiers.member(pureCircuits.contributionNullifier(earlier, members[name].secret))) missed.push(Number(earlier));
+    }
+    return missed;
+  };
+
   const asMember = (name, draw) => {
     const member = members[name];
     if (member.slot === null) throw new Error(NAMES[name] + " has not joined the circle yet.");
@@ -99,11 +128,15 @@ export async function openSimulator() {
       return apply("startCircle", { organizerSecret });
     },
     async contribute(name) {
-      const before = ledger(state).spentNullifiers;
-      await apply("contribute", asMember(name), BigInt(UNITS));
-      for (const code of ledger(state).spentNullifiers) {
-        if (!before.member(code)) payments.push(Array.from(code.slice(0, 4), (byte) => byte.toString(16).padStart(2, "0")).join(""));
-      }
+      await pay("contribute", asMember(name), null, BigInt(UNITS));
+    },
+    // Pays for the member's earliest missed round and says where it went.
+    async payMissedRound(name) {
+      const who = asMember(name);
+      const [round] = missedRounds(name);
+      if (round === undefined) throw new Error(NAMES[name] + " has not missed an earlier round.");
+      await pay("payMissedRound", who, round, BigInt(round), BigInt(UNITS));
+      return { round, receiver: receiverName(round), stillMissed: missedRounds(name).length };
     },
     async commitDraw(name, number = randomNumber()) {
       const draw = { drawSeed: number, drawSalt: randomBytes() };
@@ -153,12 +186,6 @@ export async function openSimulator() {
       const contributions = publicState.roundContributions.member(BigInt(round))
         ? Number(publicState.roundContributions.lookup(BigInt(round)))
         : 0;
-      let receiver = "—";
-      if (publicState.receiverByRound.member(BigInt(round))) {
-        const slot = Number(publicState.receiverByRound.lookup(BigInt(round)));
-        receiver = Object.keys(members).find((name) => members[name].slot === slot) ?? "—";
-        receiver = receiver === "—" ? "—" : NAMES[receiver];
-      }
       const status = (name) => {
         const member = members[name];
         if (member.slot === null) return "Not joined";
@@ -169,8 +196,14 @@ export async function openSimulator() {
         started: publicState.started,
         round,
         contributions,
-        payments: [...payments],
-        receiver,
+        payments: payments.map((payment) => ({
+          ...payment,
+          wentTo: payment.lateFor === null ? null : receiverName(payment.lateFor),
+        })),
+        receiver: receiverName(round),
+        missed: Object.fromEntries(Object.keys(members).map((name) => [
+          name, publicState.completed ? [] : missedRounds(name),
+        ])),
         paid: Number(publicState.paidCount),
         totalPaidOut: Number(publicState.totalPaidOut),
         completed: publicState.completed,

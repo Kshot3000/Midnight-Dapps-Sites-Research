@@ -29,15 +29,19 @@ async function start() {
     byId("contributions").textContent = String(snap.contributions);
     byId("receiver").textContent = snap.receiver;
     byId("payments-empty").hidden = snap.payments.length > 0;
-    byId("payments").replaceChildren(...snap.payments.map((code) => {
+    byId("payments").replaceChildren(...snap.payments.map(({ code, lateFor, wentTo }) => {
       const item = document.createElement("li");
       const payment = document.createElement("strong");
-      payment.textContent = simulator.units + " units";
+      payment.textContent = simulator.units + " units" + (lateFor === null ? "" : ", late for round " + lateFor + " (to " + wentTo + ")");
       const from = document.createElement("span");
       from.textContent = "from one of the " + snap.joined + " members · code " + code + "…";
       item.append(payment, from);
       return item;
     }));
+    for (const [name, rounds] of Object.entries(snap.missed)) byId("late-" + name).disabled = rounds.length === 0;
+    byId("late-hint").textContent = Object.values(snap.missed).some((rounds) => rounds.length > 0)
+      ? "Someone still owes for an earlier round. Paying late sends the units to that round’s receiver and lets an unpaid member back into the draw."
+      : "Nobody owes for an earlier round.";
     byId("paid").textContent = String(snap.paid);
     byId("total-paid").textContent = String(snap.totalPaidOut);
     byId("ada-status").textContent = snap.ada;
@@ -100,6 +104,13 @@ async function start() {
     }, label + " joined the circle in the simulated ledger. Only a commitment to the member secret is public — the secret itself is not."));
     byId("contribute-" + name).addEventListener("click", run("members", () => simulator.contribute(name),
       label + " contributed " + simulator.units + " units. The ledger shows that a member paid, but not that it was " + label + "."));
+    let late = null;
+    byId("late-" + name).addEventListener("click", run("members", async () => {
+      late = await simulator.payMissedRound(name);
+    }, () => label + " paid " + simulator.units + " units for round " + late.round + ". They went to " + late.receiver
+      + ", who received that round. " + (late.stillMissed > 0
+        ? label + " still has " + late.stillMissed + " missed " + (late.stillMissed === 1 ? "round" : "rounds") + " to pay."
+        : label + " has no earlier round left to pay.")));
     byId("commit-" + name).addEventListener("click", run("draw", async () => {
       await (name === "cy" && byId("rig-cy").checked
         ? simulator.commitDraw(name, LARGEST_NUMBER)

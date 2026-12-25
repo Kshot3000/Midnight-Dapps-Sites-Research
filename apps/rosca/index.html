@@ -65,6 +65,13 @@
               <button id="contribute-bo" class="button" type="button">Contribute as Bo</button>
               <button id="contribute-cy" class="button" type="button">Contribute as Cy</button>
             </div>
+            <h3>Missed a round?</h3>
+            <p id="late-hint" class="hint"></p>
+            <div class="actions">
+              <button id="late-ada" class="button" type="button" disabled>Pay missed round as Ada</button>
+              <button id="late-bo" class="button" type="button" disabled>Pay missed round as Bo</button>
+              <button id="late-cy" class="button" type="button" disabled>Pay missed round as Cy</button>
+            </div>
           </fieldset>
           <p id="members-status" class="feedback" role="status"></p>
         </section>
@@ -121,9 +128,9 @@
             <dt>Private throughout</dt>
             <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>Member commitments by slot, how many members paid each round, which slots enter each draw, revealed draw numbers, each round's receiver slot, and payout totals.</dd>
+            <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, and payout totals.</dd>
             <dt>Honest limits</dt>
-            <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in.</dd>
+            <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in.</dd>
           </dl>
         </section>
       </aside>
