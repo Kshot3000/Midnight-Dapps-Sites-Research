@@ -6,7 +6,7 @@ export const TESTNETS = ["preview", "preprod", "undeployed"];
 
 export function findWallets(host = globalThis) {
   return Object.values(host.midnight ?? {}).filter((wallet) => typeof wallet?.connect === "function")
-    .map((wallet) => ({ name: String(wallet.name ?? "Wallet").slice(0, 40), connect: (network) => wallet.connect(network) }));
+    .map((wallet) => ({ name: String(wallet.name || "Wallet").slice(0, 40).replace(/^./u, (letter) => letter.toUpperCase()), connect: (network) => wallet.connect(network) }));
 }
 
 export async function connectWallet(wallet, network) {

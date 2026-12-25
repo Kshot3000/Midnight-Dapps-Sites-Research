@@ -122,6 +122,7 @@ test("two holders on two computers change a contract through a wallet", async (t
   await ben.evaluate(() => { globalThis.walletNetwork = "mainnet"; });
   await press(ben, "Send with my wallet");
   await ben.getByText("Your wallet is on mainnet").waitFor();
+  assert.match(await ben.locator("#send-note").textContent(), /^Any wallet can send it/);
   await ben.evaluate(() => { delete globalThis.walletNetwork; });
   await press(ben, "Send with my wallet");
   await ben.getByText("Your change is in.").waitFor();
