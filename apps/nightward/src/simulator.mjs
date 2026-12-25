@@ -54,8 +54,8 @@ export async function openSimulator(issuerDigest) {
 
   // Each role call carries only that role's secrets, the way separate
   // wallets would supply separate witnesses in a real deployment. The
-  // holder's purpose and criteria class travel as witnesses, never as
-  // arguments — the asked scope at presentation time is the public part.
+  // holder's purpose and criteria class travel as witnesses. The asked
+  // scope is a separate argument that the circuit compares with them.
   const asIssuer = (secret) => ({ issuerSecret: secret });
   const asHolder = ({ secret, purpose, criteriaClass, path }) => ({
     holderSecret: secret,
@@ -74,14 +74,14 @@ export async function openSimulator(issuerDigest) {
     advanceEpoch(secret) {
       return apply("advanceEpoch", asIssuer(secret));
     },
-    presentCriteria(holder, challenge, purpose, criteriaClass, expiresAtEpoch) {
-      return apply("presentCriteria", asHolder(holder), challenge, purpose, criteriaClass, expiresAtEpoch);
+    presentCriteria(holder, { askerId, purpose, criteriaClass, nonce }, expiresAtEpoch) {
+      return apply("presentCriteria", asHolder(holder), askerId, purpose, criteriaClass, nonce, expiresAtEpoch);
     },
-    licence(holder, licenceId, challenge, purpose, criteriaClass, payment, expiresAtEpoch) {
-      return apply("licence", asHolder(holder), licenceId, challenge, purpose, criteriaClass, payment, expiresAtEpoch);
+    licence(holder, { askerId, purpose, criteriaClass, payment, nonce }, expiresAtEpoch) {
+      return apply("licence", asHolder(holder), askerId, purpose, criteriaClass, payment, nonce, expiresAtEpoch);
     },
-    presentAudit(holder, challenge, purpose, criteriaClass, expiresAtEpoch) {
-      return apply("presentAudit", asHolder(holder), challenge, purpose, criteriaClass, expiresAtEpoch);
+    presentAudit(holder, { askerId, purpose, criteriaClass, nonce }, expiresAtEpoch) {
+      return apply("presentAudit", asHolder(holder), askerId, purpose, criteriaClass, nonce, expiresAtEpoch);
     },
     evaluate,
     ledger: () => ledger(state),

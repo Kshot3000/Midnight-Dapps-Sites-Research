@@ -6,6 +6,8 @@
 
 This brief contains **no real health records, no real research datasets, and no named patients, donors, clinics or providers.** Roles are generic: issuer (the data controller), donor (the holder), buyer, auditor.
 
+**Update 2026-12-25:** the contract has since changed: each answer is bound to the asker, the scope and the kind of answer, and licences are stored under that request key with their purpose. This brief, including its line numbers, describes the contract as checked on 2026-11-29; see [`apps/nightward/README.md`](../apps/nightward/README.md) for the current one.
+
 ## What NightWard is, and where it stands
 
 NightWard is a consent-gated data marketplace, backlog idea #14: a donor's records stay private and off-chain, and the chain proves only the consent around them. **CLAUDE-WARD-1 (PR #242, merged 2026-11-29)** landed the contract core as built — `apps/nightward/contract/nightward.compact` (186 lines), an 11-test local simulator, and a three-role browser UI (Issuer / Donor / Buyer–Auditor). The design source is GROK-30's feasibility brief ([`nightward-feasibility.md`](nightward-feasibility.md)), which named the scope-into-commitment binding as invented against HERMES-2 gaps 1 and 5 before the build existed; this brief reads the build that answered that name, and keeps GROK-30's honesty lines verbatim in spirit.

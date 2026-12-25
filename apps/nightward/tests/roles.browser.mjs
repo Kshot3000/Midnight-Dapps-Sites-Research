@@ -53,13 +53,15 @@ async function grantBob(page) {
   assert.equal(await page.locator("#bob-status").textContent(), "Active");
 }
 
-async function newChallenge(page) {
+async function newRequest(page, { kind = "criteria", scope = "1" } = {}) {
   await role(page, "Buyer–Auditor");
-  await click(page, "New challenge");
-  await message(page, "Fresh challenge issued.");
+  await page.getByLabel("Ask for", { exact: true }).selectOption(kind);
+  await page.getByLabel("Scope", { exact: true }).selectOption(scope);
+  await click(page, "New request");
+  await message(page, "New request made for");
 }
 
-test("Alice presents in scope once, and replay of the same challenge is rejected", async () => {
+test("Alice answers in scope once, and the answer cannot be replayed", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   const errors = [];
   const requests = [];
@@ -69,16 +71,18 @@ test("Alice presents in scope once, and replay of the same challenge is rejected
     await page.goto(url);
     await grantAlice(page);
     await screenshot(page, "01-simulated-issuer.png");
-    await newChallenge(page);
+    await newRequest(page);
 
     await role(page, "Donor");
-    await click(page, "Present as Alice");
-    await message(page, "Consent proven for this challenge.");
+    await message(page, "https://research.example asks for a yes or no: does consent cover AI training with cohort A?");
+    await click(page, "Answer as Alice");
+    await message(page, "Accepted in the simulated ledger.");
     assert.equal(await page.locator("#presentations").textContent(), "1");
+    assert.equal(await page.locator("#answer").textContent(), "Yes, consent covers it");
     await screenshot(page, "02-simulated-donor.png");
 
-    await click(page, "Present as Alice");
-    await message(page, "already been used");
+    await click(page, "Answer as Alice");
+    await message(page, "already been answered");
     assert.equal(await page.locator("#presentations").textContent(), "1");
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
@@ -87,44 +91,56 @@ test("Alice presents in scope once, and replay of the same challenge is rejected
   }
 });
 
-test("an out-of-scope present is rejected and the same challenge stays answerable in scope", async () => {
+test("an out-of-scope answer is rejected, and answering another question does not satisfy the asker", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   try {
     await page.goto(url);
     await grantAlice(page);
-    await newChallenge(page);
+    await grantBob(page);
+    for (const [scope, wrong, right] of [["2", "Alice", "Bob"], ["1", "Bob", "Alice"]]) {
+      await newRequest(page, { scope });
+      await role(page, "Donor");
+      const accepted = Number(await page.locator("#presentations").textContent());
+      await click(page, "Answer as " + wrong);
+      await message(page, "does not cover the asked purpose");
+      assert.equal(await page.locator("#presentations").textContent(), String(accepted));
 
-    await role(page, "Donor");
-    await click(page, "Present as Alice — out of scope");
-    await message(page, "does not cover the asked purpose");
-    assert.equal(await page.locator("#presentations").textContent(), "0");
+      await click(page, "Answer a different question");
+      await message(page, wrong + " answered about");
+      await message(page, "is still not answered.");
+      assert.equal(await page.locator("#presentations").textContent(), String(accepted + 1));
+      assert.equal(await page.locator("#answer").textContent(), "Not answered");
+      if (scope === "2") await screenshot(page, "05-simulated-different-question.png");
 
-    await click(page, "Present as Alice");
-    await message(page, "Consent proven for this challenge.");
-    assert.equal(await page.locator("#presentations").textContent(), "1");
+      await click(page, "Answer as " + right);
+      await message(page, "Accepted in the simulated ledger.");
+      assert.equal(await page.locator("#answer").textContent(), "Yes, consent covers it");
+    }
   } finally {
     await page.close();
   }
 });
 
-test("a licence is recorded for Alice and an audit presentation is recorded for Bob", async () => {
+test("a licence is recorded for Alice and an audit answer is recorded for Bob", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   try {
     await page.goto(url);
     await grantAlice(page);
     await grantBob(page);
     assert.equal(await page.locator("#granted").textContent(), "2");
-    await newChallenge(page);
-
-    await click(page, "Record licence as Alice");
-    await message(page, "Licence recorded for Alice in the simulated ledger");
+    await newRequest(page, { kind: "licence" });
+    await role(page, "Donor");
+    await message(page, "asks for a licence for AI training with cohort A, payment 250");
+    await click(page, "Answer as Alice");
+    await message(page, "Licence recorded in the simulated ledger");
     assert.equal(await page.locator("#licences").textContent(), "1");
 
-    await newChallenge(page);
-    await click(page, "Audit presentation as Bob");
-    await message(page, "Audit presentation proven for this challenge.");
-    assert.equal(await page.locator("#audits").textContent(), "1");
+    await newRequest(page, { kind: "audit", scope: "2" });
     await screenshot(page, "03-simulated-buyer-auditor.png");
+    await role(page, "Donor");
+    await click(page, "Answer as Bob");
+    await message(page, "Accepted in the simulated ledger.");
+    assert.equal(await page.locator("#audits").textContent(), "1");
   } finally {
     await page.close();
   }
@@ -143,7 +159,10 @@ test("no requests leave the page origin and there are no page errors", async () 
     await page.getByRole("button", { name: "Donor", exact: true }).focus();
     await page.keyboard.press("Enter");
     assert.equal(await page.getByRole("button", { name: "Donor", exact: true }).getAttribute("aria-pressed"), "true");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    for (const name of ["Issuer", "Buyer–Auditor", "Donor"]) {
+      await role(page, name);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name + " fits a phone");
+    }
     const footer = await page.locator("footer p").allTextContents();
     assert.deepEqual(footer, [
       "Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",

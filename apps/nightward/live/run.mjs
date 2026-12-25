@@ -4,7 +4,7 @@
 // scoped consent credential (purpose 1 / criteria class 1, window ending
 // at epoch 3 — the simulator's fixed demo setup), confirms an
 // out-of-scope presentation is rejected by the contract's scope assert,
-// presents in-scope against a fresh challenge, records a licence
+// presents in-scope against a fresh request, records a licence
 // against the live consent, presents to an auditor, advances the epoch
 // past the consent window, confirms an expired presentation is
 // rejected, then verifies — by reading the contract state back through
@@ -36,6 +36,9 @@
 // copy with a symlink to this directory's copy —
 //   cd ../node_modules/@midnight-ntwrk && rm -rf compact-runtime &&
 //   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
+//
+// NOT YET RUN in this form: the recorded 2026-11-29 run used the earlier
+// contract, before each answer was bound to the asker's question.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
@@ -75,6 +78,7 @@ import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-pri
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/nightward/contract/index.js';
+import { createRequest, isAnswered, requestKeyOf } from '../src/asker-request.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -234,6 +238,8 @@ async function main() {
   const CRITERIA_CLASS = 1n;
   const EXPIRY_EPOCH = 3n;
   const PAYMENT = 250n;
+  const ASKER = 'https://research.example'; // Made-up buyer and auditor.
+  const SCOPE = { purpose: PURPOSE, criteriaClass: CRITERIA_CLASS };
   results.demoPurpose = String(PURPOSE);
   results.demoCriteriaClass = String(CRITERIA_CLASS);
   results.expiresAtEpoch = String(EXPIRY_EPOCH);
@@ -241,8 +247,6 @@ async function main() {
   const issuerDigest = pureCircuits.issuerKey(issuerSecret);
   const commitment = pureCircuits.consentCommitment(holderSecret, PURPOSE, CRITERIA_CLASS);
   results.consentCommitment = hex(commitment);
-  const licenceId = nonzeroRandom();
-  results.licenceId = hex(licenceId);
 
   const initialPrivateState = {
     issuerSecret,
@@ -275,13 +279,13 @@ async function main() {
 
   // An out-of-scope presentation (asked purpose 2, holder consented to
   // purpose 1) must be rejected by the contract's scope assert when the
-  // circuit executes, so no transaction is submitted and no challenge
+  // circuit executes, so no transaction is submitted and no request
   // is consumed.
-  const outChallenge = nonzeroRandom();
-  results.outOfScopeChallenge = hex(outChallenge);
+  const outRequest = await createRequest(ASKER, 'criteria', { ...SCOPE, purpose: 2n });
+  results.outOfScopeRequest = hex(requestKeyOf(outRequest));
   const c0 = performance.now();
   try {
-    await deployed.callTx.presentCriteria(outChallenge, 2n, CRITERIA_CLASS, EXPIRY_EPOCH);
+    await deployed.callTx.presentCriteria(outRequest.askerId, outRequest.purpose, outRequest.criteriaClass, outRequest.nonce, EXPIRY_EPOCH);
     throw new Error('out-of-scope presentCriteria unexpectedly succeeded');
   } catch (e) {
     if (String(e?.message ?? e).includes('unexpectedly succeeded')) throw e;
@@ -291,30 +295,32 @@ async function main() {
     log(`out-of-scope presentation rejected as required: ${results.outOfScopeError}`);
   }
 
-  const challenge = nonzeroRandom();
-  results.challenge = hex(challenge);
-  const { out: presentTx, ms: presentMs } = await timed('presentCriteria (in-scope, fresh challenge)', () =>
-    deployed.callTx.presentCriteria(challenge, PURPOSE, CRITERIA_CLASS, EXPIRY_EPOCH),
+  const request = await createRequest(ASKER, 'criteria', SCOPE);
+  results.request = hex(requestKeyOf(request));
+  const { out: presentTx, ms: presentMs } = await timed('presentCriteria (in-scope, fresh request)', () =>
+    deployed.callTx.presentCriteria(request.askerId, request.purpose, request.criteriaClass, request.nonce, EXPIRY_EPOCH),
   );
   results.steps.presentMs = presentMs;
   results.presentTxId = presentTx.public.txId;
   results.presentBlockHeight = String(presentTx.public.blockHeight);
   log(`presented: tx=${results.presentTxId}`);
 
-  const licenceChallenge = nonzeroRandom();
-  results.licenceChallenge = hex(licenceChallenge);
+  // The licence is stored on the ledger under its request key.
+  const licenceRequest = await createRequest(ASKER, 'licence', { ...SCOPE, payment: PAYMENT });
+  const licenceKey = requestKeyOf(licenceRequest);
+  results.licenceRequest = hex(licenceKey);
   const { out: licenceTx, ms: licenceMs } = await timed('licence (buyer, disclosed payment)', () =>
-    deployed.callTx.licence(licenceId, licenceChallenge, PURPOSE, CRITERIA_CLASS, PAYMENT, EXPIRY_EPOCH),
+    deployed.callTx.licence(licenceRequest.askerId, licenceRequest.purpose, licenceRequest.criteriaClass, licenceRequest.payment, licenceRequest.nonce, EXPIRY_EPOCH),
   );
   results.steps.licenceMs = licenceMs;
   results.licenceTxId = licenceTx.public.txId;
   results.licenceBlockHeight = String(licenceTx.public.blockHeight);
   log(`licence recorded: tx=${results.licenceTxId}`);
 
-  const auditChallenge = nonzeroRandom();
-  results.auditChallenge = hex(auditChallenge);
-  const { out: auditTx, ms: auditMs } = await timed('presentAudit (auditor, fresh challenge)', () =>
-    deployed.callTx.presentAudit(auditChallenge, PURPOSE, CRITERIA_CLASS, EXPIRY_EPOCH),
+  const auditRequest = await createRequest(ASKER, 'audit', SCOPE);
+  results.auditRequest = hex(requestKeyOf(auditRequest));
+  const { out: auditTx, ms: auditMs } = await timed('presentAudit (auditor, fresh request)', () =>
+    deployed.callTx.presentAudit(auditRequest.askerId, auditRequest.purpose, auditRequest.criteriaClass, auditRequest.nonce, EXPIRY_EPOCH),
   );
   results.steps.auditMs = auditMs;
   results.auditTxId = auditTx.public.txId;
@@ -333,11 +339,11 @@ async function main() {
 
   // A presentation after the window must be rejected by the contract's
   // expiry assert when the circuit executes.
-  const expiredChallenge = nonzeroRandom();
-  results.expiredChallenge = hex(expiredChallenge);
+  const expiredRequest = await createRequest(ASKER, 'criteria', SCOPE);
+  results.expiredRequest = hex(requestKeyOf(expiredRequest));
   const c1 = performance.now();
   try {
-    await deployed.callTx.presentCriteria(expiredChallenge, PURPOSE, CRITERIA_CLASS, EXPIRY_EPOCH);
+    await deployed.callTx.presentCriteria(expiredRequest.askerId, expiredRequest.purpose, expiredRequest.criteriaClass, expiredRequest.nonce, EXPIRY_EPOCH);
     throw new Error('expired presentCriteria unexpectedly succeeded');
   } catch (e) {
     if (String(e?.message ?? e).includes('unexpectedly succeeded')) throw e;
@@ -348,8 +354,8 @@ async function main() {
   }
 
   // Verify through the hosted indexer: the finalized contract state must
-  // show this run's counts and the recorded licence (scope class 1,
-  // payment 250) with the ledger epoch past the window end.
+  // show this run's counts, the answered requests, no rejected request,
+  // and the recorded licence (purpose 1, class 1, payment 250) with the ledger epoch past the window end.
   const { ms: verifyMs } = await timed('indexer verification', async () => {
     const deadline = Date.now() + 300_000;
     for (;;) {
@@ -365,9 +371,15 @@ async function main() {
           String(state.auditCount) === '1' &&
           String(state.epoch) === '4'
         ) {
-          const record = state.licences.member(licenceId) ? state.licences.lookup(licenceId) : null;
+          for (const answered of [request, licenceRequest, auditRequest]) {
+            if (!isAnswered(state, answered)) throw new Error(`${answered.kind} request not in indexer contract state`);
+          }
+          for (const rejected of [outRequest, expiredRequest]) {
+            if (isAnswered(state, rejected)) throw new Error('rejected request found in indexer contract state');
+          }
+          const record = state.licences.member(licenceKey) ? state.licences.lookup(licenceKey) : null;
           if (!record) throw new Error('recorded licence not found in indexer contract state');
-          if (String(record.scopeClass) !== String(CRITERIA_CLASS) || String(record.payment) !== String(PAYMENT)) {
+          if (String(record.purpose) !== String(PURPOSE) || String(record.scopeClass) !== String(CRITERIA_CLASS) || String(record.payment) !== String(PAYMENT)) {
             throw new Error('licence record on-chain does not match this run');
           }
           results.verifiedAtBlockHeight = String(read.blockHeight ?? '');

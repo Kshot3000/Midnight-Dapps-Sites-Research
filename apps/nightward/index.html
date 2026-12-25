@@ -26,7 +26,7 @@
       <div class="hero-copy">
         <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
         <h1 id="title">NightWard</h1>
-        <p class="intro">A yes/no that a live consent covers the scope being asked about — proven in circuit, with the donor's records never revealed and never on-chain.</p>
+        <p class="intro">A yes/no that a live consent covers the scope being asked about — checked by the contract's own rules, with the donor's records never revealed and never on-chain.</p>
         <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real records. All results stay in this tab. Reload to start a new session.</p>
       </div>
       <div class="eclipse" aria-hidden="true"></div>
@@ -44,7 +44,7 @@
 
         <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
           <h2 id="issuer-title">Grant a scoped consent</h2>
-          <p class="role-intro">The issuer — the data controller — grants a scoped consent credential once: Alice consented to purpose 1 (“AI training”) / class 1 (“cohort A”) and Bob to purpose 2 (“clinical research”) / class 2 (“cohort B”) in this simulated session. Only the commitment lands on the ledger; the records and scope witnesses never do. Consent windows end at epoch 3, and advancing the epoch walks the session toward expiry. Revoking Alice removes her leaf from the active tree.</p>
+          <p class="role-intro">The issuer — the data controller — grants a scoped consent credential once: Alice consented to purpose 1 (“AI training”) / class 1 (“cohort A”) and Bob to purpose 2 (“clinical research”) / class 2 (“cohort B”) in this simulated session. The commitment, its last epoch and its status land on the ledger; the records and the consented scope never do. Consent is valid through epoch 3 and fails from epoch 4. Revoking Alice removes her leaf from the active tree.</p>
           <fieldset id="issuer-controls" disabled>
             <div class="actions">
               <button id="grant-alice" class="button primary" type="button">Grant Alice's consent</button>
@@ -57,26 +57,41 @@
         </section>
 
         <section id="donor" class="role-panel" aria-labelledby="donor-title" hidden>
-          <h2 id="donor-title">Answer a fresh challenge</h2>
-          <p class="role-intro">The donor answers the buyer–auditor's fresh challenge themselves — disclosure on Midnight is holder-mediated, so there is no silent background check. The circuit proves the committed scope equals the asked scope exactly; the records, the donor's identity and every un-asked scope field stay private. A failed answer consumes nothing: the same challenge can still be answered in scope. Try the out-of-scope present to see that rejection.</p>
+          <h2 id="donor-title">Answer the request</h2>
+          <p class="role-intro">The donor sees who is asking and for what, then answers themselves, so there is no silent background check. The circuit checks that their consent covers exactly that purpose and class. The records and the donor's identity stay private. A failed answer uses nothing up.</p>
+          <p class="asked"><span>Request</span> <strong id="asked">No request yet. Make one in the Buyer–Auditor panel.</strong></p>
           <fieldset id="donor-controls" disabled>
             <div class="actions">
-              <button id="present-alice" class="button primary" type="button">Present as Alice</button>
-              <button id="present-bob" class="button" type="button">Present as Bob</button>
-              <button id="present-alice-out" class="button" type="button">Present as Alice — out of scope</button>
+              <button id="present-alice" class="button primary" type="button">Answer as Alice</button>
+              <button id="present-bob" class="button" type="button">Answer as Bob</button>
+              <button id="cheat-scope" class="button" type="button">Answer a different question</button>
             </div>
+            <p class="hint">The last button is a cheating attempt: the donor whose consent does not cover the request answers about what they did agree to.</p>
           </fieldset>
           <p id="donor-status" class="feedback" role="status"></p>
         </section>
 
         <section id="buyer" class="role-panel" aria-labelledby="buyer-title" hidden>
-          <h2 id="buyer-title">Ask about a scope, record a licence, audit</h2>
-          <p class="role-intro">The buyer and the auditor share this panel and one challenge store: each check starts with a fresh challenge, so an accepted answer cannot be replayed — here or anywhere else, by any presentation type. A licence records its id, the asked scope class and a public payment amount against a live in-scope consent; the licence payment amount shown here is a public simulator stand-in and no tokens move. The auditor gets the same holder-mediated yes/no on the scope they ask about, and nothing more.</p>
+          <h2 id="buyer-title">Ask about one scope</h2>
+          <p class="role-intro">The buyer or auditor makes a new request for each check. The request ties together who is asking, the kind of answer, the purpose, the class, any payment and a random number, so an answer to a different question does not count. An accepted answer cannot be used twice in this contract. The licence payment is a public stand-in and no tokens move.</p>
           <fieldset id="buyer-controls" disabled>
+            <div class="field">
+              <label for="kind">Ask for</label>
+              <select id="kind">
+                <option value="criteria" selected>A yes or no on consent</option>
+                <option value="licence">A licence, payment 250</option>
+                <option value="audit">An audit check</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="scope">Scope</label>
+              <select id="scope">
+                <option value="1" selected>AI training with cohort A</option>
+                <option value="2">Clinical research with cohort B</option>
+              </select>
+            </div>
             <div class="actions">
-              <button id="new-challenge" class="button primary" type="button">New challenge</button>
-              <button id="licence-alice" class="button" type="button">Record licence as Alice</button>
-              <button id="audit-bob" class="button" type="button">Audit presentation as Bob</button>
+              <button id="new-request" class="button primary" type="button">New request</button>
             </div>
           </fieldset>
           <p id="buyer-status" class="feedback" role="status"></p>
@@ -94,18 +109,24 @@
             <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
             <div><dt>Alice's consent</dt><dd id="alice-status">—</dd></div>
             <div><dt>Bob's consent</dt><dd id="bob-status">—</dd></div>
-            <div><dt>Current challenge</dt><dd id="challenge">—</dd></div>
+          </dl>
+        </section>
+        <section class="context-card" aria-labelledby="asker-view-title">
+          <h2 id="asker-view-title">What the asker sees</h2>
+          <dl class="ledger">
+            <div><dt>Request key</dt><dd id="request">—</dd></div>
+            <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
           </dl>
         </section>
         <section class="context-card privacy" aria-labelledby="privacy-title">
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each donor's secret and consented scope witnesses, and the issuer's secret. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted challenges.</dd>
+            <dd>Each donor's secret and consented scope witnesses, and the issuer's secret. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>The issuer digest, the commitments, window-end epochs, recorded licences (id, asked scope class and public payment amount), and which challenges were accepted. Transaction timing and metadata can still reveal patterns.</dd>
+            <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, and whether it was a check, a licence or an audit. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>
-            <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revocation stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
+            <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revocation stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. An answer shows that a donor with matching consent replied, not that it was the person in front of you. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
           </dl>
         </section>
       </aside>

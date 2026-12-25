@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { consentCommitment, consentLeaf, issuerKey, openSimulator } from "../src/simulator.mjs";
+import { askerIdFor, createRequest, isAnswered, requestKeyOf } from "../src/asker-request.mjs";
 
-// Deterministic fixture bytes only. Real secrets and challenges need secure randomness.
+// Deterministic fixture bytes only. Real secrets and nonces need secure randomness.
 // Purpose codes and criteria classes are small simulator enums by convention only:
 // purpose 1 = "AI training", purpose 2 = "clinical research"; class 1 = "cohort A", class 2 = "cohort B".
 const bytes = (tag) => new Uint8Array(32).fill(tag);
@@ -13,6 +14,9 @@ const bob = { secret: bytes(3), purpose: 2n, criteriaClass: 2n };
 const aliceCommitment = consentCommitment(alice.secret, alice.purpose, alice.criteriaClass);
 const bobCommitment = consentCommitment(bob.secret, bob.purpose, bob.criteriaClass);
 const FAR_FUTURE = 100n;
+const buyer = bytes(50);
+const ask = (kind, tag, purpose = 1n, criteriaClass = 1n, askerId = buyer) => ({ kind, askerId, purpose, criteriaClass, nonce: bytes(tag) });
+const askLicence = (tag, payment = 500n, purpose = 1n, criteriaClass = 1n) => ({ ...ask("licence", tag, purpose, criteriaClass), payment });
 
 async function nightward() {
   return openSimulator(issuerDigest);
@@ -65,29 +69,30 @@ test("grant rejects zero, duplicate and already-closed consent windows", async (
   assert.equal(sim.ledger().grantedCount, 1n);
 });
 
-test("an in-scope criteria presentation succeeds, once per fresh challenge", async () => {
+test("an in-scope criteria presentation succeeds, once per request", async () => {
   const sim = await granted();
-  await assert.rejects(sim.presentCriteria(alice, bytes(0), 1n, 1n, FAR_FUTURE), /Challenge must be nonzero/);
-  await sim.presentCriteria(alice, bytes(10), 1n, 1n, FAR_FUTURE);
+  await assert.rejects(sim.presentCriteria(alice, ask("criteria", 0), FAR_FUTURE), /Request nonce must be nonzero/);
+  await assert.rejects(sim.presentCriteria(alice, ask("criteria", 10, 1n, 1n, bytes(0)), FAR_FUTURE), /Asker identity must be nonzero/);
+  await sim.presentCriteria(alice, ask("criteria", 10), FAR_FUTURE);
   assert.equal(sim.ledger().presentationCount, 1n);
-  assert.equal(sim.ledger().acceptedChallenges.member(bytes(10)), true);
-  await assert.rejects(sim.presentCriteria(alice, bytes(10), 1n, 1n, FAR_FUTURE), /already been used/);
+  assert.equal(isAnswered(sim.ledger(), ask("criteria", 10)), true);
+  await assert.rejects(sim.presentCriteria(alice, ask("criteria", 10), FAR_FUTURE), /already been answered/);
   assert.equal(sim.ledger().presentationCount, 1n);
 });
 
-test("an out-of-scope presentation is rejected and the challenge is not consumed", async () => {
+test("an out-of-scope presentation is rejected and the request is not consumed", async () => {
   const sim = await granted();
   // Alice consented to purpose 1 / class 1 only. Asking about purpose 2
   // or class 2 fails — and the failed ask spends nothing.
-  await assert.rejects(sim.presentCriteria(alice, bytes(10), 2n, 1n, FAR_FUTURE), /purpose does not cover/);
-  await assert.rejects(sim.presentCriteria(alice, bytes(10), 1n, 2n, FAR_FUTURE), /criteria class does not cover/);
-  assert.equal(sim.ledger().acceptedChallenges.member(bytes(10)), false);
+  await assert.rejects(sim.presentCriteria(alice, ask("criteria", 10, 2n, 1n), FAR_FUTURE), /purpose does not cover/);
+  await assert.rejects(sim.presentCriteria(alice, ask("criteria", 10, 1n, 2n), FAR_FUTURE), /criteria class does not cover/);
+  assert.equal(isAnswered(sim.ledger(), ask("criteria", 10)), false);
   assert.equal(sim.ledger().presentationCount, 0n);
-  // The same fresh challenge can still be answered in scope.
-  await sim.presentCriteria(alice, bytes(10), 1n, 1n, FAR_FUTURE);
+  // A request with the same nonce can still be answered in scope.
+  await sim.presentCriteria(alice, ask("criteria", 10), FAR_FUTURE);
   assert.equal(sim.ledger().presentationCount, 1n);
   // Bob's consent covers the other scope.
-  await sim.presentCriteria(bob, bytes(11), 2n, 2n, FAR_FUTURE);
+  await sim.presentCriteria(bob, ask("criteria", 11, 2n, 2n), FAR_FUTURE);
   assert.equal(sim.ledger().presentationCount, 2n);
 });
 
@@ -96,11 +101,11 @@ test("the granted scope is bound: a holder cannot widen purpose or class in the 
   // Claiming a wider scope in either witness computes a commitment the
   // issuer never granted, so no leaf matches.
   await assert.rejects(
-    sim.presentCriteria({ ...alice, purpose: 2n }, bytes(10), 2n, 1n, FAR_FUTURE),
+    sim.presentCriteria({ ...alice, purpose: 2n }, ask("criteria", 10, 2n, 1n), FAR_FUTURE),
     /No active consent path available|Consent is not in the current active tree/,
   );
   await assert.rejects(
-    sim.presentCriteria({ ...alice, criteriaClass: 2n }, bytes(10), 1n, 2n, FAR_FUTURE),
+    sim.presentCriteria({ ...alice, criteriaClass: 2n }, ask("criteria", 10, 1n, 2n), FAR_FUTURE),
     /No active consent path available|Consent is not in the current active tree/,
   );
   assert.equal(sim.ledger().presentationCount, 0n);
@@ -108,24 +113,24 @@ test("the granted scope is bound: a holder cannot widen purpose or class in the 
 
 test("a licence is recorded against a live in-scope consent, with its public payment", async () => {
   const sim = await granted();
-  await assert.rejects(sim.licence(alice, bytes(0), bytes(10), 1n, 1n, 500n, FAR_FUTURE), /Licence id must be nonzero/);
-  await assert.rejects(sim.licence(alice, bytes(20), bytes(10), 1n, 1n, 0n, FAR_FUTURE), /payment must be positive/);
-  await sim.licence(alice, bytes(20), bytes(10), 1n, 1n, 500n, FAR_FUTURE);
+  await assert.rejects(sim.licence(alice, askLicence(10, 0n), FAR_FUTURE), /payment must be positive/);
+  await sim.licence(alice, askLicence(10), FAR_FUTURE);
   assert.equal(sim.ledger().licenceCount, 1n);
-  // The recorded licence carries only what was disclosed at licence
-  // time: the scope class asked and the (public) payment amount.
-  assert.deepEqual(sim.ledger().licences.lookup(bytes(20)), { scopeClass: 1n, payment: 500n });
-  await assert.rejects(sim.licence(alice, bytes(20), bytes(11), 1n, 1n, 500n, FAR_FUTURE), /already been recorded/);
+  // The licence is stored under the buyer's request key, with the scope
+  // and the payment that were checked, all public.
+  const licence = { purpose: 1n, scopeClass: 1n, payment: 500n };
+  assert.deepEqual(sim.ledger().licences.lookup(requestKeyOf(askLicence(10))), licence);
+  await assert.rejects(sim.licence(alice, askLicence(10), FAR_FUTURE), /already been answered/);
   // An out-of-scope licence fails and records nothing.
-  await assert.rejects(sim.licence(alice, bytes(21), bytes(11), 2n, 1n, 500n, FAR_FUTURE), /purpose does not cover/);
-  assert.equal(sim.ledger().licences.member(bytes(21)), false);
+  await assert.rejects(sim.licence(alice, askLicence(11, 500n, 2n, 1n), FAR_FUTURE), /purpose does not cover/);
+  assert.equal(sim.ledger().licences.member(requestKeyOf(askLicence(11, 500n, 2n, 1n))), false);
   assert.equal(sim.ledger().licenceCount, 1n);
 });
 
 test("no records, donor identity or un-asked scope ever land in the public ledger fields", async () => {
   const sim = await granted();
-  await sim.presentCriteria(alice, bytes(10), 1n, 1n, FAR_FUTURE);
-  await sim.licence(alice, bytes(20), bytes(11), 1n, 1n, 500n, FAR_FUTURE);
+  await sim.presentCriteria(alice, ask("criteria", 10), FAR_FUTURE);
+  await sim.licence(alice, askLicence(11), FAR_FUTURE);
   const state = sim.ledger();
   assert.equal("records" in state, false);
   assert.equal("dataset" in state, false);
@@ -140,43 +145,42 @@ test("no records, donor identity or un-asked scope ever land in the public ledge
   assert.notDeepEqual(aliceCommitment, alice.secret);
 });
 
-test("an auditor presentation works once per fresh challenge and reveals only the asked scope", async () => {
+test("an auditor presentation works once per request and reveals only the asked scope", async () => {
   const sim = await granted();
-  await sim.presentAudit(alice, bytes(10), 1n, 1n, FAR_FUTURE);
+  await sim.presentAudit(alice, ask("audit", 10), FAR_FUTURE);
   assert.equal(sim.ledger().auditCount, 1n);
-  // A spent challenge cannot be reused — by the auditor, or by anyone.
-  await assert.rejects(sim.presentAudit(alice, bytes(10), 1n, 1n, FAR_FUTURE), /already been used/);
-  await assert.rejects(sim.presentCriteria(alice, bytes(10), 1n, 1n, FAR_FUTURE), /already been used/);
+  // An answered request cannot be answered again, by this donor or anyone.
+  await assert.rejects(sim.presentAudit(alice, ask("audit", 10), FAR_FUTURE), /already been answered/);
   // The auditor cannot widen the question beyond the granted scope.
-  await assert.rejects(sim.presentAudit(alice, bytes(11), 2n, 1n, FAR_FUTURE), /purpose does not cover/);
+  await assert.rejects(sim.presentAudit(alice, ask("audit", 11, 2n, 1n), FAR_FUTURE), /purpose does not cover/);
   assert.equal(sim.ledger().auditCount, 1n);
 });
 
 test("expiry is enforced and a holder cannot extend their own consent window", async () => {
   const sim = await nightward();
   await sim.grant(issuerSecret, aliceCommitment, 2n);
-  await sim.presentCriteria(alice, bytes(10), 1n, 1n, 2n);
+  await sim.presentCriteria(alice, ask("criteria", 10), 2n);
   await sim.advanceEpoch(issuerSecret);
   await sim.advanceEpoch(issuerSecret);
   // Still valid at the window's final epoch itself.
-  await sim.presentAudit(alice, bytes(11), 1n, 1n, 2n);
+  await sim.presentAudit(alice, ask("audit", 11), 2n);
   await sim.advanceEpoch(issuerSecret);
-  await assert.rejects(sim.presentCriteria(alice, bytes(12), 1n, 1n, 2n), /Consent has expired/);
-  await assert.rejects(sim.licence(alice, bytes(20), bytes(12), 1n, 1n, 500n, 2n), /Consent has expired/);
+  await assert.rejects(sim.presentCriteria(alice, ask("criteria", 12), 2n), /Consent has expired/);
+  await assert.rejects(sim.licence(alice, askLicence(12), 2n), /Consent has expired/);
 
   const sim2 = await nightward();
   await sim2.grant(issuerSecret, aliceCommitment, 2n);
   const livePath = sim2.ledger().activeConsents.findPathForLeaf(consentLeaf(aliceCommitment, 2n));
   assert.ok(livePath);
   await assert.rejects(
-    sim2.presentCriteria({ ...alice, path: livePath }, bytes(10), 1n, 1n, 99n),
+    sim2.presentCriteria({ ...alice, path: livePath }, ask("criteria", 10), 99n),
     /Path does not match the consent/,
   );
 });
 
 test("revocation stops new licences and presentations — but never claws back a recorded licence", async () => {
   const sim = await granted();
-  await sim.licence(alice, bytes(20), bytes(10), 1n, 1n, 500n, FAR_FUTURE);
+  await sim.licence(alice, askLicence(10), FAR_FUTURE);
   await sim.revoke(issuerSecret, aliceCommitment);
   assert.deepEqual(sim.ledger().consents.lookup(aliceCommitment), {
     slot: 0n,
@@ -185,19 +189,122 @@ test("revocation stops new licences and presentations — but never claws back a
   });
   await assert.rejects(sim.revoke(issuerSecret, aliceCommitment), /already revoked/);
   await assert.rejects(
-    sim.presentCriteria(alice, bytes(11), 1n, 1n, FAR_FUTURE),
+    sim.presentCriteria(alice, ask("criteria", 11), FAR_FUTURE),
     /No active consent path available|Consent is not in the current active tree/,
   );
   await assert.rejects(
-    sim.licence(alice, bytes(21), bytes(11), 1n, 1n, 500n, FAR_FUTURE),
+    sim.licence(alice, askLicence(11), FAR_FUTURE),
     /No active consent path available|Consent is not in the current active tree/,
   );
   // The licence recorded before revocation stays recorded. That is the
   // honest limit of revocation: it stops new use, it does not recall a
   // subset already delivered off-chain, and it does not erase history.
-  assert.deepEqual(sim.ledger().licences.lookup(bytes(20)), { scopeClass: 1n, payment: 500n });
+  assert.deepEqual(sim.ledger().licences.lookup(requestKeyOf(askLicence(10))), { purpose: 1n, scopeClass: 1n, payment: 500n });
   assert.equal(sim.ledger().licenceCount, 1n);
   // Bob is unaffected.
-  await sim.presentCriteria(bob, bytes(11), 2n, 2n, FAR_FUTURE);
+  await sim.presentCriteria(bob, ask("criteria", 11, 2n, 2n), FAR_FUTURE);
   assert.equal(sim.ledger().presentationCount, 2n);
+});
+
+test("answering about another scope does not answer, or use up, the asker's request", async () => {
+  // A donor reuses the asker's nonce but swaps in the scope they did consent to.
+  for (const [circuit, request] of [
+    ["presentCriteria", ask("criteria", 10, 2n, 2n)],
+    ["presentAudit", ask("audit", 11, 2n, 2n)],
+    ["licence", askLicence(12, 500n, 2n, 2n)],
+  ]) {
+    const sim = await granted();
+    await sim[circuit](alice, { ...request, purpose: 1n, criteriaClass: 1n }, FAR_FUTURE);
+    assert.equal(isAnswered(sim.ledger(), request), false, circuit);
+    // The request is still open for a donor whose consent covers it.
+    await sim[circuit](bob, request, FAR_FUTURE);
+    assert.equal(isAnswered(sim.ledger(), request), true, circuit);
+  }
+});
+
+test("purpose and class are bound separately, so swapping only one does not count", async () => {
+  const sim = await nightward();
+  const mixed = { secret: bytes(5), purpose: 1n, criteriaClass: 2n };
+  await sim.grant(issuerSecret, consentCommitment(mixed.secret, 1n, 2n), FAR_FUTURE);
+  for (const [circuit, make] of [["presentCriteria", "criteria"], ["presentAudit", "audit"]]) {
+    await sim[circuit](mixed, ask(make, 10, 1n, 2n), FAR_FUTURE);
+    for (const [purpose, criteriaClass] of [[1n, 1n], [2n, 2n], [2n, 1n]]) {
+      assert.equal(isAnswered(sim.ledger(), ask(make, 10, purpose, criteriaClass)), false);
+    }
+  }
+});
+
+test("a licence with another payment does not answer the buyer's request or take its place", async () => {
+  const sim = await granted();
+  await sim.licence(alice, askLicence(10, 1n), FAR_FUTURE);
+  assert.equal(isAnswered(sim.ledger(), askLicence(10)), false);
+  assert.equal(sim.ledger().licences.member(requestKeyOf(askLicence(10))), false);
+  await sim.licence(alice, askLicence(10), FAR_FUTURE);
+  assert.equal(sim.ledger().licences.lookup(requestKeyOf(askLicence(10))).payment, 500n);
+});
+
+test("an answer of one kind, or to one asker, does not count for another", async () => {
+  const circuits = { criteria: "presentCriteria", audit: "presentAudit", licence: "licence" };
+  const requests = { criteria: ask("criteria", 10), audit: ask("audit", 10), licence: askLicence(10) };
+  for (const kind of Object.keys(circuits)) {
+    const sim = await granted();
+    await sim[circuits[kind]](alice, requests[kind], FAR_FUTURE);
+    for (const [other, request] of Object.entries(requests)) {
+      assert.equal(isAnswered(sim.ledger(), request), other === kind, kind + " against " + other);
+    }
+    assert.equal(isAnswered(sim.ledger(), { ...requests[kind], askerId: bytes(51) }), false, kind + ": another asker");
+  }
+});
+
+test("checks and audits publish the request key but not the asker, scope, nonce or secret", async () => {
+  const sim = await nightward();
+  const holder = { secret: bytes(4), purpose: 0x1122334455667788n, criteriaClass: 0x2233445566778899n };
+  await sim.grant(issuerSecret, consentCommitment(holder.secret, holder.purpose, holder.criteriaClass), FAR_FUTURE);
+  const hex = (value) => Buffer.from(value).toString("hex");
+  const littleEndian = (value) => {
+    const buffer = Buffer.alloc(8);
+    buffer.writeBigUInt64LE(value);
+    return buffer;
+  };
+  const transcriptOf = async (circuit, request, ...payment) => {
+    const result = await sim.evaluate(
+      circuit,
+      { holderSecret: holder.secret, holderPurpose: holder.purpose, holderCriteriaClass: holder.criteriaClass },
+      request.askerId, request.purpose, request.criteriaClass, ...payment, request.nonce, FAR_FUTURE,
+    );
+    const [call] = result.context.callProofDataTrace;
+    const transcript = JSON.stringify(call.publicTranscript, (_, value) =>
+      value instanceof Uint8Array ? hex(value) : typeof value === "bigint" ? String(value) : value);
+    assert.ok(transcript.includes(hex(requestKeyOf(request))), circuit + ": request key is public");
+    for (const [name, value] of Object.entries({ asker: request.askerId, nonce: request.nonce, secret: holder.secret })) {
+      assert.ok(!transcript.includes(hex(value)), circuit + ": " + name + " must not be public");
+    }
+    return transcript;
+  };
+  const scope = [holder.purpose, holder.criteriaClass].map((value) => hex(littleEndian(value)));
+  for (const [circuit, kind] of [["presentCriteria", "criteria"], ["presentAudit", "audit"]]) {
+    const transcript = await transcriptOf(circuit, ask(kind, 0xb2, holder.purpose, holder.criteriaClass, bytes(0xa1)));
+    for (const value of scope) assert.ok(!transcript.includes(value), circuit + ": scope must not be public");
+  }
+  // A licence publishes its scope by design. This also shows the search above can find one.
+  const request = { ...askLicence(0xb2, 500n, holder.purpose, holder.criteriaClass), askerId: bytes(0xa1) };
+  const transcript = await transcriptOf("licence", request, request.payment);
+  for (const value of scope) assert.ok(transcript.includes(value), "licence: scope is public");
+});
+
+test("an asker makes a new random request each time and is named by its web origin", async () => {
+  const scope = { purpose: 1, criteriaClass: 1 };
+  const first = await createRequest("https://research.example/ask?step=2", "criteria", scope);
+  const second = await createRequest("https://research.example", "criteria", scope);
+  assert.deepEqual(first.askerId, second.askerId);
+  assert.notDeepEqual(first.askerId, await askerIdFor("https://research.example.test"));
+  assert.notDeepEqual(first.nonce, second.nonce);
+  await assert.rejects(createRequest("https://research.example", "licence", scope), /payment must be positive/);
+  await assert.rejects(createRequest("https://research.example", "records", scope), /Ask for criteria/);
+  await assert.rejects(askerIdFor("file:///tmp/page.html"), /identified by its web address/);
+
+  const sim = await granted();
+  await sim.presentCriteria(alice, first, FAR_FUTURE);
+  assert.equal(isAnswered(sim.ledger(), first), true);
+  assert.equal(isAnswered(sim.ledger(), second), false);
 });

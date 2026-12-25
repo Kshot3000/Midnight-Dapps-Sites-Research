@@ -14,12 +14,17 @@ import CompactStandardLibrary;
 // things: a consent credential existed and was in scope, it had not
 // been revoked when presented, and a licence was recorded against it.
 //
-// A buyer answers with `licence`: against a fresh challenge, the holder
-// proves their committed purpose and criteria class match the licence's
-// asked scope, and the licence (id, disclosed scope class, disclosed
-// payment amount) is recorded. An auditor gets the same holder-mediated
-// shape via `presentAudit` — a fresh challenge, a yes/no, nothing more.
-// There are no passive viewing keys and no silent background checks.
+// Every answer is bound to the exact question. The asker makes a request
+// key from its own identity, the scope it asks about and a random nonce,
+// and the circuit derives the same key from the values it checked. Only
+// that key is recorded, so a holder who answers about another scope
+// records a different key and the asker's request stays unanswered.
+//
+// `licence` works the same way and also binds the payment: the licence is
+// stored under its request key with the purpose, criteria class and
+// payment that were checked. An auditor gets the same holder-mediated
+// yes/no via `presentAudit`. There are no passive viewing keys and no
+// silent background checks.
 //
 // Honesty boundaries (from the feasibility brief, kept verbatim in
 // spirit): a proof shows the issuer ATTESTED the consent — it does not
@@ -36,6 +41,7 @@ struct ConsentStatus {
 }
 
 struct LicenceRecord {
+  purpose: Uint<64>,
   scopeClass: Uint<64>,
   payment: Uint<64>
 }
@@ -47,7 +53,7 @@ export ledger consents: Map<Bytes<32>, ConsentStatus>;
 export ledger activeConsents: MerkleTree<10, Bytes<32>>;
 export ledger licences: Map<Bytes<32>, LicenceRecord>;
 export ledger licenceCount: Counter;
-export ledger acceptedChallenges: Set<Bytes<32>>;
+export ledger acceptedRequests: Set<Bytes<32>>;
 export ledger presentationCount: Counter;
 export ledger auditCount: Counter;
 
@@ -71,9 +77,8 @@ export pure circuit issuerKey(secret: Bytes<32>): Bytes<32> {
 // (purpose code + criteria class), so a holder cannot present a wider
 // scope than the issuer granted, and two donors with identical scope
 // still hold distinct credentials. The scope values are witnesses:
-// they never become circuit arguments and never land on the ledger —
-// only the asked scope at presentation time is public, because the
-// buyer or auditor states what they are asking about.
+// the circuits never disclose them. The asked scope is a separate
+// argument that must equal them, and only a licence publishes it.
 export pure circuit consentCommitment(secret: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>): Bytes<32> {
   const purposeHash = persistentHash<Uint<64>>(purpose);
   const classHash = persistentHash<Uint<64>>(criteriaClass);
@@ -86,6 +91,25 @@ export pure circuit consentCommitment(secret: Bytes<32>, purpose: Uint<64>, crit
 export pure circuit consentLeaf(commitment: Bytes<32>, expiresAtEpoch: Uint<64>): Bytes<32> {
   const epochHash = persistentHash<Uint<64>>(expiresAtEpoch);
   return persistentHash<Vector<3, Bytes<32>>>([pad(32, "nightward:leaf:v1"), commitment, epochHash]);
+}
+
+// Each of these names one question: this kind of answer, this asker,
+// this scope, this nonce (and, for a licence, this payment). The asker
+// derives the key off-chain before asking and reads it back afterwards.
+// The three kinds have separate domain tags, so a plain yes/no can never
+// stand in for a licence or an audit answer. The nonce must be random and
+// used once: it is what stops an observer from guessing the asker and
+// scope behind a recorded key.
+export pure circuit criteriaRequestKey(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, nonce: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<5, Bytes<32>>>([pad(32, "nightward:request:criteria:v1"), askerId, persistentHash<Uint<64>>(purpose), persistentHash<Uint<64>>(criteriaClass), nonce]);
+}
+
+export pure circuit auditRequestKey(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, nonce: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<5, Bytes<32>>>([pad(32, "nightward:request:audit:v1"), askerId, persistentHash<Uint<64>>(purpose), persistentHash<Uint<64>>(criteriaClass), nonce]);
+}
+
+export pure circuit licenceRequestKey(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, payment: Uint<64>, nonce: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<6, Bytes<32>>>([pad(32, "nightward:request:licence:v1"), askerId, persistentHash<Uint<64>>(purpose), persistentHash<Uint<64>>(criteriaClass), persistentHash<Uint<64>>(payment), nonce]);
 }
 
 circuit requireIssuer(): [] {
@@ -122,23 +146,19 @@ export circuit advanceEpoch(): [] {
 }
 
 // The scope predicate: the holder's committed purpose and criteria
-// class must equal the asked (disclosed) scope exactly. The answer is
-// the boolean of this circuit succeeding — nothing about the records,
-// the donor, or any un-asked scope field is disclosed.
+// class must equal the asked scope exactly. Only the comparison results
+// are disclosed here, not the scope, the records or the donor.
 circuit requireScope(purpose: Uint<64>, criteriaClass: Uint<64>): [] {
-  assert(disclose(holderPurpose() == disclose(purpose)), "Consent purpose does not cover the asked purpose");
-  assert(disclose(holderCriteriaClass() == disclose(criteriaClass)), "Consent criteria class does not cover the asked class");
+  assert(disclose(holderPurpose() == purpose), "Consent purpose does not cover the asked purpose");
+  assert(disclose(holderCriteriaClass() == criteriaClass), "Consent criteria class does not cover the asked class");
 }
 
-// Shared presentation preconditions, as in NightPass/Payroll: a fresh
-// nonzero challenge, an unexpired consent window, and membership of the
-// consent's leaf in the current active tree. The caller records the
-// accepted challenge only after its own checks pass, so a failed
-// presentation consumes nothing.
-circuit requirePresentable(challenge: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
-  const nonce = disclose(challenge);
-  assert(nonce != default<Bytes<32>>, "Challenge must be nonzero");
-  assert(!acceptedChallenges.member(nonce), "Challenge has already been used");
+// Checks shared by every kind of answer: a well-formed request, an
+// unexpired consent window, and membership of the consent's leaf in the
+// current active tree.
+circuit requirePresentable(askerId: Bytes<32>, nonce: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
+  assert(disclose(askerId != default<Bytes<32>>), "Asker identity must be nonzero");
+  assert(disclose(nonce != default<Bytes<32>>), "Request nonce must be nonzero");
   assert(disclose(epoch.read() <= expiresAtEpoch), "Consent has expired");
   const commitment = consentCommitment(holderSecret(), holderPurpose(), holderCriteriaClass());
   const leaf = consentLeaf(commitment, expiresAtEpoch);
@@ -147,40 +167,49 @@ circuit requirePresentable(challenge: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
   assert(activeConsents.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Consent is not in the current active tree");
 }
 
-// A buyer-facing criteria presentation: yes/no on the asked scope,
-// against a fresh challenge. No licence is recorded.
-export circuit presentCriteria(challenge: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, expiresAtEpoch: Uint<64>): [] {
+// Records one answered request. Only the key is disclosed; the asker and
+// nonce are not. A call that fails any check aborts as a whole, so a
+// failed answer never uses a request up.
+circuit recordAnswer(key: Bytes<32>): [] {
+  const request = disclose(key);
+  assert(!acceptedRequests.member(request), "Request has already been answered");
+  acceptedRequests.insert(request);
+}
+
+// A buyer-facing criteria presentation: yes/no on the asked scope. No
+// licence is recorded. The request key is derived from the scope checked
+// here, so the recorded key cannot name a different one.
+export circuit presentCriteria(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, nonce: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
   requireScope(purpose, criteriaClass);
-  requirePresentable(challenge, expiresAtEpoch);
-  acceptedChallenges.insert(disclose(challenge));
+  requirePresentable(askerId, nonce, expiresAtEpoch);
+  recordAnswer(criteriaRequestKey(askerId, purpose, criteriaClass, nonce));
   presentationCount.increment(1);
 }
 
-// Record a licence against a live, in-scope consent. The licence id
-// and the payment amount are disclosed public values (an unshielded
-// payment amount is public — the README says so on screen); the
-// subset itself is delivered off-chain and never enters this contract.
-export circuit licence(licenceId: Bytes<32>, challenge: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, payment: Uint<64>, expiresAtEpoch: Uint<64>): [] {
-  const id = disclose(licenceId);
-  assert(id != default<Bytes<32>>, "Licence id must be nonzero");
-  assert(!licences.member(id), "Licence id has already been recorded");
+// Record a licence against a live, in-scope consent. The licence is
+// stored under its request key, so nobody can take the key first with
+// other terms. The purpose, criteria class and payment amount are
+// disclosed public values (the README says so on screen); the subset
+// itself is delivered off-chain and never enters this contract.
+export circuit licence(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, payment: Uint<64>, nonce: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
   const amount = disclose(payment);
   assert(amount > 0, "Licence payment must be positive");
   requireScope(purpose, criteriaClass);
-  requirePresentable(challenge, expiresAtEpoch);
-  licences.insert(id, LicenceRecord { scopeClass: disclose(criteriaClass), payment: amount });
+  requirePresentable(askerId, nonce, expiresAtEpoch);
+  const key = licenceRequestKey(askerId, purpose, criteriaClass, payment, nonce);
+  recordAnswer(key);
+  licences.insert(disclose(key), LicenceRecord { purpose: disclose(purpose), scopeClass: disclose(criteriaClass), payment: amount });
   licenceCount.increment(1);
-  acceptedChallenges.insert(disclose(challenge));
   presentationCount.increment(1);
 }
 
 // A regulator/auditor presentation: the same holder-mediated yes/no on
-// the asked scope, against the auditor's fresh challenge. The auditor
-// learns that a consent with the stated scope existed and was live —
-// never the records, and never anything about scopes not asked.
-export circuit presentAudit(challenge: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, expiresAtEpoch: Uint<64>): [] {
+// the asked scope. The auditor learns that a consent with the scope they
+// asked about existed and was live — never the records, and never
+// anything about scopes not asked.
+export circuit presentAudit(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, nonce: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
   requireScope(purpose, criteriaClass);
-  requirePresentable(challenge, expiresAtEpoch);
-  acceptedChallenges.insert(disclose(challenge));
+  requirePresentable(askerId, nonce, expiresAtEpoch);
+  recordAnswer(auditRequestKey(askerId, purpose, criteriaClass, nonce));
   auditCount.increment(1);
 }

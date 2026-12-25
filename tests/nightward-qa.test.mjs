@@ -80,7 +80,7 @@ test("the NightWard surfaces still carry the honesty lines the brief cites, with
   assert.ok(readme.includes("It cannot claw back a subset already delivered"));
   assert.ok(readme.includes("There are no passive viewing keys and no silent background checks"));
   assert.ok(readme.includes("No tokens move in this slice"));
-  assert.ok(readme.includes("a Preview testnet run are separate later work"));
+  assert.ok(readme.includes("The current contract has not been proven or deployed"));
   assert.ok(page.includes("A consent proof is NOT legal compliance"));
   assert.ok(page.includes("It generates no proofs, connects to no wallet or network, moves no tokens"));
 });
@@ -91,6 +91,16 @@ test("F1 and F2 stay honest: they are listed exactly while the contract still re
   // F1 is open while accepted challenges are a bare set, with no asked scope bound to them.
   const f1Open = /export ledger acceptedChallenges: Set<Bytes<32>>;/.test(contract);
   assert.equal(/^\| F1 \| High \| `apps\/nightward\/contract\/nightward\.compact:128-131, 152-157, 181-186`/m.test(content), f1Open);
+  // The fix holds only while each recorded key comes from the scope that circuit checks.
+  for (const [circuit, record] of [
+    ["presentCriteria", "recordAnswer(criteriaRequestKey(askerId, purpose, criteriaClass, nonce));"],
+    ["presentAudit", "recordAnswer(auditRequestKey(askerId, purpose, criteriaClass, nonce));"],
+    ["licence", "const key = licenceRequestKey(askerId, purpose, criteriaClass, payment, nonce);\n  recordAnswer(key);"],
+  ]) {
+    const body = contract.split("export circuit " + circuit + "(")[1].split("\n}")[0];
+    assert.ok(body.includes("requireScope(purpose, criteriaClass);"), circuit + " scope check");
+    assert.ok(body.includes(record), circuit + " key");
+  }
   // F2 is open while a licence record carries no purpose.
   const record = contract.match(/struct LicenceRecord \{([\s\S]*?)\}/);
   const f2Open = Boolean(record) && !/purpose/.test(record[1]);

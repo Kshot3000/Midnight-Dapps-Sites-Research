@@ -17,6 +17,17 @@ function announce(role, message, tone = "success") {
   status.textContent = message;
 }
 
+const SCOPES = {
+  1: "AI training with cohort A",
+  2: "clinical research with cohort B",
+};
+
+function question({ kind, scope, payment }) {
+  if (kind === "licence") return "a licence for " + SCOPES[scope] + ", payment " + payment;
+  if (kind === "audit") return "an audit check that consent covers " + SCOPES[scope];
+  return "a yes or no: does consent cover " + SCOPES[scope] + "?";
+}
+
 async function start() {
   const { openSimulator } = await import("./browser-simulator.js");
   const simulator = await openSimulator();
@@ -31,7 +42,13 @@ async function start() {
     byId("epoch").textContent = String(snap.epoch);
     byId("alice-status").textContent = snap.alice;
     byId("bob-status").textContent = snap.bob;
-    byId("challenge").textContent = snap.challenge;
+    const { request } = snap;
+    byId("request").textContent = request ? request.key : "None";
+    byId("answer").textContent = !request ? "No request yet" : request.answered ? "Yes, consent covers it" : "Not answered";
+    byId("asked").textContent = request
+      ? simulator.asker + " asks for " + question(request)
+      : "No request yet. Make one in the Buyer–Auditor panel.";
+    return snap;
   }
 
   function run(role, action, message) {
@@ -40,8 +57,8 @@ async function start() {
       busy = true;
       try {
         const result = await action();
-        updateLedger();
-        if (message) announce(role, typeof message === "function" ? message(result) : message);
+        const snap = updateLedger();
+        announce(role, typeof message === "function" ? message(snap, result) : message);
       } catch (error) {
         announce(role, error.message, "error");
       } finally {
@@ -53,30 +70,29 @@ async function start() {
   byId("grant-alice").addEventListener("click", run("issuer", async () => {
     await simulator.grant("alice");
     byId("grant-alice").disabled = true;
-  }, "Alice's consent granted in the simulated ledger. Only the commitment is public — her records and scope witnesses are not."));
+  }, "Alice's consent granted in the simulated ledger. Her commitment, its last epoch and its status are public. What she agreed to is not."));
   byId("grant-bob").addEventListener("click", run("issuer", async () => {
     await simulator.grant("bob");
     byId("grant-bob").disabled = true;
-  }, "Bob's consent granted in the simulated ledger. Only the commitment is public — his records and scope witnesses are not."));
+  }, "Bob's consent granted in the simulated ledger. His commitment, its last epoch and its status are public. What he agreed to is not."));
   byId("revoke-alice").addEventListener("click", run("issuer", () => simulator.revoke("alice"),
     "Alice's consent revoked in the simulated ledger. Her presentations and new licences will now fail."));
   byId("advance-epoch").addEventListener("click", run("issuer", () => simulator.advanceEpoch(),
-    "Epoch advanced. Consent windows end at epoch " + simulator.windowEnd + "."));
+    "Epoch advanced. Consent is valid through epoch " + simulator.windowEnd + "."));
 
-  byId("present-alice").addEventListener("click", run("donor", () => simulator.presentCriteria("alice", 1, 1),
-    "Consent proven for this challenge. The buyer learned only that Alice's consent covers purpose 1 / class 1 — not her records or identity."));
-  byId("present-bob").addEventListener("click", run("donor", () => simulator.presentCriteria("bob", 2, 2),
-    "Consent proven for this challenge. The buyer learned only that Bob's consent covers purpose 2 / class 2 — not his records or identity."));
-  byId("present-alice-out").addEventListener("click", run("donor", () => simulator.presentCriteria("alice", 2, 1),
-    "Consent proven for this challenge."));
+  const answered = ({ request }) => request.kind === "licence"
+    ? "Licence recorded in the simulated ledger under the buyer's request. Its purpose, class and payment are public. No tokens moved and no data was delivered."
+    : "Accepted in the simulated ledger. The asker can see that a live consent covers its request, but not whose consent it is.";
+  byId("present-alice").addEventListener("click", run("donor", () => simulator.present("alice"), answered));
+  byId("present-bob").addEventListener("click", run("donor", () => simulator.present("bob"), answered));
+  byId("cheat-scope").addEventListener("click", run("donor", () => simulator.presentOwnScope(),
+    ({ request }, name) => (name === "alice" ? "Alice" : "Bob") + " answered about " + SCOPES[name === "alice" ? 1 : 2]
+      + " instead, and the contract recorded that as a different request. The asker's own request for " + SCOPES[request.scope] + " is "
+      + (request.answered ? "already answered by someone else." : "still not answered.")));
 
-  byId("new-challenge").addEventListener("click", run("buyer", async () => {
-    simulator.newChallenge();
-  }, "Fresh challenge issued. An accepted answer to it cannot be replayed — ask the donor to present."));
-  byId("licence-alice").addEventListener("click", run("buyer", () => simulator.licence("alice", 1, 1),
-    (licenceId) => "Licence recorded for Alice in the simulated ledger (licence " + licenceId + "). The recorded payment amount is a public simulator stand-in — no tokens moved and no data was delivered."));
-  byId("audit-bob").addEventListener("click", run("buyer", () => simulator.presentAudit("bob", 2, 2),
-    "Audit presentation proven for this challenge. The auditor learned only that Bob's consent covers purpose 2 / class 2."));
+  byId("new-request").addEventListener("click", run("buyer",
+    () => simulator.newRequest(byId("kind").value, Number(byId("scope").value)),
+    ({ request }) => "New request made for " + question(request) + (request.kind === "criteria" ? " " : ". ") + "Ask the donor to answer it."));
 
   updateLedger();
   for (const fieldset of document.querySelectorAll("fieldset")) {
