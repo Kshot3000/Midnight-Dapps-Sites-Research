@@ -53,7 +53,8 @@ const connected = (world) => async (page) => {
   });
 };
 async function openKey(page, person) {
-  await page.getByLabel("Key file").setInputFiles(file("me.json", await lockKey(person, PASSPHRASE)));
+  await page.getByText("Open my key file").click();
+  await page.getByLabel("Key file", { exact: true }).setInputFiles(file("me.json", await lockKey(person, PASSPHRASE)));
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await press(page, "Open");
   await page.locator("#key-open").waitFor();
@@ -65,7 +66,7 @@ test("practice runs a whole change without leaving the page's own server", async
   page.on("request", (request) => { if (!/^(data|blob):/.test(request.url()) && !request.url().startsWith(url)) outside.push(request.url()); });
   await shoot(page, "start");
   await press(page, "Practice with a sample contract");
-  await page.getByText("Changes need 2 of 3 keyholders.").first().waitFor();
+  await page.getByText("Changes need 2 of 3 keyholders").first().waitFor();
   await press(page, "Use the sample’s new version");
   await page.getByText("Toolchain 0.38.0-rc.1, 3 circuits").waitFor();
   await shoot(page, "propose");
@@ -90,6 +91,8 @@ test("practice runs a whole change without leaving the page's own server", async
   await shoot(page, "ready");
   await press(page, "Make the change");
   await page.getByText("Changed 1 time since it was deployed. Your change is in.").waitFor();
+  await page.getByText("The contract has changed").waitFor();
+  await shoot(page, "done");
   assert.deepEqual(outside, []);
 });
 
@@ -98,7 +101,7 @@ test("two holders on two computers change a contract through a wallet", async (t
   const [ana, ben] = await Promise.all([open(t, {}, connected(world)), open(t, {}, connected(world))]);
   await ana.getByLabel("Contract address").fill(world.chain.address);
   await press(ana, "Look up");
-  await ana.getByText("Changes need 2 of 3 keyholders.").first().waitFor();
+  await ana.getByText("Changes need 2 of 3 keyholders").first().waitFor();
   await openKey(ana, world.people[0]);
   await ana.getByRole("checkbox", { name: "reset" }).check();
   await press(ana, "Make the proposal");
@@ -125,6 +128,7 @@ test("two holders on two computers change a contract through a wallet", async (t
   await ben.getByText("2 circuits.").waitFor();
 
   // Ana's open copy is now out of date, and a fresh look says so.
+  await press(ana, "Leave this contract");
   await ana.getByLabel("Open a proposal").setInputFiles(file("proposal.json", text));
   await ana.getByText("its signatures no longer count").waitFor();
   assert.equal(await ana.locator("#send").textContent(), "Cannot be sent");
@@ -134,7 +138,7 @@ test("hands one person's contract to a team", async (t) => {
   const world = await setup({ holders: 1, threshold: 1, network: "preview" });
   const team = await setup();
   const page = await open(t, {}, connected(world));
-  await page.getByLabel("What to do").selectOption("import");
+  await page.getByText("Bring in a Midnight.js key").click();
   await page.getByLabel("Signing key").fill(world.people[0].secret.value);
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Passphrase again").fill(PASSPHRASE);
@@ -142,7 +146,7 @@ test("hands one person's contract to a team", async (t) => {
   assert.equal((await readFile(await saved.path(), "utf8")).includes(world.people[0].secret.value), false);
   await page.getByLabel("Contract address").fill(world.chain.address);
   await press(page, "Look up");
-  await page.getByText("One key controls this contract.").waitFor();
+  await page.getByText("One key controls this contract").waitFor();
   for (const [index, { publicKey }] of team.people.entries()) {
     await page.getByLabel("Public key to add").fill(publicKey.value);
     await press(page, "Add");
@@ -157,7 +161,7 @@ test("hands one person's contract to a team", async (t) => {
   await page.getByLabel("I have read this change").check();
   await press(page, "Sign with my key");
   await press(page, "Send with my wallet");
-  await page.getByText("Changes need 2 of 3 keyholders.").first().waitFor();
+  await page.getByText("Changes need 2 of 3 keyholders").first().waitFor();
 });
 
 test("compares new code with the holder's own folder and explains bad input", async (t) => {
@@ -182,7 +186,10 @@ test("fits a phone without sideways scrolling", async (t) => {
   const page = await open(t, { viewport: { width: 375, height: 812 } });
   await shoot(page, "phone-start");
   await press(page, "Practice with a sample contract");
-  await page.getByText("Changes need 2 of 3 keyholders.").first().waitFor();
+  await page.getByText("Changes need 2 of 3 keyholders").first().waitFor();
+  const moon = await page.locator("#contract-moon").boundingBox();
+  const title = await page.locator("#control").boundingBox();
+  assert.ok(moon.y + moon.height <= title.y, "the moon sits above the title, not under it");
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   assert.equal(await fits(), true);
   await press(page, "Use the sample’s new version");
