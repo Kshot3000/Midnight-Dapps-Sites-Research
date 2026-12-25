@@ -79,7 +79,9 @@ The tests run every change through Midnight's ledger library. The browser tests 
 
 ## Run on a real node
 
-`live/run.mjs` has Midnight.js deploy a contract, hands it to three keyholders, has two of them replace the code of one circuit, and calls the new code. On 2026-12-25 it passed on the public Preview testnet, with contract `b35ba0208a4245169c55c5e58b31d91bc85476573eb059f3353dea9fb8f9591d` ([record](live/last-run-preview.json)), and on a private network (node 2.1.300, indexer 4.4.200, proof server 9.0.2, Midnight.js 6.0.0). The same change with one signature did not go through on either. The private node's log gave the reason: too few signatures. The fee was paid by Midnight's test wallet kit, through the same wallet interface the page uses. The page has not been tried with a released wallet extension.
+`live/run.mjs` has Midnight.js deploy a contract, hands it to three keyholders, has two of them replace the code of one circuit, and calls the new code. On 2026-12-25 it passed on the public Preview testnet, with contract `b35ba0208a4245169c55c5e58b31d91bc85476573eb059f3353dea9fb8f9591d` ([record](live/last-run-preview.json)), and on a private network (node 2.1.300, indexer 4.4.200, proof server 9.0.2, Midnight.js 6.0.0). The same change with one signature did not go through on either. The private node's log gave the reason: too few signatures. The fee was paid by Midnight's test wallet kit, through the same wallet interface the page uses.
+
+The page was tried the same day in Chromium with the released 1AM 6.4.37 and Lace 2.5.3 extensions, on the private network. With each wallet it handed a contract from one key to three keyholders, then replaced a circuit's code with two signatures. Refusing in the wallet sent nothing. The wallets have not been tried with the page on the public Preview testnet.
 
 It needs Docker and compactc 0.37.0:
 

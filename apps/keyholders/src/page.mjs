@@ -78,6 +78,7 @@ const reveal = (id) => {
 
 // The contract
 
+const SEND_NOTE = "Any wallet can send it and pays the fee in test DUST. It does not need to belong to a keyholder.";
 const networkName = { preview: "Preview testnet", preprod: "Preprod testnet", undeployed: "Private network" };
 
 function syncNetwork() { $("indexer-field").hidden = Object.hasOwn(INDEXERS, $("network").value); }
@@ -285,7 +286,7 @@ async function showProposal(lib) {
   $("send").disabled = !review.ready;
   $("send").textContent = review.problems.length ? "Cannot be sent" : missing ? `${plural(missing, "more signature")} needed` : source.practice ? "Make the change" : "Send with my wallet";
   $("send-note").textContent = source.practice ? "Midnight’s own ledger code checks the signatures and applies the change here in your browser."
-    : "Any wallet can send it and pays the fee in test DUST. It does not need to belong to a keyholder.";
+    : SEND_NOTE;
   $("wallets").replaceChildren();
   $("proposal").hidden = false;
 }
@@ -319,12 +320,17 @@ async function finish(lib) {
 }
 
 async function sendThrough(lib, wallet) {
-  const api = await connectWallet(wallet, proposal.network);
-  // Look again: someone may have changed the contract while this was being signed.
-  const before = await readChain(lib);
-  const transaction = await lib.buildTransaction(proposal, before, proposal.network);
+  let before;
   $("send-note").textContent = "Check your wallet to approve.";
-  await sendWithWallet(api, transaction);
+  try {
+    const api = await connectWallet(wallet, proposal.network);
+    // Look again: someone may have changed the contract while this was being signed.
+    before = await readChain(lib);
+    await sendWithWallet(api, await lib.buildTransaction(proposal, before, proposal.network));
+  } catch (error) {
+    $("send-note").textContent = SEND_NOTE;
+    throw error;
+  }
   $("send-note").textContent = "Sent. Waiting for the chain to include it.";
   for (let tries = 0; tries < 60; tries += 1) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
