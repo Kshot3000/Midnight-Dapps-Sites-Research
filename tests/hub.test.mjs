@@ -123,7 +123,7 @@ test("the hub lists every app, tool and idea with the right status", () => {
 });
 
 test("contracts with an open High finding in their QA brief state the limit on the hub", () => {
-  for (const app of ["nightward", "rosca"]) {
+  for (const app of ["rosca"]) {
     assert.match(read("research/" + app + "-qa.md"), /^\| F1 \| High \| (?!\**RESOLVED)/m, app + " finding closed: update its limit on the hub");
     assert.match(entries.find(({ slug }) => slug === app).html, /<strong>Limit:<\/strong> [^<]+</, app);
   }

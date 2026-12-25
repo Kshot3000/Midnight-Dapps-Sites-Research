@@ -4,20 +4,27 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
+> **The recorded results below are for the earlier contract.** On 2026-12-25
+> the contract changed so that each answer is bound to the asker, the scope
+> and the kind of answer it asked for. That contract needs a new deployment.
+> The runner and the steps below match the new contract, but **have not been
+> run**.
+
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 earlier going-live ladder runs (CLAUDE-LIVE-1/2/3/4): deploy the
 NightWard contract from the shared team Preview wallet, grant a consent
 (purpose 1 / criteria class 1, window ending at epoch 3), confirm an
 out-of-scope presentation is rejected, accept an in-scope presentation
-against a fresh challenge, record a licence, accept an audit
+against a fresh request, record a licence, accept an audit
 presentation, advance the epoch past the consent window, confirm the
 expired presentation is rejected, and read the final counts back
 through the Midnight-hosted Preview indexer.
 
-The holder's scope values are **witnesses**: they never appear in a
-circuit argument, a transaction, or the results file — only the asked
-scope at presentation time is public, and only commitments and counts
-land on the ledger. The licence payment (250) is a disclosed public
+The holder's scope values are **witnesses**, compared with the asked
+scope inside the circuit. The runner does write its made-up scope to the
+results file. Commitments, request keys, counts and licence records land
+on the ledger; a licence record publishes its purpose and class, a check
+or audit does not. The licence payment (250) is a disclosed public
 value and the contract moves **NO tokens**: the licence record is a
 contract state entry only, not a payment. Raw records and donor
 identity never enter the contract. One shared wallet submits every
@@ -109,11 +116,11 @@ What the runner does, in order:
    (`Consent purpose does not cover the asked purpose`). The rejection
    happens when the circuit executes, so no transaction is submitted;
    the runner records the rejection and its error text, and the
-   challenge stays unconsumed.
-6. Presents in scope against a fresh challenge — accepted.
-7. Records the licence for the presented scope (licence id derived
-   on-chain; payment is the disclosed public value, no tokens move).
-8. Presents for audit against a fresh challenge — accepted.
+   request stays open.
+6. Presents in scope against a fresh request — accepted.
+7. Records the licence for the presented scope (stored under its
+   request key; payment is the disclosed public value, no tokens move).
+8. Presents for audit against a fresh request — accepted.
 9. Advances the epoch past the consent window (to epoch 4) and
    attempts the presentation again — the contract's expiry assert
    must reject it (`Consent has expired`), again at circuit execution
@@ -121,10 +128,11 @@ What the runner does, in order:
 10. Verifies through the hosted indexer: polls the finalized contract
     state until the counts read granted 1, presentations 2, licences 1,
     audits 1 at epoch 4 and the licence record matches this run's
-    scope class and payment, then writes the results JSON (public
+    purpose, scope class and payment, with the answered requests present
+    and the rejected ones absent, then writes the results JSON (public
     data only).
 
-## Results — 2026-11-29 run (Preview testnet)
+## Results — 2026-11-29 run of the earlier contract (Preview testnet)
 
 **VERIFIED end to end on Preview (testnet), 2026-11-29**
 (run window 2026-11-30T04:06:26Z → 04:29:32Z UTC).
@@ -154,7 +162,9 @@ compliance; records and donor identity never enter the contract;
 expiry/revocation cannot claw back delivered subsets or erase recorded
 licences; disclosure is holder-mediated only; role identities are
 circuit-level witnesses under one submitting wallet, not separate
-on-chain accounts.
+on-chain accounts. In this deployment nothing tied the answered scope to
+the asker's challenge; the 2026-12-25 change fixes that in source, not in
+this deployment.
 
 Support — all work in this repo carries both addresses:
 ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v

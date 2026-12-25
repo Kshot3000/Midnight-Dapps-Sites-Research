@@ -98,8 +98,8 @@ test("F1 and F2 stay honest: they are listed exactly while the analyser still be
   const p5 = auditContract(HEADER + "export circuit c(): [] { n = disclose(amt() + 0); }\n", "p5");
   const f1Open = p5.warnings.length === 0 && p5.keepPrivate.includes("amt");
   assert.equal(/^\| F1 \| High \| `apps\/dapp-auditor\/README\.md:12-13`/m.test(content), f1Open);
-  // F2 is open while NightWard's witness comparisons still trip witness-disclosed.
-  const nightward = auditContract(read("apps/nightward/contract/nightward.compact"), "nightward");
+  // F2 is open while a witness comparison that ends in a bracket, as NightWard's did when probed, still trips witness-disclosed.
+  const nightward = auditContract("witness holderPurpose(): Uint<64>;\nexport circuit c(purpose: Uint<64>): [] {\n  assert(disclose(holderPurpose() == disclose(purpose)), \"no\");\n}\n", "nightward");
   const f2Open = nightward.warnings.some((w) => w.kind === "witness-disclosed" && w.witness === "holderPurpose");
   assert.equal(/^\| F2 \| Medium \| `apps\/dapp-auditor\/src\/auditor\.mjs:109-115`/m.test(content), f2Open);
 });

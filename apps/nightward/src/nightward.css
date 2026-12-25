@@ -157,7 +157,7 @@ h1 {
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .role-panel .actions:first-child { margin-top: 0; }
 label { display: block; margin-bottom: .4rem; color: var(--text); font-weight: 650; font-size: .875rem; }
-input {
+input, select {
   display: block;
   width: 100%;
   min-height: 2.9rem;
@@ -171,6 +171,10 @@ input {
 }
 
 input::placeholder { color: #a5a5ac; }
+.field + .field { margin-top: 1rem; }
+.asked { margin-bottom: 1.25rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--field); overflow-wrap: anywhere; }
+.asked span { display: block; color: var(--muted); font-size: .83rem; }
+.asked strong { font-weight: 650; }
 .hint { color: var(--muted); font-size: .83rem; margin-top: .6rem; }
 .value-box { margin-top: 1rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }

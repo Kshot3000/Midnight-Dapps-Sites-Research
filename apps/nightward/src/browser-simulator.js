@@ -4,16 +4,19 @@ import {
   dummyContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/nightward/contract/index.js";
+import { createRequest, isAnswered, requestKeyOf } from "./asker-request.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
 // Fixed simulated setup so the three role panels can share one widget:
 // Alice consented to purpose 1 ("AI training") / class 1 ("cohort A")
 // and Bob to purpose 2 ("clinical research") / class 2 ("cohort B").
-// The consent window ends at epoch 3 so the issuer's Advance epoch
+// Consent is valid through epoch 3 so the issuer's Advance epoch
 // control can walk a session past expiry.
 const WINDOW_END = 3n;
 const LICENCE_PAYMENT = 250n;
+const ASKER = "https://research.example"; // Reserved name, not a real site.
+const CIRCUITS = { criteria: "presentCriteria", licence: "licence", audit: "presentAudit" };
 
 function randomBytes() {
   let bytes;
@@ -34,24 +37,19 @@ const contract = new Contract({
   holderCriteriaClass: ({ privateState }) => [privateState, privateState.holderCriteriaClass],
   holderPath: ({ privateState, ledger: publicState }, leaf) => {
     const path = privateState.path ?? publicState.activeConsents.findPathForLeaf(leaf);
-    if (!path) throw new Error("No active consent path available");
+    if (!path) throw new Error("This donor has no active consent. Grant one in the Issuer panel, unless it was revoked.");
     return [privateState, path];
   },
 });
 
 // Browser counterpart of src/simulator.mjs: same compiled contract and
 // the same role separation (each call carries only that role's secrets,
-// and the holder's purpose and criteria class travel as witnesses, never
-// as arguments). Two demo donors are fixed for the session — Alice
+// and the holder's purpose and criteria class travel as witnesses). Two demo donors are fixed for the session — Alice
 // (purpose 1 / class 1) and Bob (purpose 2 / class 2) — with random
 // secrets per session. The secrets and scope witnesses live only in
 // this tab's memory; the simulated ledger holds commitments, status
-// records, licences and accepted challenges. No proofs are generated
+// records, licences and accepted request keys. No proofs are generated
 // and nothing leaves this tab.
-//
-// Buyer and auditor share one challenge store: the contract's
-// acceptedChallenges set is shared by every presentation type, so a
-// challenge spent by one presentation cannot be reused by any other.
 export async function openSimulator() {
   const issuerSecret = randomBytes();
   const deployed = await contract.initialState(
@@ -60,7 +58,7 @@ export async function openSimulator() {
   );
   let state = deployed.currentContractState.data;
   let pending = false;
-  let challenge = null;
+  let request = null; // Kept by the buyer or auditor. The donor only receives a copy.
 
   const holders = {
     alice: { secret: randomBytes(), purpose: 1n, criteriaClass: 1n },
@@ -96,14 +94,20 @@ export async function openSimulator() {
     holderCriteriaClass: holder.criteriaClass,
   });
 
-  function requireChallenge() {
-    if (!challenge) throw new Error("The buyer–auditor has not issued a challenge yet. Open the Buyer–Auditor panel and choose New challenge.");
-    return challenge;
+  // A donor's own software decides what it submits, so it can swap the
+  // scope. The asker's request does not change when it does.
+  function answer(name, { purpose, criteriaClass }) {
+    const payment = request.kind === "licence" ? [request.payment] : [];
+    return apply(CIRCUITS[request.kind], asHolder(holders[name]), request.askerId, purpose, criteriaClass, ...payment, request.nonce, WINDOW_END);
+  }
+
+  function requireRequest() {
+    if (!request) throw new Error("Nobody has asked yet. Open the Buyer–Auditor panel and choose New request.");
   }
 
   return {
     windowEnd: Number(WINDOW_END),
-    licencePayment: Number(LICENCE_PAYMENT),
+    asker: ASKER,
     grant(name) {
       return apply("grant", asIssuer(), commitments[name], WINDOW_END);
     },
@@ -113,20 +117,20 @@ export async function openSimulator() {
     advanceEpoch() {
       return apply("advanceEpoch", asIssuer());
     },
-    newChallenge() {
-      challenge = randomBytes();
-      return shortHex(challenge);
+    async newRequest(kind, scope) {
+      request = await createRequest(ASKER, kind, { purpose: scope, criteriaClass: scope, payment: LICENCE_PAYMENT });
     },
-    presentCriteria(name, purpose, criteriaClass) {
-      return apply("presentCriteria", asHolder(holders[name]), requireChallenge(), BigInt(purpose), BigInt(criteriaClass), WINDOW_END);
+    async present(name) {
+      requireRequest();
+      await answer(name, request);
     },
-    async licence(name, purpose, criteriaClass) {
-      const licenceId = randomBytes();
-      await apply("licence", asHolder(holders[name]), licenceId, requireChallenge(), BigInt(purpose), BigInt(criteriaClass), LICENCE_PAYMENT, WINDOW_END);
-      return shortHex(licenceId);
-    },
-    presentAudit(name, purpose, criteriaClass) {
-      return apply("presentAudit", asHolder(holders[name]), requireChallenge(), BigInt(purpose), BigInt(criteriaClass), WINDOW_END);
+    // The donor whose consent does not cover the request answers about
+    // the scope their own consent does cover. Returns who tried it.
+    async presentOwnScope() {
+      requireRequest();
+      const name = holders.alice.purpose === request.purpose ? "bob" : "alice";
+      await answer(name, holders[name]);
+      return name;
     },
     snapshot() {
       const publicState = ledger(state);
@@ -145,7 +149,13 @@ export async function openSimulator() {
         epoch: Number(publicState.epoch),
         alice: status("alice"),
         bob: status("bob"),
-        challenge: challenge ? shortHex(challenge) : "None",
+        request: request && {
+          key: shortHex(requestKeyOf(request)),
+          kind: request.kind,
+          scope: Number(request.purpose),
+          payment: Number(request.payment ?? 0n),
+          answered: isAnswered(publicState, request),
+        },
       };
     },
   };

@@ -1,16 +1,18 @@
 # NightWard consent contract simulator
 
-NightWard is a consent-gated data marketplace design: a donor's records stay private and off-chain, and the chain proves only the consent around them. A data controller (the issuer) grants a scoped consent credential — a purpose code and a criteria class bound into the credential commitment, the consent window's end bound into the Merkle leaf as its expiry epoch. A buyer can then be shown a yes/no that a live consent covers the scope they are asking about, and record a licence against it; a regulator (auditor) can be shown the same yes/no on demand. The records, the donor's identity, and every un-asked scope field never enter the contract.
+NightWard is a consent-gated data marketplace design: a donor's records stay private and off-chain, and the chain proves only the consent around them. A data controller (the issuer) grants a scoped consent credential — a purpose code and a criteria class bound into the credential commitment, the consent window's end bound into the Merkle leaf as its expiry epoch. A buyer can then be shown a yes/no that a live consent covers exactly the scope they asked about, and record a licence against it; a regulator (auditor) can be shown the same yes/no. An answer about another scope, of another kind or to another asker does not count. The records, and the donor's identity never enter the contract, and scope that was not asked about is never disclosed.
 
-The local simulator uses the Compact runtime against a simulated ledger. It generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real health records or real datasets — the fixtures are two invented donors with enum scope codes. Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation), with the scope bound into the commitment following GROK-30's feasibility brief (`research/nightward-feasibility.md`), which names that binding as invented against HERMES-2 gaps 1 and 5. The licence-plus-presentation composition is likewise invented; no official Midnight example ships a consent marketplace.
+The local simulator uses the Compact runtime against a simulated ledger. An earlier version of the contract also completed a [live run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md); the current version has not been deployed. The simulator generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real health records or real datasets — the fixtures are two invented donors with enum scope codes. Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation), with the scope bound into the commitment following GROK-30's feasibility brief (`research/nightward-feasibility.md`), which names that binding as invented against HERMES-2 gaps 1 and 5. The licence-plus-presentation composition is likewise invented; no official Midnight example ships a consent marketplace.
 
 ## The honesty boundary — read this first
 
 - **A proof shows the issuer attested the consent. It does not show the consent was informed, freely given, or lawful**, and an on-chain consent proof is **not legal compliance** — not with health-data law, research-ethics rules, or any other statute. Whether this design may be used for real data, in any jurisdiction, is the owner's legal call, not something a circuit can settle.
 - **The records are never on Midnight.** Delivery of a licensed subset is an off-chain channel with its own trust assumptions (the contract cannot check that delivered bytes match a commitment — the proof cannot see inside a ciphertext). This slice models no delivery at all.
 - **Revocation stops new licences and new presentations. It cannot claw back a subset already delivered**, cannot prove a buyer deleted a copy or un-trained a model, and does not erase licences already recorded — the test suite asserts exactly that.
-- **Disclosure is holder-mediated.** The donor must be present and answer each fresh challenge themselves. There are no passive viewing keys and no silent background checks; an auditor sees only the scope they asked about, only when the holder presents it.
+- **Disclosure is holder-mediated.** The donor must be present and answer each request themselves. There are no passive viewing keys and no silent background checks; an auditor sees only the scope they asked about, only when the holder presents it.
 - **Licence payment amounts recorded here are public values** (as an unshielded payment amount would be). No tokens move in this slice; the recorded amount is a simulator stand-in for a payment step.
+- **An answer is not a login.** It shows that someone with matching consent answered the request, not that it was the person in front of the asker. Tying the answer to one person is not built.
+- **For checks and audits, the request key hides the question, not its kind or timing.** A test reads each call's public transcript to confirm the asker, scope and nonce are absent. Which circuit was called is public. A licence publishes its purpose, class and payment by design. This has not been checked on a network.
 
 ## Run locally
 
@@ -28,7 +30,7 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 
 ## Three-role simulator UI
 
-`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (the data controller: grant Alice's and Bob's consents, revoke, advance the epoch), **Donor** (present against the buyer–auditor's fresh challenge, in scope or — for Alice asking about purpose 2 — out of scope, so visitors can see the rejection that consumes nothing) and **Buyer–Auditor** (issue a fresh challenge, record a licence as Alice, present an audit as Bob; buyer and auditor share the contract's one accepted-challenges set). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice consented to purpose 1 “AI training” / class 1 “cohort A”, Bob to purpose 2 “clinical research” / class 2 “cohort B”, consent windows ending at epoch 3) so the panels can share one widget flow; the secrets and scope witnesses stay in the tab's memory and never land on the simulated ledger — only commitments, status records, licences and accepted challenges are public there. Licences recorded from the UI use a fresh random licence id and a fixed payment of 250 per call — a public simulator stand-in; no tokens move. It generates no proofs, connects to no wallet or network, delivers no data, and — as the honesty boundary above states — a consent proof is not legal compliance and revocation cannot claw back data already delivered off-chain.
+`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (the data controller: grant Alice's and Bob's consents, revoke, advance the epoch), **Buyer–Auditor** (ask for a yes or no, a licence or an audit check on one scope, and see whether that request was met) and **Donor** (answer the request, or try to cheat by answering a different question). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice consented to purpose 1 “AI training” / class 1 “cohort A”, Bob to purpose 2 “clinical research” / class 2 “cohort B”, valid through epoch 3) so the panels can share one flow; the donors' secrets and scope witnesses stay in the tab's memory. Commitments, status records, licences and accepted request keys are public on the simulated ledger. Licences use a fixed payment of 250, a public simulator stand-in; no tokens move. It generates no proofs, connects to no wallet or network, delivers no data, and — as the honesty boundary above states — a consent proof is not legal compliance and revocation cannot claw back data already delivered off-chain.
 
 ```sh
 cd apps/nightward
@@ -40,26 +42,43 @@ npm run test:browser
 ## How the proof works in this slice
 
 - **Grant.** Issuer only. The issuer computes the consent commitment from the holder's secret plus the consented purpose code and criteria class (all stay off-ledger; only the commitment is granted) plus a window-end epoch, bound into the Merkle leaf exactly as in NightPass — the holder cannot extend it.
-- **Present criteria.** The buyer issues a fresh, nonzero challenge and states the scope they are asking about (purpose + criteria class, disclosed arguments — the asker names their question). The holder's circuit recomputes the commitment from their secret and both witness scope fields, proves the leaf is in the current active tree, checks the window has not ended, and asserts the committed scope equals the asked scope exactly. The only disclosed answer is the boolean of the circuit succeeding. An accepted challenge is recorded so it cannot be replayed.
-- **Out of scope.** The presentation rejects and consumes nothing — the same challenge can still be answered in scope.
-- **Licence.** As present-criteria, plus a fresh licence id and a positive disclosed payment amount; the licence (id, asked scope class, payment) is recorded on the ledger. A licence id cannot be recorded twice.
-- **Present audit.** The auditor's shape of the same presentation: a fresh challenge, a yes/no on the asked scope, tallied separately in `auditCount`. A spent challenge cannot be reused by any presentation type.
+- **Ask.** The buyer or auditor makes a request from its web address, the scope it asks about and a random nonce, and keeps it. `criteriaRequestKey`, `licenceRequestKey` or `auditRequestKey` hashes them together under a tag for that kind of answer; a licence request also includes the payment. This needs no wallet and no transaction.
+- **Present criteria.** The holder's circuit recomputes the commitment from their secret and both witness scope fields, proves the leaf is in the current active tree, checks the window has not ended, and asserts the committed scope equals the asked scope exactly. It derives the request key from that same scope and records only the key, so the record cannot name a scope that was not checked. An answered request cannot be answered again.
+- **Check.** The asker recomputes the key from the request it kept and looks for it in `acceptedRequests`. A donor who swaps in another scope creates a different key: the asker's request stays unanswered and is not used up. The counters tally every accepted answer, including answers to questions nobody asked.
+- **Out of scope.** The presentation rejects and consumes nothing — the same request can still be answered by a donor whose consent covers it.
+- **Licence.** As present-criteria, plus a positive disclosed payment amount; the licence (purpose, scope class, payment) is stored on the ledger under its request key. Because the key includes the terms, nobody can take the buyer's key first with other terms.
+- **Present audit.** The auditor's shape of the same presentation: a yes/no on the asked scope, under its own tag and tallied separately in `auditCount`.
 - **Revoke / expiry.** After revocation or past the window's end, presentations and licences fail. Licences recorded before revocation stay recorded — see the honesty boundary above.
+
+### For a buyer or auditor
+
+[`src/asker-request.mjs`](src/asker-request.mjs) is the asker's half:
+
+```js
+const request = await createRequest("https://research.example", "criteria", { purpose: 1, criteriaClass: 1 }); // keep this; send a copy to the donor
+// ...the donor answers with presentCriteria(askerId, purpose, criteriaClass, nonce, expiresAtEpoch).
+// "audit" uses presentAudit with the same arguments; "licence" adds payment before the nonce.
+isAnswered(ledger(contractState), request);
+```
+
+Make a new request for every donor, check the request you kept rather than anything the donor sends back, and read the state of the contract instance you trust: another instance may have a different issuer.
 
 ## Status
 
 | Claim | Evidence in this slice |
 | --- | --- |
 | Scoped consent grant | Compiled local simulator. Only the issuer can grant; zero, duplicate and already-closed windows reject. |
-| In-scope criteria boolean | Compiled local simulator. A donor granted purpose 1 / class 1 answers that scope once per fresh challenge; replay rejects. |
-| Out-of-scope rejection | Compiled local simulator. Asking about purpose 2 or class 2 against a purpose 1 / class 1 consent rejects and leaves the challenge unconsumed. |
+| In-scope criteria boolean | Compiled local simulator. A donor granted purpose 1 / class 1 answers that scope once per request; replay rejects. |
+| Request binding | Compiled local simulator. A donor who reuses the asker's nonce with their own scope, or a licence with another payment, leaves the asker's request unanswered and still open. An answer of another kind or to another asker does not count. |
+| Out-of-scope rejection | Compiled local simulator. Asking about purpose 2 or class 2 against a purpose 1 / class 1 consent rejects and leaves the request open. |
 | Scope binding | Compiled local simulator. Presenting with any purpose or class other than the granted pair — wider or narrower — computes an ungranted commitment and rejects. |
-| Licence recording | Compiled local simulator. A licence records its id, asked scope class and public payment against a live in-scope consent; duplicate ids and zero payments reject; out-of-scope licences record nothing. |
-| Records / donor privacy | Compiled local simulator. The public ledger fields carry no records, dataset, donor or scope-witness value after grant, presentation and licence; only commitments, status records, licences and accepted challenges are public. |
-| Auditor presentation | Compiled local simulator. One presentation per fresh challenge across all presentation types; the auditor cannot widen the question beyond the granted scope. |
+| Licence recording | Compiled local simulator. A licence records its purpose, scope class and public payment under the buyer's request key, against a live in-scope consent; repeated requests and zero payments reject; out-of-scope licences record nothing. |
+| Records / donor privacy | Compiled local simulator. The public ledger fields carry no records, dataset or donor, and checks and audits publish no scope; commitments, status records, licences (with their scope) and accepted request keys are public. |
+| Auditor presentation | Compiled local simulator. One answer per request; the auditor cannot widen the question beyond the granted scope. |
 | Expiry and revocation | Compiled local simulator. Presentations and licences fail past the window end and after revocation; a self-extended window fails the leaf-path check; other donors are unaffected; a licence recorded before revocation stays recorded. |
-| Three-role simulator UI | Browser simulator over the same compiled contract: issuer / donor / buyer–auditor panels, in-scope presentation and replay rejection, out-of-scope rejection leaving the challenge unconsumed, licence recording and audit presentation, exact attribution footer at desktop and mobile widths. Simulated ledger only — no proofs, no wallet, no network. |
-| Delivery, proving, live run | Open. Off-chain delivery channels, real proving and a Preview testnet run are separate later work, and the legal surface is the owner's call before any real-data use. |
+| Three-role simulator UI | Browser simulator over the same compiled contract: issuer / donor / buyer–auditor panels, in-scope answer and replay rejection, out-of-scope rejection, an answer to a different question leaving the request open, licence recording and audit answer, exact attribution footer at desktop and mobile widths. Simulated ledger only — no proofs, no wallet, no network. |
+| Proving, live run | The earlier contract, without request binding, was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md) on 2026-11-29. The current contract has not been proven or deployed; the runner is updated for it but has not been run. |
+| Delivery | Open. Off-chain delivery channels are separate later work, and the legal surface is the owner's call before any real-data use. |
 
 Pattern references: [NightPass](../nightpass/) (the credential core this builds on), [Private Payroll Proof](../payroll/) (two-fact commitment sibling), [`research/nightward-feasibility.md`](../../research/nightward-feasibility.md) (GROK-30 — the design and honesty source for this slice).
 
