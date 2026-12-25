@@ -7,12 +7,13 @@
 //   shares          data that becomes public (on-ledger or published)
 //   proves          facts proven in zero knowledge — the value stays hidden
 //   keepsPrivate    data that never leaves the user's side
-//   collectsOffChain data handed to a server or operator off-chain
+//   collectsOffChain data handed to a server, an operator or other software
+//                    off-chain, where someone else may be able to read it
 //
 // Rubric (deliberately simple, and printed in the README so anyone can
 // recompute a score by hand):
 //   start at 100
-//   -15 per collectsOffChain item  (someone else's machine sees it)
+//   -15 per collectsOffChain item  (someone else may see it)
 //   -10 per shares item flagged sensitive
 //    -5 per shares item not flagged sensitive (public by design)
 //     0 for proves / keepsPrivate items (they reduce exposure)
@@ -68,6 +69,14 @@ export function gradeFor(score) {
   return "F";
 }
 
+// A simulator evaluates the contract's rules but makes no proof, so its
+// card must not say that it proves anything today.
+export function provesHeading(entry) {
+  return entry.network === "local simulator"
+    ? "Designed to prove (simulated, no real proofs yet)"
+    : "Proves without revealing";
+}
+
 export function scoreEntry(entry) {
   validateEntry(entry);
   const findings = [];
@@ -82,7 +91,7 @@ export function scoreEntry(entry) {
     findings.push(`Makes public (−${deduction})${share.sensitive ? " — sensitive" : ""}: ${share.item}`);
   }
   if (entry.proves.length > 0) {
-    findings.push(`Proves without revealing: ${entry.proves.join("; ")}`);
+    findings.push(`${provesHeading(entry)}: ${entry.proves.join("; ")}`);
   }
   if (entry.keepsPrivate.length > 0) {
     findings.push(`Never leaves the user's side: ${entry.keepsPrivate.join("; ")}`);
