@@ -1,0 +1,15 @@
+{
+  "network": "preview",
+  "date": "2026-12-25T07:28:53.180Z",
+  "address": "b35ba0208a4245169c55c5e58b31d91bc85476573eb059f3353dea9fb8f9591d",
+  "steps": [
+    "wallet synced",
+    "deployed by Midnight.js at b35ba0208a4245169c55c5e58b31d91bc85476573eb059f3353dea9fb8f9591d",
+    "old code runs: add makes the count 1",
+    "the key Midnight.js made handed control to 2 of 3 keyholders",
+    "one signature is refused, by Keyholders and by the node",
+    "two signatures replaced the code behind add, in one transaction",
+    "the old build can no longer call add",
+    "new code runs on the same contract and data: add makes the count 11"
+  ]
+}

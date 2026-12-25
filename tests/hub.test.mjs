@@ -109,7 +109,10 @@ test("the hub lists every app, tool and idea with the right status", () => {
   const contracts = live.toSpliced(2, 0, "veilvote");
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
   assert.deepEqual(slugs("try"), [...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
-  assert.deepEqual(slugs("testnet"), [...live, "umbra"]);
+  assert.deepEqual(slugs("testnet"), [...live, "keyholders", "umbra"]);
+  const run = JSON.parse(read("apps/keyholders/live/last-run-preview.json"));
+  assert.equal(run.network, "preview");
+  assert.equal(run.steps.length, 8);
   assert.deepEqual(slugs("idea"), ["eclipse", "moonmanifest"]);
   for (const { slug, kinds, html } of entries) {
     for (const kind of kinds) assert.ok(hub.includes('data-filter="' + kind + '"'), slug + " needs a " + kind + " filter");
