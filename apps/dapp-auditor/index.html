@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
   <title>What Does This dApp See? · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./auditor.css?v=2">
-  <script defer type="module" src="./auditor-ui.js?v=2"></script>
+  <link rel="stylesheet" href="./auditor.css?v=3">
+  <script defer type="module" src="./auditor-ui.js?v=3"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -98,9 +98,9 @@
           <p>The auditor is a static, heuristic read of the source text. It does not compile the contract, does not run any circuit, and cannot see off-chain witness implementations, side channels, timing or metadata.</p>
         </div>
         <ul class="how-list">
-          <li><strong>SHARE</strong> — ledger fields, plus every value a circuit passes through <code>disclose()</code>.</li>
+          <li><strong>SHARE</strong> — ledger fields, plus every value a circuit passes through <code>disclose()</code>. That includes circuit inputs: what a person types into a dApp can be published just like any other value, so check that none of the inputs listed there is a secret.</li>
           <li><strong>PROVE</strong> — circuits with an <code>assert()</code> that depends on a private input. It does not judge what the check means, so read it.</li>
-          <li><strong>KEEP PRIVATE</strong> — witnesses whose value was followed through variables, structs, arithmetic and helper circuits without reaching <code>disclose()</code>, the ledger or a returned result unprotected.</li>
+          <li><strong>KEEP PRIVATE</strong> — witnesses whose value was followed through variables, structs, arithmetic and helper circuits without reaching <code>disclose()</code>, the ledger or a returned result unprotected, and circuit inputs not seen reaching <code>disclose()</code> or the ledger that way.</li>
           <li><strong>Warnings</strong> — a private value reaching <code>disclose()</code>, the ledger or a returned result with no hash, commitment or comparison on the way. Some contracts publish a value on purpose, such as a winning price, so check whether each one is meant.</li>
           <li><strong>Not followed</strong> — code this read cannot see or read, such as an imported file. Private values that pass through it are never listed as private.</li>
           <li><strong>Still your job</strong> — a plain hash of something guessable, such as an age, can be guessed. Yes/no answers also give a little away each time.</li>

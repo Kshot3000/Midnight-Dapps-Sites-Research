@@ -168,6 +168,57 @@ test("PROVE lists only asserts that depend on a private input", () => {
   assert.deepEqual(audit('const a = amt(); assert(a > 0, "x");').prove, [{ circuit: "c", privateInputs: ["amt"] }]);
 });
 
+const inputsOf = (r) => r.inputs.map((i) => `${i.circuit}.${i.name}:${i.status}`);
+
+for (const [what, circuit, expected] of [
+  ["disclosed directly", "export circuit c(x: Bytes<32>): [] { pub = disclose(x); }", ["c.x:public"]],
+  ["disclosed inside a helper", "export circuit c(x: Bytes<32>): [] { publish(x); }", ["c.x:public"]],
+  ["disclosed one struct field at a time", "export circuit c(p: Pair): [] { pub = disclose(p.a); }", ["c.p:public"]],
+  ["destructured in the parameter list", "export circuit c({a: q, b}: Pair): [] { pub = disclose(q); }", ["c.q:public", "c.b:private"]],
+  ["written to the ledger in a draft", "export circuit c(x: Uint<64>): [] { n = x; }", ["c.x:public"]],
+  ["given to the constructor", "constructor(x: Uint<64>) { n = disclose(x); }", ["constructor.x:public"]],
+  ["exported by a list", "export { c }; circuit c(x: Uint<64>): [] { n = disclose(x); }", ["c.x:public"]],
+  ["hashed first", "export circuit c(x: Bytes<32>): [] { pub = disclose(persistentHash<Bytes<32>>(x)); }", ["c.x:private"]],
+  ["only compared", 'export circuit c(x: Uint<64>): [] { assert(disclose(x > 5), "no"); }', ["c.x:private"]],
+  ["only returned to its caller", "export circuit c(x: Uint<64>): Uint<64> { return x; }", ["c.x:private"]],
+  ["sent through unseen code", "export circuit c(x: Bytes<32>): [] { pub = disclose(elsewhere(x)); }", ["c.x:not-followed"]],
+  ["of an inner or pure circuit", "circuit d(x: Uint<64>): [] { n = disclose(x); } export pure circuit e(x: Uint<64>): Uint<64> { return x; }", []],
+]) {
+  test(`a circuit input is sorted correctly when ${what}`, () => {
+    const r = auditContract(`${HEADER}${circuit}`);
+    assert.deepEqual(inputsOf(r), expected);
+    assert.deepEqual(r.warnings, []);
+  });
+}
+
+test("a secret passed in as a circuit input is not given a clean report", () => {
+  const r = auditContract("export ledger pub: Bytes<32>;\nexport circuit unlock(password: Bytes<32>): [] { pub = disclose(password); }");
+  assert.equal(headline(r), "No witness leak found. 1 circuit input becomes public. Check that it is not a secret. This is not a security proof.");
+  assert.match(formatReport(r), /It SHARES[\s\S]*Input password of circuit unlock: all or part of it becomes public[\s\S]*It PROVES/);
+  assert.match(formatReport(r), /Circuit inputs do become public: check the ones listed under It SHARES/);
+});
+
+test("a kept input counts as proving, a public one does not", () => {
+  const r = auditContract(`${HEADER}export circuit c(x: Uint<64>, y: Uint<64>): [] { assert(disclose(x > 5), "no"); assert(disclose(y) > 5, "no"); }`);
+  assert.deepEqual(r.prove, [{ circuit: "c", privateInputs: ["x"] }]);
+});
+
+test("inputs the read lost track of are never called private", () => {
+  const r = auditContract(`${HEADER}export circuit c(x: Bytes<32>): [] { pub = disclose(elsewhere(x)); }`);
+  assert.match(headline(r), /need a check by hand/);
+  const md = formatReport(r);
+  assert.match(md, /\[not-followed\] Input x of circuit c/);
+  assert.doesNotMatch(md, /^- Input x of circuit c$/m);
+});
+
+test("rosca: the inputs that become public are named", async () => {
+  const load = (path) => readFile(new URL(`../../${path}.compact`, import.meta.url), "utf8");
+  const rosca = inputsOf(auditContract(await load("rosca/contract/rosca")));
+  assert.ok(rosca.includes("contribute.amount:public"));
+  assert.ok(rosca.includes("commitDraw.now:public"));
+  assert.ok(rosca.includes("constructor.capacity:public"));
+});
+
 // The auditor run against this repo's own contracts, with every warning
 // expected. The ones listed are real: ROSCA names the member's slot and
 // reveals draw seeds, and Silent Gavel publishes the winning price.

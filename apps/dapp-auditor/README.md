@@ -6,11 +6,18 @@ about:
 
 - **SHARE** — what becomes public: the contract's ledger fields, plus
   every value a circuit explicitly passes through `disclose()`.
+  Inputs that callers hand to an exported circuit (or the deployer to the
+  constructor) are followed too, and each one that gets to `disclose()`
+  or the ledger with no hash, commitment or comparison on the way is
+  named. Many inputs are public on purpose, so these are listed here and
+  counted in the summary line, not raised as warnings.
 - **PROVE** — circuits with an `assert()` that depends on a private
   input. It does not judge what the check means.
 - **KEEP PRIVATE** — witnesses whose value was followed through the
   source and not seen reaching `disclose()`, the ledger or a returned
-  result unprotected.
+  result unprotected, and circuit inputs not seen reaching `disclose()`
+  or the ledger that way. An input that is only returned to the caller
+  who supplied it is not counted as public.
 
 Plus **warnings** where a private value does get there with no hash,
 commitment or comparison on the way:
@@ -46,7 +53,8 @@ involved in any way.
 **Slice 1 (CLAUDE-AUDIT-1)** — `src/auditor.mjs` is the analyser
 (`auditContract(source, name)` → report object; `formatReport(report)`
 → the three-bucket markdown). `src/flow.mjs` parses the circuits and
-follows each witness value through them (AUDIT-FLOW-1).
+follows each witness value (AUDIT-FLOW-1) and circuit input
+(AUDIT-INPUTS-1) through them.
 `tests/auditor.test.mjs` covers the classification rules on synthetic
 fixtures and runs the auditor against ten of this repo's own contracts,
 with the exact warnings expected for each.
@@ -57,8 +65,9 @@ imports the same `src/auditor.mjs` the node tests exercise, so the page
 and the tests can never drift apart. Two built-in samples
 (`src/samples.mjs`) load with one click: a credential contract that
 keeps its secrets private and compiles with Compact 0.36.1, and a leaky
-draft that publishes its secret two ways (the compiler refuses one of
-them and accepts the other).
+draft that publishes a secret three ways (the compiler refuses one of
+them and accepts the other two, one of which is a password passed in as
+a circuit input).
 Everything runs locally in the browser — the page makes no network
 requests beyond its own static files, and report items are rendered
 with `textContent` only, so pasted source cannot inject markup.

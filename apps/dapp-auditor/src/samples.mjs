@@ -2,8 +2,8 @@
 // synthetic, and written for this tool: the clean one keeps its
 // credential secret private and compiles with Compact 0.36.1; the leaky
 // one is a broken draft on purpose. Its reveal circuit is refused by the
-// compiler, while revealThroughCopy compiles and still publishes the
-// secret. Neither is a shipped contract.
+// compiler, while revealThroughCopy and unlock compile and still publish
+// a secret. Neither is a shipped contract.
 
 export const CLEAN_SAMPLE = {
   name: "sample-credential.compact",
@@ -55,6 +55,11 @@ export circuit reveal(): [] {
 export circuit revealThroughCopy(): [] {
   const copy = mySecret();
   lastSecret = disclose(copy);
+  lookups.increment(1);
+}
+
+export circuit unlock(password: Bytes<32>): [] {
+  lastSecret = disclose(password);
   lookups.increment(1);
 }
 `,
