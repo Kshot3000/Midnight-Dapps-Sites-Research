@@ -18,7 +18,9 @@ function showView() {
 }
 
 async function render() {
-  const { sites = {}, activity = [], recipients = [], settings = {} } = await chrome.storage.local.get(null);
+  const { sites = {}, activity = [], recipients = [], settings = {}, agreed } = await chrome.storage.local.get(null);
+  $("setup").hidden = Boolean(agreed);
+  $("on").hidden = !agreed;
   const entries = Object.entries(sites).sort((a, b) => b[1].lastSeen - a[1].lastSeen);
   $("no-sites").hidden = entries.length > 0;
   const times = (list) => list.reduce((n, a) => n + (a.count ?? 1), 0);
@@ -64,6 +66,7 @@ for (const key of Object.keys(DEFAULT_SETTINGS)) {
     $("settings-status").textContent = "Saved.";
   });
 }
+$("agree").addEventListener("click", async () => { await ask({ kind: "agree" }); await render(); $("on").focus(); });
 $("export").addEventListener("click", async () => {
   const { activity = [] } = await chrome.storage.local.get("activity");
   const url = URL.createObjectURL(new Blob([JSON.stringify(activity.map(({ at, ...rest }) => ({ time: new Date(at).toISOString(), ...rest })), null, 2)], { type: "application/json" }));

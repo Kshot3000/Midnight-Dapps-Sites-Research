@@ -166,3 +166,5 @@ nav a[aria-current] { background: #fff; color: var(--night); font-weight: 600; }
   .activity li { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#setup { display: grid; gap: 1rem; margin-bottom: 2rem; }
+#setup p:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem; }

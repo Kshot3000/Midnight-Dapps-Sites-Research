@@ -15,9 +15,21 @@
 </header>
 <main>
   <section id="view-welcome" hidden>
-    <div class="band"><h1>Your wallet now has a guard</h1><p>When a site asks your Midnight wallet for something, Moonshroud opens a window first. It tells you what will happen, and nothing reaches your wallet until you approve.</p></div>
+    <div class="band"><h1>A guard for your Midnight wallet</h1><p>When a site asks your Midnight wallet for something, Moonshroud opens a window first. It tells you what will happen, and nothing reaches your wallet until you approve.</p></div>
     <div class="under-band">
-    <h2>Before you start</h2>
+    <div id="setup">
+    <h2>What Moonshroud reads and keeps</h2>
+    <ul class="plain">
+      <li>It loads on every website, because any site can contact a wallet. It looks only at requests to a wallet, not at pages or what you type.</li>
+      <li>It reads the request: the site’s address, the message or transaction, and the balances your wallet shows that site. It also notes which open tabs have a wallet.</li>
+      <li>It keeps your site permissions, a list of requests, and addresses and contracts you approved. You can erase these in Settings.</li>
+      <li>All of it stays in this browser. Nothing is sent to us or anyone else.</li>
+    </ul>
+    <p>Wallet requests are refused until you agree.</p>
+    <p><button type="button" class="button strong" id="agree">Agree and turn on</button> <a class="link" href="https://midnight.kshot.tech/moonshroud/privacy/" target="_blank" rel="noreferrer">Privacy policy</a></p>
+    </div>
+    <p id="on" role="status" tabindex="-1" hidden><strong>Moonshroud is on.</strong></p>
+    <h2>Good to know</h2>
     <ul class="plain">
       <li>Reload any tabs that were already open. Protection starts when a page loads.</li>
       <li>Keep using your wallet as usual. It still asks for its own approval after Moonshroud.</li>
@@ -77,13 +89,13 @@
     <ul class="plain">
       <li>It cannot promise a site is safe. No warning means only that no check found a problem.</li>
       <li>It cannot see what you type into a page. Never type your recovery phrase into a website.</li>
-      <li>It guards the standard Midnight wallet connection. A site built to talk to one wallet’s private channel could go around it, so read your wallet’s own prompt too.</li>
+      <li>It stops sites from messaging 1AM and Lace directly. With another wallet, or after a wallet update, a site could still go around it, so read your wallet’s own prompt too.</li>
       <li>It cannot see inside private payments, or tell whether a contract’s code is honest.</li>
       <li>It cannot undo a transaction, or protect a computer that already has malware.</li>
     </ul>
     </div></div>
     <h2>Your data</h2>
-    <p>Everything stays in this browser. Moonshroud has no server, no account and no tracking, and it makes no network requests.</p>
+    <p>Everything stays in this browser. Moonshroud has no server, no account and no tracking, and it makes no network requests. <a href="https://midnight.kshot.tech/moonshroud/privacy/" target="_blank" rel="noreferrer">Privacy policy</a></p>
     </div>
   </section>
 </main>

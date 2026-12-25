@@ -3,6 +3,14 @@ import { inspectSite } from "./lib/site.mjs";
 import { accessList, siteActions } from "./sites.mjs";
 
 async function render() {
+  const { agreed } = await chrome.storage.local.get("agreed");
+  if (!agreed) {
+    document.body.dataset.mode = "inactive";
+    $("actions").replaceChildren(el("button", { type: "button", className: "button strong", text: "Finish setup", on: { click: () => { chrome.tabs.create({ url: "dashboard.html#welcome" }); window.close(); } } }));
+    $("host").textContent = "Not set up yet";
+    $("state").textContent = "Wallet requests are refused until you finish the setup.";
+    return;
+  }
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // The page guard answers only where it is running. That is also the test
   // for whether this tab is protected.

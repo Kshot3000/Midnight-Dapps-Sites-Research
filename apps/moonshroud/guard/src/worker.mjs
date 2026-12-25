@@ -34,7 +34,16 @@ function originOf(sender) {
   try { return new URL(sender.url).origin; } catch { return "null"; }
 }
 
+// Nothing is checked or kept until the person has read what Moonshroud handles
+// and agreed to it. Requests are refused until then, never let through.
+const agreed = async () => Boolean(await local("agreed", 0));
+async function openSetup() {
+  const tabs = await chrome.runtime.getContexts({ contextTypes: ["TAB"] });
+  if (!tabs.some((t) => t.documentUrl?.startsWith(`${HOME}dashboard.html`))) await chrome.tabs.create({ url: "dashboard.html#welcome" });
+}
+
 async function record(entry) {
+  if (!(await agreed())) return;
   if (!(await settings()).keepActivity) return;
   const activity = await local("activity", []);
   logActivity(activity, { at: Date.now(), ...entry });
@@ -62,6 +71,10 @@ async function answerPage(item, verdict) {
 }
 
 async function onRequest(message, sender) {
+  if (!(await agreed())) {
+    await openSetup();
+    return { allow: false, code: "Rejected", reason: "Moonshroud is not set up yet. Finish the setup in its tab, then try again." };
+  }
   const origin = originOf(sender);
   const request = {
     id: String(message.id), method: String(message.method), args: String(message.args), wallet: String(message.wallet),
@@ -251,10 +264,11 @@ async function onSite({ origin, change }) {
 
 const fromPage = { request: onRequest, report: onReport, bypass: onBypass };
 const fromUs = {
+  agree: async () => { await saveLocal("agreed", Date.now()); return { ok: true }; },
   "next-review": nextReview,
   answer: onAnswer,
   site: onSite,
-  "clear-data": async () => { await rejectAll(); await chrome.storage.local.clear(); await chrome.storage.session.remove("balances"); return { ok: true }; },
+  "clear-data": async () => { await rejectAll(); const since = await local("agreed", 0); await chrome.storage.local.clear(); if (since) await saveLocal("agreed", since); await chrome.storage.session.remove("balances"); return { ok: true }; },
 };
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -267,6 +281,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (ours || !sender.tab) return false;
   if (message.kind === "wallets" || message.kind === "unguarded") {
     locked(async () => {
+      if (!(await agreed())) return;
       const tabs = await session("tabs", {});
       tabs[sender.tab.id] = { ...(tabs[sender.tab.id]?.documentId === sender.documentId ? tabs[sender.tab.id] : {}), documentId: sender.documentId, origin: originOf(sender), ...(message.kind === "wallets" ? { wallets: message.names.slice(0, 10).map(String) } : { unguarded: true }) };
       if (!sender.frameId) await saveSession("tabs", tabs);
@@ -294,5 +309,5 @@ chrome.tabs.onRemoved.addListener((id) => locked(async () => {
 }));
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  if (reason === "install") chrome.tabs.create({ url: "dashboard.html#welcome" });
+  if (reason === "install" || reason === "update") agreed().then((yes) => { if (!yes) openSetup(); });
 });

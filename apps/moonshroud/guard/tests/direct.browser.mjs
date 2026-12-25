@@ -26,6 +26,11 @@ before(async () => {
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
   home = worker.url().replace("worker.mjs", "");
+  const setup = await context.newPage();
+  await setup.goto(`${home}dashboard.html#welcome`);
+  await setup.getByRole("button", { name: "Agree and turn on" }).click();
+  await setup.getByText("Moonshroud is on.").waitFor();
+  await setup.close();
 });
 after(async () => { await context?.close(); server?.close(); await rm(profile, { recursive: true, force: true }); });
 

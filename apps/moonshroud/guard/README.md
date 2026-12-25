@@ -19,6 +19,8 @@ parent folder is the prototype it grew from.
 - **Tricks.** Copycat sites and addresses, wrong networks, trades that return
   nothing, redirected DUST, hidden characters, messages meant for another
   site, and requests from embedded pages.
+- **Hidden costs.** Coins a site picked for your wallet to sign away, gains that
+  can fail while you still pay, and misleading action names.
 - **Drains and swapped contracts.** It warns when a request takes 90% or more
   of the balance your wallet last showed that site, when a site uses a contract
   you have not approved there before, and when a payment to an address rides
@@ -52,10 +54,19 @@ beside Moonshroud in Chromium, with new throwaway wallets.
   4.4.200, proof server 9.0.2) with test tokens, and were confirmed on its
   chain. The test machine could not sync with the public Preview network, so
   only connecting, the shielded address and signing were run there in both.
-- **Found and fixed in 1.3.0:** up to 1.2.0, a site could put a private payment
-  in a part of a transaction Moonshroud did not add up. It said no tokens would
-  leave, and both wallets paid. Use 1.3.0 or later.
+- **Found and fixed:** two kinds of transaction were shown as costing nothing
+  while both wallets paid. One hid a private payment (up to 1.2.0). The other
+  had the wallet sign away coins the site had picked (up to 1.3.0). Use 1.4.0 or
+  later.
 - **Not tested:** real money, and contracts from other projects. Lace does not offer transaction history. Gero and Ctrl were not tried.
+
+## Chrome Web Store
+
+`npm run build`, then `node scripts/pack-store.mjs out.zip`. The store refuses
+the manifest's `key`, so the script removes it. The first upload also needs
+`--key` with the private key, or the store picks its own ID. Listing text is in
+[store/LISTING.md](store/LISTING.md), and the
+[privacy policy](https://midnight.kshot.tech/moonshroud/privacy/) is on the hub.
 
 ## Look
 
@@ -79,7 +90,9 @@ could contact a wallet.
 1. Run `npm ci && npm run build` here, or unzip a finished build.
 2. Open `chrome://extensions` and turn on Developer mode.
 3. Choose **Load unpacked** and pick the `dist` folder.
-4. Reload any open tabs.
+4. Agree to what Moonshroud handles in the tab that opens. Until then it refuses
+   every wallet request.
+5. Reload any open tabs.
 
 To try it without a real wallet, run `npm run demo`, then open
 `http://localhost:4173`.

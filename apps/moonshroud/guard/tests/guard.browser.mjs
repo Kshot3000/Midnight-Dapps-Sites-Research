@@ -17,7 +17,7 @@ const SITE = `http://localhost:${PORT}/`;
 const NIGHT = "0".repeat(64);
 const friend = encodeAddress("unshielded", "preview", new Uint8Array(32).fill(5));
 const thief = encodeAddress("unshielded", "preview", new Uint8Array(32).fill(99));
-let server; let context; let profile; let home;
+let server; let context; let profile; let home; let beforeSetup;
 
 before(async () => {
   server = await serveDemo(PORT);
@@ -28,6 +28,20 @@ before(async () => {
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
   home = worker.url().replace("worker.mjs", "");
+  // Before the person agrees, every request is refused and nothing is kept.
+  const early = await context.newPage();
+  await early.goto(SITE);
+  beforeSetup = await early.evaluate(async () => {
+    const refused = await Object.values(window.midnight)[0].connect("preview").catch((e) => e.reason);
+    return { refused, reached: window.walletReceived.length };
+  });
+  await early.close();
+  const setup = await context.newPage();
+  await setup.goto(`${home}dashboard.html#welcome`);
+  beforeSetup.kept = await setup.evaluate(async () => Object.keys(await chrome.storage.local.get(null)));
+  await setup.getByRole("button", { name: "Agree and turn on" }).click();
+  await setup.getByText("Moonshroud is on.").waitFor();
+  await setup.close();
 });
 after(async () => { await context?.close(); server?.close(); await rm(profile, { recursive: true, force: true }); });
 afterEach(async () => {
@@ -72,6 +86,12 @@ const connect = async (page) => {
   await approve("Connect to your wallet");
   assert.deepEqual(await outcome(page), { ok: null });
 };
+
+test("nothing is let through or kept until the person agrees", () => {
+  assert.match(beforeSetup.refused, /not set up yet/);
+  assert.equal(beforeSetup.reached, 0);
+  assert.deepEqual(beforeSetup.kept, []);
+});
 
 for (const how of ["assign", "spread", "define", "define-entry"]) {
   test(`a wallet installed by "${how}" is guarded, and rejecting stops the request`, async () => {

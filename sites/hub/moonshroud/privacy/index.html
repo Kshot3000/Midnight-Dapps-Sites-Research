@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0000fe">
+  <meta name="description" content="What the Moonshroud browser extension reads, what it keeps on your computer, and how to erase it.">
+  <title>Moonshroud privacy policy</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <style>
+    :root { color-scheme: dark; font: 17px/1.6 Outfit, system-ui, sans-serif; background: #0a0a0a; color: #fff; }
+    body { margin: 0; }
+    header { background: #0000fe; padding: 3rem 1.25rem 2.5rem; }
+    header > *, main, footer { max-width: 42rem; margin-inline: auto; }
+    main, footer { padding: 1rem 1.25rem 2rem; }
+    h1 { font-size: 2.2rem; line-height: 1.1; margin: 0 auto .6rem; }
+    header p { margin-block: 0; }
+    h2 { font-size: 1.25rem; margin: 2rem 0 .4rem; }
+    li { margin: .35rem 0; }
+    a { color: inherit; text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    footer { border-top: 1px solid #34343a; color: #b4b4bd; font-size: .9rem; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Moonshroud privacy policy</h1>
+    <p>Moonshroud is a browser extension that shows what a website is asking your Midnight wallet for. Everything it handles stays in your browser. Last updated 25 December 2026.</p>
+  </header>
+  <main>
+    <h2>What it reads</h2>
+    <p>Moonshroud loads on every website, because any website can contact a wallet. It looks only at requests a site makes to a Midnight wallet. It does not read the page’s content or what you type. For each request it reads:</p>
+    <ul>
+      <li>the site’s address and the name of the wallet and network</li>
+      <li>what the site sent, such as a message to sign, a payment or a transaction</li>
+      <li>your wallet’s balances, only when you let the site see them</li>
+    </ul>
+    <p>While a tab is open, it also remembers that tab’s site address and which wallets are present there, so its toolbar button can show whether you are protected. It does not keep a list of sites you visit.</p>
+    <h2>What it keeps, and for how long</h2>
+    <p>These are kept in your browser’s storage for the extension, until you erase them or remove Moonshroud:</p>
+    <ul>
+      <li>sites that asked for your wallet, and what you allowed them</li>
+      <li>the last 500 entries in your activity list</li>
+      <li>addresses you paid and contracts you approved, to spot copies</li>
+      <li>your settings</li>
+    </ul>
+    <p>Waiting requests, open tabs, and balances from the last hour are held only until you close the browser.</p>
+    <p>You can turn off the activity list and the saved addresses in Settings. “Erase everything” removes all of it except the record that you agreed to this. Removing the extension deletes that too.</p>
+    <h2>What it uses this for</h2>
+    <p>Only to check wallet requests, warn you about risky ones, and show you your own history.</p>
+    <h2>What it shares</h2>
+    <p>Nothing. Moonshroud has no server, account, advertising or tracking, and it makes no network requests. We never receive your data, so we cannot sell it, share it or read it. Requests you approve go to your own wallet, which has its own privacy policy.</p>
+    <p>Moonshroud never asks for or handles a recovery phrase, password or private key.</p>
+    <h2>Google’s Limited Use rules</h2>
+    <p>Moonshroud’s use of information complies with the Chrome Web Store User Data Policy, including the Limited Use requirements. It uses data only for the purpose above, does not transfer it to anyone, does not use it for advertising or lending, and no person reads it.</p>
+    <h2>Changes and questions</h2>
+    <p>If what Moonshroud handles changes, this page will change first and the extension will tell you. The code is open, so you can check every statement here. Ask questions through <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/issues">GitHub issues</a>, and do not post personal details there.</p>
+  </main>
+  <footer>
+    <p>Made by <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="../../">More Midnight projects</a></p>
+    <details><summary>Support the project</summary>
+      <p>Cardano (ADA): <code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></p>
+      <p>Midnight (shielded): <code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></p>
+    </details>
+  </footer>
+</body>
+</html>
