@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#0000fe">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Share control of a Midnight contract. Several people each hold a key, and nothing changes until enough of them sign.">
   <title>Keyholders · Midnight Dapps</title>
@@ -13,23 +13,41 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top wrap">
-    <a class="brand" href="https://midnight.kshot.tech/">Midnight Dapps</a>
-    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/keyholders">Source on GitHub</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Keyholders</a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/keyholders">Source</a></nav>
+    </div>
   </header>
 
-  <main class="wrap" id="main" tabindex="-1">
-    <h1>Keyholders</h1>
-    <p class="lead">A Midnight contract can be changed by whoever holds its key. Split that power between several people, so nothing changes until enough of them have read the change and signed it.</p>
+  <main id="main" tabindex="-1">
+    <div id="start">
+      <section class="sky" aria-labelledby="title">
+        <div class="wrap">
+          <div class="words">
+            <h1 id="title">No one changes this contract alone</h1>
+            <p class="lead">Give several people a key to your Midnight contract. A change goes through only when enough of them have read it and signed.</p>
+            <div class="buttons">
+              <button type="button" class="primary" id="practice">Practice with a sample contract</button>
+              <label class="button">Open a proposal<input type="file" id="open-proposal" accept=".json,application/json"></label>
+            </div>
+          </div>
+          <div class="moon" id="hero-moon"></div>
+        </div>
+      </section>
 
-    <section id="start" aria-label="Start">
-      <div class="start-main">
-        <button type="button" class="primary" id="practice">Practice with a sample contract</button>
-        <label class="button">Open a proposal<input type="file" id="open-proposal" accept=".json,application/json"></label>
-      </div>
-      <form id="lookup" novalidate>
-        <h2>Or look up your contract</h2>
-        <div class="fields">
+      <section class="wrap" aria-labelledby="how-title">
+        <h2 id="how-title">How a change happens</h2>
+        <ol class="phases">
+          <li><div class="moon" data-have="0"></div><div><h3>Someone proposes it</h3><p>New code, a circuit to switch off, or different keyholders.</p></div></li>
+          <li><div class="moon" data-have="1"></div><div><h3>The others read and sign</h3><p>Each on their own computer, in plain words, with their own key.</p></div></li>
+          <li><div class="moon" data-have="2"></div><div><h3>It goes through</h3><p>With enough signatures, any wallet can send it.</p></div></li>
+        </ol>
+      </section>
+
+      <section class="wrap" aria-labelledby="lookup-title">
+        <h2 id="lookup-title">Look up your contract</h2>
+        <form id="lookup" class="fields" novalidate>
           <div>
             <label for="network">Test network</label>
             <select id="network">
@@ -47,19 +65,28 @@
             <input id="indexer" type="url" autocomplete="off" spellcheck="false" placeholder="https://">
           </div>
           <button type="submit" class="button">Look up</button>
+        </form>
+      </section>
+    </div>
+
+    <section id="contract" class="sky" aria-labelledby="control" tabindex="-1" hidden>
+      <div class="wrap">
+        <div class="words">
+          <p class="where" id="where"></p>
+          <h1 id="control"></h1>
+          <p class="lead" id="contract-note"></p>
+          <button type="button" class="button" id="leave">Leave this contract</button>
         </div>
-      </form>
+        <div class="moon" id="contract-moon"></div>
+      </div>
     </section>
-    <p class="error" id="error" role="alert" hidden></p>
 
-    <section id="contract" aria-labelledby="control" tabindex="-1" hidden>
-      <p class="where" id="where"></p>
-      <h2 id="control"></h2>
+    <section id="holders" class="wrap" aria-labelledby="holders-title" hidden>
+      <h2 id="holders-title">Keyholders</h2>
       <ul class="seats" id="seats"></ul>
-      <p class="note" id="contract-note"></p>
     </section>
 
-    <section id="propose" aria-labelledby="propose-title" hidden>
+    <section id="propose" class="wrap" aria-labelledby="propose-title" hidden>
       <h2 id="propose-title">Propose a change</h2>
       <p class="note">You can combine these. Nothing happens to the contract until enough keyholders sign.</p>
       <div class="choices">
@@ -90,67 +117,70 @@
       <button type="button" class="primary" id="make">Make the proposal</button>
     </section>
 
-    <section id="proposal" aria-labelledby="proposal-title" tabindex="-1" hidden>
-      <div class="title-row">
-        <h2 id="proposal-title">Proposed change</h2>
-        <button type="button" class="link" id="discard">Close proposal</button>
-      </div>
-      <div id="problems" class="alert stop" hidden><h3>The chain would refuse this</h3><ul></ul></div>
-      <ol id="changes"></ol>
-      <div id="warnings" class="alert" hidden><h3>Think about this first</h3><ul></ul></div>
-      <div id="own-build" class="own" hidden>
-        <label class="button"><span>Compare with your own build</span><input type="file" webkitdirectory multiple></label>
-        <button type="button" class="link" id="sample-own" hidden>Use the sample’s new version</button>
-        <p class="note">Compile the source yourself, then choose that folder. It shows whether the new code is the code you read.</p>
-      </div>
-      <p class="code">Check code <strong id="code"></strong> <span class="note">Everyone should see the same code. Compare it by phone or in person.</span></p>
-
-      <div id="sign" class="step">
-        <h3 id="tally"></h3>
-        <label class="agree"><input type="checkbox" id="agree"> I have read this change and want it</label>
-        <div class="buttons" id="signers"></div>
-        <p class="note" id="sign-note"></p>
-      </div>
-      <div id="pass-on" class="step">
-        <h3>Pass it on</h3>
-        <div class="buttons">
-          <button type="button" class="button" id="save">Save the proposal file</button>
-          <label class="button">Add someone’s signed copy<input type="file" id="add-copy" accept=".json,application/json" multiple></label>
+    <section id="proposal" class="wrap" aria-labelledby="proposal-title" tabindex="-1" hidden>
+      <div class="reading">
+        <div class="title-row">
+          <h2 id="proposal-title">What would change</h2>
+          <button type="button" class="link" id="discard">Close proposal</button>
         </div>
-        <p class="note">Send the file any way you like. It holds no secrets, and editing it voids the signatures.</p>
+        <div id="problems" class="alert stop" hidden><h3>The chain would refuse this</h3><ul></ul></div>
+        <ol id="changes"></ol>
+        <div id="warnings" class="alert" hidden><h3>Think about this first</h3><ul></ul></div>
+        <div id="own-build" class="own" hidden>
+          <label class="button">Compare with your own build<input type="file" webkitdirectory multiple></label>
+          <button type="button" class="link" id="sample-own" hidden>Use the sample’s new version</button>
+          <p class="note">Compile the source yourself, then choose that folder. It shows whether the new code is the code you read.</p>
+        </div>
       </div>
-      <div class="step">
-        <h3>Send it to the chain</h3>
-        <button type="button" class="primary" id="send" disabled></button>
-        <div class="buttons" id="wallets"></div>
-        <p class="note" id="send-note"></p>
+
+      <div class="sheet">
+        <h2 id="tally"></h2>
+        <p class="note" id="sign-note"></p>
+        <label class="agree"><input type="checkbox" id="agree"> I have read this change and want it</label>
+        <div id="sheet-seats"></div>
+        <div class="send">
+          <button type="button" class="primary" id="send" disabled></button>
+          <div class="buttons" id="wallets"></div>
+          <p class="note" id="send-note"></p>
+        </div>
+        <div id="pass-on">
+          <h3>Pass it on</h3>
+          <div class="buttons">
+            <button type="button" class="button" id="save">Save the proposal file</button>
+            <label class="button">Add someone’s signed copy<input type="file" id="add-copy" accept=".json,application/json" multiple></label>
+          </div>
+          <p class="note">The file holds no secrets, and editing it voids the signatures.</p>
+        </div>
+        <div class="code">
+          <h3>Check code</h3>
+          <p id="code"></p>
+          <p class="note">Everyone should see the same code. Compare it by phone or in person.</p>
+        </div>
       </div>
     </section>
 
-    <section id="key" aria-labelledby="key-title">
+    <section id="key" class="wrap" aria-labelledby="key-title">
       <h2 id="key-title">Your key</h2>
       <div id="key-closed">
         <p class="note">To join a contract’s keyholders, make a key and send the others its public half. The secret half stays in the file you save, locked with your passphrase.</p>
         <form id="key-form" novalidate>
+          <fieldset class="tabs">
+            <legend class="visually-hidden">What to do</legend>
+            <label><input type="radio" name="key-action" value="create" checked>Make a new key</label>
+            <label><input type="radio" name="key-action" value="open">Open my key file</label>
+            <label><input type="radio" name="key-action" value="import">Bring in a Midnight.js key</label>
+          </fieldset>
           <div class="fields">
-            <div>
-              <label for="key-action">What to do</label>
-              <select id="key-action">
-                <option value="open">Open my key file</option>
-                <option value="create">Make a new key</option>
-                <option value="import">Bring in a Midnight.js key</option>
-              </select>
-            </div>
-            <div data-key="open"><label for="key-file">Key file</label><input type="file" id="key-file" accept=".json,application/json"></div>
-            <div data-key="import" class="wide" hidden><label for="secret">Signing key</label><input id="secret" type="password" autocomplete="off"></div>
+            <div data-key="open" hidden><label for="key-file">Key file</label><input type="file" id="key-file" accept=".json,application/json"></div>
+            <div data-key="import" hidden><label for="secret">Signing key</label><input id="secret" type="password" autocomplete="off"></div>
             <div><label for="passphrase">Passphrase</label><input id="passphrase" type="password" autocomplete="off"></div>
-            <div data-key="create import" hidden><label for="repeat">Passphrase again</label><input id="repeat" type="password" autocomplete="off"></div>
-            <button type="submit" class="button" id="key-go">Open</button>
+            <div data-key="create import"><label for="repeat">Passphrase again</label><input id="repeat" type="password" autocomplete="off"></div>
+            <button type="submit" class="button" id="key-go">Make and save</button>
           </div>
         </form>
       </div>
       <div id="key-open" hidden>
-        <p>Your public key, for the other keyholders:</p>
+        <p class="note">Your public key, for the other keyholders:</p>
         <p><code id="public-key"></code></p>
         <div class="buttons">
           <button type="button" class="button" data-copy="public-key">Copy</button>
@@ -160,22 +190,26 @@
       </div>
     </section>
 
-    <section id="limits" aria-labelledby="limits-title">
+    <section class="wrap" aria-labelledby="limits-title">
       <h2 id="limits-title">Before you rely on it</h2>
       <p class="note">Keyholders works on test networks only and has had no outside security audit. It believes what the indexer says about a contract, so compare the check code with the others. Whoever can change a contract can still agree to change it badly.</p>
     </section>
   </main>
 
+  <div id="toast" hidden><p id="error" role="alert"></p><button type="button" class="link" id="dismiss">Close</button></div>
+
   <footer id="support">
     <div class="wrap">
       <h2>Support this work</h2>
       <p>If Keyholders is useful to you, tips are welcome.</p>
+      <details><summary>Show tip addresses</summary>
       <dl class="tips">
         <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
         <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
         <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
         <div><dt>USDC (Base)</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
       </dl>
+      </details>
       <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
     </div>
   </footer>

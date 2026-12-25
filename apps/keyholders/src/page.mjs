@@ -1,6 +1,7 @@
 import { BuildError, readBuild } from "../../upgrade-check/src/build.mjs";
 import { ChainError, INDEXERS, fetchState } from "../../upgrade-check/src/chain.mjs";
 import { KeyholdersError } from "./hex.mjs";
+import { drawMoon } from "./moon.mjs";
 import { sampleFiles } from "./sample.mjs";
 import { connectWallet, findWallets, sendWithWallet } from "./wallet.mjs";
 
@@ -33,9 +34,9 @@ function showError(error) {
   // Wallets report refusals as plain objects with a reason.
   const wallet = error?.type === "DAppConnectorAPIError" ? `Your wallet did not go ahead: ${String(error.reason ?? error.code).slice(0, 200)}` : null;
   $("error").textContent = expected ? error.message : wallet ?? "Something went wrong. The browser console has the details.";
-  $("error").hidden = false;
-  $("error").scrollIntoView({ block: "center" });
+  $("toast").hidden = false;
 }
+$("dismiss").addEventListener("click", () => { $("toast").hidden = true; });
 
 let busy = null;
 /** A second press is dropped, so nothing is signed or sent twice. Chosen files wait their turn instead. */
@@ -45,7 +46,7 @@ async function run(work, { wait = false } = {}) {
   let finished;
   busy = new Promise((resolve) => { finished = resolve; });
   document.body.setAttribute("aria-busy", "true");
-  $("error").hidden = true;
+  $("toast").hidden = true;
   try { await work(await load()); } catch (error) { showError(error); } finally {
     busy = null;
     finished();
@@ -95,21 +96,39 @@ function takeContract(lib, next) {
   $("needed").value = Math.min(contract.threshold, Math.max(1, committee.length));
 }
 
-async function showContract(lib, seats = null) {
+const contractMoon = drawMoon($("contract-moon"));
+
+/** With a proposal open, the seats sit beside it and hold the buttons to sign. */
+async function showContract(lib, seats = null, { done = false } = {}) {
   const { describeControl, shortKey, sameKey } = lib;
+  $("start").hidden = true;
+  $("key").hidden = Boolean(source.practice);
   $("where").textContent = source.practice ? "Practice contract, in this browser only" : `${networkName[source.network]} · ${source.address}`;
-  $("control").textContent = describeControl(contract);
+  $("control").textContent = done ? "The contract has changed" : describeControl(contract).replace(/\.$/, "");
   const holders = seats ?? contract.committee.map((member) => ({ key: member, signed: false, you: Boolean(key && sameKey(member, key.publicKey)) }));
-  $("seats").replaceChildren(...holders.map(({ key: member, signed, you }, index) => make("li", { className: signed ? "signed" : "", title: `${member.tag} ${member.value}` },
-    make("i", { ariaHidden: "true" }),
-    make("strong", { textContent: you ? "You" : `Keyholder ${index + 1}` }),
-    make("span", { textContent: signed ? "Signed" : proposal ? "Not signed yet" : shortKey(member) }))));
+  $("seats").replaceChildren(...holders.map(({ key: member, signed, you, sign }, index) => {
+    const seat = make("li", { className: signed ? "signed" : "", title: `${member.tag} ${member.value}` },
+      make("i", { ariaHidden: "true" }),
+      make("div", {}, make("strong", { textContent: you ? "You" : `Keyholder ${index + 1}` }), make("span", { textContent: signed ? "Signed" : proposal ? "Not signed yet" : shortKey(member) })));
+    if (sign && !signed) seat.append(sign(index));
+    return seat;
+  }));
+  $(proposal ? "sheet-seats" : "holders").append($("seats"));
+  $("holders").hidden = Boolean(proposal) || !holders.length;
+  contractMoon({ parts: holders.length, lit: holders.map(({ signed }) => signed || done), need: contract.threshold, full: done });
   $("contract-note").textContent = `${plural(Object.keys(contract.circuits).length, "circuit")}. ${contract.counter ? `Changed ${plural(contract.counter, "time")} since it was deployed.` : "Not changed since it was deployed."}`;
   $("contract").hidden = false;
 }
 
+on("leave", "click", () => {
+  source = contract = proposal = ownBuild = null;
+  for (const id of ["contract", "holders", "propose", "proposal"]) $(id).hidden = true;
+  $("start").hidden = false;
+  $("key").hidden = false;
+  scrollTo(0, 0);
+});
+
 function showProposing(lib) {
-  $("key").hidden = Boolean(source.practice);
   const locked = contract.threshold > contract.committee.length;
   $("propose").hidden = Boolean(proposal) || locked;
   $("sample-build").hidden = !source.practice;
@@ -232,8 +251,20 @@ const fillAlert = (id, texts) => {
 
 async function showProposal(lib) {
   const review = await lib.reviewProposal({ proposal, contract, build: ownBuild, you: key?.publicKey });
-  await showContract(lib, review.holders);
-  $("changes").replaceChildren(...review.changes.map(({ title, lines, match }) => make("li", {}, make("h3", { textContent: title }),
+  const mine = (holder) => (source.practice ? source.people.find(({ publicKey }) => lib.sameKey(publicKey, holder.key)) : holder.you ? key : null);
+  const signButton = (person) => (index) => {
+    const button = make("button", { type: "button", className: "primary", textContent: source.practice ? "Sign" : "Sign with my key" });
+    if (source.practice) button.ariaLabel = `Sign as keyholder ${index + 1}`;
+    button.addEventListener("click", () => run(async () => {
+      if (!$("agree").checked) throw new KeyholdersError("Read the change, then tick the box to say you want it.");
+      proposal = lib.signProposal(proposal, contract, person);
+      await showProposal(lib);
+    }));
+    return button;
+  };
+  await showContract(lib, review.holders.map((holder) => ({ ...holder, sign: !review.problems.length && mine(holder) ? signButton(mine(holder)) : null })));
+  $("changes").replaceChildren(...review.changes.map(({ kind, title, lines, match }) => make("li", { className: kind },
+    make("h3", { textContent: title }),
     ...lines.map((textContent) => make("p", { textContent, className: /build/.test(textContent) ? (match === "yes" ? "yes" : "no") : "" })))));
   fillAlert("problems", review.problems);
   fillAlert("warnings", review.warnings);
@@ -244,20 +275,10 @@ async function showProposal(lib) {
   const missing = Math.max(0, review.need - review.have);
   $("tally").textContent = `${review.have} of ${plural(review.need, "signature")}`;
   $("agree").checked = false;
-  $("sign").querySelector(".agree").hidden = Boolean(review.problems.length);
-  const signers = source.practice ? review.holders.map((holder, index) => ({ ...holder, person: source.people.find(({ publicKey }) => lib.sameKey(publicKey, holder.key)), label: `Sign as keyholder ${index + 1}` })).filter(({ person }) => person)
-    : review.holders.filter(({ you }) => you).slice(0, 1).map((holder) => ({ ...holder, person: key, label: "Sign with my key" }));
-  $("signers").replaceChildren(...signers.map(({ signed, person, label }) => {
-    const button = make("button", { type: "button", className: "button", textContent: label, disabled: signed || Boolean(review.problems.length) });
-    button.addEventListener("click", () => run(async () => {
-      if (!$("agree").checked) throw new KeyholdersError("Read the change, then tick the box to say you want it.");
-      proposal = lib.signProposal(proposal, contract, person);
-      await showProposal(lib);
-    }));
-    return button;
-  }));
-  $("sign-note").textContent = source.practice ? "In real use, each keyholder does this on their own computer."
-    : !key ? "Open your key below to sign." : signers.length ? "" : "Your key is not one of this contract’s keyholders.";
+  const canSign = !review.problems.length && review.holders.some((holder) => !holder.signed && mine(holder));
+  $("proposal").querySelector(".agree").hidden = !canSign;
+  $("sign-note").textContent = source.practice ? "You play all three here. In real use, each keyholder signs on their own computer."
+    : !key ? "Open your key below to sign." : review.holders.some(({ you }) => you) ? "" : "Your key is not one of this contract’s keyholders.";
   $("sign-note").hidden = !$("sign-note").textContent;
   $("pass-on").hidden = Boolean(source.practice);
 
@@ -292,7 +313,7 @@ async function finish(lib) {
   ownBuild = null;
   $("proposal").hidden = true;
   showProposing(lib);
-  await showContract(lib);
+  await showContract(lib, null, { done: true });
   $("contract-note").textContent += " Your change is in.";
   reveal("contract");
 }
@@ -334,12 +355,13 @@ on("send", "click", async (lib) => {
 
 // The holder's own key
 
+const keyAction = () => $("key-form").elements["key-action"].value;
 function syncKeyForm() {
-  const action = $("key-action").value;
+  const action = keyAction();
   for (const field of document.querySelectorAll("[data-key]")) field.hidden = !field.dataset.key.split(" ").includes(action);
   $("key-go").textContent = { open: "Open", create: "Make and save", import: "Save it locked" }[action];
 }
-$("key-action").addEventListener("change", syncKeyForm);
+for (const choice of $("key-form").elements["key-action"]) choice.addEventListener("change", syncKeyForm);
 syncKeyForm();
 
 async function showKey(lib) {
@@ -352,7 +374,7 @@ async function showKey(lib) {
 }
 
 on("key-form", "submit", async (lib) => {
-  const action = $("key-action").value;
+  const action = keyAction();
   const passphrase = $("passphrase").value;
   if (action === "open") {
     const [file] = $("key-file").files;
@@ -387,3 +409,15 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     setTimeout(() => { button.textContent = label; $("copied").textContent = ""; }, 2000);
   });
 }
+
+// The pictures on the first screen: two of three people sign, and the moon clears.
+
+for (const node of document.querySelectorAll(".phases .moon")) {
+  const have = Number(node.dataset.have);
+  drawMoon(node)({ parts: 3, lit: [have > 0, false, have > 1], need: 2 });
+}
+const heroMoon = drawMoon($("hero-moon"));
+const heroSteps = [[false, false, false], [true, false, false], [true, false, true]];
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+heroMoon({ parts: 3, lit: heroSteps[still ? 2 : 0], need: 2 });
+if (!still) for (const step of [1, 2]) setTimeout(() => heroMoon({ parts: 3, lit: heroSteps[step], need: 2 }), step * 900);
