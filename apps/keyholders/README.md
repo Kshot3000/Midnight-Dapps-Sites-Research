@@ -79,7 +79,7 @@ The tests run every change through Midnight's ledger library. The browser tests 
 
 ## Run on a real node
 
-`live/run.mjs` has Midnight.js deploy a contract, hands it to three keyholders, has two of them replace the code of one circuit, and calls the new code. It passed on 2026-12-25 on a private network (node 2.1.300, indexer 4.4.200, proof server 9.0.2, Midnight.js 6.0.0). The node refused the same change with one signature. The fee was paid by Midnight's test wallet kit, through the same wallet interface the page uses. It has not yet run on the public Preview testnet, and the page has not been tried with a released wallet extension.
+`live/run.mjs` has Midnight.js deploy a contract, hands it to three keyholders, has two of them replace the code of one circuit, and calls the new code. On 2026-12-25 it passed on the public Preview testnet, with contract `b35ba0208a4245169c55c5e58b31d91bc85476573eb059f3353dea9fb8f9591d` ([record](live/last-run-preview.json)), and on a private network (node 2.1.300, indexer 4.4.200, proof server 9.0.2, Midnight.js 6.0.0). The same change with one signature did not go through on either. The private node's log gave the reason: too few signatures. The fee was paid by Midnight's test wallet kit, through the same wallet interface the page uses. The page has not been tried with a released wallet extension.
 
 It needs Docker and compactc 0.37.0:
 
@@ -96,7 +96,7 @@ compactc counter-v2.compact managed/v2
 node run.mjs
 ```
 
-For the Preview testnet, set `KEYHOLDERS_NETWORK=preview` and `KEYHOLDERS_SEED_FILE` to a file outside this repository that holds a test wallet's seed.
+For the Preview testnet, set `KEYHOLDERS_NETWORK=preview` and `KEYHOLDERS_SEED_FILE` to a file outside this repository that holds a test wallet's seed. The first sync took 22 minutes.
 
 ## Support
 
