@@ -26,13 +26,27 @@ parent folder is the prototype it grew from.
 
 - It cannot promise that a site is safe. No warning means no check found a
   problem.
-- Wallets and pages share one JavaScript world. A page written to use one
-  wallet's private messaging, instead of `window.midnight`, could go around
-  Moonshroud. The wallet's own prompt still applies.
+- Wallets and pages share one JavaScript world, and a page can copy a wallet's
+  private messages to its extension. Moonshroud stops that for 1AM (6.4.37) and
+  Lace (2.5.3). With another wallet, or after a wallet changes its messages, a
+  page could still go around Moonshroud. The wallet's own prompt still applies.
 - It cannot see inside private payments, judge a contract's code, see what you
   type into a page, or undo a transaction.
-- It has been tested with a practice wallet, **not yet with a released Lace,
-  1AM, Gero or Ctrl wallet**, and it has had no outside security audit.
+- It has had no outside security audit.
+
+## Tested with real wallets
+
+On 25 December 2026 the released 1AM 6.4.37 and Lace 2.5.3 extensions each ran
+beside Moonshroud in Chromium, with a new empty wallet set to Preview.
+
+- **Works in both:** rejecting and approving a connection, status,
+  configuration, the shielded address, signing a message, and handing over the
+  proof service. Messages posted straight to the wallet were stopped.
+- **Works in Lace, unfinished in 1AM:** public address, DUST address and public
+  balances. 1AM received the approved requests but could not sync there.
+- **Not tested:** anything with funds. Neither wallet could reach the network,
+  so no payment, balancing or sending was completed. Transaction history gave
+  no result in either. Gero and Ctrl were not tried.
 
 ## Look
 
@@ -72,6 +86,7 @@ test:browser` installs the build in Chromium and attacks it from a page. Set
 | File | Job |
 | --- | --- |
 | `src/inpage.js` | Runs in the page before its scripts, and wraps each wallet |
+| `src/manifest.json` | Its `key` fixes the extension ID. Chrome runs page scripts in ID order, and Moonshroud must run before the wallets, so a store release has to keep an ID that sorts before theirs |
 | `src/bridge.js` | Relays messages, and refuses if the extension is unreachable |
 | `src/worker.mjs` | Holds permissions and waiting requests, using the site address Chrome reports |
 | `src/review.js` | The approval window |
