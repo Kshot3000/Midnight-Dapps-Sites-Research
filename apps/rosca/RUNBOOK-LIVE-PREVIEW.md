@@ -4,6 +4,13 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
+> **Contract changed 2026-12-25.** The recorded run below used the earlier
+> contract, where the highest revealed seed won, and its runner chose the
+> seeds, so the receivers (slots 1, 0, 2) were known in advance. It shows that
+> rule executing on Preview, not a fair draw. The contract and `live/run.mjs`
+> now use the seed-total ticket draw described in `README.md`. The updated
+> runner has not been run on Preview yet.
+
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 earlier going-live ladder runs (CLAUDE-LIVE-1 through CLAUDE-LIVE-6):
 deploy the ROSCA contract from the shared team Preview wallet, join
@@ -11,12 +18,12 @@ three members, start the circle (capacity 3, contribution 10 units per
 member per round), then run all three rounds to completion — every
 member contributes, a duplicate contribution in round 1 is rejected by
 the contract's nullifier assert, the members commit and reveal draw
-seeds, the draw picks the highest revealed seed among members not yet
-paid, and the drawn receiver claims the pot (30 units) — and read the
+seeds, the draw picks a receiver among members not yet paid, and the drawn receiver claims the pot (30 units) — and read the
 final state back through the Midnight-hosted Preview indexer.
 
-Member secrets and draw seeds/salts are **witnesses**: they never
-appear in a circuit argument, a transaction, or the results file. The
+Member secrets and draw salts are **witnesses**: they never appear in a
+transaction or the results file. Draw seeds are committed privately, then
+put on the ledger by `revealDraw`, by design. The
 acting member's **slot is disclosed by design** (GROK-50 F1) — the
 contribution nullifier is per-round, so the ledger records which slot
 contributed, committed, revealed and claimed, never who the member is.
@@ -47,7 +54,7 @@ generation). Its unshielded address (public, testnet only):
 
 The seed is a testnet-only credential. It lives outside this repository
 and is passed to the runner only as a file path. The seed, the per-run
-member secrets, the draw seeds/salts, and all private witnesses stay in
+member secrets, the draw salts, and all private witnesses stay in
 memory and in the local private-state store — never in git, logs, or
 this runbook.
 
@@ -112,9 +119,10 @@ What the runner does, in order:
    nullifier assert (`Member has already contributed this round`).
    The rejection happens when the circuit executes, so no transaction
    is submitted for it.
-7. Each round: all three members commit a draw seed, then reveal it;
-   the draw picks the highest revealed seed among members not yet
-   paid; the drawn receiver claims the pot (30 units — the three
+7. Each round: every member not yet paid commits a random draw seed,
+   then reveals it; the draw turns the total of the revealed seeds into
+   one ticket per slot and the highest wins; the runner reads the
+   receiver from the indexer; the drawn receiver claims the pot (30 units — the three
    contributions actually recorded that round).
 8. Rounds 2 and 3 repeat step 7 until every member has been paid
    exactly once and the circle completes.
@@ -167,7 +175,8 @@ read-back itself polled the finalized state until the counts and the
 completed flag were observed. Honesty notes, unchanged from the
 contract slice: the contract moves NO tokens — contributions and pots
 are unit records; the acting member's slot is disclosed by design
-while member secrets and draw seeds/salts never land on the ledger;
+while member secrets and draw salts never land on the ledger (draw
+seeds do, when revealed);
 the draw is only as fair as the commit–reveal inputs (last-revealer
 bias stands); a ROSCA is a trust circle, not a bank; role identities
 are circuit-level witnesses under one submitting wallet, not separate

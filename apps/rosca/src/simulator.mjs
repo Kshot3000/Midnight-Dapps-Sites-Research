@@ -16,10 +16,23 @@ const contract = new Contract({
   drawSalt: ({ privateState }) => [privateState, privateState.drawSalt],
 });
 
-export const { organizerKey, memberCommitment, drawCommitment, drawKey, contributionNullifier } =
-  pureCircuits;
+export const {
+  organizerKey,
+  memberCommitment,
+  drawCommitment,
+  drawKey,
+  drawTicket,
+  contributionNullifier,
+} = pureCircuits;
+export const DRAW_WINDOW_SECONDS = 3600;
 
-export async function openSimulator({ circleId, capacity, contributionUnits, organizerSecret }) {
+export async function openSimulator({
+  circleId,
+  capacity,
+  contributionUnits,
+  organizerSecret,
+  drawWindowSeconds = DRAW_WINDOW_SECONDS,
+}) {
   const address = sampleContractAddress();
   const organizer = { organizerSecret };
   const deployed = await contract.initialState(
@@ -28,9 +41,11 @@ export async function openSimulator({ circleId, capacity, contributionUnits, org
     BigInt(capacity),
     BigInt(contributionUnits),
     organizerKey(organizerSecret),
+    BigInt(drawWindowSeconds),
   );
   let state = deployed.currentContractState.data;
   let pending = false;
+  let time = 1_800_000_000; // Simulated block time, in seconds.
 
   function evaluate(circuit, privateState, ...args) {
     const context = createCircuitContext({
@@ -39,6 +54,7 @@ export async function openSimulator({ circleId, capacity, contributionUnits, org
       coinPublicKeyOrZswapState: coinPublicKey,
       contractState: state,
       privateState,
+      time,
     });
     return contract.impureCircuits[circuit](context, ...args);
   }
@@ -73,11 +89,15 @@ export async function openSimulator({ circleId, capacity, contributionUnits, org
     contribute(who, amount) {
       return apply("contribute", who, BigInt(amount));
     },
-    commitDraw(who, draw) {
-      return apply("commitDraw", { ...who, drawSeed: BigInt(draw.seed), drawSalt: draw.salt });
+    now: () => time,
+    advance(seconds) {
+      time += seconds;
     },
-    revealDraw(who, draw) {
-      return apply("revealDraw", { ...who, drawSeed: BigInt(draw.seed), drawSalt: draw.salt });
+    commitDraw(who, draw, now = time) {
+      return apply("commitDraw", { ...who, drawSeed: BigInt(draw.seed), drawSalt: draw.salt }, BigInt(now));
+    },
+    revealDraw(who, draw, now = time) {
+      return apply("revealDraw", { ...who, drawSeed: BigInt(draw.seed), drawSalt: draw.salt }, BigInt(now));
     },
     draw() {
       return apply("draw", {});
@@ -86,6 +106,11 @@ export async function openSimulator({ circleId, capacity, contributionUnits, org
       return apply("claim", who);
     },
     evaluate,
+    // Ledger states are immutable, so tests can return to an earlier one.
+    save: () => state,
+    restore(saved) {
+      state = saved;
+    },
     ledger: () => ledger(state),
   };
 }

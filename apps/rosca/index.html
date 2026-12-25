@@ -55,7 +55,7 @@
 
         <section id="members" class="role-panel" aria-labelledby="members-title" hidden>
           <h2 id="members-title">Join and contribute</h2>
-          <p class="role-intro">Joining records only a commitment — a hash of the member's private secret — in the slot the ledger assigns. Contributing is member-private: the circuit proves membership with the secret and spends a per-round nullifier, so the ledger records that a member contributed this round, never which member. The amount is fixed at 10 units, once per member per round.</p>
+          <p class="role-intro">Joining records only a commitment — a hash of the member's private secret — in the slot the ledger assigns. Contributing checks that secret and spends a per-round nullifier, so nobody can pay twice or pay as someone else. The secret stays private, but on a deployed contract the transaction shows which slot paid. This private contribution ledger is invented for this project: no official example covers it. The amount is fixed at 10 units, once per member per round.</p>
           <fieldset id="members-controls" disabled>
             <div class="actions">
               <button id="join-ada" class="button" type="button">Join as Ada</button>
@@ -71,8 +71,9 @@
 
         <section id="draw" class="role-panel" aria-labelledby="draw-title" hidden>
           <h2 id="draw-title">Draw the round's receiver</h2>
-          <p class="role-intro">The draw is commit–reveal: each member commits a fresh seed, then reveals it (a reveal is a public act; the seed goes on the ledger). The draw scans every slot — already-paid members are skipped, a member who committed but never revealed forfeits this round, and the highest revealed seed wins. Only the drawn receiver can claim, and only if they contributed every round so far; the pot is exactly what was paid in this round.</p>
+          <p class="role-intro">Each member who has paid every round and not yet received a pot commits a secret number, then reveals it. Reveals open only when commits are closed, so nobody can pick a number after seeing another. The numbers are added together and hashed into one ticket per member, and the highest ticket takes the pot. A bigger number does not give a better ticket. This multi-party draw is invented for this project: no official example covers it.</p>
           <fieldset id="draw-controls" disabled>
+            <label class="check"><input id="rig-cy" type="checkbox"> Let Cy try to rig the draw by committing the largest possible number</label>
             <div class="actions">
               <button id="commit-ada" class="button" type="button">Commit draw as Ada</button>
               <button id="commit-bo" class="button" type="button">Commit draw as Bo</button>
@@ -80,11 +81,17 @@
               <button id="reveal-ada" class="button" type="button">Reveal draw as Ada</button>
               <button id="reveal-bo" class="button" type="button">Reveal draw as Bo</button>
               <button id="reveal-cy" class="button" type="button">Reveal draw as Cy</button>
+              <button id="wait-window" class="button" type="button">Wait one hour</button>
               <button id="run-draw" class="button primary" type="button">Run draw</button>
               <button id="claim-pot" class="button primary" type="button">Claim pot</button>
             </div>
           </fieldset>
           <p id="draw-status" class="feedback" role="status"></p>
+          <div id="draw-result" class="draw-result" hidden>
+            <h3>How this draw was decided</h3>
+            <ul id="draw-lines"></ul>
+            <p class="hint">Rebuilt from public ledger data, so any observer can check it.</p>
+          </div>
         </section>
       </div>
 
@@ -107,11 +114,11 @@
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each member's secret, and which member a contribution came from — contributions spend per-round nullifiers, so the ledger records that a member paid, never who. The organizer's secret stays private too.</dd>
+            <dd>Each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>Member commitments by slot, the round counter, contribution counts, revealed draw seeds, each round's receiver slot, and payout totals. Revealing a draw seed is a public act by design.</dd>
+            <dd>Which slot paid each round, member commitments by slot, contribution counts, revealed draw numbers, each round's receiver slot, and payout totals. Hiding which member paid is not built yet.</dd>
             <dt>Honest limits</dt>
-            <dd>There is no trustless on-chain randomness: the draw is only as fair as the commit–reveal inputs, and a member who reveals last can withhold (forfeiting that round's draw). The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Within a circle of three, the anonymity set is only the circle.</dd>
+            <dd>There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in.</dd>
           </dl>
         </section>
       </aside>
