@@ -37,14 +37,18 @@ function showError(error) {
   $("error").scrollIntoView({ block: "center" });
 }
 
-let busy = false;
-async function run(work) {
+let busy = null;
+/** A second press is dropped, so nothing is signed or sent twice. Chosen files wait their turn instead. */
+async function run(work, { wait = false } = {}) {
+  while (wait && busy) await busy;
   if (busy) return;
-  busy = true;
+  let finished;
+  busy = new Promise((resolve) => { finished = resolve; });
   document.body.setAttribute("aria-busy", "true");
   $("error").hidden = true;
   try { await work(await load()); } catch (error) { showError(error); } finally {
-    busy = false;
+    busy = null;
+    finished();
     document.body.removeAttribute("aria-busy");
   }
 }
@@ -55,7 +59,7 @@ function onFiles(input, work) {
   input.addEventListener("change", () => {
     const files = [...input.files];
     input.value = "";
-    if (files.length) run((lib) => work(lib, files));
+    if (files.length) run((lib) => work(lib, files), { wait: true });
   });
 }
 const fromFolder = (files) => files.map((file) => ({ path: file.webkitRelativePath || file.name, size: file.size, bytes: async () => new Uint8Array(await file.arrayBuffer()) }));
