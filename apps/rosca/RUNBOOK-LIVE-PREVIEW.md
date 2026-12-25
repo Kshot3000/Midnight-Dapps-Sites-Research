@@ -8,7 +8,8 @@ this repository — secrets below are placeholders.
 > contract, where the highest revealed seed won, and its runner chose the
 > seeds, so the receivers (slots 1, 0, 2) were known in advance. It shows that
 > rule executing on Preview, not a fair draw. The contract and `live/run.mjs`
-> now use the seed-total ticket draw described in `README.md`. The updated
+> now use the seed-total ticket draw described in `README.md`, and a
+> contribution no longer shows which slot paid (it did in this run). The updated
 > runner has not been run on Preview yet.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the

@@ -28,6 +28,16 @@ async function start() {
     byId("round").textContent = snap.completed ? "Complete" : String(snap.round);
     byId("contributions").textContent = String(snap.contributions);
     byId("receiver").textContent = snap.receiver;
+    byId("payments-empty").hidden = snap.payments.length > 0;
+    byId("payments").replaceChildren(...snap.payments.map((code) => {
+      const item = document.createElement("li");
+      const payment = document.createElement("strong");
+      payment.textContent = simulator.units + " units";
+      const from = document.createElement("span");
+      from.textContent = "from one of the " + snap.joined + " members · code " + code + "…";
+      item.append(payment, from);
+      return item;
+    }));
     byId("paid").textContent = String(snap.paid);
     byId("total-paid").textContent = String(snap.totalPaidOut);
     byId("ada-status").textContent = snap.ada;
@@ -89,7 +99,7 @@ async function start() {
       byId("join-" + name).disabled = true;
     }, label + " joined the circle in the simulated ledger. Only a commitment to the member secret is public — the secret itself is not."));
     byId("contribute-" + name).addEventListener("click", run("members", () => simulator.contribute(name),
-      label + " contributed " + simulator.units + " units. The member secret stays private. On a deployed contract the transaction shows which slot paid."));
+      label + " contributed " + simulator.units + " units. The ledger shows that a member paid, but not that it was " + label + "."));
     byId("commit-" + name).addEventListener("click", run("draw", async () => {
       await (name === "cy" && byId("rig-cy").checked
         ? simulator.commitDraw(name, LARGEST_NUMBER)

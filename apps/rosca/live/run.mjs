@@ -4,8 +4,8 @@
 // Deploys the ROSCA contract to Midnight Preview, joins three members,
 // starts the circle, then runs all three rounds to completion: every
 // member contributes the fixed amount each round (member secrets are
-// witnesses; the contribution nullifier is per-round, and the acting
-// member's SLOT is disclosed by design — see the contract header),
+// witnesses; the contribution nullifier is per-round, and a contribution
+// does not show which slot paid — see the contract header), every member
 // not yet paid commits and reveals a random draw seed, the draw hashes
 // the total of all revealed seeds into one ticket per slot (highest
 // ticket wins), and the drawn receiver claims the
@@ -16,7 +16,8 @@
 // back through the Midnight-hosted Preview indexer.
 //
 // NOT YET RUN with the current contract: the recorded 2026-11-30 run
-// used the earlier one, where the highest seed itself won.
+// used an earlier one, where the highest seed itself won and each
+// contribution showed the slot that paid.
 //
 // Honest limits (from GROK-27 / the contract header): the draw is only
 // as fair as the commit-reveal inputs — there is no trustless on-chain
@@ -88,6 +89,7 @@ import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-pri
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/rosca/contract/index.js';
+import { witnesses } from '../src/witnesses.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -122,17 +124,6 @@ function nonzeroRandom() {
   } while (b.every((x) => x === 0));
   return new Uint8Array(b);
 }
-
-// Witnesses: the same shapes the in-repo simulator uses. Each role call
-// carries only that role's secrets in its own private state; here one
-// wallet holds every role's state for this run.
-const witnesses = {
-  organizerSecret: ({ privateState }) => [privateState, privateState.organizerSecret],
-  memberSecret: ({ privateState }) => [privateState, privateState.memberSecret],
-  memberSlot: ({ privateState }) => [privateState, privateState.memberSlot],
-  drawSeed: ({ privateState }) => [privateState, privateState.drawSeed],
-  drawSalt: ({ privateState }) => [privateState, privateState.drawSalt],
-};
 
 const CompiledRosca = CompiledContract.make('RoscaContract', Contract).pipe(
   CompiledContract.withWitnesses(witnesses),

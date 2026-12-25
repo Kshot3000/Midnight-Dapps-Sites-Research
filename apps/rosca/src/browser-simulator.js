@@ -4,6 +4,7 @@ import {
   dummyContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/rosca/contract/index.js";
+import { witnesses } from "./witnesses.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
@@ -31,13 +32,7 @@ function randomNumber() {
   return crypto.getRandomValues(new BigUint64Array(1))[0];
 }
 
-const contract = new Contract({
-  organizerSecret: ({ privateState }) => [privateState, privateState.organizerSecret],
-  memberSecret: ({ privateState }) => [privateState, privateState.memberSecret],
-  memberSlot: ({ privateState }) => [privateState, privateState.memberSlot],
-  drawSeed: ({ privateState }) => [privateState, privateState.drawSeed],
-  drawSalt: ({ privateState }) => [privateState, privateState.drawSalt],
-});
+const contract = new Contract(witnesses);
 
 export async function openSimulator() {
   const organizerSecret = randomBytes();
@@ -53,6 +48,9 @@ export async function openSimulator() {
   let state = deployed.currentContractState.data;
   let pending = false;
   let time = 1_800_000_000; // Simulated block time, in seconds.
+
+  // One-time codes seen so far this round, read from the public ledger only.
+  let payments = [];
 
   const members = {};
   for (const name of Object.keys(NAMES)) {
@@ -100,8 +98,12 @@ export async function openSimulator() {
     start() {
       return apply("startCircle", { organizerSecret });
     },
-    contribute(name) {
-      return apply("contribute", asMember(name), BigInt(UNITS));
+    async contribute(name) {
+      const before = ledger(state).spentNullifiers;
+      await apply("contribute", asMember(name), BigInt(UNITS));
+      for (const code of ledger(state).spentNullifiers) {
+        if (!before.member(code)) payments.push(Array.from(code.slice(0, 4), (byte) => byte.toString(16).padStart(2, "0")).join(""));
+      }
     },
     async commitDraw(name, number = randomNumber()) {
       const draw = { drawSeed: number, drawSalt: randomBytes() };
@@ -143,6 +145,7 @@ export async function openSimulator() {
     async claim(name) {
       await apply("claim", asMember(name));
       for (const member of Object.values(members)) member.draw = null;
+      payments = [];
     },
     snapshot() {
       const publicState = ledger(state);
@@ -166,6 +169,7 @@ export async function openSimulator() {
         started: publicState.started,
         round,
         contributions,
+        payments: [...payments],
         receiver,
         paid: Number(publicState.paidCount),
         totalPaidOut: Number(publicState.totalPaidOut),

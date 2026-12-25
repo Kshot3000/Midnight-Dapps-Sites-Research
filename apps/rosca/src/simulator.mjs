@@ -4,17 +4,12 @@ import {
   sampleContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/rosca/contract/index.js";
+import { witnesses } from "./witnesses.mjs";
 
 export const MEMBER_CAPACITY = 8;
 const coinPublicKey = "00".repeat(32); // Fixture context, without a wallet.
 
-const contract = new Contract({
-  organizerSecret: ({ privateState }) => [privateState, privateState.organizerSecret],
-  memberSecret: ({ privateState }) => [privateState, privateState.memberSecret],
-  memberSlot: ({ privateState }) => [privateState, privateState.memberSlot],
-  drawSeed: ({ privateState }) => [privateState, privateState.drawSeed],
-  drawSalt: ({ privateState }) => [privateState, privateState.drawSalt],
-});
+const contract = new Contract(witnesses);
 
 export const {
   organizerKey,

@@ -107,7 +107,7 @@ test("the ROSCA surfaces still carry the honesty lines the brief cites, with byt
 test("F1 and F2 stay honest: they are listed exactly while the slot disclosure and highest-seed rule remain", () => {
   const content = brief();
   const contract = read(app + "contract/rosca.compact");
-  const f1Open = contract.includes("const slot = disclose(memberSlot());") && /export circuit contribute[\s\S]*?requireMember\(\)/.test(contract);
+  const f1Open = contract.includes("const slot = disclose(memberSlot());") && contract.match(/^export circuit contribute\([\s\S]*?^}/m)[0].includes("requireMember()");
   assert.equal(/^\| F1 \| High \| `apps\/rosca\/contract\/rosca\.compact:106-113, 136-147`/m.test(content), f1Open);
   const f2Open = contract.includes("seed > best.seed");
   assert.equal(/^\| F2 \| High \| `apps\/rosca\/contract\/rosca\.compact:12-15, 179-198`/m.test(content), f2Open);
