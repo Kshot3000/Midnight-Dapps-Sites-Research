@@ -6,15 +6,27 @@ about:
 
 - **SHARE** — what becomes public: the contract's ledger fields, plus
   every value a circuit explicitly passes through `disclose()`.
-- **PROVE** — what is proven with private inputs: circuits that read
-  witnesses and gate on `assert()`s, so a verifier learns the outcome,
-  not the inputs.
-- **KEEP PRIVATE** — witnesses that never appear inside a `disclose()`
-  call and are never written raw to a ledger field.
+- **PROVE** — circuits with an `assert()` that depends on a private
+  input. It does not judge what the check means.
+- **KEEP PRIVATE** — witnesses whose value was followed through the
+  source and not seen reaching `disclose()`, the ledger or a returned
+  result unprotected.
 
-Plus **warnings** for the two leak shapes a static read can see: a
-witness passed bare to `disclose()`, and a ledger write whose statement
-mentions a witness with no hash / commitment step in between.
+Plus **warnings** where a private value does get there with no hash,
+commitment or comparison on the way:
+
+- `witness-disclosed` — it reaches `disclose()`, directly or through a
+  local variable, tuple, struct, arithmetic, cast or helper circuit.
+- `possible-raw-witness-to-ledger` and `witness-returned` — it reaches
+  the ledger or an exported circuit's result with no `disclose()`. The
+  Compact compiler refuses these, so they only show up in drafts that
+  have not been compiled.
+- `not-followed` — it goes through code the auditor cannot see (such as
+  an imported file) or cannot read. Those witnesses are never listed as
+  private.
+
+A warning is not always a mistake: Silent Gavel publishes its winning
+price by design, and the auditor reports it.
 
 ## Honesty boundary — read this first
 
@@ -22,27 +34,31 @@ This is a **static, heuristic read of the source text**. It does not
 compile the contract (no Compact toolchain is involved), does not run
 any circuit, and does not prove the absence of leaks: off-chain witness
 implementations, side channels, timing and metadata are all outside
-what a source-text read can see. A clean report means exactly "neither
-of the two checked leak shapes was found in this source" — never "this
-dApp is safe". Contracts are labelled by the file they came from; no
-live chain, wallet or network is involved in any way.
+what a source-text read can see. So is guessing: a plain hash of an age
+or a small amount can be guessed, and the auditor counts any hash as
+protection. A clean report means exactly "none of the checked leak
+shapes was found in this source" — never "this dApp is safe". Reports
+are labelled with the name you type; no live chain, wallet or network is
+involved in any way.
 
 ## Slices
 
 **Slice 1 (CLAUDE-AUDIT-1)** — `src/auditor.mjs` is the analyser
 (`auditContract(source, name)` → report object; `formatReport(report)`
-→ the three-bucket markdown). `tests/auditor.test.mjs` covers the
-classification rules on synthetic clean/leaky fixtures and runs the
-auditor against this repo's own shipped contracts (NightAttest,
-NightPass, Silent Gavel) — the credential-secret witnesses must stay
-private in all of them.
+→ the three-bucket markdown). `src/flow.mjs` parses the circuits and
+follows each witness value through them (AUDIT-FLOW-1).
+`tests/auditor.test.mjs` covers the classification rules on synthetic
+fixtures and runs the auditor against ten of this repo's own contracts,
+with the exact warnings expected for each.
 
 **Slice 2 (CLAUDE-AUDIT-2)** — the paste-in web UI: `index.html` +
 `auditor.css` + `auditor-ui.js`, a static page with no build step. It
 imports the same `src/auditor.mjs` the node tests exercise, so the page
 and the tests can never drift apart. Two built-in samples
 (`src/samples.mjs`) load with one click: a credential contract that
-keeps its secrets private, and a leaky one that trips both warnings.
+keeps its secrets private and compiles with Compact 0.36.1, and a leaky
+draft that publishes its secret two ways (the compiler refuses one of
+them and accepts the other).
 Everything runs locally in the browser — the page makes no network
 requests beyond its own static files, and report items are rendered
 with `textContent` only, so pasted source cannot inject markup.

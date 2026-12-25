@@ -5,7 +5,7 @@
 // Report items are rendered with textContent only, so contract source
 // can never inject markup into the report.
 
-import { auditContract } from "./src/auditor.mjs";
+import { auditContract, headline, reportLines } from "./src/auditor.mjs";
 import { CLEAN_SAMPLE, LEAKY_SAMPLE } from "./src/samples.mjs";
 
 const form = document.querySelector("#auditor-form");
@@ -15,11 +15,11 @@ const errorBox = document.querySelector("#form-error");
 const resultsBox = document.querySelector("#results");
 const resultsEmpty = document.querySelector("#results-empty");
 const reportName = document.querySelector("#report-name");
+const verdict = document.querySelector("#verdict");
 
-function fillList(id, items, emptyText) {
+function fillList(id, rows) {
   const list = document.querySelector(id);
   list.replaceChildren();
-  const rows = items.length > 0 ? items : [emptyText];
   for (const text of rows) {
     const li = document.createElement("li");
     li.textContent = text;
@@ -53,19 +53,12 @@ form.addEventListener("submit", (event) => {
   errorBox.hidden = true;
 
   reportName.textContent = report.name;
-  fillList("#share-list", [
-    ...report.share.ledgerFields.map((f) => `Ledger field: ${f}`),
-    ...report.share.disclosedExpressions.map((e) => `Disclosed value: ${e}`),
-  ], "Nothing found: no ledger fields and no disclose() calls.");
-  fillList("#prove-list",
-    report.prove.map((p) => `Circuit ${p.circuit} proves using private input(s): ${p.privateInputs.join(", ")} — the verifier learns the outcome, not the inputs.`),
-    "No circuit gates on a private witness with assert().");
-  fillList("#private-list",
-    report.keepPrivate.map((w) => `Witness: ${w}()`),
-    "No witness stays fully private under this heuristic — see warnings.");
-  fillList("#warning-list",
-    report.warnings.map((w) => `[${w.kind}] ${w.detail}`),
-    "None of the two checked leak shapes (a witness passed bare to disclose(); a raw witness written to a ledger field) was found. This is not a security proof.");
+  verdict.textContent = headline(report);
+  const lines = reportLines(report);
+  fillList("#warning-list", lines.warnings);
+  fillList("#share-list", lines.share);
+  fillList("#prove-list", lines.prove);
+  fillList("#private-list", lines.keepPrivate);
 
   resultsEmpty.hidden = true;
   resultsBox.hidden = false;
