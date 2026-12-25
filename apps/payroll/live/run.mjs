@@ -5,11 +5,11 @@
 // witnesses and never land on the ledger — expiry epoch 1), confirms an
 // above-threshold compensation presentation (90000) is rejected by the
 // contract's threshold assert, presents compensation in-threshold
-// (80000) and tenure (24 months) against fresh challenges, advances the
+// (80000) and tenure (24 months) against fresh requests, advances the
 // epoch past expiry, confirms an expired presentation is rejected, then
 // verifies — by reading the contract state back through the
-// Midnight-hosted Preview indexer — that the accepted challenges and
-// counts match this run and the rejected challenges are absent.
+// Midnight-hosted Preview indexer — that the accepted requests and
+// counts match this run and the rejected requests are absent.
 //
 // A proof shows the issuer ATTESTED the fact — it does not show the
 // underlying payroll record was honest. Disclosure is holder-mediated:
@@ -38,6 +38,9 @@
 // copy with a symlink to this directory's copy —
 //   cd ../node_modules/@midnight-ntwrk && rm -rf compact-runtime &&
 //   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
+//
+// NOT YET RUN in this form: the recorded 2026-11-30 run used the earlier
+// contract, before each answer was bound to the verifier's question.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
@@ -77,6 +80,7 @@ import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-pri
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/payroll/contract/index.js';
+import { createRequest, isAnswered, requestKeyOf } from '../src/verifier-request.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -248,6 +252,7 @@ async function main() {
   const SALARY = 85000n;
   const TENURE = 36n;
   const EXPIRY_EPOCH = 1n;
+  const VERIFIER = 'https://lender.example'; // Made-up verifier.
   const HIGH_THRESHOLD = 90000n;
   const COMP_THRESHOLD = 80000n;
   const TENURE_THRESHOLD = 24n;
@@ -293,26 +298,26 @@ async function main() {
   // An above-threshold compensation presentation (threshold 90000,
   // attested salary 85000) must be rejected by the contract's threshold
   // assert when the circuit executes, so no transaction is submitted
-  // and no challenge is consumed.
-  const highChallenge = nonzeroRandom();
-  results.aboveThresholdChallenge = hex(highChallenge);
+  // and no request is consumed.
+  const highRequest = await createRequest(VERIFIER, 'salary', HIGH_THRESHOLD);
+  results.aboveThresholdRequest = hex(requestKeyOf(highRequest));
   await expectReject('above-threshold presentCompensation', 'aboveThreshold', () =>
-    deployed.callTx.presentCompensation(highChallenge, HIGH_THRESHOLD, EXPIRY_EPOCH), results);
+    deployed.callTx.presentCompensation(highRequest.verifierId, highRequest.threshold, highRequest.nonce, EXPIRY_EPOCH), results);
 
-  const challenge = nonzeroRandom();
-  results.challenge = hex(challenge);
-  const { out: presentTx, ms: presentMs } = await timed('presentCompensation (in-threshold, fresh challenge)', () =>
-    deployed.callTx.presentCompensation(challenge, COMP_THRESHOLD, EXPIRY_EPOCH),
+  const request = await createRequest(VERIFIER, 'salary', COMP_THRESHOLD);
+  results.request = hex(requestKeyOf(request));
+  const { out: presentTx, ms: presentMs } = await timed('presentCompensation (in-threshold, fresh request)', () =>
+    deployed.callTx.presentCompensation(request.verifierId, request.threshold, request.nonce, EXPIRY_EPOCH),
   );
   results.steps.presentCompensationMs = presentMs;
   results.presentTxId = presentTx.public.txId;
   results.presentBlockHeight = String(presentTx.public.blockHeight);
   log(`compensation presented: tx=${results.presentTxId}`);
 
-  const tenureChallenge = nonzeroRandom();
-  results.tenureChallenge = hex(tenureChallenge);
-  const { out: tenureTx, ms: tenureMs } = await timed('presentTenure (in-threshold, fresh challenge)', () =>
-    deployed.callTx.presentTenure(tenureChallenge, TENURE_THRESHOLD, EXPIRY_EPOCH),
+  const tenureRequest = await createRequest(VERIFIER, 'tenure', TENURE_THRESHOLD);
+  results.tenureRequest = hex(requestKeyOf(tenureRequest));
+  const { out: tenureTx, ms: tenureMs } = await timed('presentTenure (in-threshold, fresh request)', () =>
+    deployed.callTx.presentTenure(tenureRequest.verifierId, tenureRequest.threshold, tenureRequest.nonce, EXPIRY_EPOCH),
   );
   results.steps.presentTenureMs = tenureMs;
   results.tenureTxId = tenureTx.public.txId;
@@ -331,14 +336,14 @@ async function main() {
 
   // A presentation after expiry must be rejected by the contract's
   // expiry assert when the circuit executes.
-  const expiredChallenge = nonzeroRandom();
-  results.expiredChallenge = hex(expiredChallenge);
+  const expiredRequest = await createRequest(VERIFIER, 'salary', COMP_THRESHOLD);
+  results.expiredRequest = hex(requestKeyOf(expiredRequest));
   await expectReject('expired presentCompensation', 'expiredPresent', () =>
-    deployed.callTx.presentCompensation(expiredChallenge, COMP_THRESHOLD, EXPIRY_EPOCH), results);
+    deployed.callTx.presentCompensation(expiredRequest.verifierId, expiredRequest.threshold, expiredRequest.nonce, EXPIRY_EPOCH), results);
 
   // Verify through the hosted indexer: the finalized contract state must
-  // show this run's counts, both accepted challenges recorded, and the
-  // two rejected challenges absent.
+  // show this run's counts, both accepted requests recorded, and the
+  // two rejected requests absent.
   const { ms: verifyMs } = await timed('indexer verification', async () => {
     const deadline = Date.now() + 300_000;
     for (;;) {
@@ -352,10 +357,10 @@ async function main() {
           String(state.acceptedCount) === '2' &&
           String(state.epoch) === '2'
         ) {
-          if (!state.acceptedChallenges.member(challenge)) throw new Error('compensation challenge not in indexer contract state');
-          if (!state.acceptedChallenges.member(tenureChallenge)) throw new Error('tenure challenge not in indexer contract state');
-          if (state.acceptedChallenges.member(highChallenge)) throw new Error('rejected above-threshold challenge found in indexer contract state');
-          if (state.acceptedChallenges.member(expiredChallenge)) throw new Error('rejected expired challenge found in indexer contract state');
+          if (!isAnswered(state, request)) throw new Error('compensation request not in indexer contract state');
+          if (!isAnswered(state, tenureRequest)) throw new Error('tenure request not in indexer contract state');
+          if (isAnswered(state, highRequest)) throw new Error('rejected above-threshold request found in indexer contract state');
+          if (isAnswered(state, expiredRequest)) throw new Error('rejected expired request found in indexer contract state');
           const record = state.credentials.member(commitment) ? state.credentials.lookup(commitment) : null;
           if (!record) throw new Error('issued credential not found in indexer contract state');
           if (record.active !== true || String(record.expiresAtEpoch) !== String(EXPIRY_EPOCH)) {

@@ -4,16 +4,24 @@ import {
   dummyContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/payroll/contract/index.js";
+import { createRequest, isAnswered, requestKeyOf } from "./verifier-request.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
-// Fixed simulated setup so the three role panels can share one flow: the
-// verifier's public policies are "attested salary >= 50000" and "attested
-// tenure >= 24 months", and credentials expire at epoch 3 so the issuer's
-// Advance epoch control can walk a session past expiry.
+// Fixed simulated setup so the three role panels can share one flow: a
+// made-up verifier asks either "attested salary >= 50000" or "attested
+// tenure >= 24 months", and credentials are valid through epoch 3 so the
+// issuer's Advance epoch control can walk a session past expiry.
+const VERIFIER = "https://lender.example";
 const MIN_SALARY = 50000n;
 const MIN_TENURE_MONTHS = 24n;
 const EXPIRES_AT_EPOCH = 3n;
+
+// "easier" is a lower minimum that Bob does meet, for the cheating button.
+const QUESTIONS = {
+  salary: { circuit: "presentCompensation", minimum: MIN_SALARY, easier: 40000n },
+  tenure: { circuit: "presentTenure", minimum: MIN_TENURE_MONTHS, easier: 6n },
+};
 
 function randomBytes() {
   let bytes;
@@ -43,10 +51,10 @@ const contract = new Contract({
 // same role separation (each call carries only that role's secrets, and the
 // holder's salary and tenure travel as witnesses, never as arguments). Two
 // demo holders are fixed for the session — Alice (attested salary 85000,
-// tenure 30 months; meets both verifier policies) and Bob (attested salary
+// tenure 30 months; meets both questions) and Bob (attested salary
 // 42000, tenure 8 months; meets neither) — with random secrets per session.
 // The facts live only in this tab's memory; the simulated ledger holds
-// commitments, status records and accepted challenges. No proofs are
+// commitments, status records and accepted request keys. No proofs are
 // generated and nothing leaves this tab.
 export async function openSimulator() {
   const issuerSecret = randomBytes();
@@ -56,7 +64,7 @@ export async function openSimulator() {
   );
   let state = deployed.currentContractState.data;
   let pending = false;
-  let challenge = null;
+  let request = null; // Kept by the verifier. The holder only receives a copy.
 
   const holders = {
     alice: { secret: randomBytes(), salary: 85000n, tenureMonths: 30n },
@@ -92,9 +100,18 @@ export async function openSimulator() {
     holderTenureMonths: holder.tenureMonths,
   });
 
+  // A holder's own software decides what it submits, so it can swap the
+  // question. The verifier's request does not change when it does.
+  function answer(name, fact, threshold) {
+    return apply(QUESTIONS[fact].circuit, asHolder(holders[name]), request.verifierId, threshold, request.nonce, EXPIRES_AT_EPOCH);
+  }
+
+  function requireRequest() {
+    if (!request) throw new Error("The verifier has not made a request yet. Open the Verifier panel and choose New request.");
+  }
+
   return {
-    minSalary: Number(MIN_SALARY),
-    minTenureMonths: Number(MIN_TENURE_MONTHS),
+    verifier: VERIFIER,
     expiresAtEpoch: Number(EXPIRES_AT_EPOCH),
     issue(name) {
       return apply("issue", asIssuer(), commitments[name], EXPIRES_AT_EPOCH);
@@ -105,17 +122,20 @@ export async function openSimulator() {
     advanceEpoch() {
       return apply("advanceEpoch", asIssuer());
     },
-    newChallenge() {
-      challenge = randomBytes();
-      return shortHex(challenge);
+    async newRequest(fact) {
+      request = await createRequest(VERIFIER, fact, QUESTIONS[fact].minimum);
     },
-    presentCompensation(name) {
-      if (!challenge) throw new Error("The verifier has not issued a challenge yet. Open the Verifier panel and choose New challenge.");
-      return apply("presentCompensation", asHolder(holders[name]), challenge, MIN_SALARY, EXPIRES_AT_EPOCH);
+    async present(name) {
+      requireRequest();
+      await answer(name, request.fact, request.threshold);
     },
-    presentTenure(name) {
-      if (!challenge) throw new Error("The verifier has not issued a challenge yet. Open the Verifier panel and choose New challenge.");
-      return apply("presentTenure", asHolder(holders[name]), challenge, MIN_TENURE_MONTHS, EXPIRES_AT_EPOCH);
+    async presentLowerMinimum(name) {
+      requireRequest();
+      await answer(name, request.fact, QUESTIONS[request.fact].easier);
+    },
+    async presentOtherFact(name) {
+      requireRequest();
+      await answer(name, request.fact === "salary" ? "tenure" : "salary", 1n);
     },
     snapshot() {
       const publicState = ledger(state);
@@ -132,7 +152,12 @@ export async function openSimulator() {
         epoch: Number(publicState.epoch),
         alice: status("alice"),
         bob: status("bob"),
-        challenge: challenge ? shortHex(challenge) : "None",
+        request: request && {
+          key: shortHex(requestKeyOf(request)),
+          fact: request.fact,
+          minimum: Number(request.threshold),
+          answered: isAnswered(publicState, request),
+        },
       };
     },
   };

@@ -19,7 +19,7 @@ const contract = new Contract({
   },
 });
 
-export const { credentialCommitment, credentialLeaf, issuerKey } = pureCircuits;
+export const { credentialCommitment, credentialLeaf, issuerKey, salaryRequestKey, tenureRequestKey } = pureCircuits;
 
 export async function openSimulator(issuerDigest) {
   const address = sampleContractAddress();
@@ -73,11 +73,11 @@ export async function openSimulator(issuerDigest) {
     advanceEpoch(secret) {
       return apply("advanceEpoch", asIssuer(secret));
     },
-    presentCompensation(holder, challenge, minSalary, expiresAtEpoch) {
-      return apply("presentCompensation", asHolder(holder), challenge, minSalary, expiresAtEpoch);
+    presentCompensation(holder, { verifierId, threshold, nonce }, expiresAtEpoch) {
+      return apply("presentCompensation", asHolder(holder), verifierId, threshold, nonce, expiresAtEpoch);
     },
-    presentTenure(holder, challenge, minTenureMonths, expiresAtEpoch) {
-      return apply("presentTenure", asHolder(holder), challenge, minTenureMonths, expiresAtEpoch);
+    presentTenure(holder, { verifierId, threshold, nonce }, expiresAtEpoch) {
+      return apply("presentTenure", asHolder(holder), verifierId, threshold, nonce, expiresAtEpoch);
     },
     evaluate,
     ledger: () => ledger(state),
