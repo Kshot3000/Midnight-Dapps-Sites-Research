@@ -308,3 +308,54 @@ for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["p
     }
   });
 }
+
+for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["phone", { width: 390, height: 844 }]]) {
+  test("an unclaimed pot is set aside so the circle moves on, on a " + device, async () => {
+    const page = await browser.newPage({ viewport });
+    try {
+      await page.goto(url);
+      await joinAll(page);
+      await startCircle(page);
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      await role(page, "Members");
+      for (const name of ["Ada", "Bo", "Cy"]) {
+        await click(page, "Contribute as " + name);
+        await message(page, name + " contributed 10 units");
+      }
+      await role(page, "Draw & payout");
+      assert.equal(await button("Set pot aside").isEnabled(), false);
+      await click(page, "Commit draw as Ada");
+      await message(page, "Ada committed a secret number");
+      await click(page, "Wait one hour");
+      await message(page, "One simulated hour has passed");
+      await click(page, "Reveal draw as Ada");
+      await message(page, "Ada revealed their number");
+      await click(page, "Run draw");
+      await message(page, "receiver is Ada");
+      await message(page, "Ada has 60 minutes left to claim");
+      await click(page, "Set pot aside");
+      await message(page, "The receiver still has time to claim");
+      await click(page, "Wait one hour");
+      await message(page, "hour is over");
+      await click(page, "Set pot aside");
+      await message(page, "30 units are set aside for Ada, who can collect them at any time. Round 2 is now open.");
+      assert.equal(await page.locator("#round").textContent(), "2");
+      assert.equal(await page.locator("#set-aside-pots").textContent(), "Ada, 30 units");
+      assert.equal(await page.locator("#ada-status").textContent(), "Pot set aside");
+      assert.equal(await page.locator("#paid").textContent(), "0");
+      assert.equal(await page.locator("#total-paid").textContent(), "0");
+      assert.equal(await button("Commit draw as Ada").isEnabled(), false);
+      assert.equal(await button("Commit draw as Bo").isEnabled(), true);
+      assert.equal(await button("Collect saved pot as Bo").isEnabled(), false);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await screenshot(page, "07-simulated-set-aside-" + device + ".png");
+      await click(page, "Collect saved pot as Ada");
+      await message(page, "Ada collected the 30 units set aside from round 1.");
+      assert.equal(await page.locator("#set-aside-pots").textContent(), "None");
+      assert.equal(await page.locator("#paid").textContent(), "1");
+      assert.equal(await page.locator("#total-paid").textContent(), "30");
+    } finally {
+      await page.close();
+    }
+  });
+}
