@@ -1,6 +1,7 @@
 {
   "name": "midnight-dapps-sites-research",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Midnight dApps, sites and research. Independent builder — not affiliated with the Midnight Foundation or IOG.",
   "scripts": {
     "build:pages": "node scripts/build-idea-pages.mjs",

@@ -23,6 +23,7 @@
   },
   "name": "nightpass-live",
   "private": true,
+  "license": "Apache-2.0",
   "scripts": {
     "run": "node run.mjs"
   },

@@ -20,6 +20,7 @@ Thanks for helping build open tools for the Midnight community. This repo is pub
   Line: "Independent builder — not affiliated with the Midnight Foundation or IOG." — and @kshot9000.
 
 - **No personal information** about any contributor (addresses, phone numbers, personal emails, IDs) in files, commits, or PR text — ever.
+- **Everything here is open source.** Work in this repo is Apache-2.0, and each folder in `projects/` keeps its own open-source license. Set `"license": "Apache-2.0"` in every new `package.json`. Only add someone else's code if its license allows it, and credit it in [NOTICE](NOTICE). `tests/open-source.test.mjs` checks the license files and `package.json` fields.
 - **No secrets, keys, or wallet material** in the repo. Anything needing funds, signing, or accounts is the maintainer's step, not a PR's.
 
 ## Where things live

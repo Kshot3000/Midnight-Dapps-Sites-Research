@@ -59,7 +59,7 @@ The import replaces a project's whole folder, so make changes in the original re
 
 ## Licences
 
-Each project keeps the licence in its own folder. MIT: PlutusShield (its Midnight contracts are Apache-2.0), UMBRA, NIGHT-ERGO, Shade Wallet, Night Messenger, the dashboards and the GrokBot lab. Apache-2.0: the others, except the SHA-256 challenge, whose original has no licence file.
+Each project keeps the licence in its own folder. MIT: PlutusShield (its Midnight contracts are Apache-2.0), UMBRA, NIGHT-ERGO, Shade Wallet, Night Messenger, the dashboards and the GrokBot lab. Apache-2.0: the others, except the SHA-256 challenge. Its original has no licence file, and its notes say it studied other contestants' public entries and follows one of them in its experiments, so it gets a licence only once it is clear which code is mine to license.
 
 ---
 

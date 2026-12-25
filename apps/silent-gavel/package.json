@@ -1,6 +1,7 @@
 {
   "name": "silent-gavel",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "compile": "compact compile +0.36.1 contract/silent-gavel.compact managed/silent-gavel",
