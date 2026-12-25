@@ -30,6 +30,9 @@ jobs:
       - uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8 # v1
         with:
           compact-version: '0.36.1'
+        env:
+          # Read-only. Without it the installer shares GitHub's anonymous rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm ci
       - run: npm run compile
       - run: npm test
