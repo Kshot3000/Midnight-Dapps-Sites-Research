@@ -13,8 +13,21 @@ struct SealedAmount {
   amount: Uint<64>
 }
 
-// Phases: 0 open, 1 funded, 2 delivered, 3 disputed, 4 released, 5 refunded.
-// Released and refunded are terminal and mutually exclusive.
+// How much of the locked amount goes to the freelancer. The rest goes back
+// to the client.
+struct SplitTerms {
+  share: Uint<64>,
+  nonce: Bytes<32>
+}
+
+struct SealedSplit {
+  domain: Bytes<32>,
+  escrow: Bytes<32>,
+  share: Uint<64>
+}
+
+// Phases: 0 open, 1 funded, 2 delivered, 3 disputed, 4 released, 5 refunded,
+// 6 split. Released, refunded and split are terminal and mutually exclusive.
 export sealed ledger escrowId: Bytes<32>;
 export sealed ledger clientDigest: Bytes<32>;
 export sealed ledger freelancerDigest: Bytes<32>;
@@ -27,11 +40,15 @@ export sealed ledger resolveDeadline: Uint<64>;
 export ledger phase: Uint<8>;
 export ledger workDigest: Bytes<32>;
 export ledger disputedFrom: Uint<8>;
+// The open split offer: 0 none, 1 from the client, 2 from the freelancer.
+export ledger splitFrom: Uint<8>;
+export ledger splitDigest: Bytes<32>;
 
 witness clientSecret(): Bytes<32>;
 witness freelancerSecret(): Bytes<32>;
 witness arbiterSecret(): Bytes<32>;
 witness amountOpening(): AmountOpening;
+witness splitTerms(): SplitTerms;
 
 constructor(tag: Bytes<32>, client: Bytes<32>, freelancer: Bytes<32>,
             arbiter: Bytes<32>, amount: Bytes<32>,
@@ -80,6 +97,13 @@ export pure circuit amountCommitment(tag: Bytes<32>, amount: Uint<64>, nonce: By
   );
 }
 
+export pure circuit splitCommitment(tag: Bytes<32>, share: Uint<64>, nonce: Bytes<32>): Bytes<32> {
+  return persistentCommit<SealedSplit>(
+    SealedSplit { domain: pad(32, "escrow:split:v1"), escrow: tag, share: share },
+    nonce
+  );
+}
+
 circuit requireClient(): [] {
   assert(disclose(clientKey(clientSecret()) == clientDigest), "Client authorization required");
 }
@@ -91,6 +115,11 @@ circuit requireFreelancer(): [] {
 circuit requireArbiter(): [] {
   assert(arbiterDigest != default<Bytes<32>>, "This escrow has no arbiter");
   assert(disclose(arbiterKey(arbiterSecret()) == arbiterDigest), "Arbiter authorization required");
+}
+
+circuit clearSplitOffer(): [] {
+  splitFrom = 0;
+  splitDigest = default<Bytes<32>>;
 }
 
 // The client proves the locked amount matches the amount committed at
@@ -114,6 +143,7 @@ export circuit fund(): [] {
 // A dispute opened before delivery does not stop the claim. Otherwise a
 // client could dispute at once, lock the freelancer out and wait for the
 // refund. The escrow stays disputed, now over a claimed delivery.
+// A claim cancels any open split offer: it was made before the work was in.
 export circuit claimDelivery(work: Bytes<32>): [] {
   const disputedBeforeDelivery = phase == 3 && disputedFrom == 1;
   assert(phase == 1 || disputedBeforeDelivery, "Escrow is not funded");
@@ -127,6 +157,7 @@ export circuit claimDelivery(work: Bytes<32>): [] {
   } else {
     phase = 2;
   }
+  clearSplitOffer();
 }
 
 // The client accepts a delivery, or gives in during a dispute. Releasing
@@ -176,6 +207,7 @@ circuit openDispute(): [] {
   }
   disputedFrom = phase;
   phase = 3;
+  clearSplitOffer();
 }
 
 export circuit clientDispute(): [] {
@@ -213,4 +245,74 @@ export circuit settleUndecidedDispute(): [] {
   } else {
     phase = 5;
   }
+}
+
+// Splits close at the deadline that would otherwise settle the escrow, so an
+// old offer cannot take back what a side is already owed.
+circuit requireSplitOpen(): [] {
+  assert(phase == 1 || phase == 2 || phase == 3, "Escrow has nothing to split");
+  if (phase == 1) {
+    assert(blockTimeLt(deliveryDeadline), "Too late to split: the delivery deadline has passed");
+  } else {
+    if (phase == 2) {
+      assert(blockTimeLt(reviewDeadline), "Too late to split: the review deadline has passed");
+    } else {
+      assert(blockTimeLt(resolveDeadline), "Too late to split: the arbiter deadline has passed");
+    }
+  }
+}
+
+// Proves the private share is a real part of the agreed amount, and returns
+// its commitment. Neither the share nor the amount lands on the ledger.
+circuit checkedSplit(): Bytes<32> {
+  const opening = amountOpening();
+  assert(disclose(amountCommitment(escrowId, opening.amount, opening.nonce) == amountDigest),
+    "Amount does not match the committed amount");
+  const terms = splitTerms();
+  assert(disclose(terms.share > 0 && terms.share < opening.amount),
+    "A split must leave both sides something");
+  assert(disclose(terms.nonce != default<Bytes<32>>), "Split nonce must be nonzero");
+  return disclose(splitCommitment(escrowId, terms.share, terms.nonce));
+}
+
+// Either side can offer a split. A new offer replaces the open one, whoever
+// made it. The other side needs the share and its nonce, sent off-chain.
+export circuit clientOfferSplit(): [] {
+  requireSplitOpen();
+  requireClient();
+  splitDigest = checkedSplit();
+  splitFrom = 1;
+}
+
+export circuit freelancerOfferSplit(): [] {
+  requireSplitOpen();
+  requireFreelancer();
+  splitDigest = checkedSplit();
+  splitFrom = 2;
+}
+
+export circuit withdrawSplit(): [] {
+  assert(phase == 1 || phase == 2 || phase == 3, "Escrow has nothing to split");
+  assert(splitFrom != 0, "There is no split offer");
+  if (splitFrom == 1) {
+    requireClient();
+  } else {
+    requireFreelancer();
+  }
+  clearSplitOffer();
+}
+
+// Only the side that did not make the offer can accept it, and only by
+// opening the exact commitment on the ledger. If the offer changed since
+// they last saw it, acceptance fails.
+export circuit acceptSplit(): [] {
+  requireSplitOpen();
+  assert(splitFrom != 0, "There is no split offer");
+  if (splitFrom == 1) {
+    requireFreelancer();
+  } else {
+    requireClient();
+  }
+  assert(checkedSplit() == splitDigest, "These terms do not match the open offer");
+  phase = 6;
 }

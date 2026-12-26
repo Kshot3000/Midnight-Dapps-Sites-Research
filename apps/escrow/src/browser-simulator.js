@@ -15,7 +15,7 @@ function randomBytes() {
   return bytes;
 }
 
-export const PHASE_LABEL = ["Open", "Funded", "Delivered", "Disputed", "Released", "Refunded"];
+export const PHASE_LABEL = ["Open", "Funded", "Delivered", "Disputed", "Released", "Refunded", "Split"];
 const DELIVERY_DEADLINE = 100;
 const REVIEW_DEADLINE = 200;
 const RESOLVE_DEADLINE = 300;
@@ -25,6 +25,7 @@ const contract = new Contract({
   freelancerSecret: ({ privateState }) => [privateState, privateState.freelancerSecret],
   arbiterSecret: ({ privateState }) => [privateState, privateState.arbiterSecret],
   amountOpening: ({ privateState }) => [privateState, privateState.amount],
+  splitTerms: ({ privateState }) => [privateState, privateState.split],
 });
 
 // Plain-words answer to "what happens if nobody does anything?", read from the
@@ -38,18 +39,18 @@ function nextStep(state, time) {
   }
   if (phase === 1) {
     return time < state.deliveryDeadline
-      ? "Refunds from " + state.deliveryDeadline + " unless delivery is claimed or someone disputes. The freelancer can refund sooner."
+      ? "Refunds from " + state.deliveryDeadline + " unless delivery is claimed or someone disputes. The freelancer can refund, or both can agree a split, sooner."
       : "Anyone can trigger the refund. It is too late to dispute.";
   }
   if (phase === 2) {
     return time < state.reviewDeadline
-      ? "Releases from " + state.reviewDeadline + " unless someone disputes. The client can release, or the freelancer refund, sooner."
+      ? "Releases from " + state.reviewDeadline + " unless someone disputes. The client can release, the freelancer refund, or both agree a split, sooner."
       : "Anyone can trigger the release. It is too late to dispute.";
   }
   if (phase === 3) {
     const ending = Number(state.disputedFrom) === 2 ? "release" : "refund";
     return time < state.resolveDeadline
-      ? "The arbiter decides before " + state.resolveDeadline + ". If they do not, it can " + ending + ". Either side can give in sooner."
+      ? "The arbiter decides before " + state.resolveDeadline + ". If they do not, it can " + ending + ". Either side can give in sooner. Both can also agree a split."
       : "The arbiter ran out of time. Anyone can trigger the " + ending + ".";
   }
   return "Finished. Nothing can change it.";
@@ -71,6 +72,11 @@ export async function openSimulator() {
   let arbiterSecret;
   let amount;
   let workDigest;
+  let split; // The latest offer's private terms, as if one side had sent them to the other.
+
+  // The contract checks only that the caller is the side that must act, so
+  // each call passes the secret of the panel it was pressed in and no other.
+  const secretOf = (role) => (role === "client" ? { clientSecret } : { freelancerSecret });
 
   async function apply(circuit, privateState, ...args) {
     if (!state) throw new Error("Create a simulated escrow first.");
@@ -145,6 +151,17 @@ export async function openSimulator() {
     settleUndecidedDispute() {
       return apply("settleUndecidedDispute", {});
     },
+    async offerSplit(role, share) {
+      const terms = { share: BigInt(share), nonce: randomBytes() };
+      await apply(role + "OfferSplit", { ...secretOf(role), amount, split: terms });
+      split = terms;
+    },
+    acceptSplit(role) {
+      return apply("acceptSplit", { ...secretOf(role), amount, split });
+    },
+    withdrawSplit(role) {
+      return apply("withdrawSplit", secretOf(role));
+    },
     advanceTime() {
       if (!state) throw new Error("Create a simulated escrow first.");
       if (time < DELIVERY_DEADLINE) time = DELIVERY_DEADLINE;
@@ -161,9 +178,12 @@ export async function openSimulator() {
           reviewDeadline: REVIEW_DEADLINE,
           resolveDeadline: RESOLVE_DEADLINE,
           next: "Create the escrow to begin.",
+          offerFrom: null,
+          terms: null,
         };
       }
       const publicState = ledger(state);
+      const offerFrom = [null, "client", "freelancer"][Number(publicState.splitFrom)];
       return {
         phase: PHASE_LABEL[Number(publicState.phase)] ?? String(publicState.phase),
         time,
@@ -171,6 +191,9 @@ export async function openSimulator() {
         reviewDeadline: Number(publicState.reviewDeadline),
         resolveDeadline: Number(publicState.resolveDeadline),
         next: nextStep(publicState, time),
+        offerFrom,
+        // Private to the two sides. Never read from the ledger.
+        terms: offerFrom && { freelancer: Number(split.share), client: Number(amount.amount - split.share) },
       };
     },
   };

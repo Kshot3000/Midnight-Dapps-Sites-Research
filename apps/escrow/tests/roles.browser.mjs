@@ -204,6 +204,55 @@ test("either side can end a dispute by giving in, without the arbiter", async ()
   }
 });
 
+test("both sides can agree a split, and the ledger panel never shows the numbers", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(url);
+    await createdFunded(page);
+    await click(page, "Dispute as client");
+    await message(page, "Escrow disputed by the client.");
+    await page.locator("#client-share").fill("500");
+    await click(page, "Offer split");
+    await message(page, "A split must leave both sides something");
+    await page.locator("#client-share").fill("");
+    await click(page, "Offer split");
+    await message(page, "Enter the freelancer's share as a whole number.");
+    await page.locator("#client-share").fill("200");
+    await click(page, "Offer split");
+    await message(page, "Your open offer: 200 to the freelancer, 300 back to the client");
+    assert.equal(await page.getByRole("button", { name: "Accept split" }).count(), 0);
+    await click(page, "Withdraw offer");
+    await message(page, "Offer withdrawn.");
+    assert.equal(await page.locator("#split-offer").textContent(), "None");
+    await click(page, "Offer split");
+    await message(page, "Split offered.");
+
+    // A counter-offer replaces the first one.
+    await role(page, "Freelancer");
+    await message(page, "The client offers: 200 to the freelancer");
+    await page.locator("#freelancer-share").fill("350");
+    await click(page, "Offer split");
+    await message(page, "Your open offer: 350 to the freelancer, 150 back to the client");
+    assert.equal(await page.locator("#split-offer").textContent(), "From the freelancer");
+
+    await role(page, "Client");
+    await message(page, "The freelancer offers: 350 to the freelancer");
+    assert.equal(await page.locator("#client-status").textContent(), "", "the replaced offer's message is gone");
+    await screenshot(page, "08-simulated-split-offer.png");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await screenshot(page, "09-simulated-split-offer-mobile.png");
+    await click(page, "Accept split");
+    await message(page, "Split agreed: 350 to the freelancer, 150 back to the client.");
+    assert.equal(await page.locator("#phase").textContent(), "Split");
+    assert.doesNotMatch(await page.locator(".context").first().textContent(), /350|150/);
+    await click(page, "Release to the freelancer");
+    await message(page, "Escrow has no delivery to accept");
+  } finally {
+    await page.close();
+  }
+});
+
 test("a narrow viewport keeps roles keyboard-accessible and attribution text exact", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
   try {

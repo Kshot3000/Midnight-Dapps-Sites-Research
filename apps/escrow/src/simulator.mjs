@@ -11,11 +11,12 @@ const contract = new Contract({
   freelancerSecret: ({ privateState }) => [privateState, privateState.freelancerSecret],
   arbiterSecret: ({ privateState }) => [privateState, privateState.arbiterSecret],
   amountOpening: ({ privateState }) => [privateState, privateState.amount],
+  splitTerms: ({ privateState }) => [privateState, privateState.split],
 });
 
-export const { amountCommitment, arbiterKey, clientKey, freelancerKey } = pureCircuits;
+export const { amountCommitment, arbiterKey, clientKey, freelancerKey, splitCommitment } = pureCircuits;
 
-export const PHASE = { OPEN: 0n, FUNDED: 1n, DELIVERED: 2n, DISPUTED: 3n, RELEASED: 4n, REFUNDED: 5n };
+export const PHASE = { OPEN: 0n, FUNDED: 1n, DELIVERED: 2n, DISPUTED: 3n, RELEASED: 4n, REFUNDED: 5n, SPLIT: 6n };
 
 export async function openSimulator({ escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline }) {
   const address = sampleContractAddress();
@@ -93,6 +94,25 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     },
     settleUndecidedDispute() {
       return apply("settleUndecidedDispute", {});
+    },
+    // A split needs the caller's secret, the amount opening and the split terms.
+    clientOfferSplit(secret, amount, split) {
+      return apply("clientOfferSplit", { clientSecret: secret, amount, split });
+    },
+    freelancerOfferSplit(secret, amount, split) {
+      return apply("freelancerOfferSplit", { freelancerSecret: secret, amount, split });
+    },
+    clientWithdrawSplit(secret) {
+      return apply("withdrawSplit", asClient({ secret }));
+    },
+    freelancerWithdrawSplit(secret) {
+      return apply("withdrawSplit", asFreelancer({ secret }));
+    },
+    clientAcceptSplit(secret, amount, split) {
+      return apply("acceptSplit", { clientSecret: secret, amount, split });
+    },
+    freelancerAcceptSplit(secret, amount, split) {
+      return apply("acceptSplit", { freelancerSecret: secret, amount, split });
     },
     evaluate,
     ledger: () => ledger(state),

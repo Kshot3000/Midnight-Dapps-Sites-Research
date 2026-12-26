@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PHASE, amountCommitment, arbiterKey, clientKey, freelancerKey, openSimulator } from "../src/simulator.mjs";
+import { PHASE, amountCommitment, arbiterKey, clientKey, freelancerKey, openSimulator, splitCommitment } from "../src/simulator.mjs";
 
 const bytes = (fill) => new Uint8Array(32).fill(fill);
 const escrowId = bytes(1);
@@ -272,4 +272,140 @@ test("the freelancer can hand the job back without a dispute or an arbiter", asy
   const claimed = await delivered();
   await claimed.freelancerRefund(freelancerSecret);
   assert.equal(claimed.ledger().phase, PHASE.REFUNDED);
+});
+
+const split = { share: 300n, nonce: bytes(77) };
+const other = { share: 200n, nonce: bytes(78) };
+
+async function disputed() {
+  const sim = await delivered();
+  await sim.clientDispute(clientSecret);
+  return sim;
+}
+
+test("each side can offer a split and only the other side can accept it", async () => {
+  for (const start of [funded, delivered, disputed]) {
+    const fromClient = await start();
+    await assert.rejects(fromClient.freelancerAcceptSplit(freelancerSecret, amount, split), /no split offer/);
+    for (const secret of [freelancerSecret, arbiterSecret, strangerSecret]) {
+      await assert.rejects(fromClient.clientOfferSplit(secret, amount, split), /Client authorization/);
+    }
+    await fromClient.clientOfferSplit(clientSecret, amount, split);
+    assert.equal(fromClient.ledger().splitFrom, 1n);
+    for (const secret of [clientSecret, arbiterSecret, strangerSecret]) {
+      await assert.rejects(fromClient.freelancerAcceptSplit(secret, amount, split), /Freelancer authorization/);
+    }
+    await fromClient.freelancerAcceptSplit(freelancerSecret, amount, split);
+    assert.equal(fromClient.ledger().phase, PHASE.SPLIT);
+
+    const fromFreelancer = await start();
+    for (const secret of [clientSecret, arbiterSecret, strangerSecret]) {
+      await assert.rejects(fromFreelancer.freelancerOfferSplit(secret, amount, split), /Freelancer authorization/);
+    }
+    await fromFreelancer.freelancerOfferSplit(freelancerSecret, amount, split);
+    assert.equal(fromFreelancer.ledger().splitFrom, 2n);
+    for (const secret of [freelancerSecret, arbiterSecret, strangerSecret]) {
+      await assert.rejects(fromFreelancer.clientAcceptSplit(secret, amount, split), /Client authorization/);
+    }
+    await fromFreelancer.clientAcceptSplit(clientSecret, amount, split);
+    assert.equal(fromFreelancer.ledger().phase, PHASE.SPLIT);
+  }
+});
+
+test("a split must be a real part of the agreed amount, and only the exact offer can be accepted", async () => {
+  const sim = await disputed();
+  for (const share of [0n, 500n, 501n, 2n ** 64n - 1n]) {
+    await assert.rejects(sim.clientOfferSplit(clientSecret, amount, { ...split, share }), /leave both sides something/);
+  }
+  await assert.rejects(sim.clientOfferSplit(clientSecret, amount, { ...split, nonce: bytes(0) }), /nonce must be nonzero/);
+  await assert.rejects(sim.clientOfferSplit(clientSecret, { ...amount, amount: 900n }, split), /committed amount/);
+  assert.equal(sim.ledger().splitFrom, 0n);
+  await sim.clientOfferSplit(clientSecret, amount, split);
+  await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, amount, { ...split, share: 301n }), /do not match the open offer/);
+  await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, amount, { ...split, nonce: bytes(79) }), /do not match the open offer/);
+  await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, { ...amount, amount: 501n }, split), /committed amount/);
+  assert.equal(sim.ledger().phase, PHASE.DISPUTED);
+  for (const share of [1n, 499n]) {
+    await sim.clientOfferSplit(clientSecret, amount, { ...split, share });
+  }
+});
+
+test("an offer that was replaced, withdrawn or overtaken by events cannot be accepted", async () => {
+  const replaced = await delivered();
+  await replaced.clientOfferSplit(clientSecret, amount, split);
+  await replaced.clientOfferSplit(clientSecret, amount, other);
+  await assert.rejects(replaced.freelancerAcceptSplit(freelancerSecret, amount, split), /do not match the open offer/);
+  await replaced.freelancerOfferSplit(freelancerSecret, amount, split);
+  await assert.rejects(replaced.clientAcceptSplit(freelancerSecret, amount, split), /Client authorization/);
+  assert.equal(replaced.ledger().phase, PHASE.DELIVERED);
+  await assert.rejects(replaced.freelancerWithdrawSplit(clientSecret), /Freelancer authorization/);
+  await assert.rejects(replaced.freelancerWithdrawSplit(strangerSecret), /Freelancer authorization/);
+  await replaced.freelancerWithdrawSplit(freelancerSecret);
+  await assert.rejects(replaced.clientAcceptSplit(clientSecret, amount, split), /no split offer/);
+  await assert.rejects(replaced.freelancerWithdrawSplit(freelancerSecret), /no split offer/);
+
+  // The freelancer offers a cheap way out, then delivers after all.
+  const claimed = await funded();
+  await claimed.freelancerOfferSplit(freelancerSecret, amount, other);
+  await claimed.claimDelivery(freelancerSecret, workDigest);
+  await assert.rejects(claimed.clientAcceptSplit(clientSecret, amount, other), /no split offer/);
+
+  await claimed.freelancerOfferSplit(freelancerSecret, amount, other);
+  await claimed.freelancerDispute(freelancerSecret);
+  await assert.rejects(claimed.clientAcceptSplit(clientSecret, amount, other), /no split offer/);
+
+  const early = await funded();
+  await early.clientDispute(clientSecret);
+  await early.freelancerOfferSplit(freelancerSecret, amount, other);
+  await early.claimDelivery(freelancerSecret, workDigest);
+  await assert.rejects(early.clientAcceptSplit(clientSecret, amount, other), /no split offer/);
+});
+
+test("splits close exactly when the escrow could settle on its own, and the old endings still work", async () => {
+  for (const [start, end, settle, phase] of [
+    [funded, deliveryEnd, "refundIfExpired", PHASE.REFUNDED],
+    [delivered, reviewEnd, "releaseAfterReview", PHASE.RELEASED],
+    [disputed, resolveEnd, "settleUndecidedDispute", PHASE.RELEASED],
+  ]) {
+    const late = await start();
+    await late.freelancerOfferSplit(freelancerSecret, amount, split);
+    late.advanceTo(end);
+    await assert.rejects(late.clientAcceptSplit(clientSecret, amount, split), /Too late to split/);
+    await assert.rejects(late.clientOfferSplit(clientSecret, amount, split), /Too late to split/);
+    await late[settle]();
+    assert.equal(late.ledger().phase, phase);
+    await assert.rejects(late.clientAcceptSplit(clientSecret, amount, split), /nothing to split/);
+
+    const inTime = await start();
+    await inTime.freelancerOfferSplit(freelancerSecret, amount, split);
+    inTime.advanceTo(end - 1);
+    await inTime.clientAcceptSplit(clientSecret, amount, split);
+    assert.equal(inTime.ledger().phase, PHASE.SPLIT);
+  }
+});
+
+test("a split is final, needs a funded escrow, works with no arbiter and stays private", async () => {
+  const sim = await openSimulator({ ...options, arbiterDigest: bytes(0) });
+  const split = { share: 317n, nonce: bytes(77) }; // Neither part equals a public deadline.
+  await assert.rejects(sim.clientOfferSplit(clientSecret, amount, split), /nothing to split/);
+  await sim.fund(clientSecret, amount);
+  await sim.clientOfferSplit(clientSecret, amount, split);
+  await sim.freelancerAcceptSplit(freelancerSecret, amount, split);
+  const state = sim.ledger();
+  assert.deepEqual(state.splitDigest, splitCommitment(escrowId, split.share, split.nonce));
+  assert.notDeepEqual(splitCommitment(bytes(9), split.share, split.nonce), state.splitDigest);
+  for (const value of Object.values(state)) {
+    assert.notEqual(value, split.share);
+    assert.notEqual(value, amount.amount - split.share);
+    assert.notDeepEqual(value, split.nonce);
+  }
+  sim.advanceTo(resolveEnd);
+  await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
+  await assert.rejects(sim.freelancerRefund(freelancerSecret), /nothing to refund/);
+  await assert.rejects(sim.refundIfExpired(), /not funded/);
+  await assert.rejects(sim.releaseAfterReview(), /no delivery under review/);
+  await assert.rejects(sim.settleUndecidedDispute(), /not disputed/);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, workDigest), /not funded/);
+  await assert.rejects(sim.clientDispute(clientSecret), /Only a funded or delivered/);
+  await assert.rejects(sim.clientWithdrawSplit(clientSecret), /nothing to split/);
 });
