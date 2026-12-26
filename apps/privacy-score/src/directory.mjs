@@ -56,15 +56,15 @@ export const DIRECTORY = [
     name: "NightAttest",
     appPath: "apps/nightattest",
     evidence: "apps/nightattest/README.md",
-    network: "Preview testnet",
+    network: "local simulator",
     summary:
-      "Workshop-pass credentials: the browser slice is a simulator (no proof bytes, no wallet, no transactions), and the same contract completed a verified live run on Preview (testnet) on 2026-11-28. The issuer's eligibility check happens off-chain, before registration.",
+      "Workshop-pass credentials: the browser slice is a simulator (no proof bytes, no wallet, no transactions), and an earlier version of the contract completed a verified live run on Preview (testnet) on 2026-11-28; the current one, whose answers count only for the site that asked, has not been deployed. The issuer's eligibility check happens off-chain, before registration.",
     shares: [
       { item: "credential commitment, its slot and whether it is active or revoked (the commitment is an opaque hash on-ledger)", sensitive: false },
-      { item: "accepted challenge after a successful presentation", sensitive: false },
+      { item: "a hash of the site and its challenge after a successful presentation", sensitive: false },
     ],
     proves: ["the holder controls an active, unrevoked credential — nothing about the holder or the credential's contents"],
-    keepsPrivate: ["holder secret", "which commitment is being presented", "Merkle path"],
+    keepsPrivate: ["holder secret", "which commitment is being presented", "Merkle path", "which site asked, and its challenge"],
     collectsOffChain: ["the holder's eligibility evidence — checked by the issuer off-chain before registration"],
   },
   {
@@ -85,7 +85,7 @@ export const DIRECTORY = [
     name: "Silent Gavel",
     appPath: "apps/silent-gavel",
     evidence: "apps/silent-gavel/README.md",
-    network: "Preview testnet",
+    network: "local simulator",
     summary:
       "Sealed-bid auction: the browser version is a simulator (no proofs, no wallet, no assets moved), and an earlier version of the contract completed a verified live run on Preview (testnet) on 2026-11-29. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
     shares: [

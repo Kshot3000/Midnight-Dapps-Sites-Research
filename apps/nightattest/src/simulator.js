@@ -1,5 +1,6 @@
 import { createCircuitContext, createConstructorContext, dummyContractAddress } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/nightattest/contract/index.js";
+import { createRequest, isAnswered, verifierIdFor } from "./verifier-request.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 const hex32 = /^[0-9a-f]{64}$/i;
@@ -40,11 +41,10 @@ export async function openSimulator() {
   );
   let state = deployment.currentContractState.data;
   let holderSecret;
-  let currentChallenge;
+  let currentRequest; // Kept by the verifying site; only its challenge is handed over.
   let pending = false;
-  const issuedChallenges = new Set();
 
-  async function call(circuit, value, privateState) {
+  async function call(circuit, args, privateState) {
     if (pending) throw new Error("Wait for the current circuit call to finish.");
     pending = true;
     try {
@@ -55,7 +55,7 @@ export async function openSimulator() {
         contractState: state,
         privateState,
       });
-      const result = await contract.impureCircuits[circuit](context, fromHex(value));
+      const result = await contract.impureCircuits[circuit](context, ...args);
       state = result.context.callContext.currentQueryContext.state;
     } finally {
       pending = false;
@@ -67,30 +67,28 @@ export async function openSimulator() {
       holderSecret = randomBytes();
       return toHex(pureCircuits.credentialCommitment(holderSecret));
     },
-    register(commitment) {
-      return call("issue", commitment, { issuerSecret });
+    async register(commitment) {
+      return call("issue", [fromHex(commitment)], { issuerSecret });
     },
-    revoke(commitment) {
-      return call("revoke", commitment, { issuerSecret });
+    async revoke(commitment) {
+      return call("revoke", [fromHex(commitment)], { issuerSecret });
     },
-    issueChallenge() {
-      do {
-        currentChallenge = toHex(randomBytes());
-      } while (issuedChallenges.has(currentChallenge));
-      issuedChallenges.add(currentChallenge);
-      return currentChallenge;
+    async issueChallenge(site) {
+      currentRequest = await createRequest(site);
+      return toHex(currentRequest.challenge);
     },
-    async present(challenge) {
+    // site is the address the holder is really on, whoever wrote the challenge.
+    async present(challenge, site) {
       if (!holderSecret) throw new Error("Create a simulated pass before presenting.");
       const normalized = challenge.toLowerCase();
-      if (!currentChallenge || normalized !== currentChallenge) {
+      if (!currentRequest || normalized !== toHex(currentRequest.challenge)) {
         throw new Error("Use the verifier’s current simulated challenge.");
       }
-      await call("present", normalized, { holderSecret });
+      await call("present", [fromHex(normalized), await verifierIdFor(site)], { holderSecret });
     },
     checkChallenge() {
-      if (!currentChallenge) throw new Error("Issue a simulated challenge before checking it.");
-      return ledger(state).acceptedChallenges.member(fromHex(currentChallenge));
+      if (!currentRequest) throw new Error("Issue a simulated challenge before checking it.");
+      return isAnswered(ledger(state), currentRequest);
     },
     snapshot() {
       const publicState = ledger(state);
