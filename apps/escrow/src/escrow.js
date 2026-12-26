@@ -21,6 +21,7 @@ async function start() {
   const { openSimulator } = await import("./browser-simulator.js");
   const simulator = await openSimulator();
   let busy = false;
+  let endedDispute = false;
 
   function updateLedger() {
     const snap = simulator.snapshot();
@@ -58,8 +59,11 @@ async function start() {
 
   byId("fund").addEventListener("click", run("client", () => simulator.fund(),
     "Escrow funded in the simulated ledger. The locked amount stays off-ledger — only its commitment is public."));
-  byId("accept-release").addEventListener("click", run("client", () => simulator.acceptRelease(),
-    "Delivery accepted. Escrow released in the simulated ledger — it can no longer be refunded."));
+  byId("accept-release").addEventListener("click", run("client", async () => {
+    endedDispute = simulator.snapshot().phase === "Disputed";
+    await simulator.acceptRelease();
+  }, () => (endedDispute ? "You gave in and ended the dispute." : "Delivery accepted.")
+    + " Escrow released in the simulated ledger — it can no longer be refunded."));
   byId("client-dispute").addEventListener("click", run("client", () => simulator.clientDispute(),
     "Escrow disputed by the client. The arbiter has until the arbiter deadline to decide."));
   byId("refund-expired").addEventListener("click", run("client", () => simulator.refundIfExpired(),
@@ -76,6 +80,12 @@ async function start() {
     "Delivery claimed in the simulated ledger. Only the work commitment is public — the contract did not verify the work."));
   byId("freelancer-dispute").addEventListener("click", run("freelancer", () => simulator.freelancerDispute(),
     "Escrow disputed by the freelancer. The arbiter has until the arbiter deadline to decide."));
+
+  byId("freelancer-refund").addEventListener("click", run("freelancer", async () => {
+    endedDispute = simulator.snapshot().phase === "Disputed";
+    await simulator.freelancerRefund();
+  }, () => (endedDispute ? "You gave in and ended the dispute." : "You handed the job back.")
+    + " Escrow refunded in the simulated ledger — it can no longer be released."));
 
   byId("resolve-release").addEventListener("click", run("arbiter", () => simulator.resolveDispute(true),
     "Dispute resolved to release in the simulated ledger."));

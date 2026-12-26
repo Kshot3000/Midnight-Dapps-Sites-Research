@@ -8,7 +8,7 @@
 
 Method: the GROK-10 / GROK-14 / GROK-26 / GROK-38 method ([`blackbox-qa.md`](blackbox-qa.md), [`dust-planner-qa.md`](dust-planner-qa.md)) — every claim and label checked against the code it rests on, with `file:line` evidence. This is a read-only audit: I did not change `apps/escrow/`, `sites/`, `scripts/`, `apps/idea-lab/` or `ideas/`. Every fix below is a **proposal only**.
 
-**Circuit names, noted rather than assumed.** The packet's shorthand (create / fund / claim / release / refund / dispute / resolve) maps onto the code as: the constructor (create), `fund`, `claimDelivery`, `acceptRelease` + `releaseAfterReview` (release), `refundIfExpired` (refund), `clientDispute` + `freelancerDispute` (dispute) and `resolveDispute` — 8 impure circuits, matching the compiler's count — plus 4 exported pure circuits (`clientKey`, `freelancerKey`, `arbiterKey`, `amountCommitment`). The README uses the code's names; no surface invents a circuit that does not exist.
+**Circuit names, noted rather than assumed.** The packet's shorthand (create / fund / claim / release / refund / dispute / resolve) maps onto the code as: the constructor (create), `fund`, `claimDelivery`, `acceptRelease` + `releaseAfterReview` (release), `refundIfExpired` (refund), `clientDispute` + `freelancerDispute` (dispute) and `resolveDispute` — 8 impure circuits, matching the compiler's count — plus 4 exported pure circuits (`clientKey`, `freelancerKey`, `arbiterKey`, `amountCommitment`). The README uses the code's names; no surface invents a circuit that does not exist. (Added after this audit, both 2026-12-26: `settleUndecidedDispute` and `freelancerRefund`; `acceptRelease` now also ends a dispute.)
 
 ## Summary
 

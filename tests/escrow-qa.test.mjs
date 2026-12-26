@@ -47,8 +47,9 @@ test("the brief names every exported circuit in the compiled contract and nothin
   const content = brief();
   const impure = [...contract().matchAll(/^export circuit (\w+)/gm)].map((m) => m[1]);
   const pure = [...contract().matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
-  // The brief audited 8; settleUndecidedDispute was added later to fix its F2.
-  assert.equal(impure.length, 9);
+  // The brief audited 8; settleUndecidedDispute was added later to fix its F2, then
+  // freelancerRefund so a dispute can end without the arbiter.
+  assert.equal(impure.length, 10);
   assert.equal(pure.length, 4);
   for (const name of [...impure, ...pure]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("8 impure circuits"));
