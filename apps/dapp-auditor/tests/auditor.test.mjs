@@ -234,7 +234,7 @@ for (const [path, secrets, expected] of [
   ["payroll/contract/payroll", ["holderSecret", "holderSalary"], []],
   ["veil-vote/contract/veil-vote", ["secretKey"], []],
   ["rosca/contract/rosca", ["memberSecret"], ["witness-disclosed:memberSlot:requireMember", "witness-disclosed:drawSeed:revealDraw"]],
-  ["silent-gavel/contract/silent-gavel", ["bidOpening"], ["witness-disclosed:bidOpening:revealBid", "witness-disclosed:openedBids:finalize"]],
+  ["silent-gavel/contract/silent-gavel", ["reserveOpening", "handoffScalar"], ["witness-disclosed:bidOpening:revealBid", "witness-disclosed:openedBids:finalize"]],
 ]) {
   test(`${path.split("/")[0]}: read in full, with exactly the expected warnings`, async () => {
     const src = await readFile(new URL(`../../${path}.compact`, import.meta.url), "utf8");
