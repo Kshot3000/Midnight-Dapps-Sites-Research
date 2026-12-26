@@ -1,4 +1,4 @@
-import { Phase, Vote, openSimulator, voterKey } from "./simulator.mjs";
+import { Phase, Vote, decodeOpening, encodeOpening, openSimulator, voterKey } from "./simulator.mjs";
 
 const castDeadline = 60;
 const countDeadline = 120;
@@ -46,8 +46,8 @@ function renderOrganizer(phase, state) {
       plural(Number(state.enrolled), "voter") + " on the list. Opening the vote freezes the list for good.",
       "Open voting",
     ],
-    voting: ["Switch to Voter to cast ballots. You can’t read them, and neither can anyone else.", "Close voting"],
-    counting: ["Voters now open their own ballots. You can’t open one for them without their secret.", "End counting"],
+    voting: ["Switch to Voter to cast ballots. Only a voter, or someone with their opening code, can read a sealed ballot.", "Close voting"],
+    counting: ["Voters now open their own ballots. You can’t open one for them without their secret or opening code.", "End counting"],
     ended: ["Counting is over. Any ballot still sealed was not counted.", "Start again"],
   }[phase];
   get("manage-text").textContent = text;
@@ -59,26 +59,45 @@ function renderVoter(phase, state) {
   get("voter-desk").hidden = phase === "setup";
   if (phase === "setup") return;
   const voter = election.voters[who.value];
-  const marker = election.sim.openingFor(voter.secret, Vote.YES).marker;
-  const hasVoted = state.ballots.member(marker);
-  const isCounted = state.counted.member(marker);
+  const opening = election.sim.findOpening(voter.secret);
+  const hasVoted = opening !== null;
+  const isCounted = hasVoted && state.counted.member(opening.marker);
   get("cast-form").hidden = phase !== "voting";
   get("cast").textContent = hasVoted ? "Try to vote again" : "Seal and cast my vote";
   get("open-ballot").hidden = phase !== "counting" || !hasVoted || isCounted;
   get("receipt").hidden = !hasVoted;
+  get("share").hidden = !hasVoted || isCounted || phase === "ended";
   get("voter-text").textContent =
     phase === "enrolled" ? "Voting has not opened yet."
       : isCounted ? "Your ballot is open and counted."
-        : phase === "voting" && hasVoted ? "Your sealed ballot is in. Come back after voting closes to open it."
+        : phase === "voting" && hasVoted ? "Your sealed ballot is in. After voting closes, open it yourself or have a helper open it."
           : phase === "voting" && !voter.enrolled ? "You are not on the voter list. Try to vote anyway and see what the contract does."
             : phase === "voting" ? "Only a sealed version of your vote leaves your device."
               : !hasVoted ? "You did not cast a ballot."
                 : phase === "counting" ? "Open your ballot so it counts. This makes the vote public, but not your name."
                   : "Your ballot was never opened, so it was not counted.";
   if (hasVoted) {
-    get("receipt-vote").textContent = "You voted " + voteNames[voter.vote];
-    get("receipt-marker").textContent = short(marker);
+    get("receipt-vote").textContent = "You voted " + voteNames[opening.vote];
+    get("receipt-marker").textContent = short(opening.marker);
   }
+  get("code").value = hasVoted ? encodeOpening(opening) : "";
+}
+
+function renderHelper(phase) {
+  get("helper-form").hidden = phase === "setup" || phase === "ended";
+  get("helper-text").textContent = {
+    setup: "The organizer has to create the vote first.",
+    enrolled: "Voting has not opened yet, so there are no ballots to open.",
+    voting: "A voter who can’t come back can give you their opening code. Keep it private: it shows their vote. The contract won’t open the ballot until voting closes.",
+    counting: "Paste the code a voter gave you. The contract checks it against their sealed ballot, so you can’t change the vote.",
+    ended: "Counting is over. No more ballots can be opened.",
+  }[phase];
+}
+
+// The vote is a public argument of the count call, so observers see it.
+async function openBallot(opening) {
+  await election.sim.count(opening);
+  election.published.set(hex(opening.marker), opening.vote);
 }
 
 function renderPublic(phase, state) {
@@ -127,6 +146,7 @@ function render() {
   }
   renderOrganizer(phase, state);
   renderVoter(phase, state);
+  renderHelper(phase);
   renderPublic(phase, state);
   if (focused?.closest("[hidden]")) get(role + "-title").focus();
 }
@@ -200,7 +220,11 @@ get("advance").addEventListener("click", () => {
     enrolled: [() => election.sim.openVoting(election.organizerSecret), "Voting is open. Switch to Voter to cast ballots."],
     voting: [() => moveTo(castDeadline), "Voting is closed. Switch to Voter to open each ballot."],
     counting: [() => moveTo(countDeadline), "Counting has ended."],
-    ended: [() => { election = null; }, "Ready for a new vote."],
+    ended: [() => {
+      election = null;
+      get("helper-form").reset();
+      get("share").open = false;
+    }, "Ready for a new vote."],
   }[phase];
   if (step) run(...step);
 });
@@ -208,6 +232,7 @@ get("advance").addEventListener("click", () => {
 who.addEventListener("change", () => {
   feedback.textContent = "";
   get("cast-form").reset();
+  get("share").open = false;
   render();
 });
 
@@ -218,7 +243,6 @@ get("cast-form").addEventListener("submit", (event) => {
   const vote = Number(new FormData(event.target).get("vote"));
   run(async () => {
     await election.sim.cast(voter.secret, vote);
-    voter.vote = vote;
     event.target.reset();
   }, "Ballot cast. The public side shows a sealed slip, not your vote.");
 });
@@ -226,12 +250,27 @@ get("cast-form").addEventListener("submit", (event) => {
 get("open-ballot").addEventListener("click", () => {
   const voter = election?.voters[who.value];
   if (!voter) return;
+  run(() => openBallot(election.sim.findOpening(voter.secret)), "Ballot opened and counted.");
+});
+
+get("copy-code").addEventListener("click", async () => {
+  delete feedback.dataset.error;
+  try {
+    await navigator.clipboard.writeText(get("code").value);
+    feedback.textContent = "Code copied. Switch to Helper to use it.";
+  } catch {
+    get("code").select();
+    feedback.textContent = "The code is selected. Copy it, then switch to Helper to use it.";
+  }
+});
+
+get("helper-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!election) return;
   run(async () => {
-    const opening = election.sim.openingFor(voter.secret, voter.vote);
-    await election.sim.count(opening);
-    // The vote is a public argument of the count call, so observers see it.
-    election.published.set(hex(opening.marker), opening.vote);
-  }, "Ballot opened and counted.");
+    await openBallot(decodeOpening(get("helper-code").value));
+    event.target.reset();
+  }, "Ballot opened and counted for the voter.");
 });
 
 render();

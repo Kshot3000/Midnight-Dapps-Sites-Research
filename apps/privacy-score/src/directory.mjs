@@ -183,7 +183,7 @@ export const DIRECTORY = [
     evidence: "apps/veil-vote/README.md",
     network: "local simulator",
     summary:
-      "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own. It runs only in a simulator and has never been deployed. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
+      "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own or give a helper a code that opens it, which also shows the helper their vote. It runs only in a simulator and has never been deployed. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
     shares: [
       { item: "the list of voter keys", sensitive: false },
       { item: "each sealed ballot, its one-time marker and when it arrived", sensitive: false },

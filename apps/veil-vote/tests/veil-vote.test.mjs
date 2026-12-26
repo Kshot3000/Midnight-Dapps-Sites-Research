@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Phase, Vote, ballotCommitment, openSimulator, organizerKey, voterKey } from "../src/simulator.mjs";
+import { Phase, Vote, ballotCommitment, decodeOpening, encodeOpening, openSimulator, organizerKey, voterKey } from "../src/simulator.mjs";
 
 const bytes = (fill) => new Uint8Array(32).fill(fill);
 const hex = (value) => Buffer.from(value).toString("hex");
@@ -112,6 +112,49 @@ test("counting rejects changed, unknown and repeated ballots without touching th
   await sim.count(opening);
   await assert.rejects(sim.count(opening), /already counted/);
   assert.deepEqual(tally(sim.ledger()), [0, 1, 0]);
+});
+
+test("a helper with an opening code can open that ballot, but not early and not differently", async () => {
+  const sim = await opened();
+  await sim.cast(ada, Vote.NO);
+  await sim.cast(ben, Vote.YES);
+  const code = encodeOpening(sim.findOpening(ada));
+  for (const secret of [ada, voterKey(ada)]) assert.ok(!code.includes(hex(secret)));
+  await assert.rejects(sim.count(decodeOpening(code)), /Voting is still open/);
+  sim.advanceTo(castDeadline);
+  await assert.rejects(sim.count({ ...decodeOpening(code), vote: Vote.YES }), /does not match/);
+  const altered = code.slice(0, -1) + (code.endsWith("0") ? "1" : "0");
+  await assert.rejects(sim.count(decodeOpening(altered)), /does not match/);
+
+  const other = await opened();
+  await other.cast(ada, Vote.NO);
+  other.advanceTo(castDeadline);
+  await assert.rejects(other.count(decodeOpening(code)), /No such ballot/);
+
+  // Messaging apps can wrap or capitalize a pasted code.
+  await sim.count(decodeOpening("  " + code.toUpperCase().replace(/(.{40})/g, "$1\n")));
+  assert.deepEqual(tally(sim.ledger()), [0, 1, 0]);
+  await assert.rejects(sim.count(decodeOpening(code)), /already counted/);
+});
+
+test("incomplete and unusable opening codes are refused before the contract is called", async () => {
+  const sim = await opened();
+  await sim.cast(ada, Vote.YES);
+  const code = encodeOpening(sim.findOpening(ada));
+  for (const bad of ["", "hello", code.slice(0, -1), code + "0", code.slice(1), code.replace(/.$/, "g")]) {
+    assert.throws(() => decodeOpening(bad), /not a complete opening code/);
+  }
+  const voteAt = "veilvote1-".length + 64;
+  assert.throws(() => decodeOpening(code.slice(0, voteAt) + "03" + code.slice(voteAt + 2)), /no valid vote/);
+});
+
+test("a voter's secret alone is enough to find their vote again", async () => {
+  const sim = await opened();
+  const votes = [[ada, Vote.YES], [ben, Vote.NO], [cleo, Vote.ABSTAIN]];
+  assert.equal(sim.findOpening(ada), null);
+  for (const [secret, vote] of votes) await sim.cast(secret, vote);
+  for (const [secret, vote] of votes) assert.deepEqual(sim.findOpening(secret), sim.openingFor(secret, vote));
+  assert.equal(sim.findOpening(outsider), null);
 });
 
 test("the tally matches the ballots that were cast", async () => {

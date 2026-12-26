@@ -22,7 +22,29 @@ const contract = new Contract({
   },
 });
 
+const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 const fromHex = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
+
+const codePrefix = "veilvote1-";
+
+// An opening code is a ballot's marker, vote and salt as text. Whoever holds it
+// can read the vote and, once voting has closed, open the ballot. It cannot
+// change the vote, and the voter's secret can't be worked out from it.
+export function encodeOpening({ marker, vote, salt }) {
+  return codePrefix + toHex([...marker, vote, ...salt]);
+}
+
+export function decodeOpening(code) {
+  const text = code.replace(/\s+/g, "").toLowerCase();
+  const body = text.slice(codePrefix.length);
+  if (!text.startsWith(codePrefix) || !/^[0-9a-f]{130}$/.test(body)) {
+    throw new Error("That is not a complete opening code. Copy the whole code, starting with " + codePrefix + ".");
+  }
+  const bytes = fromHex(body);
+  const vote = bytes[32];
+  if (Vote[vote] === undefined) throw new Error("That opening code has no valid vote in it.");
+  return { marker: bytes.slice(0, 32), vote, salt: bytes.slice(33) };
+}
 
 export async function openSimulator({ organizerSecret, proposalId, castDeadline, countDeadline }) {
   const address = sampleContractAddress();
@@ -70,13 +92,23 @@ export async function openSimulator({ organizerSecret, proposalId, castDeadline,
     openVoting: (secret) => apply("openVoting", { secret }),
     cast: (secret, vote, path) => apply("cast", { secret, vote, path }),
     count: ({ marker, vote, salt }) => apply("count", {}, marker, vote, salt),
-    // What a voter's own device works out from their secret. The vote itself has
-    // to be remembered: the ledger only holds its commitment.
+    // What a voter's own device works out from their secret.
     openingFor: (secret, vote) => ({
       marker: ballotMarker(secret, proposalId, instance),
       vote,
       salt: ballotSalt(secret, proposalId, instance),
     }),
+    // A voter who still has their secret can always open their ballot: only one
+    // of the three votes matches the seal on the ledger. Null if they never voted.
+    findOpening(secret) {
+      const { ballots } = ledger(state);
+      const marker = ballotMarker(secret, proposalId, instance);
+      if (!ballots.member(marker)) return null;
+      const salt = ballotSalt(secret, proposalId, instance);
+      const seal = toHex(ballots.lookup(marker));
+      const vote = [Vote.YES, Vote.NO, Vote.ABSTAIN].find((choice) => toHex(ballotCommitment(choice, salt)) === seal);
+      return { marker, vote, salt };
+    },
     evaluate,
     ledger: () => ledger(state),
   };

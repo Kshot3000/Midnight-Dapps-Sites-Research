@@ -60,6 +60,10 @@ fieldset input { flex: none; margin: 0; accent-color: var(--accent); }
 #receipt { margin-top: 1.1rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
 #receipt dt { font-size: .82rem; color: var(--muted); }
 #receipt dd + dt { margin-top: .5rem; }
+#share { margin-top: 1rem; }
+#share p { margin-top: .5rem; color: var(--muted); }
+#helper-text { color: var(--muted); }
+#code, #helper-code { font: .8rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
 #feedback { min-height: 3.2rem; margin-top: .8rem; color: var(--accent); }
 #feedback[data-error] { color: #ffc49b; }
 

@@ -1,4 +1,4 @@
-import { projects, runExample } from "./projects.mjs?v=2";
+import { projects, runExample } from "./projects.mjs?v=3";
 
 const get = (id) => document.getElementById(id);
 const list = get("projects");
