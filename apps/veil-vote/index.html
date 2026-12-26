@@ -17,7 +17,7 @@
   </header>
   <main class="wrap" id="main" tabindex="-1">
     <h1>Vote in private. Count in public.</h1>
-    <p class="lede">Run a small vote and watch what everyone else can see. Ballots stay sealed until voting closes, then each voter opens their own.</p>
+    <p class="lede">Run a small vote and watch what everyone else can see. Ballots stay sealed until voting closes, then each voter opens their own or has a helper do it.</p>
     <p class="scope">Simulation. It runs the compiled Midnight contract in this tab, with no wallet, network or real proofs.</p>
 
     <noscript><p>Turn on JavaScript to run the simulator.</p></noscript>
@@ -34,6 +34,7 @@
           <div class="roles" role="group" aria-label="Choose who you are">
             <button type="button" aria-pressed="true" data-role="organizer">Organizer</button>
             <button type="button" aria-pressed="false" data-role="voter">Voter</button>
+            <button type="button" aria-pressed="false" data-role="helper">Helper</button>
           </div>
           <section class="panel" id="organizer" aria-labelledby="organizer-title">
             <h2 id="organizer-title" tabindex="-1">Organizer</h2>
@@ -73,7 +74,23 @@ Dev</textarea>
                 <dt>Only on your device</dt><dd id="receipt-vote"></dd>
                 <dt>Your ballot’s public marker</dt><dd><code id="receipt-marker"></code></dd>
               </dl>
+              <details id="share">
+                <summary>Can’t come back to open it?</summary>
+                <p>Give this code to one person you trust. They can open your ballot after voting closes. They can read your vote right away, but they can’t change it.</p>
+                <label for="code">Your opening code</label>
+                <textarea id="code" rows="5" readonly spellcheck="false"></textarea>
+                <button class="button" id="copy-code" type="button">Copy code</button>
+              </details>
             </div>
+          </section>
+          <section class="panel" id="helper" aria-labelledby="helper-title" hidden>
+            <h2 id="helper-title" tabindex="-1">Helper</h2>
+            <p id="helper-text"></p>
+            <form id="helper-form">
+              <label for="helper-code">Opening code from a voter</label>
+              <textarea id="helper-code" rows="4" required spellcheck="false" autocomplete="off"></textarea>
+              <button class="button" type="submit">Open this ballot</button>
+            </form>
           </section>
           <p id="feedback" role="status" aria-live="polite"></p>
         </div>
@@ -102,7 +119,7 @@ Dev</textarea>
       <div>
         <h3>Hidden</h3>
         <ul>
-          <li>Your vote, from everyone including the organizer, until you open your ballot.</li>
+          <li>Your vote, from everyone including the organizer, until your ballot is opened. Anyone you give your opening code to can read it sooner.</li>
           <li>Which voter on the list cast a ballot. The contract only checks that one of them did.</li>
         </ul>
       </div>

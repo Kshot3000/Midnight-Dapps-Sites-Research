@@ -96,6 +96,39 @@ test("a vote runs from setup to result and stays sealed until voters open their 
   await page.close();
 });
 
+test("a helper opens a ballot for a voter who does not come back", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await create(page);
+  await cast(page, "Ada", "No");
+  await expectStatus(page, "Ballot cast");
+  await page.getByText("Can’t come back to open it?").click();
+  const code = await page.getByLabel("Your opening code").inputValue();
+  await screenshot(page, "veil-vote-code-desktop.png");
+
+  await click(page, "Helper");
+  const open = async (text) => {
+    await page.getByLabel("Opening code from a voter").fill(text);
+    await click(page, "Open this ballot");
+  };
+  await open(code);
+  await expectStatus(page, "The contract refused: Voting is still open.");
+  assert.deepEqual(await slips(page), ["Sealed"]);
+  await advance(page, "Close voting", "Voting is closed");
+  await click(page, "Helper");
+  await open(code.slice(0, 40));
+  await expectStatus(page, "not a complete opening code");
+  await open(code);
+  await expectStatus(page, "Ballot opened and counted for the voter");
+  assert.deepEqual(await slips(page), ["No"]);
+  assert.equal(await page.getByLabel("Opening code from a voter").inputValue(), "");
+  await screenshot(page, "veil-vote-helper-desktop.png");
+
+  await click(page, "Voter");
+  await page.getByText("Your ballot is open and counted.").waitFor();
+  assert.equal(await page.getByText("Can’t come back to open it?").isVisible(), false);
+  await page.close();
+});
+
 test("setup rejects unusable voter lists", async () => {
   const page = await browser.newPage();
   await page.goto(url);
@@ -112,6 +145,7 @@ test("the vote works on a phone without sideways scrolling", async () => {
   await create(page);
   await cast(page, "Ada", "Abstain");
   await expectStatus(page, "Ballot cast");
+  await page.getByText("Can’t come back to open it?").click();
   await screenshot(page, "veil-vote-voting-phone.png");
   await advance(page, "Close voting", "Voting is closed");
   await click(page, "Voter");
