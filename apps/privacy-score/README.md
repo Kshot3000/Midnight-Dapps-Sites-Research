@@ -8,11 +8,15 @@ declarations. It is not a measurement, and an A is not evidence that an
 app is private or safe.
 
 **This slice (CLAUDE-SCORE-1) is the scoring core plus the first
-dataset.** The dataset rates **only apps in this repository, seven of them so far**,
+dataset.** The dataset rates **only apps in this repository, 14 of them so far**,
 self-assessed from each app's own README — the entry names the file its
 claims were read from, and the tests fail if that file disappears.
 Rating external dApps is a later slice: their scores need their
 evidence, not a reading of their marketing.
+
+Not rated: Compact Playground, Dapp Auditor, NightSage and Upgrade Check
+(tools for builders), Moonshroud (a browser extension) and Keyholders
+(still being built).
 
 **Slice 2 (CLAUDE-SCORE-2) is the web page**: `index.html` renders one
 card per dataset entry — grade and score, network label, the four
@@ -51,7 +55,8 @@ The rubric is deliberately crude. Its job is to make the trade-offs
 visible and comparable, not to pretend a single number is an audit.
 Where an app's README states a caveat — Silent Gavel's finalizer
 receiving opened bids off-chain, NightAttest's issuer checking
-eligibility off-chain, Proof Station's database URI retained in Docker's
+eligibility off-chain, BlackBox's administrator knowing who is enrolled,
+VeilVote's opened ballots, Proof Station's database URI retained in Docker's
 local container config — the caveat is scored, not hidden. The tests
 hold every one of these deductions in place.
 
@@ -60,6 +65,8 @@ hold every one of these deductions in place.
 - Entries carry the network the app actually runs on: local-only and
   local-simulator tools say so; Preview and Preprod are **testnets**
   and are labelled testnet wherever a score depends on a live run.
+- A contract that changed after its testnet run counts as a local
+  simulator until the current version has run there.
 - An app that is only a simulator gets the heading "Designed to prove
   (simulated, no real proofs yet)" instead of "Proves without revealing".
 - Nothing here is a third-party audit. "Self-assessed from repo docs"

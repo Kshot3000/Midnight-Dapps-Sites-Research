@@ -1,6 +1,6 @@
-# Confidential Freelance Escrow contract simulator
+# Confidential Freelance Escrow
 
-Escrow models a freelance escrow lifecycle in compiled Compact circuits: a client locks against a committed amount, a freelancer claims delivery against a committed work hash, and the escrow ends released or refunded — never both. The local simulator uses the Compact runtime against a simulated ledger with a controllable clock. It generates no proofs, connects to no wallet or network, and **moves no tokens**: the lock, release and refund are contract state transitions in this slice, not coin transfers. A funded version needs the coin-custody design the feasibility brief weighs (tip-jar pot vs roulette commit-only coin) — that choice is still open.
+Escrow models a freelance escrow lifecycle in compiled Compact circuits: a client locks against a committed amount, a freelancer claims delivery against a committed work hash, and the escrow ends released or refunded — never both. The contract completed a [live run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md) on 2026-11-29. The page in this folder is a local simulator that uses the Compact runtime against a simulated ledger with a controllable clock. The simulator generates no proofs, connects to no wallet or network, and **moves no tokens**. Neither did the live run: the lock, release and refund are contract state transitions in this slice, not coin transfers. A funded version needs the coin-custody design the feasibility brief weighs (tip-jar pot vs roulette commit-only coin) — that choice is still open.
 
 Design and evidence base: [Confidential Freelance Escrow feasibility](../../research/escrow-feasibility.md) (GROK-22). The lifecycle itself is **invented** — no official example ships a time-locked refund, a dispute path, or a delivery claim (HERMES-2 gap list, item 4) — and this README labels each piece accordingly.
 
@@ -47,7 +47,8 @@ npm run test:browser
 | Deadline boundaries | Compiled local simulator. Delivery at the delivery deadline rejects and the refund path opens there; release-after-review opens exactly at the review deadline. |
 | Mutual exclusivity | Compiled local simulator. Release-then-refund and refund-then-release both reject; terminal phases accept no further transitions. |
 | Dispute path | Compiled local simulator. Resolving without a dispute rejects; a non-arbiter cannot resolve; an arbiter-less escrow's dispute cannot be resolved by anyone. |
-| Token custody, proving, live run | Open. This slice moves no tokens and generates no proofs. Coin custody, a live Preview testnet run, and DUST fee accounting are separate later work. Preview and Preprod are testnets wherever a later run names them. |
+| Proving, live run | Verified on Preview (testnet), 2026-11-29: a delivery claim before funding was refused, then fund, delivery claim and client acceptance went through ([runbook](RUNBOOK-LIVE-PREVIEW.md), [results](live-run-results-2026-11-29.json)). Refunds, release after the review deadline and disputes were not run there; only the simulator covers them. |
+| Token custody | Open. This contract moves no tokens. Coin custody is separate later work. Preview and Preprod are testnets. |
 
 Pattern references: [Escrow feasibility brief](../../research/escrow-feasibility.md), [Compact pattern outline](../../research/compact-patterns-outline.md), [Silent Gavel](../silent-gavel/) (the simulator shape this slice follows).
 

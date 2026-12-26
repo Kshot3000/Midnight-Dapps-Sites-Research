@@ -1,6 +1,6 @@
 // Privacy Score Directory — dataset (CLAUDE-SCORE-1, backlog idea #8).
 //
-// Scope of this slice: ONLY the apps in this repository, self-assessed
+// Scope: ONLY apps in this repository, self-assessed
 // from each app's own README (the `evidence` path). No external dApp is
 // rated yet — rating someone else's product needs their evidence, not
 // our reading of their marketing. Every claim below was read from the
@@ -108,5 +108,125 @@ export const DIRECTORY = [
     proves: [],
     keepsPrivate: ["the proving payload, as long as the proof server runs on the same phone"],
     collectsOffChain: ["one serialized proving payload per job — sent to the proof server the user configures (on-phone loopback by default; off-phone only as an explicit opt-in)"],
+  },
+  {
+    id: "eligibility",
+    name: "Eligibility Check",
+    appPath: "apps/eligibility",
+    evidence: "apps/eligibility/README.md",
+    network: "local simulator",
+    summary:
+      "Answers a site's question, such as \"is this visitor at least 21?\", without giving the site the number behind it. An issuer attests the number once. The current contract runs only in a simulator; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a site that keeps asking with different minimums can narrow the number down, and an answer does not show who gave it.",
+    shares: [
+      { item: "credential commitment (an opaque hash), its slot, expiry and whether it is active or revoked", sensitive: false },
+      { item: "a one-time key for each answered request, and when it was answered — the key hides the site and the minimum", sensitive: false },
+    ],
+    proves: ["the number an issuer attested meets the minimum the site asked for"],
+    keepsPrivate: ["holder secret", "which credential answered", "Merkle path"],
+    collectsOffChain: ["the attested number, such as an age — the issuer checks and knows it off-chain"],
+  },
+  {
+    id: "payroll",
+    name: "Private Payroll Proof",
+    appPath: "apps/payroll",
+    evidence: "apps/payroll/README.md",
+    network: "local simulator",
+    summary:
+      "Shows a lender or landlord that pay or time in a job meets a minimum, without the exact figure. The current contract runs only in a simulator; an earlier version ran on Preview (testnet) on 2026-11-30. Caveats from its README: a verifier that keeps asking with different minimums can narrow the salary down, and an answer does not show who gave it.",
+    shares: [
+      { item: "credential commitment (an opaque hash), its slot, expiry and whether it is active or revoked", sensitive: false },
+      { item: "a one-time key for each answered request, when it was answered, and whether it was about salary or tenure", sensitive: false },
+      { item: "whose contract it is — one run by a single employer points to that employer", sensitive: false },
+    ],
+    proves: ["the salary or tenure an issuer attested meets the minimum the verifier asked for"],
+    keepsPrivate: ["holder secret", "which credential answered", "Merkle path"],
+    collectsOffChain: ["exact salary and tenure — the employer or payroll provider that attests them knows both"],
+  },
+  {
+    id: "nightward",
+    name: "NightWard",
+    appPath: "apps/nightward",
+    evidence: "apps/nightward/README.md",
+    network: "local simulator",
+    summary:
+      "Shows a data buyer or auditor that a donor's consent covers the use they asked about. The current contract runs only in a simulator with invented donors; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a consent proof is not legal compliance, and revoking consent cannot take back a copy that was already delivered.",
+    shares: [
+      { item: "consent commitment (an opaque hash), its slot, end date and whether it is active or revoked", sensitive: false },
+      { item: "a one-time key for each answered request, when it was answered and whether it was a check, an audit or a licence", sensitive: false },
+      { item: "each licence's purpose, data class and payment (public by design)", sensitive: false },
+    ],
+    proves: ["a live consent covers exactly the purpose and data class the asker named"],
+    keepsPrivate: ["donor secret", "which consent answered", "Merkle path"],
+    collectsOffChain: ["the donor's records — a data controller holds them, and a licensed copy would go to the buyer off-chain (delivery is not built)"],
+  },
+  {
+    id: "rosca",
+    name: "Savings Circle",
+    appPath: "apps/rosca",
+    evidence: "apps/rosca/README.md",
+    network: "local simulator",
+    summary:
+      "A rotating savings circle (ROSCA): members pay in every round and one of them takes the pot. The current contract runs only in a simulator and moves no money; an earlier version, which showed who paid, ran on Preview (testnet) on 2026-11-30. Caveat from its README: with at most eight members the crowd to hide in is small, and a late payment followed by a draw entry makes the payer easy to guess.",
+    shares: [
+      { item: "each member's slot and commitment (an opaque hash)", sensitive: false },
+      { item: "the fixed contribution, how many paid each round, pot sizes, refunds, and which round a late payment is for", sensitive: false },
+      { item: "which slot entered each draw, the number it revealed, who won and who collected — entering shows that slot is paid up", sensitive: false },
+    ],
+    proves: ["a payment came from a member who had not yet paid that round, without showing which member", "a member entering the draw has paid for every round so far"],
+    keepsPrivate: ["member secret", "which slot made a payment, gave notice or took a refund"],
+    collectsOffChain: [],
+  },
+  {
+    id: "veil-vote",
+    name: "VeilVote",
+    appPath: "apps/veil-vote",
+    evidence: "apps/veil-vote/README.md",
+    network: "local simulator",
+    summary:
+      "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own. It runs only in a simulator and has never been deployed. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
+    shares: [
+      { item: "the list of voter keys", sensitive: false },
+      { item: "each sealed ballot, its one-time marker and when it arrived", sensitive: false },
+      { item: "the vote in every opened ballot, and the count — a unanimous result reveals everyone's vote", sensitive: true },
+    ],
+    proves: ["the voter is on the list and has not voted before, without showing which name is theirs"],
+    keepsPrivate: ["voter secret", "which listed voter cast a ballot", "the vote in any ballot that is never opened"],
+    collectsOffChain: [],
+  },
+  {
+    id: "escrow",
+    name: "Freelance Escrow",
+    appPath: "apps/escrow",
+    evidence: "apps/escrow/README.md",
+    network: "Preview testnet",
+    summary:
+      "Freelance job agreement that ends released or refunded, never both. It moves no tokens. The browser version is a simulator, and the contract completed a verified run on Preview (testnet) on 2026-11-29 covering funding, delivery and release; refunds and disputes have run only in the simulator. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
+    shares: [
+      { item: "escrow id and opaque hashes that stand for the client, freelancer, arbiter, agreed amount and work", sensitive: false },
+      { item: "both deadlines and every step: funded, delivered, disputed, released or refunded", sensitive: false },
+    ],
+    proves: ["the client locked exactly the agreed amount, without publishing it", "each step was taken by the role allowed to take it"],
+    keepsPrivate: ["each side's role secret"],
+    collectsOffChain: ["whatever a party shows the arbiter to settle a dispute"],
+  },
+  {
+    id: "blackbox",
+    name: "BlackBox",
+    appPath: "apps/blackbox",
+    evidence: "apps/blackbox/README.md",
+    network: "Preview testnet",
+    summary:
+      "Lets verified insiders report misconduct, and unlocks an incident once enough of them back it up. The page is a simulation, and the contract completed a verified run on Preview (testnet) on 2026-11-29 in which one program held every secret. Caveats from its README: a reporter is hidden only among the enrolled insiders, and timing, writing style and network traces can still give them away.",
+    shares: [
+      { item: "each incident's tag — the organization, category and target behind it can be guessed", sensitive: true },
+      { item: "each organization's insider-list hash, investigator-key hash and report threshold", sensitive: false },
+      { item: "one-time report markers, evidence pointers, how many reports an incident has and whether it is unlocked", sensitive: false },
+    ],
+    proves: ["the reporter is an enrolled insider who has not already reported this incident, without showing which one"],
+    keepsPrivate: ["reporter secret", "which enrolled insider reported"],
+    collectsOffChain: [
+      "who is enrolled — the organization's administrator knows which entry belongs to which person",
+      "the encrypted evidence — an investigator who gets its key early can open it before enough insiders report",
+    ],
   },
 ];

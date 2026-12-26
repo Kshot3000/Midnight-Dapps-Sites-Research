@@ -62,7 +62,7 @@ test("validation rejects malformed entries and unknown networks", () => {
 });
 
 test("directory covers the repo's own apps, each backed by a file that exists", () => {
-  assert.ok(DIRECTORY.length >= 7, `expected at least 7 entries, got ${DIRECTORY.length}`);
+  assert.ok(DIRECTORY.length >= 14, `expected at least 14 entries, got ${DIRECTORY.length}`);
   for (const entry of DIRECTORY) {
     validateEntry(entry);
     assert.ok(existsSync(join(repoRoot, entry.appPath)), `${entry.id}: appPath missing: ${entry.appPath}`);
@@ -102,10 +102,25 @@ test("a caveat that an app's own README states always costs points", () => {
     "proof-station": "85 B",
     nightattest: "75 B",
     "silent-gavel": "75 B",
+    rosca: "85 B",
+    "veil-vote": "80 B",
+    eligibility: "75 B",
+    escrow: "75 B",
+    nightward: "70 C",
+    payroll: "70 C",
+    blackbox: "50 D",
   });
   const handsOff = (id) => DIRECTORY.find((entry) => entry.id === id).collectsOffChain.join(" ");
   assert.match(handsOff("proof-station"), /Docker/);
   assert.match(handsOff("nightattest"), /issuer/);
   assert.match(handsOff("silent-gavel"), /losing bids included/);
   assert.match(handsOff("android-prover"), /payload/);
+  assert.match(handsOff("eligibility"), /issuer/);
+  assert.match(handsOff("payroll"), /salary and tenure/);
+  assert.match(handsOff("nightward"), /records/);
+  assert.match(handsOff("escrow"), /arbiter/);
+  assert.match(handsOff("blackbox"), /administrator.*investigator/);
+  const sensitive = (id) => DIRECTORY.find((entry) => entry.id === id).shares.filter((share) => share.sensitive).map((share) => share.item).join(" ");
+  assert.match(sensitive("veil-vote"), /opened ballot/);
+  assert.match(sensitive("blackbox"), /can be guessed/);
 });

@@ -39,8 +39,8 @@ test("the UI wires the real dataset and scorer and renders with textContent only
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/directory-ui\.js\?v=2"/);
-  assert.match(html, /href="\.\/directory\.css\?v=2"/);
+  assert.match(html, /src="\.\/directory-ui\.js\?v=3"/);
+  assert.match(html, /href="\.\/directory\.css\?v=3"/);
 });
 
 test("the scored directory the page renders is sorted best-first and covers every entry", () => {
@@ -62,6 +62,20 @@ test("an app whose README records a verified Preview run is labelled Preview tes
     assert.equal(entry.network, "Preview testnet", entry.id);
   }
   assert.equal(checked, 2, "NightAttest and Silent Gavel record a verified run");
+});
+
+test("a contract app's label follows whether its current version ran on Preview", async () => {
+  const labels = Object.fromEntries(DIRECTORY.map((entry) => [entry.id, entry.network]));
+  for (const id of ["eligibility", "payroll", "nightward", "rosca"]) {
+    assert.match(await read(`../../${id}/README.md`), /The current contract has not been proven or deployed/, id);
+    assert.equal(labels[id], "local simulator", id);
+  }
+  for (const id of ["escrow", "blackbox"]) {
+    assert.match(await read(`../../${id}/README.md`), /completed a \[live run on Preview \(testnet\)\]\(RUNBOOK-LIVE-PREVIEW\.md\)\s+on 2026-11-29/, id);
+    assert.equal(labels[id], "Preview testnet", id);
+  }
+  assert.match(await read("../../veil-vote/README.md"), /Nothing is deployed/);
+  assert.equal(labels["veil-vote"], "local simulator");
 });
 
 test("a simulator's card never says that it proves something today", () => {
