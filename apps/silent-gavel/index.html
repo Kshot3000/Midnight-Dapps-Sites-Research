@@ -49,14 +49,22 @@
               <p class="intro">Create a local auction with a private reserve and a fixed deposit ceiling of 100 demo credits per bid.</p>
               <label for="reserve">Reserve in demo credits</label>
               <input type="number" id="reserve" min="0" max="100" step="1" value="70" required>
-              <p class="disclosure">The ledger receives the reserve commitment and the deadlines. The reserve amount and nonce stay in the auctioneer’s local state.</p>
+              <p class="disclosure">The ledger receives the reserve commitment, the deadlines and your public key for reading opened bids. The reserve amount, its nonce and your secret key stay in the auctioneer’s local state.</p>
               <button class="button" type="submit">Create auction</button>
             </form>
             <div id="manage-auction" hidden>
               <p id="manage-intro" class="intro"></p>
               <p id="manage-disclosure" class="disclosure"></p>
-              <button class="button" id="advance" type="button"></button>
-              <button class="button quiet" id="finalize" type="button" hidden>Finalize auction</button>
+              <div class="inbox" id="inbox" hidden>
+                <h3>Opened bids only you can read</h3>
+                <p class="small">Decrypted from the simulated ledger with your secret key.</p>
+                <p id="inbox-empty">No bids opened yet.</p>
+                <ul class="ledger-list" id="inbox-list" aria-label="Opened bids, private to the auctioneer"></ul>
+              </div>
+              <div class="actions">
+                <button class="button" id="finalize" type="button" hidden>Finalize auction</button>
+                <button class="button" id="advance" type="button"></button>
+              </div>
               <button class="button quiet" id="reset" type="button" hidden>Reset simulation</button>
             </div>
           </section>
@@ -70,6 +78,10 @@
               <p class="disclosure">The ledger records your slot and commitment. Your amount and nonce stay off-ledger.</p>
               <button class="button" type="submit">Commit demo bid</button>
             </form>
+            <div id="cancel-panel" hidden>
+              <p class="disclosure">Cancelling records that there was no winner. Nobody forfeits, and no bid amount is published.</p>
+              <button class="button" id="cancel" type="button">Cancel the auction</button>
+            </div>
             <div id="receipt-panel" class="receipt" hidden>
               <label for="receipt-select">Local bidder receipt</label>
               <select id="receipt-select"></select>
@@ -78,7 +90,7 @@
                 <div><dt>Ledger status</dt><dd id="receipt-status"></dd></div>
                 <div><dt>Commitment</dt><dd><code id="receipt-commitment"></code></dd></div>
               </dl>
-              <p id="open-disclosure" class="disclosure" hidden>Opening marks this slot public and makes the amount and nonce available to the simulated finalizer in this tab. The bid amount remains off-ledger.</p>
+              <p id="open-disclosure" class="disclosure" hidden>Opening marks this slot public and records your amount encrypted for the auctioneer, checked by the same circuit. Nobody else can read it from the ledger.</p>
               <button id="open-bid" class="button" type="button" hidden>Open selected bid</button>
             </div>
           </section>
@@ -105,6 +117,7 @@
             <div><dt>Simulated time</dt><dd id="time">—</dd></div>
             <div><dt>Commit deadline</dt><dd>60 s</dd></div>
             <div><dt>Reveal deadline</dt><dd>120 s</dd></div>
+            <div><dt>Finalize deadline</dt><dd>180 s</dd></div>
             <div><dt>Bid commitments</dt><dd id="count">0 / 8</dd></div>
             <div><dt>Opened slots</dt><dd id="opened-count">0</dd></div>
             <div><dt>Forfeited slots</dt><dd id="forfeited-count">0</dd></div>

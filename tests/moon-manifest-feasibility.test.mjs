@@ -89,10 +89,10 @@ test("the brief cites Silent Gavel, NightPass and chips.compact at real line num
   const content = brief();
   const gavel = readFileSync(join(root, "apps/silent-gavel/contract/silent-gavel.compact"), "utf8").split("\n");
   const nightpass = readFileSync(join(root, "apps/nightpass/contract/nightpass.compact"), "utf8").split("\n");
-  for (const anchor of ["silent-gavel.compact:74", "nightpass.compact:85-98"]) {
+  for (const anchor of ["silent-gavel.compact:135", "nightpass.compact:85-98"]) {
     assert.ok(content.includes(anchor), "missing source anchor " + anchor);
   }
-  assert.match(gavel[73], /The contract has no token transfers/);
+  assert.match(gavel[134], /The contract has no token transfers/);
   assert.match(nightpass[84], /^export circuit present\(/);
   assert.match(content, /chips\.compact:345-346/);
   assert.match(content, /chips\.compact:352-355/);

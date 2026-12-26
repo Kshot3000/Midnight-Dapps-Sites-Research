@@ -17,7 +17,7 @@ python3 -m http.server 4175 --bind 127.0.0.1
 | Work | First evidence to collect |
 | --- | --- |
 | NightPass | Follow the NightAttest [Preview testnet run](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117) and the NightPass credential lifecycle. |
-| Silent Gavel | The [compiled simulator](../silent-gavel/README.md) checks the complete opened set, tie order, reserve and forfeiture. The next evidence is a Preview (testnet) proof run. |
+| Silent Gavel | The [compiled simulator](../silent-gavel/README.md) checks the complete opened set, tie order, reserve, forfeiture, the encrypted handoff to the auctioneer and cancellation. The next evidence is a Preview (testnet) proof run of the current version. |
 | NightSage | Define the NightPass access claim and session receipt commitment. Inference stays off-chain. |
 | VeilVote, Freelance Escrow and ROSCA | Write the voting, release and contribution rules as state transitions. Start with duplicate, disputed and missing-participant cases. |
 | Eligibility Widget, Private Payroll and Eclipse | Define the attester, scope, expiration, revocation and requester binding for each credential. Reuse NightPass where the credential model fits. |

@@ -93,6 +93,11 @@ test("three roles resolve a tied auction and forfeit the highest unopened bid", 
     await open(page, 1);
     await open(page, 0);
     assert.equal(await page.getByRole("button", { name: "Commit demo bid" }).isVisible(), false);
+    await action(page, "Auctioneer");
+    const inbox = page.locator("#inbox-list li");
+    assert.deepEqual(await inbox.allInnerTexts().then((rows) => rows.map((row) => row.replace(/\s+/g, " "))),
+      ["Bid 1 92 demo credits", "Bid 2 92 demo credits"]);
+    await screenshot(page, "silent-gavel-opened-bids-desktop.png");
 
     await finalize(page);
     assert.equal(await page.locator("#result").innerText(), "Bid 1 won at 92 demo credits.");
@@ -131,6 +136,44 @@ test("mobile can review no-winner and clear receipts on reset", async () => {
     assert.equal(await page.locator("#receipt-amount").textContent(), "");
     assert.equal(await page.locator("#count").innerText(), "0 / 8");
     assert.equal(await page.getByRole("button", { name: "Create auction" }).isVisible(), true);
+  } finally {
+    await page.close();
+  }
+});
+
+test("bidders can end an auction the auctioneer never finalized", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 850 }, isMobile: true, hasTouch: true });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    await page.goto(url);
+    await action(page, "Create auction");
+    await expectStatus(page, "Auction created");
+    await action(page, "Bidder");
+    await commit(page, "88");
+    await action(page, "Auctioneer");
+    await action(page, "Advance to opening");
+    await expectStatus(page, "The opening window is active.");
+    await action(page, "Bidder");
+    await open(page, 0);
+    await action(page, "Auctioneer");
+    await action(page, "Advance to close");
+    await expectStatus(page, "The opening window is closed.");
+    await screenshot(page, "silent-gavel-ready-mobile.png");
+    await action(page, "Miss the finalize deadline");
+    await expectStatus(page, "The finalize deadline has passed.");
+    assert.equal(await page.getByRole("button", { name: "Finalize auction" }).isVisible(), false);
+    await action(page, "Bidder");
+    await screenshot(page, "silent-gavel-late-mobile.png");
+    await action(page, "Cancel the auction");
+    await expectStatus(page, "Auction cancelled.");
+    await action(page, "Observer");
+    assert.match(await page.locator("#result").innerText(), /^Cancelled with no winner/);
+    assert.doesNotMatch(await page.locator("#observer").innerText(), /88/);
+    assert.equal(await page.locator("#forfeited-count").innerText(), "0");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await screenshot(page, "silent-gavel-cancelled-mobile.png");
+    assert.deepEqual(errors, []);
   } finally {
     await page.close();
   }

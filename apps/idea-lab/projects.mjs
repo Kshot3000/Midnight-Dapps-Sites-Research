@@ -38,9 +38,9 @@ export const projects = [
     name: "Silent Gavel",
     summary: "Try a sample winner calculation or use the compiled simulator to commit, open and finalize bids.",
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/README.md", label: "Run the compiled simulator locally" },
-    publicOutput: "Auction identifier, deadlines, deposit ceiling, bid commitments, opening and forfeiture flags, and the winning commitment and clearing price.",
-    privatePlan: "The reserve, losing amounts and bid nonces stay off the simulated ledger. The finalizer receives the reserve and opened bids privately.",
-    next: "Design funded settlement and a private handoff for opened bids. The auction lifecycle ran on Preview (testnet) on 2026-11-29.",
+    publicOutput: "Auction identifier, deadlines, deposit ceiling, bid commitments, opening and forfeiture flags, each opened bid encrypted for the auctioneer, and the winning commitment and clearing price.",
+    privatePlan: "The reserve, losing amounts and bid nonces are not readable on the simulated ledger. The auctioneer decrypts the opened bids with their own key.",
+    next: "Run the current contract, with its encrypted handoff, on Preview (testnet), then design funded settlement. An earlier version ran on Preview (testnet) on 2026-11-29.",
     examples: [
       example("Highest bid meets the reserve", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 76 }, { ref: "SG-02", amount: 92 }] }),
       example("Equal bids, first accepted bid wins", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 92 }, { ref: "SG-02", amount: 92 }] }),
