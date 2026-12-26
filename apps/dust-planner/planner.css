@@ -357,6 +357,8 @@ h2 {
   font-size: .82rem;
 }
 
+.estimate-main { font-size: clamp(1.7rem, 4.5vw, 2.4rem); }
+.results-grid.needed-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 .results-body { display: grid; gap: .9rem; }
 
 .source-card h3, .wallet h3 {

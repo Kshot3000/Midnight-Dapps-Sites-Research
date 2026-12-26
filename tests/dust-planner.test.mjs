@@ -25,11 +25,16 @@ import {
   parseDaysToSeconds,
   formatDust,
   formatSeconds,
+  formatWait,
+  parseFee,
+  parseTransactions,
+  planNightNeeded,
 } from "../apps/dust-planner/dust-model.js";
 import {
   OUTPUT_PLACEHOLDER,
   showErrors,
   resetOutputs,
+  shortfallLabel,
 } from "../apps/dust-planner/planner.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -56,8 +61,8 @@ test("planner files exist as a static app with no build step", () => {
   ]) {
     assert.ok(existsSync(join(root, path)), path);
   }
-  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=1">/);
-  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=1">/);
+  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=2">/);
+  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=2">/);
 });
 
 test("the planner footer has both exact donation addresses and the independence line", () => {
@@ -199,6 +204,58 @@ test("planned fee spend and decay follow official linear rules", () => {
   assert.equal(atCap.atCap, true);
   assert.equal(atCap.decaySecondsIfNightSpentNow, TIME_TO_CAP_SECONDS);
   assert.equal(remainingAfterSpend(5n * SPECKS_PER_DUST, 8n * SPECKS_PER_DUST), 0n);
+});
+
+test("a fee that does not fit says when it will, or how much NIGHT it needs", () => {
+  const input = { nightStars: 100n * STARS_PER_NIGHT, registered: true, secondsElapsed: 0n, plannedSpendSpecks: 20n * SPECKS_PER_DUST };
+  const waiting = plan(input);
+  const wait = waiting.secondsUntilSpendFits;
+  assert.ok(generatedSpecks(input.nightStars, wait, true) >= input.plannedSpendSpecks);
+  assert.ok(generatedSpecks(input.nightStars, wait - 1n, true) < input.plannedSpendSpecks);
+  assert.equal(shortfallLabel(waiting), "Short by 20 DUST. Enough in 6 hours, 44 minutes if nothing else is spent (modelled estimate).");
+
+  const never = plan({ ...input, plannedSpendSpecks: 501n * SPECKS_PER_DUST });
+  assert.equal(never.secondsUntilSpendFits, null);
+  assert.match(shortfallLabel(never), /above the cap\. It needs at least 100\.2 registered NIGHT/);
+  assert.match(shortfallLabel(plan({ ...input, registered: false })), /Register the NIGHT first/);
+  assert.equal(plan({ ...input, plannedSpendSpecks: 0n }).secondsUntilSpendFits, 0n);
+  assert.equal(plan({ ...input, nightStars: 0n }).secondsUntilSpendFits, null);
+  assert.equal(formatWait(61n), "2 minutes");
+  assert.equal(formatWait(SECONDS_PER_DAY), "1 day");
+});
+
+test("the NIGHT needed for daily fees is the least that keeps up", () => {
+  for (const [fee, count] of [["0.2", 10n], ["0.156", 1n], ["3.7", 250n], ["0.000000000000001", 1n]]) {
+    const feeSpecks = parseFee(fee);
+    const needed = planNightNeeded({ feeSpecks, transactionsPerDay: count });
+    const perDay = (stars) => generationPerSecond(stars) * SECONDS_PER_DAY;
+    assert.ok(perDay(needed.nightStars) >= feeSpecks * count);
+    assert.ok(perDay(needed.nightStars - 1n) < feeSpecks * count);
+
+    // All of a day's fees at once, at the worst times: straight after the wait,
+    // at the end of a day then the start of the next, and after a full week idle.
+    let balance = generatedSpecks(needed.nightStars, needed.waitSeconds, true);
+    const grow = (seconds) => {
+      const grown = balance + generationPerSecond(needed.nightStars) * seconds;
+      balance = grown < needed.capSpecks ? grown : needed.capSpecks;
+    };
+    const payDay = () => {
+      assert.ok(balance >= feeSpecks * count);
+      balance -= feeSpecks * count;
+    };
+    payDay();
+    grow(2n * SECONDS_PER_DAY);
+    payDay();
+    payDay();
+    grow(8n * SECONDS_PER_DAY);
+    payDay();
+    payDay();
+  }
+  assert.equal(planNightNeeded({ feeSpecks: parseFee("0.2"), transactionsPerDay: 10n }).nightStars, 2_800_067n);
+  assert.throws(() => planNightNeeded({ feeSpecks: 0n, transactionsPerDay: 1n }), /more than 0/);
+  assert.throws(() => planNightNeeded({ feeSpecks: 1n, transactionsPerDay: 0n }), /at least 1/);
+  assert.throws(() => parseTransactions("1.5"), /whole number/);
+  assert.throws(() => parseTransactions(""), /Enter transactions per day/);
 });
 
 test("the official 3-hour grace period is a transaction validity window, not a decay delay", () => {

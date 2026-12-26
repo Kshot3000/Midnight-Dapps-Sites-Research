@@ -28,6 +28,12 @@ The model follows official ledger 9 DUST mechanics:
 
 “Days since registration” is modelled as the time the generating NIGHT UTXO has been unspent. Official docs note that a registration usually respends NIGHT, and that any later spend of that UTXO, including a transfer to yourself or a change output, starts decay and creates a new DUST UTXO from zero.
 
+## How much NIGHT is enough
+
+The second form works backwards: from a fee and a number of transactions per day to the least registered NIGHT that generates that much DUST each day (about 0.714 DUST per NIGHT per day). After one day of waiting, that amount covers each day's fees at any time of the day. The example fee of 0.2 DUST rounds up a single mainnet fee of about 0.156 DUST, recorded in the [Android prover paper](../../research/midnight-prover-whitepaper.md). It is not an average; use the fee your wallet shows.
+
+If a planned fee does not fit yet, the first form says how long until it does, or how much NIGHT it needs when it is above the cap.
+
 ## Parameters and sources
 
 These are documented ledger parameters, not constants. Each network stores its own set, and governance can replace it. The planner uses the published initial values, which the official DUST guide also prints from a Mainnet read at block 2,809,291. This app did not query an indexer itself.
