@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#0b100e">
   <title>NightSage · Cloud Studio</title>
   <link rel="stylesheet" href="../studio/studio.css?v=1">
-  <link rel="stylesheet" href="./cloud.css?v=1">
-  <script type="module" src="./cloud.mjs?v=1"></script>
+  <link rel="stylesheet" href="./cloud.css?v=2">
+  <script type="module" src="./cloud.mjs?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to Cloud Studio</a>
@@ -52,6 +52,7 @@
         </div>
         <p class="boundary" id="provider"></p>
         <div class="timeline" id="cloud-messages" role="log" aria-label="Cloud conversation" aria-live="polite"></div>
+        <button class="button quiet" id="continue" type="button" hidden>Continue reply</button>
         <form id="cloud-chat">
           <label for="cloud-prompt">Message</label>
           <textarea id="cloud-prompt" rows="4" required placeholder="Message the selected model" aria-describedby="provider"></textarea>

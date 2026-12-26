@@ -9,9 +9,13 @@ Cloud Studio is a free GitHub Pages chat interface. Customers bring their own Op
 
 Use a dedicated provider key with a spending limit or scope where your provider supports it. NightSage holds it in memory for the current tab and discards it on disconnect or navigation. Each request sends the key and recent relevant chat over HTTPS to the named provider. That provider can read the conversation and applies its own processing and retention policy. Clearing the tab does not delete data already received by the provider.
 
+## Long replies
+
+Each reply is limited to 768 tokens to keep the cost of one message small. When a reply reaches the limit, the chat marks it as cut off and offers **Continue reply**, which sends one more message, so the provider may charge for it. The notice relies on the provider reporting `finish_reason: "length"`, as OpenRouter and vLLM do.
+
 ## Make a vLLM endpoint browser-accessible
 
-Allow the exact origin shown in the Cloud Studio setup form through CORS. For the GitHub Pages site this is `https://kshot3000.github.io`, with no project path. The API must allow `POST` and the `Authorization` and `Content-Type` headers. If a reverse proxy handles CORS, let the browser's `OPTIONS` preflight through and enforce authentication on the actual chat request. Use HTTPS and make the API accessible to the customer’s browser.
+Allow the exact origin shown in the Cloud Studio setup form through CORS. For the published site this is `https://midnight.kshot.tech`. The older `https://kshot3000.github.io` address redirects there, so allowing only that one blocks the chat. The API must allow `POST` and the `Authorization` and `Content-Type` headers. If a reverse proxy handles CORS, let the browser's `OPTIONS` preflight through and enforce authentication on the actual chat request. Use HTTPS and make the API accessible to the customer’s browser.
 
 Protect the GPU service behind a restricted reverse proxy. vLLM's `--api-key` only authenticates some routes. See the [vLLM server configuration](https://docs.vllm.ai/en/latest/api/vllm/entrypoints/common/cli_args/) and [security guidance](https://docs.vllm.ai/en/latest/usage/security.html#api-key-authentication-limitations).
 

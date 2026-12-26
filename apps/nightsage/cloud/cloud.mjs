@@ -1,4 +1,4 @@
-import { complete, createConnection, defaultModel, limits } from "./provider.mjs";
+import { complete, createConnection, defaultModel, limits } from "./provider.mjs?v=2";
 
 const get = (id) => document.getElementById(id);
 const settings = get("provider-form");
@@ -9,6 +9,7 @@ const model = get("cloud-model");
 const prompt = get("cloud-prompt");
 const chatPanel = get("chat-panel");
 const send = get("send");
+const continueReply = get("continue");
 const log = get("cloud-messages");
 const status = get("status");
 let session;
@@ -18,12 +19,18 @@ function showStatus(message, error = false) {
   status.toggleAttribute("data-error", error);
 }
 
-function addMessage(role, content, label) {
+function addMessage(role, content, label, note) {
   const item = document.createElement("p");
   item.className = "message " + role;
   const sender = document.createElement("strong");
   sender.textContent = label;
   item.append(sender, document.createTextNode(content));
+  if (note) {
+    const notice = document.createElement("em");
+    notice.className = "cut-off";
+    notice.textContent = note;
+    item.append(notice);
+  }
   log.append(item);
   log.scrollTop = log.scrollHeight;
 }
@@ -41,6 +48,12 @@ function contextFor(history, input) {
   return messages;
 }
 
+function setBusy(busy) {
+  send.disabled = busy;
+  prompt.disabled = busy;
+  continueReply.disabled = busy;
+}
+
 function clearChat() {
   if (session) {
     session.request?.abort();
@@ -49,8 +62,8 @@ function clearChat() {
   }
   log.replaceChildren();
   prompt.value = "";
-  send.disabled = false;
-  prompt.disabled = false;
+  setBusy(false);
+  continueReply.hidden = true;
 }
 
 function disconnect() {
@@ -117,37 +130,41 @@ window.addEventListener("pagehide", () => {
   showStatus("");
 });
 
-get("cloud-chat").addEventListener("submit", async (event) => {
-  event.preventDefault();
+async function ask(input, fromPrompt) {
   const current = session;
-  const input = prompt.value.trim();
   if (!current || current.request || !input) return;
   const request = new AbortController();
   current.request = request;
   const messages = contextFor(current.history, input);
   const stillActive = () => session === current && current.request === request;
-  send.disabled = true;
-  prompt.disabled = true;
+  setBusy(true);
   showStatus("Waiting for the model…");
   try {
     const reply = await complete(current.connection, messages, request.signal);
     if (!stillActive()) return;
-    current.history = [...messages, { role: "assistant", content: reply }];
+    current.history = [...messages, { role: "assistant", content: reply.text }];
     addMessage("user", input, "You");
-    addMessage("assistant", reply, current.connection.model);
-    prompt.value = "";
-    showStatus("Reply received.");
+    addMessage("assistant", reply.text, current.connection.model,
+      reply.cutOff ? "Reply cut off at the length limit. It is not finished." : "");
+    continueReply.hidden = !reply.cutOff;
+    if (fromPrompt) prompt.value = "";
+    showStatus(reply.cutOff ? "Reply cut off. Choose Continue reply to ask for the rest." : "Reply received.");
   } catch (error) {
     if (stillActive()) showStatus(error.message, true);
   } finally {
     if (stillActive()) {
       current.request = null;
-      send.disabled = false;
-      prompt.disabled = false;
-      prompt.focus();
+      setBusy(false);
+      (continueReply.hidden ? prompt : continueReply).focus();
     }
   }
+}
+
+get("cloud-chat").addEventListener("submit", (event) => {
+  event.preventDefault();
+  ask(prompt.value.trim(), true);
 });
+continueReply.addEventListener("click", () => ask("Continue exactly where your last reply stopped. Do not repeat it.", false));
 
 get("page-origin").textContent = window.location.origin;
 prompt.maxLength = limits.maxPrompt;
