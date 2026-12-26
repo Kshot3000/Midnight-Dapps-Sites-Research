@@ -67,16 +67,16 @@ test("the brief cites the Silent Gavel contract at real line numbers", () => {
   const content = brief();
   const gavel = readFileSync(join(root, "apps/silent-gavel/contract/silent-gavel.compact"), "utf8").split("\n");
   for (const anchor of [
-    "silent-gavel.compact:133-148",
-    "silent-gavel.compact:153-173",
-    "silent-gavel.compact:179-182",
-    "silent-gavel.compact:193-218",
+    "silent-gavel.compact:136-151",
+    "silent-gavel.compact:156-176",
+    "silent-gavel.compact:182-185",
+    "silent-gavel.compact:196-221",
   ]) {
     assert.ok(content.includes(anchor), "missing source anchor " + anchor);
   }
   // The cited lines still hold what the brief says they hold on main.
-  assert.match(gavel[132], /^export circuit commitBid\(\)/);
-  assert.match(gavel[152], /^export circuit revealBid\(/);
-  assert.match(gavel[179], /forfeited\.insert\(slot\)/);
-  assert.match(gavel[192], /^export circuit finalize\(\)/);
+  assert.match(gavel[135], /^export circuit commitBid\(\)/);
+  assert.match(gavel[155], /^export circuit revealBid\(/);
+  assert.match(gavel[182], /forfeited\.insert\(slot\)/);
+  assert.match(gavel[195], /^export circuit finalize\(\)/);
 });

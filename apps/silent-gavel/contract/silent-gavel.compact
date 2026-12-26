@@ -25,7 +25,8 @@ struct Handoff {
 struct SharedSecret {
   domain: Bytes<32>,
   auction: Bytes<32>,
-  point: JubjubPoint
+  x: Field,
+  y: Field
 }
 
 struct Candidate {
@@ -101,16 +102,18 @@ export pure circuit handoffKey(secret: JubjubScalar): JubjubPoint {
   return ecMulGenerator(secret);
 }
 
+// Hash the coordinates, not the point: compactc 0.36.1 accepts a JubjubPoint
+// inside transientHash but then fails to generate the circuit's keys.
+pure circuit sharedSecret(domain: Bytes<32>, tag: Bytes<32>, shared: JubjubPoint): SharedSecret {
+  return SharedSecret { domain: domain, auction: tag, x: jubjubPointX(shared), y: jubjubPointY(shared) };
+}
+
 pure circuit handoffMask(tag: Bytes<32>, shared: JubjubPoint): Field {
-  return transientHash<SharedSecret>(
-    SharedSecret { domain: pad(32, "silent-gavel:mask:v1"), auction: tag, point: shared }
-  );
+  return transientHash<SharedSecret>(sharedSecret(pad(32, "silent-gavel:mask:v1"), tag, shared));
 }
 
 pure circuit handoffNonce(tag: Bytes<32>, shared: JubjubPoint): Bytes<32> {
-  return persistentHash<SharedSecret>(
-    SharedSecret { domain: pad(32, "silent-gavel:nonce:v1"), auction: tag, point: shared }
-  );
+  return persistentHash<SharedSecret>(sharedSecret(pad(32, "silent-gavel:nonce:v1"), tag, shared));
 }
 
 pure circuit handoffCommitment(tag: Bytes<32>, amount: Uint<32>, nonce: Bytes<32>): Bytes<32> {
