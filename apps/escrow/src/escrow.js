@@ -28,6 +28,8 @@ async function start() {
     byId("time").textContent = String(snap.time);
     byId("delivery-deadline").textContent = String(snap.deliveryDeadline);
     byId("review-deadline").textContent = String(snap.reviewDeadline);
+    byId("resolve-deadline").textContent = String(snap.resolveDeadline);
+    byId("next-step").textContent = snap.next;
   }
 
   function run(role, action, message) {
@@ -37,7 +39,7 @@ async function start() {
       try {
         await action();
         updateLedger();
-        if (message) announce(role, message);
+        if (message) announce(role, typeof message === "function" ? message() : message);
       } catch (error) {
         announce(role, error.message, "error");
       } finally {
@@ -48,7 +50,7 @@ async function start() {
 
   byId("create-escrow").addEventListener("click", run("client", async () => {
     await simulator.createEscrow();
-    for (const id of ["fund", "accept-release", "client-dispute", "refund-expired", "release-review", "advance-time"]) {
+    for (const id of ["fund", "accept-release", "client-dispute", "refund-expired", "release-review", "settle-undecided", "advance-time"]) {
       byId(id).disabled = false;
     }
     byId("create-escrow").disabled = true;
@@ -59,18 +61,21 @@ async function start() {
   byId("accept-release").addEventListener("click", run("client", () => simulator.acceptRelease(),
     "Delivery accepted. Escrow released in the simulated ledger — it can no longer be refunded."));
   byId("client-dispute").addEventListener("click", run("client", () => simulator.clientDispute(),
-    "Escrow disputed by the client. Only the arbiter can resolve it now."));
+    "Escrow disputed by the client. The arbiter has until the arbiter deadline to decide."));
   byId("refund-expired").addEventListener("click", run("client", () => simulator.refundIfExpired(),
     "Delivery deadline passed with no delivery claimed. Escrow refunded in the simulated ledger."));
   byId("release-review").addEventListener("click", run("client", () => simulator.releaseAfterReview(),
     "Review deadline passed with the delivery unchallenged. Escrow released in the simulated ledger."));
+  byId("settle-undecided").addEventListener("click", run("client", () => simulator.settleUndecidedDispute(),
+    () => "The arbiter did not decide in time. Escrow " + simulator.snapshot().phase.toLowerCase()
+    + " in the simulated ledger, as if nobody had disputed."));
   byId("advance-time").addEventListener("click", run("client", () => simulator.advanceTime(),
     "Simulated time advanced."));
 
   byId("claim-delivery").addEventListener("click", run("freelancer", () => simulator.claimDelivery(),
     "Delivery claimed in the simulated ledger. Only the work commitment is public — the contract did not verify the work."));
   byId("freelancer-dispute").addEventListener("click", run("freelancer", () => simulator.freelancerDispute(),
-    "Escrow disputed by the freelancer. Only the arbiter can resolve it now."));
+    "Escrow disputed by the freelancer. The arbiter has until the arbiter deadline to decide."));
 
   byId("resolve-release").addEventListener("click", run("arbiter", () => simulator.resolveDispute(true),
     "Dispute resolved to release in the simulated ledger."));

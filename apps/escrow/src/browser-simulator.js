@@ -18,6 +18,7 @@ function randomBytes() {
 export const PHASE_LABEL = ["Open", "Funded", "Delivered", "Disputed", "Released", "Refunded"];
 const DELIVERY_DEADLINE = 100;
 const REVIEW_DEADLINE = 200;
+const RESOLVE_DEADLINE = 300;
 
 const contract = new Contract({
   clientSecret: ({ privateState }) => [privateState, privateState.clientSecret],
@@ -25,6 +26,34 @@ const contract = new Contract({
   arbiterSecret: ({ privateState }) => [privateState, privateState.arbiterSecret],
   amountOpening: ({ privateState }) => [privateState, privateState.amount],
 });
+
+// Plain-words answer to "what happens if nobody does anything?", read from the
+// public state. It mirrors the contract's deadline rules; it decides nothing.
+function nextStep(state, time) {
+  const phase = Number(state.phase);
+  if (phase === 0) {
+    return time < state.deliveryDeadline
+      ? "The client can fund it before " + state.deliveryDeadline + "."
+      : "The deadline to fund it has passed. Nothing is locked.";
+  }
+  if (phase === 1) {
+    return time < state.deliveryDeadline
+      ? "Refunds from " + state.deliveryDeadline + " unless delivery is claimed or someone disputes."
+      : "Anyone can trigger the refund. It is too late to dispute.";
+  }
+  if (phase === 2) {
+    return time < state.reviewDeadline
+      ? "Releases from " + state.reviewDeadline + " unless someone disputes. The client can accept sooner."
+      : "Anyone can trigger the release. It is too late to dispute.";
+  }
+  if (phase === 3) {
+    const ending = Number(state.disputedFrom) === 2 ? "release" : "refund";
+    return time < state.resolveDeadline
+      ? "The arbiter decides before " + state.resolveDeadline + ". If they do not, it can " + ending + "."
+      : "The arbiter ran out of time. Anyone can trigger the " + ending + ".";
+  }
+  return "Finished. Nothing can change it.";
+}
 
 // Browser counterpart of src/simulator.mjs: same compiled contract and the
 // same role separation (each call carries only that role's secret), with a
@@ -81,6 +110,7 @@ export async function openSimulator() {
         pureCircuits.amountCommitment(escrowId, amount.amount, amount.nonce),
         BigInt(DELIVERY_DEADLINE),
         BigInt(REVIEW_DEADLINE),
+        BigInt(RESOLVE_DEADLINE),
       );
       state = deployed.currentContractState.data;
       time = 0;
@@ -109,15 +139,26 @@ export async function openSimulator() {
     resolveDispute(release) {
       return apply("resolveDispute", { arbiterSecret }, release);
     },
+    settleUndecidedDispute() {
+      return apply("settleUndecidedDispute", {});
+    },
     advanceTime() {
       if (!state) throw new Error("Create a simulated escrow first.");
       if (time < DELIVERY_DEADLINE) time = DELIVERY_DEADLINE;
       else if (time < REVIEW_DEADLINE) time = REVIEW_DEADLINE;
-      else throw new Error("Simulated time is already at the review deadline.");
+      else if (time < RESOLVE_DEADLINE) time = RESOLVE_DEADLINE;
+      else throw new Error("Simulated time is already at the last deadline.");
     },
     snapshot() {
       if (!state) {
-        return { phase: "Not created", time, deliveryDeadline: DELIVERY_DEADLINE, reviewDeadline: REVIEW_DEADLINE };
+        return {
+          phase: "Not created",
+          time,
+          deliveryDeadline: DELIVERY_DEADLINE,
+          reviewDeadline: REVIEW_DEADLINE,
+          resolveDeadline: RESOLVE_DEADLINE,
+          next: "Create the escrow to begin.",
+        };
       }
       const publicState = ledger(state);
       return {
@@ -125,6 +166,8 @@ export async function openSimulator() {
         time,
         deliveryDeadline: Number(publicState.deliveryDeadline),
         reviewDeadline: Number(publicState.reviewDeadline),
+        resolveDeadline: Number(publicState.resolveDeadline),
+        next: nextStep(publicState, time),
       };
     },
   };

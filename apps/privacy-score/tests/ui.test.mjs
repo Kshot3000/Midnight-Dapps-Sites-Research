@@ -66,11 +66,11 @@ test("an app whose README records a verified Preview run is labelled Preview tes
 
 test("a contract app's label follows whether its current version ran on Preview", async () => {
   const labels = Object.fromEntries(DIRECTORY.map((entry) => [entry.id, entry.network]));
-  for (const id of ["eligibility", "payroll", "nightward", "rosca"]) {
+  for (const id of ["eligibility", "payroll", "nightward", "rosca", "escrow"]) {
     assert.match(await read(`../../${id}/README.md`), /The current contract has not been proven or deployed/, id);
     assert.equal(labels[id], "local simulator", id);
   }
-  for (const id of ["escrow", "blackbox"]) {
+  for (const id of ["blackbox"]) {
     assert.match(await read(`../../${id}/README.md`), /completed a \[live run on Preview \(testnet\)\]\(RUNBOOK-LIVE-PREVIEW\.md\)\s+on 2026-11-29/, id);
     assert.equal(labels[id], "Preview testnet", id);
   }

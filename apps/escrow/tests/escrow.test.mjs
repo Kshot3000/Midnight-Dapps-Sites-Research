@@ -12,6 +12,7 @@ const amount = { amount: 500n, nonce: bytes(55) };
 const workDigest = bytes(66);
 const deliveryEnd = 100;
 const reviewEnd = 200;
+const resolveEnd = 300;
 const options = {
   escrowId,
   clientDigest: clientKey(clientSecret),
@@ -20,6 +21,7 @@ const options = {
   amountDigest: amountCommitment(escrowId, amount.amount, amount.nonce),
   deliveryDeadline: BigInt(deliveryEnd),
   reviewDeadline: BigInt(reviewEnd),
+  resolveDeadline: BigInt(resolveEnd),
 };
 
 async function funded() {
@@ -36,6 +38,7 @@ async function delivered() {
 
 test("deployment seals the role digests, the amount commitment and ordered deadlines", async () => {
   await assert.rejects(openSimulator({ ...options, reviewDeadline: 100n }), /ordered/);
+  await assert.rejects(openSimulator({ ...options, resolveDeadline: 200n }), /ordered/);
   await assert.rejects(openSimulator({ ...options, clientDigest: bytes(0) }), /Client digest must be nonzero/);
   await assert.rejects(openSimulator({ ...options, freelancerDigest: options.clientDigest }), /different roles/);
   await assert.rejects(openSimulator({ ...options, amountDigest: bytes(0) }), /Amount commitment must be nonzero/);
@@ -129,16 +132,98 @@ test("disputes need a funded or delivered escrow, and only the arbiter resolves 
   await assert.rejects(sim.resolveDispute(arbiterSecret, true), /not disputed/);
 });
 
-test("a freelancer dispute resolved for release ends released, and an arbiter-less escrow cannot resolve", async () => {
+test("a freelancer dispute resolved for release ends released", async () => {
   const sim = await funded();
   await sim.freelancerDispute(freelancerSecret);
   assert.equal(sim.ledger().disputedFrom, PHASE.FUNDED);
   await sim.resolveDispute(arbiterSecret, true);
   assert.equal(sim.ledger().phase, PHASE.RELEASED);
+});
 
-  const noArbiter = await openSimulator({ ...options, arbiterDigest: bytes(0) });
-  await noArbiter.fund(clientSecret, amount);
-  await noArbiter.clientDispute(clientSecret);
-  await assert.rejects(noArbiter.resolveDispute(arbiterSecret, true), /no arbiter/);
-  assert.equal(noArbiter.ledger().phase, PHASE.DISPUTED);
+test("nobody can dispute an escrow without an arbiter, so it still refunds or releases", async () => {
+  const noArbiter = { ...options, arbiterDigest: bytes(0) };
+  const undelivered = await openSimulator(noArbiter);
+  await undelivered.fund(clientSecret, amount);
+  await assert.rejects(undelivered.clientDispute(clientSecret), /no arbiter/);
+  await assert.rejects(undelivered.freelancerDispute(freelancerSecret), /no arbiter/);
+  undelivered.advanceTo(deliveryEnd);
+  await undelivered.refundIfExpired();
+  assert.equal(undelivered.ledger().phase, PHASE.REFUNDED);
+
+  const claimed = await openSimulator(noArbiter);
+  await claimed.fund(clientSecret, amount);
+  await claimed.claimDelivery(freelancerSecret, workDigest);
+  await assert.rejects(claimed.clientDispute(clientSecret), /no arbiter/);
+  claimed.advanceTo(reviewEnd);
+  await claimed.releaseAfterReview();
+  assert.equal(claimed.ledger().phase, PHASE.RELEASED);
+});
+
+test("a freelancer who delivered nothing cannot block the refund once the delivery deadline passes", async () => {
+  const sim = await funded();
+  sim.advanceTo(deliveryEnd);
+  await assert.rejects(sim.freelancerDispute(freelancerSecret), /delivery deadline has passed/);
+  await assert.rejects(sim.clientDispute(clientSecret), /delivery deadline has passed/);
+  await sim.refundIfExpired();
+  assert.equal(sim.ledger().phase, PHASE.REFUNDED);
+});
+
+test("a client cannot block the release once the review deadline passes", async () => {
+  const lastMoment = await delivered();
+  lastMoment.advanceTo(reviewEnd - 1);
+  await lastMoment.clientDispute(clientSecret);
+  assert.equal(lastMoment.ledger().phase, PHASE.DISPUTED);
+
+  const sim = await delivered();
+  sim.advanceTo(reviewEnd);
+  await assert.rejects(sim.clientDispute(clientSecret), /review deadline has passed/);
+  await assert.rejects(sim.freelancerDispute(freelancerSecret), /review deadline has passed/);
+  await sim.releaseAfterReview();
+  assert.equal(sim.ledger().phase, PHASE.RELEASED);
+});
+
+test("a dispute the arbiter never decides settles as if nobody had disputed", async () => {
+  const claimed = await delivered();
+  await assert.rejects(claimed.settleUndecidedDispute(), /not disputed/);
+  await claimed.clientDispute(clientSecret);
+  claimed.advanceTo(resolveEnd - 1);
+  await assert.rejects(claimed.settleUndecidedDispute(), /still has time/);
+  claimed.advanceTo(resolveEnd);
+  await assert.rejects(claimed.resolveDispute(arbiterSecret, false), /time to decide has passed/);
+  await claimed.settleUndecidedDispute();
+  assert.equal(claimed.ledger().phase, PHASE.RELEASED);
+  await assert.rejects(claimed.settleUndecidedDispute(), /not disputed/);
+
+  const undelivered = await funded();
+  await undelivered.freelancerDispute(freelancerSecret);
+  undelivered.advanceTo(resolveEnd);
+  await undelivered.settleUndecidedDispute();
+  assert.equal(undelivered.ledger().phase, PHASE.REFUNDED);
+});
+
+test("the arbiter can decide up to the last moment", async () => {
+  const sim = await delivered();
+  await sim.clientDispute(clientSecret);
+  sim.advanceTo(resolveEnd - 1);
+  await sim.resolveDispute(arbiterSecret, false);
+  assert.equal(sim.ledger().phase, PHASE.REFUNDED);
+});
+
+test("a client who disputes early cannot lock the freelancer out of claiming delivery", async () => {
+  const sim = await funded();
+  await sim.clientDispute(clientSecret);
+  await assert.rejects(sim.claimDelivery(clientSecret, workDigest), /Freelancer authorization/);
+  await sim.claimDelivery(freelancerSecret, workDigest);
+  assert.equal(sim.ledger().phase, PHASE.DISPUTED);
+  assert.equal(sim.ledger().disputedFrom, PHASE.DELIVERED);
+  assert.deepEqual(sim.ledger().workDigest, workDigest);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, bytes(67)), /not funded/);
+  sim.advanceTo(resolveEnd);
+  await sim.settleUndecidedDispute();
+  assert.equal(sim.ledger().phase, PHASE.RELEASED);
+
+  const late = await funded();
+  await late.clientDispute(clientSecret);
+  late.advanceTo(deliveryEnd);
+  await assert.rejects(late.claimDelivery(freelancerSecret, workDigest), /Delivery deadline has passed/);
 });

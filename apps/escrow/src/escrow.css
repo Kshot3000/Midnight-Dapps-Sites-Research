@@ -200,6 +200,8 @@ input::placeholder { color: #a5a5ac; }
 .ledger div { display: flex; justify-content: space-between; gap: .5rem; padding: .5rem 0; border-top: 1px solid var(--line); }
 .ledger dt { color: var(--muted); font-size: .86rem; }
 .ledger dd { font: .875rem/1.5 var(--mono); }
+.next { padding-top: .75rem; border-top: 1px solid var(--line); font-size: .86rem; color: var(--muted); }
+.next strong { display: block; color: var(--text); }
 .privacy dt { margin-top: .75rem; font-size: .85rem; font-weight: 650; }
 .privacy dd { margin-top: .25rem; color: var(--muted); font-size: .83rem; }
 

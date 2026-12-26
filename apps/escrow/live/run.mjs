@@ -233,8 +233,10 @@ async function main() {
   const nowSec = BigInt(Math.floor(Date.now() / 1000));
   const deliveryEnd = nowSec + 7n * 24n * 3600n;
   const reviewEnd = nowSec + 14n * 24n * 3600n;
+  const resolveEnd = nowSec + 21n * 24n * 3600n;
   results.deliveryDeadline = String(deliveryEnd);
   results.reviewDeadline = String(reviewEnd);
+  results.resolveDeadline = String(resolveEnd);
   const workDigest = nonzeroRandom();
   results.workCommitment = hex(workDigest);
 
@@ -243,7 +245,7 @@ async function main() {
       compiledContract: CompiledEscrow,
       privateStateId: 'escrow-live',
       initialPrivateState: { clientSecret, freelancerSecret, arbiterSecret, amountOpening },
-      args: [escrowTag, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryEnd, reviewEnd],
+      args: [escrowTag, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryEnd, reviewEnd, resolveEnd],
     }),
   );
   results.steps.deployMs = deployMs;
