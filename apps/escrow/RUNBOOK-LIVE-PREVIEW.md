@@ -20,8 +20,8 @@ payments. One shared wallet submits every transaction; the client and
 freelancer identities are circuit-level witnesses.
 
 **Contract changed since this run.** On 2026-12-26 the contract gained
-an arbiter deadline, limits on when a dispute can be opened, and ways for
-either side to end one early. The
+an arbiter deadline, limits on when a dispute can be opened, ways for
+either side to end one early, and splits both sides agree. The
 results below are for the earlier version. The runner now passes the
 extra deadline, but the current contract has not been deployed or
 proven on Preview (testnet), and the updated runner has not been run.

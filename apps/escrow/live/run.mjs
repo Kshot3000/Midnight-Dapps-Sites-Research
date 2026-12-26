@@ -116,6 +116,7 @@ const witnesses = {
   freelancerSecret: ({ privateState }) => [privateState, privateState.freelancerSecret],
   arbiterSecret: ({ privateState }) => [privateState, privateState.arbiterSecret],
   amountOpening: ({ privateState }) => [privateState, privateState.amountOpening],
+  splitTerms: ({ privateState }) => [privateState, privateState.splitTerms], // Unused by this run.
 };
 
 const CompiledEscrow = CompiledContract.make('EscrowContract', Contract).pipe(

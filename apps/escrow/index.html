@@ -26,7 +26,7 @@
       <div class="hero-copy">
         <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
         <h1 id="title">Escrow</h1>
-        <p class="intro">Lock against a committed amount, claim delivery against a committed work hash, and end released or refunded — never both.</p>
+        <p class="intro">Lock against a committed amount, claim delivery against a committed work hash, and end released, refunded or split by agreement — only ever one.</p>
         <p class="mode-note">This browser runs a simulated contract. It moves no tokens and generates no proofs. All results stay in this tab. Reload to start a new session.</p>
       </div>
       <div class="eclipse" aria-hidden="true"></div>
@@ -57,6 +57,18 @@
               <button id="advance-time" class="button" type="button" disabled>Advance simulated time</button>
             </div>
           </fieldset>
+          <fieldset id="client-split-controls" class="split" disabled>
+            <legend>Agree a split</legend>
+            <p class="hint">Offer to share the 500 instead of all or nothing. The escrow splits only if the freelancer accepts your exact terms.</p>
+            <label for="client-share">Freelancer's share (1 to 499)</label>
+            <input id="client-share" type="number" inputmode="numeric" min="1" max="499" step="1" value="250">
+            <p id="client-offer" class="offer" hidden></p>
+            <div class="actions">
+              <button id="client-offer-split" class="button" type="button">Offer split</button>
+              <button id="client-accept-split" class="button primary" type="button" hidden>Accept split</button>
+              <button id="client-withdraw-split" class="button" type="button" hidden>Withdraw offer</button>
+            </div>
+          </fieldset>
           <p id="client-status" class="feedback" role="status"></p>
         </section>
 
@@ -70,12 +82,24 @@
               <button id="freelancer-refund" class="button" type="button">Refund the client</button>
             </div>
           </fieldset>
+          <fieldset id="freelancer-split-controls" class="split" disabled>
+            <legend>Agree a split</legend>
+            <p class="hint">Offer to share the 500 instead of all or nothing. The escrow splits only if the client accepts your exact terms.</p>
+            <label for="freelancer-share">Freelancer's share (1 to 499)</label>
+            <input id="freelancer-share" type="number" inputmode="numeric" min="1" max="499" step="1" value="250">
+            <p id="freelancer-offer" class="offer" hidden></p>
+            <div class="actions">
+              <button id="freelancer-offer-split" class="button" type="button">Offer split</button>
+              <button id="freelancer-accept-split" class="button primary" type="button" hidden>Accept split</button>
+              <button id="freelancer-withdraw-split" class="button" type="button" hidden>Withdraw offer</button>
+            </div>
+          </fieldset>
           <p id="freelancer-status" class="feedback" role="status"></p>
         </section>
 
         <section id="arbiter" class="role-panel" aria-labelledby="arbiter-title" hidden>
           <h2 id="arbiter-title">Resolve a dispute</h2>
-          <p class="role-intro">Only the arbiter named at creation can decide a dispute for both sides, to release or to refund, and only before the arbiter deadline. The parties can end it first: the client by releasing, the freelancer by refunding. After that the escrow can settle as if nobody had disputed: a claimed delivery releases, no claim refunds. The arbiter learns only what a party presents to them off-chain — the contract never sees the work, the rate, or the parties' messages.</p>
+          <p class="role-intro">Only the arbiter named at creation can decide a dispute for both sides, to release or to refund, and only before the arbiter deadline. The parties can end it first: the client by releasing, the freelancer by refunding, or both by agreeing a split. After that the escrow can settle as if nobody had disputed: a claimed delivery releases, no claim refunds. The arbiter learns only what a party presents to them off-chain — the contract never sees the work, the rate, or the parties' messages.</p>
           <fieldset id="arbiter-controls" disabled>
             <div class="actions">
               <button id="resolve-release" class="button primary" type="button">Resolve to release</button>
@@ -91,6 +115,7 @@
           <h2 id="ledger-title">Simulated ledger</h2>
           <dl class="ledger">
             <div><dt>Phase</dt><dd id="phase">—</dd></div>
+            <div><dt>Split offer</dt><dd id="split-offer">—</dd></div>
             <div><dt>Simulated time</dt><dd id="time">—</dd></div>
             <div><dt>Delivery deadline</dt><dd id="delivery-deadline">—</dd></div>
             <div><dt>Review deadline</dt><dd id="review-deadline">—</dd></div>
@@ -102,11 +127,11 @@
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each role's secret, the agreed amount and its nonce, and the work itself. The ledger holds only domain-separated role digests, the amount commitment and the work commitment.</dd>
+            <dd>Each role's secret, the agreed amount and its nonce, the terms of any split, and the work itself. The ledger holds only domain-separated role digests and commitments to the amount, the split and the work.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>The escrow id, role digests, amount commitment, deadlines, phase changes and any work commitment. Transaction timing and metadata can still reveal patterns.</dd>
+            <dd>The escrow id, role digests, amount commitment, deadlines, phase changes, any work commitment, and who offered a split and when. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>
-            <dd>This slice moves no tokens and generates no proofs: the lock, release and refund are contract state transitions. The contract proves the agreed rules were followed — never that the work is satisfactory.</dd>
+            <dd>This slice moves no tokens and generates no proofs: the lock, release, refund and split are contract state transitions. The contract proves the agreed rules were followed — never that the work is satisfactory.</dd>
           </dl>
         </section>
       </aside>
