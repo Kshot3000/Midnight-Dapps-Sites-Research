@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: '24'
       - uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8 # v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         with:
           compact-version: '0.36.1'
       - run: npm ci

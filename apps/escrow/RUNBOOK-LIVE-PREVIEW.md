@@ -19,6 +19,12 @@ tokens**: fund / release are contract state transitions only, not
 payments. One shared wallet submits every transaction; the client and
 freelancer identities are circuit-level witnesses.
 
+**Contract changed since this run.** On 2026-12-26 the contract gained
+an arbiter deadline and limits on when a dispute can be opened. The
+results below are for the earlier version. The runner now passes the
+extra deadline, but the current contract has not been deployed or
+proven on Preview (testnet), and the updated runner has not been run.
+
 ## Stack (project matrix)
 
 Compact 0.36.1 / language 0.28.0 · Midnight.js 5.0.1 · Wallet SDK 2.0.1 ·

@@ -47,7 +47,8 @@ test("the brief names every exported circuit in the compiled contract and nothin
   const content = brief();
   const impure = [...contract().matchAll(/^export circuit (\w+)/gm)].map((m) => m[1]);
   const pure = [...contract().matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
-  assert.equal(impure.length, 8);
+  // The brief audited 8; settleUndecidedDispute was added later to fix its F2.
+  assert.equal(impure.length, 9);
   assert.equal(pure.length, 4);
   for (const name of [...impure, ...pure]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("8 impure circuits"));
@@ -105,7 +106,7 @@ test("the escrow surfaces still carry the lines the brief cites, byte-exact foot
   const f1Open = read("sites/hub/index.html").includes("Prove a milestone is funded and delivery approved");
   assert.equal(/^\| F1 \| Medium \| `sites\/hub\/index\.html:250`/m.test(content), f1Open);
   // F2 stays open while the dispute circuits have no deadline check.
-  const disputes = contract().match(/export circuit clientDispute[\s\S]*?export circuit resolveDispute/)[0];
+  const disputes = contract().match(/circuit openDispute[\s\S]*?export circuit resolveDispute/)[0];
   const f2Open = !/blockTime/.test(disputes);
   assert.equal(/^\| F2 \| Medium \| `apps\/escrow\/README\.md:39, 49`/m.test(content), f2Open);
 });

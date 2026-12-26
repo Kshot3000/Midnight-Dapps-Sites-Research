@@ -125,6 +125,43 @@ test("a dispute is resolved only by the arbiter, and the timer refund path opens
   }
 });
 
+test("a dispute the arbiter ignores still ends, and late disputes are refused", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const next = (text) => page.locator("#next-step", { hasText: text }).waitFor({ state: "visible" });
+  try {
+    await page.goto(url);
+    await createdFunded(page);
+    await next("Refunds from 100");
+    await click(page, "Dispute as client");
+    await next("If they do not, it can refund.");
+    await role(page, "Freelancer");
+    await click(page, "Claim delivery");
+    await next("If they do not, it can release.");
+    await role(page, "Client");
+    await click(page, "Settle undecided dispute");
+    await message(page, "The arbiter still has time to decide");
+    for (const time of ["100", "200", "300"]) {
+      await click(page, "Advance simulated time");
+      await page.locator("#time", { hasText: time }).waitFor();
+    }
+    await next("The arbiter ran out of time.");
+    await click(page, "Settle undecided dispute");
+    await message(page, "Escrow released in the simulated ledger, as if nobody had disputed.");
+    assert.equal(await page.locator("#phase").textContent(), "Released");
+    await screenshot(page, "05-simulated-undecided-dispute.png");
+
+    await page.reload();
+    await createdFunded(page);
+    await click(page, "Advance simulated time");
+    await next("It is too late to dispute.");
+    await click(page, "Dispute as client");
+    await message(page, "Too late to dispute: the delivery deadline has passed");
+    assert.equal(await page.locator("#phase").textContent(), "Funded");
+  } finally {
+    await page.close();
+  }
+});
+
 test("a narrow viewport keeps roles keyboard-accessible and attribution text exact", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
   try {

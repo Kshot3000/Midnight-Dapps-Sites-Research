@@ -17,11 +17,11 @@ export const { amountCommitment, arbiterKey, clientKey, freelancerKey } = pureCi
 
 export const PHASE = { OPEN: 0n, FUNDED: 1n, DELIVERED: 2n, DISPUTED: 3n, RELEASED: 4n, REFUNDED: 5n };
 
-export async function openSimulator({ escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline }) {
+export async function openSimulator({ escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline }) {
   const address = sampleContractAddress();
   const deployed = await contract.initialState(
     createConstructorContext({}, coinPublicKey),
-    escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline,
+    escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline,
   );
   let state = deployed.currentContractState.data;
   let time = 0;
@@ -87,6 +87,9 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     },
     resolveDispute(secret, release) {
       return apply("resolveDispute", asArbiter({ secret }), release);
+    },
+    settleUndecidedDispute() {
+      return apply("settleUndecidedDispute", {});
     },
     evaluate,
     ledger: () => ledger(state),
