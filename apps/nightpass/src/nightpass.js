@@ -1,9 +1,11 @@
+const verifierSite = "https://members.example";
 const byId = (id) => document.getElementById(id);
 const roles = Array.from(document.querySelectorAll("[data-role]"));
 const issuerCommitment = byId("issuer-commitment");
 const issuerExpiry = byId("issuer-expiry");
 const holderCommitment = byId("holder-commitment");
 const holderChallenge = byId("holder-challenge");
+const holderSite = byId("holder-site");
 const verifierChallenge = byId("verifier-challenge");
 const loadCommitment = byId("load-commitment");
 const loadChallenge = byId("load-challenge");
@@ -85,8 +87,8 @@ async function start() {
     announce("issuer", "Epoch advanced in the simulated ledger.", "neutral");
   }));
 
-  byId("issue-challenge").addEventListener("click", run("verifier", () => {
-    verifierChallenge.value = simulator.issueChallenge();
+  byId("issue-challenge").addEventListener("click", run("verifier", async () => {
+    verifierChallenge.value = await simulator.issueChallenge(verifierSite);
     byId("verifier-output").hidden = false;
     holderChallenge.value = "";
     byId("holder-status").textContent = "";
@@ -101,15 +103,20 @@ async function start() {
   });
 
   byId("holder-form").addEventListener("submit", run("holder", async () => {
-    await simulator.present(holderChallenge.value);
-    announce("holder", "Simulated presentation accepted. Check the result in Verifier.");
+    const site = holderSite.value;
+    await simulator.present(holderChallenge.value, site);
+    if (site === verifierSite) {
+      announce("holder", "Simulated presentation accepted. Check the result in Verifier.");
+    } else {
+      announce("holder", `Answered for ${new URL(site).host} only. The copycat can’t use it at members.example, which still sees no answer. Check in Verifier.`, "neutral");
+    }
   }));
 
   checkChallenge.addEventListener("click", run("verifier", () => {
     if (simulator.checkChallenge()) {
-      announce("verifier", "Accepted in simulation. An active, unexpired credential answered this challenge.");
+      announce("verifier", "Accepted in simulation. An active, unexpired credential answered members.example.");
     } else {
-      announce("verifier", "Pending in simulation. The contract has no acceptance for this challenge.", "neutral");
+      announce("verifier", "Pending in simulation. members.example has no answer to this challenge.", "neutral");
     }
   }));
 

@@ -2,7 +2,7 @@
 //
 // Deploys the NightPass contract to Midnight Preview, has the issuer
 // register one credential with expiry epoch 1, has the holder answer a
-// fresh off-chain verifier challenge with a proof-backed `present`,
+// fresh off-chain verifier challenge, bound to the asking site, with a proof-backed `present`,
 // advances the issuer epoch past the expiry, confirms a second present
 // is rejected by the contract's expiry assert, then verifies — by
 // reading the contract state back through the Midnight-hosted Preview
@@ -59,6 +59,7 @@ import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-pri
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/nightpass/contract/index.js';
+import { createRequest, isAnswered } from '../src/verifier-request.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -75,6 +76,8 @@ const CONFIG = {
   faucet: 'https://midnight-tmnight-preview.nethermind.dev/',
 };
 
+// A made-up site for the demo; nothing is served there.
+const VERIFIER_SITE = 'https://members.example';
 const DUST_WAIT_MS = Number(process.env.NIGHTPASS_DUST_WAIT_MS ?? 100 * 60_000);
 const log = (msg) => console.log(`[${new Date().toISOString()}] ${msg}`);
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -224,12 +227,13 @@ async function main() {
   log(`issued: tx=${results.issueTxId}`);
 
   // Fresh verifier challenge, generated off-chain for this run only.
-  const challenge = nonzeroRandom();
-  results.challenge = hex(challenge);
+  const request = await createRequest(VERIFIER_SITE);
+  results.verifierSite = VERIFIER_SITE;
+  results.challenge = hex(request.challenge);
   log(`challenge generated off-chain: ${results.challenge}`);
 
   const { out: presentTx, ms: presentMs } = await timed('present (holder proof)', () =>
-    deployed.callTx.present(challenge, EXPIRY_EPOCH),
+    deployed.callTx.present(request.challenge, EXPIRY_EPOCH, request.verifierId),
   );
   results.steps.presentMs = presentMs;
   results.presentTxId = presentTx.public.txId;
@@ -248,11 +252,11 @@ async function main() {
   });
   results.steps.advanceEpochMs = advanceMs;
 
-  const expiredChallenge = nonzeroRandom();
-  results.expiredChallenge = hex(expiredChallenge);
+  const expiredRequest = await createRequest(VERIFIER_SITE);
+  results.expiredChallenge = hex(expiredRequest.challenge);
   const t0 = performance.now();
   try {
-    await deployed.callTx.present(expiredChallenge, EXPIRY_EPOCH);
+    await deployed.callTx.present(expiredRequest.challenge, EXPIRY_EPOCH, expiredRequest.verifierId);
     throw new Error('expired present unexpectedly succeeded');
   } catch (e) {
     if (String(e?.message ?? e).includes('unexpectedly succeeded')) throw e;
@@ -263,7 +267,7 @@ async function main() {
   }
 
   // Verify through the hosted indexer: the finalized contract state must
-  // show this exact challenge in acceptedChallenges.
+  // show an answer to this exact request in acceptedChallenges.
   const { ms: verifyMs } = await timed('indexer verification', async () => {
     const deadline = Date.now() + 300_000;
     for (;;) {
@@ -272,8 +276,8 @@ async function main() {
         if (read.contractState.era !== 'v9') throw new Error(`expected ledger 9 state, got ${read.contractState.era}`);
         const data = read.contractState.deserialize({ v9: ContractState }).data;
         const state = ledger(data);
-        if (state.acceptedChallenges.member(challenge)) {
-          if (state.acceptedChallenges.member(expiredChallenge)) {
+        if (isAnswered(state, request)) {
+          if (isAnswered(state, expiredRequest)) {
             throw new Error('expired challenge was accepted on-chain — expiry gate failed');
           }
           results.verifiedAtBlockHeight = String(read.blockHeight ?? '');

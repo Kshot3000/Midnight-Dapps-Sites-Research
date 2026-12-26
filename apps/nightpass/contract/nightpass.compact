@@ -82,10 +82,10 @@ export circuit advanceEpoch(): [] {
   epoch.increment(1);
 }
 
-export circuit present(challenge: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
-  const nonce = disclose(challenge);
-  assert(nonce != default<Bytes<32>>, "Verifier challenge must be nonzero");
-  assert(!acceptedChallenges.member(nonce), "Verifier challenge has already been used");
+export circuit present(challenge: Bytes<32>, expiresAtEpoch: Uint<64>, verifierId: Bytes<32>): [] {
+  assert(disclose(challenge != default<Bytes<32>>), "Verifier challenge must be nonzero");
+  const key = disclose(requestKey(verifierId, challenge));
+  assert(!acceptedChallenges.member(key), "Verifier challenge has already been used");
   assert(disclose(epoch.read() <= expiresAtEpoch), "Credential has expired");
 
   const commitment = credentialCommitment(holderSecret());
@@ -94,5 +94,12 @@ export circuit present(challenge: Bytes<32>, expiresAtEpoch: Uint<64>): [] {
   assert(disclose(path.leaf == leaf && commitment != default<Bytes<32>>), "Path does not match the credential");
   // Revocation and expiry both depend on the current root. Historical roots would admit old paths.
   assert(activeCredentials.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Credential is not in the current active tree");
-  acceptedChallenges.insert(nonce);
+  acceptedChallenges.insert(key);
+}
+
+// What an answer is recorded under. It names the site the holder was answering,
+// so a challenge relayed by another site leaves the original site's unanswered.
+// Neither the site nor the challenge is published, only this hash of the two.
+export pure circuit requestKey(verifierId: Bytes<32>, challenge: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "nightpass:request"), verifierId, challenge]);
 }

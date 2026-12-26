@@ -83,7 +83,7 @@ test("the brief cites the NightPass contract at real line numbers", () => {
   assert.match(nightpass[55], /^export circuit issue\(/);
   assert.match(nightpass[69], /^export circuit revoke\(/);
   assert.match(nightpass[79], /^export circuit advanceEpoch\(/);
-  assert.match(nightpass[84], /^export circuit present\(challenge: Bytes<32>, expiresAtEpoch: Uint<64>\)/);
+  assert.match(nightpass[84], /^export circuit present\(challenge: Bytes<32>, expiresAtEpoch: Uint<64>, verifierId: Bytes<32>\)/);
   assert.match(nightpass[88], /Credential has expired/);
   assert.match(nightpass[95], /activeCredentials\.checkRoot/);
 });

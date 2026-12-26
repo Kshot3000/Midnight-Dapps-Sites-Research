@@ -4,6 +4,11 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
+> **The recorded results below are for the earlier contract.** On 2026-12-26
+> the contract changed so that each answer is bound to the site that asked.
+> That contract needs a new deployment. The runner and the steps below match
+> the new contract, but **have not been run**.
+
 The run replicates the SOL-2 / NightAttest pattern (PR #117): deploy the
 NightPass contract from the shared team Preview wallet, issue one
 credential with an expiry epoch, present against a fresh off-chain
@@ -89,19 +94,21 @@ What the runner does, in order:
 3. Deploys the contract, calls `issue(commitment, 1)` as the issuer
    (expiry epoch 1, ledger epoch starts at 0), generates a fresh
    32-byte verifier challenge off-chain, and calls
-   `present(challenge, 1)` as the holder (proof generated against the
-   local proof server).
+   `present(challenge, 1, verifierId)` as the holder, for the made-up
+   site `members.example` (proof generated against the local proof
+   server).
 4. Calls `advanceEpoch()` twice as the issuer (epoch 0 → 2, past the
-   expiry), then attempts `present(freshChallenge, 1)` again — the
+   expiry), then attempts `present(freshChallenge, 1, verifierId)` again — the
    contract's expiry assert must reject it. The rejection happens when
    the circuit executes, so no transaction is submitted for it; the
    runner records the rejection and its error text.
 5. Verifies through the hosted indexer: polls the finalized contract
-   state until the first challenge appears in `acceptedChallenges`
-   (Ledger 9 state), confirms the expired challenge is absent and the
+   state until the answer to the first request appears in
+   `acceptedChallenges` (Ledger 9 state), confirms the expired request
+   has none and the
    epoch reads 2, then writes the results JSON (public data only).
 
-## Results — 2026-11-29 run (Preview testnet)
+## Results — 2026-11-29 run of the earlier contract (Preview testnet)
 
 **VERIFIED end to end on Preview (testnet), 2026-11-29.**
 

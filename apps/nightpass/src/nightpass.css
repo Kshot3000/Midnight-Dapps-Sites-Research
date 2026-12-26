@@ -16,7 +16,7 @@
 [hidden] { display: none !important; }
 body, h1, h2, p, dl, dd { margin: 0; }
 a { color: inherit; text-underline-offset: .25em; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button:enabled { cursor: pointer; }
 button:disabled { opacity: .48; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
@@ -157,7 +157,7 @@ h1 {
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 #holder-pass + form { margin-top: 1.35rem; }
 label { display: block; margin-bottom: .4rem; color: var(--text); font-weight: 650; font-size: .875rem; }
-input {
+input, select {
   display: block;
   width: 100%;
   min-height: 2.9rem;
@@ -170,6 +170,7 @@ input {
   font-size: .92rem;
 }
 
+select { font-size: .85rem; }
 input::placeholder { color: #a5a5ac; }
 .hint { color: var(--muted); font-size: .83rem; margin-top: .6rem; }
 .value-box { margin-top: 1rem; }
@@ -204,6 +205,8 @@ input::placeholder { color: #a5a5ac; }
 .privacy dd { margin-top: .25rem; color: var(--muted); font-size: .83rem; }
 
 .site-footer { margin-top: 2rem; padding: 1.25rem 0 1.5rem; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+/* Inter draws the x in an address as × without this. */
+.site-footer { font-variant-ligatures: no-contextual; }
 .site-footer p + p { margin-top: .35rem; }
 
 @media (max-width: 50rem) {

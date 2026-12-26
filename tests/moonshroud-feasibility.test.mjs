@@ -106,5 +106,5 @@ test("the brief cites NightPass at real line numbers", () => {
   assert.match(nightpass[40], /^export pure circuit credentialCommitment\(/);
   assert.match(nightpass[46], /^export pure circuit credentialLeaf\(/);
   assert.match(nightpass[84], /^export circuit present\(/);
-  assert.match(nightpass[96], /acceptedChallenges\.insert\(nonce\)/);
+  assert.match(nightpass[96], /acceptedChallenges\.insert\(key\)/);
 });

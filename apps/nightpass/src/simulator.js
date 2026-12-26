@@ -1,5 +1,6 @@
 import { createCircuitContext, createConstructorContext, dummyContractAddress } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/nightpass/contract/index.js";
+import { createRequest, isAnswered, verifierIdFor } from "./verifier-request.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 const hex32 = /^[0-9a-f]{64}$/i;
@@ -42,9 +43,8 @@ export async function openSimulator() {
   let holderSecret;
   let holderCommitment;
   let holderExpiry; // The expiry the issuer granted this session's holder, learned at registration.
-  let currentChallenge;
+  let currentRequest; // Kept by the verifying site; only its challenge is handed over.
   let pending = false;
-  const issuedChallenges = new Set();
 
   async function call(circuit, args, privateState) {
     if (pending) throw new Error("Wait for the current circuit call to finish.");
@@ -83,27 +83,25 @@ export async function openSimulator() {
     advanceEpoch() {
       return call("advanceEpoch", [], { issuerSecret });
     },
-    issueChallenge() {
-      do {
-        currentChallenge = toHex(randomBytes());
-      } while (issuedChallenges.has(currentChallenge));
-      issuedChallenges.add(currentChallenge);
-      return currentChallenge;
+    async issueChallenge(site) {
+      currentRequest = await createRequest(site);
+      return toHex(currentRequest.challenge);
     },
-    async present(challenge) {
+    // site is the address the holder is really on, whoever wrote the challenge.
+    async present(challenge, site) {
       if (!holderSecret) throw new Error("Create a simulated passport before presenting.");
       const normalized = challenge.toLowerCase();
-      if (!currentChallenge || normalized !== currentChallenge) {
+      if (!currentRequest || normalized !== toHex(currentRequest.challenge)) {
         throw new Error("Use the verifier’s current simulated challenge.");
       }
       if (holderExpiry === undefined) {
         throw new Error("This simulated passport is unregistered or revoked. Ask the issuer to register your commitment.");
       }
-      await call("present", [fromHex(normalized), holderExpiry], { holderSecret });
+      await call("present", [fromHex(normalized), holderExpiry, await verifierIdFor(site)], { holderSecret });
     },
     checkChallenge() {
-      if (!currentChallenge) throw new Error("Issue a simulated challenge before checking it.");
-      return ledger(state).acceptedChallenges.member(fromHex(currentChallenge));
+      if (!currentRequest) throw new Error("Issue a simulated challenge before checking it.");
+      return isAnswered(ledger(state), currentRequest);
     },
     snapshot() {
       const publicState = ledger(state);

@@ -79,8 +79,8 @@ test("the brief cites the NightPass/NightAttest contracts and the DApp Connector
     assert.ok(content.includes(anchor), "missing source anchor " + anchor);
   }
   // The cited lines still hold what the brief says they hold on main.
-  assert.match(nightpass[84], /^export circuit present\(challenge: Bytes<32>, expiresAtEpoch: Uint<64>\)/);
-  assert.match(nightpass[87], /acceptedChallenges\.member\(nonce\)/);
+  assert.match(nightpass[84], /^export circuit present\(challenge: Bytes<32>, expiresAtEpoch: Uint<64>, verifierId: Bytes<32>\)/);
+  assert.match(nightpass[87], /acceptedChallenges\.member\(key\)/);
   assert.match(nightpass[95], /activeCredentials\.checkRoot/);
   assert.match(nightpass[55], /^export circuit issue\(/);
   assert.match(nightattest[59], /^export circuit present\(challenge: Bytes<32>\)/);
