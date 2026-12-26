@@ -9,7 +9,7 @@ import {
   sampleContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger } from "../managed/threshold-escrow/contract/index.js";
-import { adminCommitment, buildOrgTree, incidentTag } from "./credentials.mjs";
+import { adminCommitment, buildOrgTree, incidentTag, insiderLeaf, pathFromRoster } from "./credentials.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixture context, without a wallet.
 
@@ -17,9 +17,7 @@ const contract = new Contract({
   registryAdminSecret: ({ privateState }) => [privateState, privateState.registryAdminSecret],
   reporterSecret: ({ privateState }) => [privateState, privateState.reporterSecret],
   membershipPath: ({ privateState }, leaf) => {
-    const path = privateState.pathFor(privateState.reporterSecret, leaf);
-    if (!path) throw new Error("No insider path available for this reporter");
-    return [privateState, path];
+    return [privateState, privateState.pathFor(leaf)];
   },
 });
 
@@ -57,17 +55,22 @@ export async function openSimulator({ adminSecret }) {
     admin,
     ledger: () => ledger(state),
 
-    // Register an org from its issued insider secrets; returns the
-    // reporter's path lookup bound to this org's tree.
-    async registerOrg(orgId, { insiderSecrets, investigatorKeyHash, threshold }) {
-      const tree = buildOrgTree(orgId, insiderSecrets);
+    // Register an org from the leaves its insiders sent in. The
+    // administrator never handles a secret. Returns the leaf list that
+    // every insider receives.
+    async registerOrg(orgId, { insiderLeaves, investigatorKeyHash, threshold }) {
+      const tree = buildOrgTree(insiderLeaves);
       await apply("registerOrg", admin, orgId, tree.root, investigatorKeyHash, BigInt(threshold));
-      return { pathFor: (secret) => tree.pathFor(secret) };
+      return { orgId, leaves: [...insiderLeaves] };
     },
 
-    // A reporter handle binds a secret to its org's path lookup.
+    // A reporter combines their own secret with the org's leaf list and
+    // works out their path locally.
     reporter(secret, org) {
-      return { reporterSecret: secret, pathFor: (_secret, _leaf) => org.pathFor(secret) };
+      return {
+        reporterSecret: secret,
+        pathFor: () => pathFromRoster(org.leaves, insiderLeaf(secret, org.orgId), ledger(state).organizations.lookup(org.orgId).insiderRoot),
+      };
     },
 
     submitReport(who, orgId, category, targetId, evidencePointer, capsuleHash) {

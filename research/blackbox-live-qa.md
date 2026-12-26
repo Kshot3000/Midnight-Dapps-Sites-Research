@@ -87,7 +87,7 @@ Raw responses (the latest-state query, the five action blocks and the five tx-id
 
 | # | Severity | File:line | Finding |
 | --- | --- | --- | --- |
-| F1 | Medium | `apps/blackbox/README.md:3-7` | Status still reads "Phase 2 … Nothing is deployed; nothing here touches a network" and "Target network when deployed (Phase 5)"; the verified Preview (testnet) run in the same folder contradicts it, and the README never links `RUNBOOK-LIVE-PREVIEW.md`. |
+| F1 | Medium | RESOLVED 2026-12-25 by BB-ENROL-1; originally `apps/blackbox/README.md:3-7` | Status still reads "Phase 2 … Nothing is deployed; nothing here touches a network" and "Target network when deployed (Phase 5)"; the verified Preview (testnet) run in the same folder contradicts it, and the README never links `RUNBOOK-LIVE-PREVIEW.md`. |
 | F2 | Low | `apps/blackbox/RUNBOOK-LIVE-PREVIEW.md:6, 126`; `apps/blackbox/live/run.mjs:365-391` | "watched the incident unlock exactly at the third report" is not something the runner observed — it reads state only once, after report 3. True on chain (my read: false at 1 and 2), but the runbook's evidence does not show it. |
 | F3 | Low | `apps/blackbox/RUNBOOK-LIVE-PREVIEW.md:87-88` | Both rejections failed locally during circuit execution, before any proof or transaction; the duplicate row does not say so, and the non-member row's "proving stage" is looser than the code (the witness throws before proving). The recorded non-member string is a generic wrapper that does not name the witness. |
 | F4 | Low | `apps/blackbox/RUNBOOK-LIVE-PREVIEW.md:93-96`; `apps/blackbox/live/run.mjs:379` | The runbook says the runner "did not capture" the height; the runner does try (`read.blockHeight ?? ''`) and the provider result carried none. Same gap as GROK-40 F4. |

@@ -55,6 +55,8 @@
           <div class="privacy-note">
             <strong>Where data goes</strong>
             <p>The planned ledger holds tags, counts, nullifiers, and pointers. Encrypted evidence stays in off-chain storage.</p>
+            <strong>Make your own secret</strong>
+            <p>In the planned flow, your device makes your secret and your organization gets only a code made from it. An employer who gives you a secret could use it to work out which reports are yours.</p>
           </div>
         </aside>
 
@@ -136,7 +138,7 @@
               <h3 id="receipt-title" tabindex="-1">Anonymous simulated receipt</h3>
               <p class="progress-value" id="receipt-progress"></p>
               <progress id="receipt-meter" aria-label="Simulated corroboration threshold"></progress>
-              <p class="hint">Count at submission. Independent insiders are counted by distinct issued secrets in the planned contract.</p>
+              <p class="hint">Count at submission. Independent insiders are counted by distinct insider secrets in the planned contract.</p>
               <label for="receipt-reference">Receipt reference</label>
               <input id="receipt-reference" type="text" readonly spellcheck="false">
               <div class="actions">

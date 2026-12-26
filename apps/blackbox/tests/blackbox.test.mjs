@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { capsuleKey, incidentTag, pointerKey, reportNullifier } from "../src/credentials.mjs";
+import {
+  buildOrgTree,
+  capsuleKey,
+  createInsiderCredential,
+  incidentTag,
+  insiderLeaf,
+  insiderRootHash,
+  pathFromRoster,
+  pointerKey,
+  reportNullifier,
+} from "../src/credentials.mjs";
 import { openSimulator } from "../src/simulator.mjs";
 
 // Deterministic fixture bytes only. Real secrets need secure randomness.
@@ -15,11 +25,12 @@ const targetB = bytes(31);
 const investigatorKeyHash = bytes(40);
 const insiders = [bytes(11), bytes(12), bytes(13)];
 const outsider = bytes(19);
+const leavesFor = (id) => insiders.map((secret) => insiderLeaf(secret, id));
 
 async function setup(threshold = 2) {
   const sim = await openSimulator({ adminSecret });
   const org = await sim.registerOrg(orgId, {
-    insiderSecrets: insiders,
+    insiderLeaves: leavesFor(orgId),
     investigatorKeyHash,
     threshold,
   });
@@ -31,14 +42,13 @@ const capsule = bytes(60);
 
 test("registration validates the org record and rejects duplicates", async () => {
   const sim = await openSimulator({ adminSecret });
-  const { buildOrgTree } = await import("../src/credentials.mjs");
-  const tree = buildOrgTree(orgId, insiders);
+  const tree = buildOrgTree(leavesFor(orgId));
   await assert.rejects(
-    sim.registerOrg(otherOrgId, { insiderSecrets: insiders, investigatorKeyHash, threshold: 1 }),
+    sim.registerOrg(otherOrgId, { insiderLeaves: leavesFor(otherOrgId), investigatorKeyHash, threshold: 1 }),
     /Threshold must be at least 2/,
   );
   assert.equal(sim.ledger().organizations.member(otherOrgId), false);
-  await sim.registerOrg(orgId, { insiderSecrets: insiders, investigatorKeyHash, threshold: 2 });
+  await sim.registerOrg(orgId, { insiderLeaves: leavesFor(orgId), investigatorKeyHash, threshold: 2 });
   const record = sim.ledger().organizations.lookup(orgId);
   assert.equal(record.threshold, 2n);
   assert.equal(record.active, true);
@@ -46,14 +56,14 @@ test("registration validates the org record and rejects duplicates", async () =>
   assert.notDeepEqual(record.insiderRoot, bytes(0));
   assert.equal(tree.root.field > 0n, true);
   await assert.rejects(
-    sim.registerOrg(orgId, { insiderSecrets: insiders, investigatorKeyHash, threshold: 2 }),
+    sim.registerOrg(orgId, { insiderLeaves: leavesFor(orgId), investigatorKeyHash, threshold: 2 }),
     /already registered/,
   );
 });
 
 test("a report against an unregistered organization is rejected", async () => {
   const sim = await openSimulator({ adminSecret });
-  const org = await sim.registerOrg(orgId, { insiderSecrets: insiders, investigatorKeyHash, threshold: 2 });
+  const org = await sim.registerOrg(orgId, { insiderLeaves: leavesFor(orgId), investigatorKeyHash, threshold: 2 });
   const who = sim.reporter(insiders[0], org);
   await assert.rejects(
     sim.submitReport(who, otherOrgId, category, targetA, pointer, capsule),
@@ -103,7 +113,13 @@ test("a non-member cannot report, and a member of one org cannot report into ano
   const { sim, org } = await setup(2);
   await assert.rejects(
     sim.submitReport(sim.reporter(outsider, org), orgId, category, targetA, pointer, capsule),
-    /No insider path available|not a verified insider|Path does not match/,
+    /Your leaf is not in the organization's list/,
+  );
+  // Borrowing a member's path gets past the lookup, so the contract itself has to refuse.
+  const borrowed = { ...sim.reporter(insiders[0], org), reporterSecret: outsider };
+  await assert.rejects(
+    sim.submitReport(borrowed, orgId, category, targetA, pointer, capsule),
+    /Path does not match the insider leaf/,
   );
   assert.equal(sim.incident(orgId, category, targetA), undefined);
 });
@@ -129,4 +145,54 @@ test("by construction: no reporter-supplied threshold and no capsule-release cir
   const circuits = [...source.matchAll(/export circuit (\w+)/g)].map((m) => m[1]);
   assert.deepEqual(circuits.sort(), ["registerOrg", "submitReport"]);
   assert.doesNotMatch(source, /ownPublicKey/);
+});
+
+test("an administrator who keeps everything enrolment gives them cannot tell who reported", async () => {
+  const sim = await openSimulator({ adminSecret });
+  const people = [1, 2, 3].map(() => createInsiderCredential(orgId));
+  const org = await sim.registerOrg(orgId, {
+    insiderLeaves: people.map(({ leaf }) => leaf),
+    investigatorKeyHash,
+    threshold: 2,
+  });
+  await sim.submitReport(sim.reporter(people[1].secret, org), orgId, category, targetA, pointer, capsule);
+
+  const tag = incidentTag(orgId, category, targetA); // public inputs, so the administrator can compute it
+  const { usedNullifiers } = sim.ledger();
+  const suspects = (known) => known.flatMap((value, i) => (usedNullifiers.member(reportNullifier(value, tag)) ? [i] : []));
+  // The attack this enrolment prevents: a list of secrets names the reporter.
+  assert.deepEqual(suspects(people.map(({ secret }) => secret)), [1]);
+  // What the administrator really holds is the leaf list, and it names nobody.
+  assert.deepEqual(suspects(org.leaves), []);
+  for (const { leaf } of people) assert.equal(usedNullifiers.member(leaf), false);
+  assert.deepEqual(Object.keys(org).sort(), ["leaves", "orgId"], "enrolment hands over no secret");
+});
+
+test("a new credential is random every time and its leaf is the one the contract checks", () => {
+  const a = createInsiderCredential(orgId);
+  const b = createInsiderCredential(orgId);
+  assert.equal(a.secret.length, 32);
+  assert.notDeepEqual(a.secret, b.secret);
+  assert.deepEqual(a.leaf, insiderLeaf(a.secret, orgId));
+});
+
+test("an insider works out their own path, and a list that is not the registered one is refused", async () => {
+  const { sim, org } = await setup(2);
+  const registered = sim.ledger().organizations.lookup(orgId).insiderRoot;
+  const [mine] = org.leaves;
+  assert.deepEqual(pathFromRoster(org.leaves, mine, registered).leaf, mine);
+  assert.throws(() => pathFromRoster(org.leaves.slice(0, 2), mine, registered), /not the one registered/);
+  assert.throws(() => pathFromRoster(org.leaves, insiderLeaf(outsider, orgId), registered), /Your leaf is not in/);
+});
+
+test("the leaf list refuses duplicates, empty and malformed leaves, and too many insiders", () => {
+  const leaves = leavesFor(orgId);
+  assert.throws(() => buildOrgTree([]), /Pass the list/);
+  assert.throws(() => buildOrgTree(orgId, insiders), /Pass the list/, "the old call that took secrets must fail");
+  assert.throws(() => buildOrgTree([...leaves, leaves[0]]), /listed twice/);
+  assert.throws(() => buildOrgTree([bytes(0)]), /nonzero/);
+  assert.throws(() => buildOrgTree([new Uint8Array(31).fill(1)]), /32 bytes/);
+  const many = Array.from({ length: 1025 }, (_, i) => new Uint8Array(32).fill(1).with(0, i % 256).with(1, i >> 8));
+  assert.throws(() => buildOrgTree(many), /at most 1024/);
+  assert.equal(insiderRootHash(buildOrgTree(many.slice(0, 1024)).root).length, 32);
 });

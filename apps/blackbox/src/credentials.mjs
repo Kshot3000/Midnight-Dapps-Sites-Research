@@ -1,15 +1,18 @@
 // BlackBox Identity Credential Adapter — MVP mode (spec §5).
 //
-// The org administrator issues each insider a secret off-chain. The
-// insider's leaf is insiderLeaf(secret, orgId) = persistentHash(secret,
-// orgId), exactly as the spec fixes it. The administrator builds a
-// depth-10 Merkle tree over the issued leaves off-chain and registers
-// only its root with the contract; a reporter proves membership with a
-// Merkle path and never discloses which leaf is theirs.
+// Each insider makes their own random secret on their own device and hands
+// the org administrator only the leaf, insiderLeaf(secret, orgId) =
+// persistentHash(secret, orgId), exactly as the spec fixes it. The
+// administrator builds a depth-10 Merkle tree over the leaves, registers
+// only its root with the contract, and gives every insider the full leaf
+// list. A reporter proves membership with a Merkle path and never
+// discloses which leaf is theirs.
 //
-// Issuance honesty (spec §5): the administrator knows who they issued
-// secrets to. The chain never learns it, and reports on different
-// incidents cannot be linked without the secret.
+// The administrator must never hold the secrets. A report publishes
+// reportNullifier(secret, tag) and the tag can be guessed, so anyone with
+// a list of secrets can work out who reported. A leaf does not allow that.
+// The leaf list matters for the same reason: a reporter who has to ask the
+// administrator for a path has told them who is about to report.
 //
 // The ECDSA / DKIM / did:midnight modes named in the spec sit behind
 // this same interface as extension points; each is gated on its own
@@ -49,19 +52,52 @@ function decodePath(alignedPath) {
   return { leaf, path };
 }
 
-// Build an org's insider tree from the issued secrets. Returns the root
-// to register on-chain plus a path lookup for reporters.
-export function buildOrgTree(orgId, secrets) {
+function requireLeaf(leaf) {
+  if (!(leaf instanceof Uint8Array) || leaf.length !== 32) throw new TypeError("An insider leaf must be 32 bytes");
+  if (leaf.every((byte) => byte === 0)) throw new Error("An insider leaf must be nonzero");
+}
+
+const same = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+// Insider, on their own device: make a credential for one organization.
+// Keep `secret` and send only `leaf` to the administrator. Make a new one
+// for every organization.
+export function createInsiderCredential(orgId) {
+  const secret = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  return { secret, leaf: insiderLeaf(secret, orgId) };
+}
+
+// Administrator: build an org's insider tree from the leaves the insiders
+// sent in, one per person. Returns the root to register on-chain plus a
+// path lookup by leaf.
+export function buildOrgTree(leaves) {
+  if (!Array.isArray(leaves) || leaves.length === 0) throw new TypeError("Pass the list of insider leaves");
+  if (leaves.length > 2 ** TREE_DEPTH) throw new Error(`An organization can have at most ${2 ** TREE_DEPTH} insiders`);
+  leaves.forEach((leaf, index) => {
+    requireLeaf(leaf);
+    if (leaves.slice(0, index).some((other) => same(other, leaf))) throw new Error("The same insider leaf is listed twice");
+  });
   let tree = new StateBoundedMerkleTree(TREE_DEPTH);
-  secrets.forEach((secret, index) => {
-    tree = tree.update(BigInt(index), aligned(insiderLeaf(secret, orgId)));
+  leaves.forEach((leaf, index) => {
+    tree = tree.update(BigInt(index), aligned(leaf));
   });
   tree = tree.rehash();
   return {
     root: CompactTypeMerkleTreeDigest.fromValue(tree.root().value),
-    pathFor(secret) {
-      const found = tree.findPathForLeaf(aligned(insiderLeaf(secret, orgId)));
+    pathFor(leaf) {
+      const found = tree.findPathForLeaf(aligned(leaf));
       return found ? decodePath(found) : undefined;
     },
   };
+}
+
+// Insider, on their own device: work out the path from the full leaf list,
+// without asking the administrator, and check that the list is the one
+// registered on-chain (`organizations.lookup(orgId).insiderRoot`).
+export function pathFromRoster(leaves, leaf, registeredRoot) {
+  const tree = buildOrgTree(leaves);
+  if (!same(insiderRootHash(tree.root), registeredRoot)) throw new Error("This leaf list is not the one registered for the organization");
+  const path = tree.pathFor(leaf);
+  if (!path) throw new Error("Your leaf is not in the organization's list");
+  return path;
 }
