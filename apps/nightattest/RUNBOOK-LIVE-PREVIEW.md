@@ -8,6 +8,11 @@ by reading the finalized contract state back through the Midnight-hosted
 Preview indexer. **The run verified.** Everything below is Preview
 testnet — no mainnet funds, no personal wallet.
 
+> **The recorded results below are for the earlier contract.** On 2026-12-26
+> the contract changed so that each answer is bound to the site that asked.
+> That contract needs a new deployment. The runner and the steps below match
+> the new contract, but **have not been run**.
+
 Runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
 [`live-run-results-2026-11-28.json`](live-run-results-2026-11-28.json).
 
@@ -78,13 +83,13 @@ What the runner does, in order:
    circuits.
 3. Deploys the contract, calls `issue(commitment)` as the issuer,
    generates a fresh 32-byte verifier challenge off-chain, and calls
-   `present(challenge)` as the holder (proof generated against the
-   local proof server).
+   `present(challenge, verifierId)` as the holder, for the made-up site
+   `members.example` (proof generated against the local proof server).
 4. Verifies through the hosted indexer: polls the finalized contract
-   state until the exact challenge appears in `acceptedChallenges`
+   state until the answer to that exact request appears in `acceptedChallenges`
    (Ledger 9 state), then writes the results JSON (public data only).
 
-## Results — 2026-11-28 run (Preview testnet, VERIFIED)
+## Results — 2026-11-28 run of the earlier contract (Preview testnet, VERIFIED)
 
 Started 2026-11-28T17:18:52Z, finished 2026-11-28T17:28:44Z.
 
@@ -105,7 +110,7 @@ progress log shows several wallet restores before this run.
 
 ## What this proves — and what it does not
 
-- It proves the merged NightAttest contract works against the real
+- It proves the NightAttest contract as it stood on 2026-11-28 works against the real
   Preview network: a credential registered by the issuer can be
   presented against a fresh challenge with a real ZK proof, and the
   acceptance is publicly verifiable from finalized state.

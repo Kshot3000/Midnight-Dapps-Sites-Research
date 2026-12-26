@@ -83,5 +83,5 @@ test("the brief cites the NightPass/NightAttest contracts and the DApp Connector
   assert.match(nightpass[87], /acceptedChallenges\.member\(key\)/);
   assert.match(nightpass[95], /activeCredentials\.checkRoot/);
   assert.match(nightpass[55], /^export circuit issue\(/);
-  assert.match(nightattest[59], /^export circuit present\(challenge: Bytes<32>\)/);
+  assert.match(nightattest[59], /^export circuit present\(challenge: Bytes<32>, verifierId: Bytes<32>\)/);
 });

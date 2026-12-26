@@ -6,6 +6,7 @@ import {
   sampleContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/nightattest/contract/index.js";
+import { createRequest, isAnswered, verifierIdFor } from "../src/verifier-request.mjs";
 
 // Deterministic fixture bytes only. Real secrets and challenges need secure randomness.
 const bytes = (tag) => new Uint8Array(32).fill(tag);
@@ -17,6 +18,8 @@ const alice = { holderSecret: bytes(2) };
 const bob = { holderSecret: bytes(3) };
 const aliceCommitment = pureCircuits.credentialCommitment(alice.holderSecret);
 const bobCommitment = pureCircuits.credentialCommitment(bob.holderSecret);
+const site = "https://members.example";
+const siteId = await verifierIdFor(site);
 
 const contract = new Contract({
   issuerSecret: ({ privateState }) => [privateState, privateState.issuerSecret],
@@ -44,7 +47,7 @@ async function workshop() {
       contractState: state,
       privateState,
     });
-    return contract.impureCircuits[circuit](context, value);
+    return contract.impureCircuits[circuit](context, ...(Array.isArray(value) ? value : [value]));
   }
 
   return {
@@ -101,15 +104,15 @@ test("an active holder can answer fresh challenges and each challenge can be acc
   const sim = await workshop();
   await sim.call("issue", aliceCommitment, issuer);
   await sim.call("issue", bobCommitment, issuer);
-  await assert.rejects(sim.call("present", bytes(0), alice), /Verifier challenge must be nonzero/);
+  await assert.rejects(sim.call("present", [bytes(0), siteId], alice), /Verifier challenge must be nonzero/);
   const first = bytes(10);
   const second = bytes(11);
-  await sim.call("present", first, alice);
-  await sim.call("present", second, alice);
-  await assert.rejects(sim.call("present", first, bob), /Verifier challenge has already been used/);
+  await sim.call("present", [first, siteId], alice);
+  await sim.call("present", [second, siteId], alice);
+  await assert.rejects(sim.call("present", [first, siteId], bob), /Verifier challenge has already been used/);
   assert.equal(sim.ledger().acceptedChallenges.size(), 2n);
-  assert.ok(sim.ledger().acceptedChallenges.member(first));
-  assert.ok(sim.ledger().acceptedChallenges.member(second));
+  assert.ok(isAnswered(sim.ledger(), { verifierId: siteId, challenge: first }));
+  assert.ok(isAnswered(sim.ledger(), { verifierId: siteId, challenge: second }));
 });
 
 test("the circuit rejects a borrowed path and a changed sibling", async () => {
@@ -119,18 +122,18 @@ test("the circuit rejects a borrowed path and a changed sibling", async () => {
   const path = sim.ledger().activeCredentials.findPathForLeaf(aliceCommitment);
   assert.ok(path);
   await assert.rejects(
-    sim.call("present", challenge, { ...bob, path }),
+    sim.call("present", [challenge, siteId], { ...bob, path }),
     /Path does not match the credential/,
   );
 
   const tampered = structuredClone(path);
   tampered.path[0].sibling.field += 1n;
   await assert.rejects(
-    sim.call("present", challenge, { ...alice, path: tampered }),
+    sim.call("present", [challenge, siteId], { ...alice, path: tampered }),
     /Credential is not in the current active tree/,
   );
   assert.equal(sim.ledger().acceptedChallenges.isEmpty(), true);
-  await sim.call("present", challenge, alice);
+  await sim.call("present", [challenge, siteId], alice);
 });
 
 test("revocation invalidates saved paths and previously prepared presentations", async () => {
@@ -138,13 +141,13 @@ test("revocation invalidates saved paths and previously prepared presentations",
   await sim.call("issue", aliceCommitment, issuer);
   await sim.call("issue", bobCommitment, issuer);
   const acceptedBeforeRevocation = bytes(10);
-  await sim.call("present", acceptedBeforeRevocation, alice);
+  await sim.call("present", [acceptedBeforeRevocation, siteId], alice);
   const alicePath = sim.ledger().activeCredentials.findPathForLeaf(aliceCommitment);
   const bobPath = sim.ledger().activeCredentials.findPathForLeaf(bobCommitment);
   assert.ok(alicePath && bobPath);
 
   const challenge = bytes(11);
-  const prepared = await sim.evaluate("present", challenge, alice);
+  const prepared = await sim.evaluate("present", [challenge, siteId], alice);
   const [presentation] = prepared.context.callProofDataTrace;
   const transcript = {
     gas: prepared.gasCost,
@@ -153,7 +156,7 @@ test("revocation invalidates saved paths and previously prepared presentations",
   };
   const costModel = prepared.context.costModel;
   const applied = presentation.initialQueryContext.runTranscript(transcript, costModel);
-  assert.equal(ledger(applied.state).acceptedChallenges.member(challenge), true);
+  assert.equal(isAnswered(ledger(applied.state), { verifierId: siteId, challenge }), true);
   assert.throws(() => applied.runTranscript(transcript, costModel));
 
   const revoked = await sim.call("revoke", aliceCommitment, issuer);
@@ -161,21 +164,21 @@ test("revocation invalidates saved paths and previously prepared presentations",
   assert.throws(() => revocation.finalQueryContext.runTranscript(transcript, costModel));
   assert.deepEqual(sim.ledger().credentials.lookup(aliceCommitment), { slot: 0n, active: false });
   assert.equal(sim.ledger().activeCredentials.findPathForLeaf(aliceCommitment), undefined);
-  assert.equal(sim.ledger().acceptedChallenges.member(acceptedBeforeRevocation), true);
+  assert.equal(isAnswered(sim.ledger(), { verifierId: siteId, challenge: acceptedBeforeRevocation }), true);
   await assert.rejects(sim.call("revoke", aliceCommitment, issuer), /already revoked/);
   await assert.rejects(sim.call("issue", aliceCommitment, issuer), /already been issued/);
 
   await assert.rejects(
-    sim.call("present", challenge, { ...alice, path: alicePath }),
+    sim.call("present", [challenge, siteId], { ...alice, path: alicePath }),
     /Credential is not in the current active tree/,
   );
   await assert.rejects(
-    sim.call("present", challenge, { ...bob, path: bobPath }),
+    sim.call("present", [challenge, siteId], { ...bob, path: bobPath }),
     /Credential is not in the current active tree/,
   );
-  assert.equal(sim.ledger().acceptedChallenges.member(challenge), false);
-  await sim.call("present", challenge, bob);
-  assert.equal(sim.ledger().acceptedChallenges.member(challenge), true);
+  assert.equal(isAnswered(sim.ledger(), { verifierId: siteId, challenge }), false);
+  await sim.call("present", [challenge, siteId], bob);
+  assert.equal(isAnswered(sim.ledger(), { verifierId: siteId, challenge }), true);
 });
 
 test("two eligible holders produce the same public transcript at the same root and nonce", async () => {
@@ -183,8 +186,8 @@ test("two eligible holders produce the same public transcript at the same root a
   await sim.call("issue", aliceCommitment, issuer);
   await sim.call("issue", bobCommitment, issuer);
   const challenge = bytes(10);
-  const aliceResult = await sim.evaluate("present", challenge, alice);
-  const bobResult = await sim.evaluate("present", challenge, bob);
+  const aliceResult = await sim.evaluate("present", [challenge, siteId], alice);
+  const bobResult = await sim.evaluate("present", [challenge, siteId], bob);
   assert.deepEqual(aliceResult.result, []);
   assert.deepEqual(bobResult.result, []);
 
@@ -196,4 +199,42 @@ test("two eligible holders produce the same public transcript at the same root a
   assert.deepEqual(aliceCall.output, bobCall.output);
   assert.deepEqual(aliceCall.publicTranscript, bobCall.publicTranscript);
   assert.notDeepEqual(aliceCall.privateTranscriptOutputs, bobCall.privateTranscriptOutputs);
+});
+
+test("a copycat site cannot pass off a holder's answer as its own login elsewhere", async () => {
+  const sim = await workshop();
+  await sim.call("issue", aliceCommitment, issuer);
+  const request = await createRequest(`${site}/login?next=1`);
+  assert.deepEqual(request.verifierId, siteId, "a site is its origin, whatever the page");
+
+  // The copycat asked members.example for a challenge and shows it to Alice.
+  // Her app answers for the address she is really on.
+  const copycatId = await verifierIdFor("https://members-login.example");
+  assert.notDeepEqual(copycatId, siteId);
+  await sim.call("present", [request.challenge, copycatId], alice);
+  assert.equal(isAnswered(sim.ledger(), request), false);
+  assert.equal(isAnswered(sim.ledger(), { ...request, verifierId: copycatId }), true);
+
+  // The real request was not used up.
+  await sim.call("present", [request.challenge, request.verifierId], alice);
+  assert.equal(isAnswered(sim.ledger(), request), true);
+});
+
+test("a presentation publishes neither the site nor its challenge", async () => {
+  const sim = await workshop();
+  await sim.call("issue", aliceCommitment, issuer);
+  const request = await createRequest(site);
+  const { context } = await sim.call("present", [request.challenge, request.verifierId], alice);
+  const call = context.callProofDataTrace.at(-1);
+  const hex = (value) => Buffer.from(value).toString("hex");
+  const published = JSON.stringify(call.publicTranscript, (_, value) =>
+    value instanceof Uint8Array ? hex(value) : typeof value === "bigint" ? value.toString() : value);
+  assert.ok(published.includes(hex(pureCircuits.requestKey(request.verifierId, request.challenge))), "the scan can see published bytes");
+  assert.ok(!published.includes(hex(request.challenge)));
+  assert.ok(!published.includes(hex(request.verifierId)));
+  assert.ok(!published.includes(hex(aliceCommitment)));
+});
+
+test("a request needs a web address", async () => {
+  await assert.rejects(createRequest("file:///tmp/page.html"), /identified by its web address/);
 });

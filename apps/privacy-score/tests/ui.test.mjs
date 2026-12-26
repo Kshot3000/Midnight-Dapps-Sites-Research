@@ -53,21 +53,22 @@ test("the scored directory the page renders is sorted best-first and covers ever
   assert.equal(scored[0].result.score, 100, "a local-only app that exposes nothing tops the directory");
 });
 
-test("an app whose README records a verified Preview run is labelled Preview testnet", async () => {
+test("a verified Preview run counts only for the contract version that ran", async () => {
   let checked = 0;
   for (const entry of DIRECTORY) {
     const evidence = await read(`../../../${entry.evidence}`);
     if (!/^\*\*(?:Done — )?verified on Preview \(testnet\)/im.test(evidence)) continue;
     checked++;
-    assert.equal(entry.network, "Preview testnet", entry.id);
+    const current = !/current contract[^.]*has not been proven or deployed/i.test(evidence);
+    assert.equal(entry.network, current ? "Preview testnet" : "local simulator", entry.id);
   }
   assert.equal(checked, 2, "NightAttest and Silent Gavel record a verified run");
 });
 
 test("a contract app's label follows whether its current version ran on Preview", async () => {
   const labels = Object.fromEntries(DIRECTORY.map((entry) => [entry.id, entry.network]));
-  for (const id of ["eligibility", "payroll", "nightward", "rosca", "escrow"]) {
-    assert.match(await read(`../../${id}/README.md`), /The current contract has not been proven or deployed/, id);
+  for (const id of ["eligibility", "payroll", "nightward", "rosca", "escrow", "nightattest", "silent-gavel"]) {
+    assert.match(await read(`../../${id}/README.md`), /The current contract[^.]*has not been proven or deployed/i, id);
     assert.equal(labels[id], "local simulator", id);
   }
   for (const id of ["blackbox"]) {

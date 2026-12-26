@@ -21,16 +21,32 @@ Open the localhost URL Vite prints. Build static assets with `npm run build` and
 1. In **Holder**, choose **Create simulated pass**. The tab generates a random 32-byte secret and derives its commitment with the contract’s `credentialCommitment` circuit.
 2. In **Issuer**, choose **Use holder commitment**, then **Register commitment**. The simulated ledger records its issuance slot and marks it active. The issuer’s eligibility check happens off-chain.
 3. In **Verifier**, choose **Issue fresh challenge**. The app generates a random 32-byte challenge. A check at this point reads pending from the simulated ledger.
-4. In **Holder**, choose **Use verifier challenge**, then **Simulate presentation**. The contract evaluates the holder secret and the current Merkle path as private witnesses. A successful call adds the challenge to the simulated ledger.
-5. In **Verifier**, choose **Check simulated result**. The app checks for that exact challenge in the simulated contract’s accepted-challenge set.
+4. In **Holder**, choose **Use verifier challenge**, leave **Site you are on** at `members.example`, then **Simulate presentation**. The contract evaluates the holder secret and the current Merkle path as private witnesses. A successful call adds a hash of the site and its challenge to the simulated ledger.
+5. In **Verifier**, choose **Check simulated result**. The app checks for an answer to its own exact request in the simulated contract’s accepted-challenge set.
 6. In **Issuer**, choose **Revoke commitment**. Issue a new challenge in Verifier and try presenting again in Holder. The revoked pass fails the new check. Acceptance of an older challenge records eligibility at that earlier presentation time.
+7. **Try the copycat.** Do this before revoking, or reload and register a new pass. Issue a fresh challenge, set **Site you are on** to the fake site and present. That answer is recorded, and `members.example` still sees none.
 
 A holder proves control of a bearer secret. Sharing it would let someone else present the pass. The verifier uses a different challenge for each session. The contract can issue 1,024 commitments. Revocation clears a leaf and keeps the registry entry, so the slot and commitment cannot be reused.
+
+## Each answer counts for one site
+
+A fake site can ask the real one for a challenge, show it to a holder as its own, and use the holder’s answer to pass as them. In the earlier contract an answer recorded only the challenge, so this worked. Now `present(challenge, verifierId)` records a hash of the site and the challenge together. The real site looks for its own hash and does not find one made for the copycat, and its challenge is not used up.
+
+[`src/verifier-request.mjs`](src/verifier-request.mjs) is the site’s half:
+
+```js
+const request = await createRequest("https://members.example"); // keep this; send only the challenge
+// ...the holder's app answers with
+//    present(challenge, await verifierIdFor(addressTheHolderIsOn))
+isAnswered(ledger(contractState), request);
+```
+
+The holder’s app must take the site from the address it is really connected to, never from the page’s own words. No wallet or browser does this for NightAttest yet, and the contract cannot check it. A holder can still choose to answer for someone else.
 
 ## Privacy boundary on a deployed contract
 
 - The holder secret, selected commitment and Merkle path stay private during presentation. The circuit checks the active Merkle root, so a saved pre-revocation path cannot prove eligibility at a newer root.
-- Issuance and revocation reveal opaque commitments, issuance slots and status. A successful presentation reveals the challenge, acceptance and the root checked. Public transaction timing and metadata could still be correlated with off-chain activity.
+- Issuance and revocation reveal opaque commitments, issuance slots and status. A successful presentation reveals the root checked and one hash. Someone who knows both the site and its challenge can recognise that hash; the ledger shows neither. Public transaction timing and metadata could still be correlated with off-chain activity.
 - I treat input to a future proof server as sensitive and keep the proving service under the holder’s control. The browser simulator uses fresh session data and requires no personal information.
 
 ## Check the build
@@ -44,18 +60,18 @@ npx --no-install playwright install --only-shell chromium
 npm run test:browser
 ```
 
-The contract tests cover issuer authorization, replay, forged paths, revocation and the public transcript. The browser checks exercise handoffs between the roles, simulated acceptance, rejection after revocation, reset on reload, keyboard access and the exact footer. Set `NIGHTATTEST_SCREENSHOTS` to a directory to save the simulated desktop and mobile captures.
+The contract tests cover issuer authorization, replay, forged paths, revocation, the copycat site and the public transcript. The browser checks exercise handoffs between the roles, simulated acceptance, rejection after revocation, reset on reload, keyboard access and the exact footer. Set `NIGHTATTEST_SCREENSHOTS` to a directory to save the simulated desktop and mobile captures.
 
 ## Live proof run
 
-**Done — verified on Preview (testnet), 2026-11-28.** The full runbook
+**Verified on Preview (testnet), 2026-11-28, for an earlier version of the contract.** The current contract, which ties each answer to one site, has not been proven or deployed there. The full runbook
 (exact commands, runner, timings, contract address, and the transaction
 ID for each step) is in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md);
 the runner is in [`live/`](live/) and the machine-readable results in
 [`live-run-results-2026-11-28.json`](live-run-results-2026-11-28.json).
 The live slice targeted Preview (testnet) with Midnight.js **5.0.1**, DApp Connector API **4.1.0**, Wallet SDK **2.0.1**, proof server **9.0.2**, indexer **4.4.101** and node **2.1.101** on Ledger 9. The public SRS host is `srs.midnight.network`. Preview (testnet) uses the Midnight-hosted indexer. Preprod (testnet) and mainnet use Blockfrost Midnight or self-hosted indexing. The [browser DApp guide](https://docs.midnight.network/guides/browser-dapp) is Ledger 8-era. I use the [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) for the pins.
 
-I need my Preview (testnet) wallet address for faucet funding and my wallet signature for DUST registration. The faucet supplies 5,000 tNIGHT per request. **NIGHT must be registered for DUST generation before it can generate DUST to pay fees.** Once it has DUST, the live flow needs a deployed NightAttest contract, a registration transaction, a fresh challenge and a proof-backed presentation transaction. The verifier must check the expected contract’s finalized state for that exact challenge. The [DUST registration brief](../../research/dust-registration.md) covers registration and the first-fee flow.
+The run used a shared Preview (testnet) wallet. The faucet supplies 5,000 tNIGHT per request. **NIGHT must be registered for DUST generation before it can generate DUST to pay fees.** The run then deployed the contract, registered a commitment and answered a fresh challenge with a proof-backed transaction. A new run is needed for the current contract. The [DUST registration brief](../../research/dust-registration.md) covers registration and the first-fee flow.
 
 ## Support
 

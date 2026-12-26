@@ -89,7 +89,6 @@ What this does and does not cover:
   who knows both can still recognise the hash.
 - A holder can still choose to answer for someone else, or share the
   secret.
-- [NightAttest](../nightattest/) still records the bare challenge.
 
 ## Contract surface (`contract/nightpass.compact`)
 

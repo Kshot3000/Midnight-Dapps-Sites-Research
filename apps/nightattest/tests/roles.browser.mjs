@@ -74,7 +74,18 @@ test("three roles use the compiled simulator and preserve the ledger through rej
     await click(page, "Register commitment");
     await message(page, "Credential commitment has already been issued");
 
+    // A copycat site relays the real site's challenge: its answer is no use at the real site.
     await role(page, "Holder");
+    await page.getByLabel("Site you are on").selectOption("https://members-login.example");
+    await click(page, "Simulate presentation");
+    await message(page, "Answered for members-login.example only.");
+    await screenshot(page, "05-simulated-copycat.png");
+    await role(page, "Verifier");
+    await click(page, "Check simulated result");
+    await message(page, "members.example has no answer to this challenge.");
+
+    await role(page, "Holder");
+    await page.getByLabel("Site you are on").selectOption("https://members.example");
     await click(page, "Simulate presentation");
     await message(page, "Simulated presentation accepted.");
     await screenshot(page, "02-simulated-holder.png");
@@ -109,7 +120,7 @@ test("three roles use the compiled simulator and preserve the ledger through rej
     await role(page, "Verifier");
     await click(page, "Check simulated result");
     await message(page, "Pending in simulation");
-    assert.equal(await page.locator("#accepted").textContent(), "1");
+    assert.equal(await page.locator("#accepted").textContent(), "2");
     assert.equal(await page.locator("#issued").textContent(), "1");
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
@@ -133,6 +144,11 @@ test("a narrow viewport keeps roles keyboard-accessible and attribution text exa
     await page.keyboard.press("Enter");
     await click(page, "Issue fresh challenge");
     await message(page, "Fresh simulated challenge issued.");
+    await role(page, "Holder");
+    await page.getByLabel("Site you are on").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await screenshot(page, "06-simulated-holder-mobile.png");
+    await role(page, "Verifier");
     assert.equal(await page.getByRole("button", { name: "Verifier", exact: true }).getAttribute("aria-pressed"), "true");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     const footer = await page.locator("footer p").allTextContents();

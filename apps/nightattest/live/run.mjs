@@ -2,9 +2,10 @@
 //
 // Deploys the NightAttest contract to Midnight Preview, has the issuer
 // register one credential, generates a fresh off-chain verifier challenge,
+// bound to the asking site,
 // has the holder answer it with a proof-backed `present`, then verifies —
 // by reading the contract state back through the Midnight-hosted Preview
-// indexer — that the exact challenge was accepted.
+// indexer — that the exact request was answered.
 //
 // Wallet: the shared team Preview testnet wallet, rebuilt from its seed.
 // The seed is read from the JSON file named by NIGHTATTEST_SEED_FILE
@@ -39,6 +40,7 @@ import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-pri
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/nightattest/contract/index.js';
+import { createRequest, isAnswered } from '../src/verifier-request.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -55,6 +57,8 @@ const CONFIG = {
   faucet: 'https://midnight-tmnight-preview.nethermind.dev/',
 };
 
+// A made-up site for the demo; nothing is served there.
+const VERIFIER_SITE = 'https://members.example';
 const DUST_WAIT_MS = Number(process.env.NIGHTATTEST_DUST_WAIT_MS ?? 100 * 60_000);
 const log = (msg) => console.log(`[${new Date().toISOString()}] ${msg}`);
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -202,12 +206,13 @@ async function main() {
   log(`issued: tx=${results.issueTxId}`);
 
   // Fresh verifier challenge, generated off-chain for this run only.
-  const challenge = nonzeroRandom();
-  results.challenge = hex(challenge);
+  const request = await createRequest(VERIFIER_SITE);
+  results.verifierSite = VERIFIER_SITE;
+  results.challenge = hex(request.challenge);
   log(`challenge generated off-chain: ${results.challenge}`);
 
   const { out: presentTx, ms: presentMs } = await timed('present (holder proof)', () =>
-    deployed.callTx.present(challenge),
+    deployed.callTx.present(request.challenge, request.verifierId),
   );
   results.steps.presentMs = presentMs;
   results.presentTxId = presentTx.public.txId;
@@ -215,7 +220,7 @@ async function main() {
   log(`presented: tx=${results.presentTxId}`);
 
   // Verify through the hosted indexer: the finalized contract state must
-  // show this exact challenge in acceptedChallenges.
+  // show an answer to this exact request in acceptedChallenges.
   const { ms: verifyMs } = await timed('indexer verification', async () => {
     const deadline = Date.now() + 300_000;
     for (;;) {
@@ -224,13 +229,13 @@ async function main() {
         if (read.contractState.era !== 'v9') throw new Error(`expected ledger 9 state, got ${read.contractState.era}`);
         const data = read.contractState.deserialize({ v9: ContractState }).data;
         const state = ledger(data);
-        if (state.acceptedChallenges.member(challenge)) {
+        if (isAnswered(state, request)) {
           results.verifiedAtBlockHeight = String(read.blockHeight ?? '');
           results.issuedCount = String(state.issuedCount);
           return;
         }
       }
-      if (Date.now() > deadline) throw new Error('challenge not visible in indexer contract state within 300 s');
+      if (Date.now() > deadline) throw new Error('answer not visible in indexer contract state within 300 s');
       await new Promise((r) => setTimeout(r, 10_000));
     }
   });
