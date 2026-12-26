@@ -227,3 +227,49 @@ test("a client who disputes early cannot lock the freelancer out of claiming del
   late.advanceTo(deliveryEnd);
   await assert.rejects(late.claimDelivery(freelancerSecret, workDigest), /Delivery deadline has passed/);
 });
+
+test("either side can end a dispute, but only in the other side's favour", async () => {
+  for (const start of [funded, delivered]) {
+    for (const time of [0, resolveEnd]) {
+      const release = await start();
+      await release.clientDispute(clientSecret);
+      release.advanceTo(time);
+      for (const secret of [freelancerSecret, arbiterSecret, strangerSecret]) {
+        await assert.rejects(release.acceptRelease(secret), /Client authorization/);
+      }
+      assert.equal(release.ledger().phase, PHASE.DISPUTED);
+      await release.acceptRelease(clientSecret);
+      assert.equal(release.ledger().phase, PHASE.RELEASED);
+      await assert.rejects(release.freelancerRefund(freelancerSecret), /nothing to refund/);
+      await assert.rejects(release.resolveDispute(arbiterSecret, false), /not disputed/);
+
+      const refund = await start();
+      await refund.freelancerDispute(freelancerSecret);
+      refund.advanceTo(time);
+      for (const secret of [clientSecret, arbiterSecret, strangerSecret]) {
+        await assert.rejects(refund.freelancerRefund(secret), /Freelancer authorization/);
+      }
+      assert.equal(refund.ledger().phase, PHASE.DISPUTED);
+      await refund.freelancerRefund(freelancerSecret);
+      assert.equal(refund.ledger().phase, PHASE.REFUNDED);
+      await assert.rejects(refund.acceptRelease(clientSecret), /no delivery to accept/);
+      await assert.rejects(refund.settleUndecidedDispute(), /not disputed/);
+    }
+  }
+});
+
+test("the freelancer can hand the job back without a dispute or an arbiter", async () => {
+  for (const arbiterDigest of [options.arbiterDigest, bytes(0)]) {
+    const sim = await openSimulator({ ...options, arbiterDigest });
+    await assert.rejects(sim.freelancerRefund(freelancerSecret), /nothing to refund/);
+    await sim.fund(clientSecret, amount);
+    await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
+    await assert.rejects(sim.freelancerRefund(clientSecret), /Freelancer authorization/);
+    await sim.freelancerRefund(freelancerSecret);
+    assert.equal(sim.ledger().phase, PHASE.REFUNDED);
+    await assert.rejects(sim.freelancerRefund(freelancerSecret), /nothing to refund/);
+  }
+  const claimed = await delivered();
+  await claimed.freelancerRefund(freelancerSecret);
+  assert.equal(claimed.ledger().phase, PHASE.REFUNDED);
+});

@@ -200,7 +200,7 @@ export const DIRECTORY = [
     evidence: "apps/escrow/README.md",
     network: "local simulator",
     summary:
-      "Freelance job agreement that ends released or refunded, never both. It moves no tokens. The current contract, where a dispute can no longer freeze the job, has run only in the simulator; an earlier version completed a verified run on Preview (testnet) on 2026-11-29 covering funding, delivery and release. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
+      "Freelance job agreement that ends released or refunded, never both. It moves no tokens. The current contract, where a dispute can no longer freeze the job and either side can end one by giving in, has run only in the simulator; an earlier version completed a verified run on Preview (testnet) on 2026-11-29 covering funding, delivery and release. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
     shares: [
       { item: "escrow id and opaque hashes that stand for the client, freelancer, arbiter, agreed amount and work", sensitive: false },
       { item: "all three deadlines and every step: funded, delivered, disputed, released or refunded", sensitive: false },

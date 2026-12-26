@@ -71,7 +71,7 @@ test("client and freelancer run the lifecycle to a release, and release is termi
     await message(page, "Escrow is not funded");
 
     await role(page, "Client");
-    await click(page, "Accept delivery and release");
+    await click(page, "Release to the freelancer");
     await message(page, "Delivery accepted.");
     assert.equal(await page.locator("#phase").textContent(), "Released");
     await click(page, "Refund after delivery deadline");
@@ -157,6 +157,48 @@ test("a dispute the arbiter ignores still ends, and late disputes are refused", 
     await click(page, "Dispute as client");
     await message(page, "Too late to dispute: the delivery deadline has passed");
     assert.equal(await page.locator("#phase").textContent(), "Funded");
+  } finally {
+    await page.close();
+  }
+});
+
+test("either side can end a dispute by giving in, without the arbiter", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(url);
+    await role(page, "Freelancer");
+    await click(page, "Refund the client");
+    await message(page, "Create a simulated escrow first.");
+    await createdFunded(page);
+    await click(page, "Release to the freelancer");
+    await message(page, "Escrow has no delivery to accept");
+    await click(page, "Dispute as client");
+    await message(page, "Either side can give in sooner.");
+    await role(page, "Freelancer");
+    await click(page, "Refund the client");
+    await message(page, "You gave in and ended the dispute. Escrow refunded");
+    assert.equal(await page.locator("#phase").textContent(), "Refunded");
+    await screenshot(page, "06-simulated-freelancer-gives-in.png");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await screenshot(page, "07-simulated-freelancer-gives-in-mobile.png");
+
+    await page.reload();
+    await createdFunded(page);
+    await role(page, "Freelancer");
+    await click(page, "Claim delivery");
+    await role(page, "Client");
+    await click(page, "Dispute as client");
+    await message(page, "Escrow disputed by the client.");
+    await click(page, "Release to the freelancer");
+    await message(page, "You gave in and ended the dispute. Escrow released");
+    assert.equal(await page.locator("#phase").textContent(), "Released");
+
+    await page.reload();
+    await createdFunded(page);
+    await role(page, "Freelancer");
+    await click(page, "Refund the client");
+    await message(page, "You handed the job back. Escrow refunded");
   } finally {
     await page.close();
   }

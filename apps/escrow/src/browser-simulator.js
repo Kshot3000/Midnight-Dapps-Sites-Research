@@ -38,18 +38,18 @@ function nextStep(state, time) {
   }
   if (phase === 1) {
     return time < state.deliveryDeadline
-      ? "Refunds from " + state.deliveryDeadline + " unless delivery is claimed or someone disputes."
+      ? "Refunds from " + state.deliveryDeadline + " unless delivery is claimed or someone disputes. The freelancer can refund sooner."
       : "Anyone can trigger the refund. It is too late to dispute.";
   }
   if (phase === 2) {
     return time < state.reviewDeadline
-      ? "Releases from " + state.reviewDeadline + " unless someone disputes. The client can accept sooner."
+      ? "Releases from " + state.reviewDeadline + " unless someone disputes. The client can release, or the freelancer refund, sooner."
       : "Anyone can trigger the release. It is too late to dispute.";
   }
   if (phase === 3) {
     const ending = Number(state.disputedFrom) === 2 ? "release" : "refund";
     return time < state.resolveDeadline
-      ? "The arbiter decides before " + state.resolveDeadline + ". If they do not, it can " + ending + "."
+      ? "The arbiter decides before " + state.resolveDeadline + ". If they do not, it can " + ending + ". Either side can give in sooner."
       : "The arbiter ran out of time. Anyone can trigger the " + ending + ".";
   }
   return "Finished. Nothing can change it.";
@@ -123,6 +123,9 @@ export async function openSimulator() {
     },
     acceptRelease() {
       return apply("acceptRelease", { clientSecret, amount });
+    },
+    freelancerRefund() {
+      return apply("freelancerRefund", { freelancerSecret });
     },
     releaseAfterReview() {
       return apply("releaseAfterReview", {});

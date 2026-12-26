@@ -44,12 +44,12 @@
 
         <section id="client" class="role-panel" aria-labelledby="client-title">
           <h2 id="client-title">Lock and settle the escrow</h2>
-          <p class="role-intro">Create the simulated escrow (agreed amount 500, committed — the amount itself never lands on the ledger), fund the lock before the delivery deadline, then accept a delivery to release, or dispute before the deadline. Once a deadline passes, anyone can trigger the refund, the release or the settlement of an undecided dispute; the buttons are here for convenience. Advancing simulated time moves the clock both parties and the arbiter see.</p>
+          <p class="role-intro">Create the simulated escrow (agreed amount 500, committed — the amount itself never lands on the ledger), fund the lock before the delivery deadline, then release once delivery is claimed, or dispute before the deadline. During a dispute you can still release, which ends it without the arbiter. Once a deadline passes, anyone can trigger the refund, the release or the settlement of an undecided dispute; the buttons are here for convenience. Advancing simulated time moves the clock both parties and the arbiter see.</p>
           <fieldset id="client-controls" disabled>
             <div class="actions">
               <button id="create-escrow" class="button primary" type="button">Create simulated escrow</button>
               <button id="fund" class="button" type="button" disabled>Fund escrow</button>
-              <button id="accept-release" class="button" type="button" disabled>Accept delivery and release</button>
+              <button id="accept-release" class="button" type="button" disabled>Release to the freelancer</button>
               <button id="client-dispute" class="button" type="button" disabled>Dispute as client</button>
               <button id="refund-expired" class="button" type="button" disabled>Refund after delivery deadline</button>
               <button id="release-review" class="button" type="button" disabled>Release after review deadline</button>
@@ -62,11 +62,12 @@
 
         <section id="freelancer" class="role-panel" aria-labelledby="freelancer-title" hidden>
           <h2 id="freelancer-title">Claim delivery</h2>
-          <p class="role-intro">Claim delivery before the delivery deadline, even if the client has already opened a dispute. The ledger records a commitment to the work, never the work — a claim proves it was made in the window, not that the work is satisfactory.</p>
+          <p class="role-intro">Claim delivery before the delivery deadline, even if the client has already opened a dispute. If you cannot do the job, or want to end a dispute, you can refund the client at any time before the escrow ends. The ledger records a commitment to the work, never the work — a claim proves it was made in the window, not that the work is satisfactory.</p>
           <fieldset id="freelancer-controls" disabled>
             <div class="actions">
               <button id="claim-delivery" class="button primary" type="button">Claim delivery</button>
               <button id="freelancer-dispute" class="button" type="button">Dispute as freelancer</button>
+              <button id="freelancer-refund" class="button" type="button">Refund the client</button>
             </div>
           </fieldset>
           <p id="freelancer-status" class="feedback" role="status"></p>
@@ -74,7 +75,7 @@
 
         <section id="arbiter" class="role-panel" aria-labelledby="arbiter-title" hidden>
           <h2 id="arbiter-title">Resolve a dispute</h2>
-          <p class="role-intro">Only the arbiter named at creation can decide a dispute, to release or to refund, and only before the arbiter deadline. After that the escrow can settle as if nobody had disputed: a claimed delivery releases, no claim refunds. The arbiter learns only what a party presents to them off-chain — the contract never sees the work, the rate, or the parties' messages.</p>
+          <p class="role-intro">Only the arbiter named at creation can decide a dispute for both sides, to release or to refund, and only before the arbiter deadline. The parties can end it first: the client by releasing, the freelancer by refunding. After that the escrow can settle as if nobody had disputed: a claimed delivery releases, no claim refunds. The arbiter learns only what a party presents to them off-chain — the contract never sees the work, the rate, or the parties' messages.</p>
           <fieldset id="arbiter-controls" disabled>
             <div class="actions">
               <button id="resolve-release" class="button primary" type="button">Resolve to release</button>

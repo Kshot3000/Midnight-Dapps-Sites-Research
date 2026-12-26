@@ -129,10 +129,22 @@ export circuit claimDelivery(work: Bytes<32>): [] {
   }
 }
 
+// The client accepts a delivery, or gives in during a dispute. Releasing
+// costs only the client, so a dispute needs no arbiter to end this way,
+// even one opened before any delivery was claimed.
 export circuit acceptRelease(): [] {
-  assert(phase == 2, "Escrow has no delivery to accept");
+  assert(phase == 2 || phase == 3, "Escrow has no delivery to accept");
   requireClient();
   phase = 4;
+}
+
+// The freelancer hands the lock back: they cannot do the job, or they give
+// in during a dispute. Refunding costs only the freelancer, so it needs no
+// deadline, no arbiter and no dispute.
+export circuit freelancerRefund(): [] {
+  assert(phase == 1 || phase == 2 || phase == 3, "Escrow has nothing to refund");
+  requireFreelancer();
+  phase = 5;
 }
 
 // If the client stays silent past the review deadline, the delivery

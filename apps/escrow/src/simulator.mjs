@@ -73,6 +73,9 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     acceptRelease(secret) {
       return apply("acceptRelease", asClient({ secret }));
     },
+    freelancerRefund(secret) {
+      return apply("freelancerRefund", asFreelancer({ secret }));
+    },
     releaseAfterReview() {
       return apply("releaseAfterReview", {});
     },
