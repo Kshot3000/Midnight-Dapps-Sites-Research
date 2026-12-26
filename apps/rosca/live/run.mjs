@@ -353,7 +353,7 @@ async function main() {
       results.steps[`round${roundNo}Reveal${i}Ms`] = ms;
       roundResult.reveals.push({ member: i, txId: tx.public.txId, blockHeight: String(tx.public.blockHeight) });
     }
-    const { out: drawTx, ms: drawMs } = await timed(`round ${roundNo} draw`, () => deployed.callTx.draw());
+    const { out: drawTx, ms: drawMs } = await timed(`round ${roundNo} draw`, () => deployed.callTx.draw(chainNow()));
     results.steps[`round${roundNo}DrawMs`] = drawMs;
     roundResult.drawTxId = drawTx.public.txId;
     roundResult.drawBlockHeight = String(drawTx.public.blockHeight);

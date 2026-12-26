@@ -97,11 +97,17 @@ export async function openSimulator({
     revealDraw(who, draw, now = time) {
       return apply("revealDraw", { ...who, drawSeed: BigInt(draw.seed), drawSalt: draw.salt }, BigInt(now));
     },
-    draw() {
-      return apply("draw", {});
+    draw(now = time) {
+      return apply("draw", {}, BigInt(now));
     },
     claim(who) {
       return apply("claim", who);
+    },
+    setPotAside() {
+      return apply("setPotAside", {});
+    },
+    claimSetAsidePot(who, round) {
+      return apply("claimSetAsidePot", who, BigInt(round));
     },
     giveCloseNotice(who, now = time) {
       return apply("giveCloseNotice", who, BigInt(now));

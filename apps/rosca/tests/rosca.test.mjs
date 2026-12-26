@@ -531,3 +531,122 @@ test("a notice hides who gave it, and a refund shows only which payment went bac
   assert.deepEqual(bo.map((op) => op.replaceAll(code("bo"), "code")), cy.map((op) => op.replaceAll(code("cy"), "code")));
   assert.ok(bo.join().includes(code("bo")));
 });
+
+// Everyone paid round 1 except those named, and Ada, the only one to enter the
+// draw, has been drawn and has not claimed.
+async function unclaimedCircle(owing = []) {
+  const ctx = await startedCircle();
+  const { sim, who } = ctx;
+  for (const name of all.filter((name) => !owing.includes(name))) await sim.contribute(who[name], UNITS);
+  await sim.commitDraw(who.ada, draws.ada);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.revealDraw(who.ada, draws.ada);
+  await sim.draw();
+  return ctx;
+}
+
+test("a receiver who never claims does not block the circle, and their pot waits for them", async () => {
+  const { sim, who, slots } = await unclaimedCircle();
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.setPotAside();
+  assert.equal(sim.ledger().round, 2n);
+  assert.equal(sim.ledger().totalPaidOut, 0n);
+  await assert.rejects(sim.setPotAside(), /not been drawn yet/);
+
+  // Ada is gone. Bo and Cy finish the circle without them.
+  for (const name of ["bo", "cy"]) await sim.contribute(who[name], UNITS);
+  await assert.rejects(sim.commitDraw(who.ada, draws.ada), /already been paid/);
+  for (const name of ["bo", "cy"]) await sim.commitDraw(who[name], draws[name]);
+  for (const name of ["bo", "cy"]) await sim.revealDraw(who[name], draws[name]);
+  await sim.draw();
+  const second = expectedWinner(sim, 2, ["bo", "cy"], slots);
+  await sim.claim(who[second]);
+  const last = second === "bo" ? "cy" : "bo";
+  for (const name of ["bo", "cy"]) await sim.contribute(who[name], UNITS);
+  await sim.commitDraw(who[last], draws[last]);
+  await sim.revealDraw(who[last], draws[last]);
+  await sim.draw();
+  await sim.claim(who[last]);
+  assert.equal(sim.ledger().completed, true);
+  assert.equal(sim.ledger().totalPaidOut, 40n);
+
+  // Long after the end, only Ada can collect, and only once.
+  sim.advance(DRAW_WINDOW_SECONDS * 1000);
+  await assert.rejects(sim.claimSetAsidePot(who.bo, 1), /Only that round's drawn receiver/);
+  await assert.rejects(sim.claimSetAsidePot(sim.member(bytes(7), slots.ada), 1), /does not match this slot/);
+  await assert.rejects(sim.claimSetAsidePot(who.ada, 2), /No pot was set aside/);
+  await sim.claimSetAsidePot(who.ada, 1);
+  assert.equal(sim.ledger().totalPaidOut, 70n);
+  await assert.rejects(sim.claimSetAsidePot(who.ada, 1), /already been claimed/);
+});
+
+test("the receiver gets a full window before their pot can be set aside", async () => {
+  const { sim, who } = await startedCircle();
+  await contributeAll(sim, who);
+  await assert.rejects(sim.setPotAside(), /not been drawn yet/);
+  for (const name of all) await sim.commitDraw(who[name], draws[name]);
+  for (const name of all) await sim.revealDraw(who[name], draws[name]);
+  // Whoever runs the draw cannot shorten or stretch the receiver's time.
+  await assert.rejects(sim.draw(sim.now() - 600), /ten minutes old/);
+  await assert.rejects(sim.draw(sim.now() + 1), /in the future/);
+  await sim.draw();
+  sim.advance(DRAW_WINDOW_SECONDS - 1);
+  await assert.rejects(sim.setPotAside(), /still has time to claim/);
+  sim.advance(1);
+  // Being late does not cost the receiver anything until someone moves on.
+  const { receiverByRound } = sim.ledger();
+  const receiver = all[Number(receiverByRound.lookup(1n))];
+  await assert.rejects(sim.claimSetAsidePot(who[receiver], 1), /No pot was set aside/);
+  await sim.claim(who[receiver]);
+  assert.equal(sim.ledger().totalPaidOut, 30n);
+  await assert.rejects(sim.claimSetAsidePot(who[receiver], 1), /No pot was set aside/);
+  await assert.rejects(sim.setPotAside(), /not been drawn yet/);
+});
+
+test("a late payment joins a pot that is set aside, and is counted once", async () => {
+  const { sim, who } = await unclaimedCircle(["bo", "cy"]);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.setPotAside();
+  await sim.payMissedRound(who.bo, 1, UNITS);
+  assert.equal(sim.ledger().totalPaidOut, 0n);
+  await sim.claimSetAsidePot(who.ada, 1);
+  assert.equal(sim.ledger().totalPaidOut, 20n);
+  await sim.payMissedRound(who.cy, 1, UNITS);
+  assert.equal(sim.ledger().totalPaidOut, 30n);
+});
+
+test("a pot set aside survives an early close, separate from the refunds", async () => {
+  const { sim, who } = await unclaimedCircle();
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.setPotAside();
+  await sim.contribute(who.bo, UNITS);
+  await sim.giveCloseNotice(who.bo);
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.closeCircle();
+  await sim.takeRefund(who.bo);
+  await sim.claimSetAsidePot(who.ada, 1);
+  // Four payments were made: three were paid out, one came back.
+  assert.equal(sim.ledger().totalPaidOut, 30n);
+  assert.equal(sim.ledger().totalRefunded, 10n);
+});
+
+test("the last pot can be set aside too, which completes the circle", async () => {
+  const { sim, who, slots } = await startedCircle();
+  let unpaid = all;
+  for (let round = 1; round < 3; round += 1) {
+    const winner = await playRound(sim, who, slots, unpaid);
+    await sim.claim(who[winner]);
+    unpaid = unpaid.filter((name) => name !== winner);
+  }
+  const [last] = unpaid;
+  await contributeAll(sim, who);
+  await sim.commitDraw(who[last], draws[last]);
+  await sim.revealDraw(who[last], draws[last]);
+  await sim.draw();
+  sim.advance(DRAW_WINDOW_SECONDS);
+  await sim.setPotAside();
+  assert.equal(sim.ledger().completed, true);
+  await assert.rejects(sim.setPotAside(), /not in a payout round/);
+  await sim.claimSetAsidePot(who[last], 3);
+  assert.equal(sim.ledger().totalPaidOut, 90n);
+});

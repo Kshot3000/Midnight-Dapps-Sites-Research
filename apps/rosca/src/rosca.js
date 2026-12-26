@@ -45,6 +45,15 @@ async function start() {
     byId("paid").textContent = String(snap.paid);
     byId("total-paid").textContent = String(snap.totalPaidOut);
     byId("total-refunded").textContent = String(snap.totalRefunded);
+    byId("set-aside-pots").textContent = snap.setAside.length === 0 ? "None"
+      : snap.setAside.map((pot) => pot.name + ", " + pot.units + " units").join("; ");
+    byId("set-aside").disabled = snap.claimSecondsLeft === null;
+    byId("claim-hint").textContent = snap.claimSecondsLeft === null
+      ? "A drawn receiver has one hour to claim. After that anyone can set the pot aside, so the next round can open. The pot stays theirs to collect at any time."
+      : snap.claimSecondsLeft > 0
+        ? snap.receiver + " has " + Math.ceil(snap.claimSecondsLeft / 60) + " minutes left to claim. After that anyone can set the pot aside for " + snap.receiver + "."
+        : snap.receiver + "’s hour is over. They can still claim, or anyone can set the pot aside for them.";
+    for (const name of ["ada", "bo", "cy"]) byId("collect-" + name).disabled = snap[name] !== "Pot set aside";
     const noticeOpen = snap.noticeSecondsLeft !== null && !snap.closedEarly;
     byId("notice").textContent = snap.closedEarly ? "Circle closed"
       : !noticeOpen ? "None"
@@ -58,6 +67,16 @@ async function start() {
     byId("ada-status").textContent = snap.ada;
     byId("bo-status").textContent = snap.bo;
     byId("cy-status").textContent = snap.cy;
+  }
+
+  // A member whose round has finished takes no part in later draws.
+  function openNextDraw() {
+    const snap = simulator.snapshot();
+    for (const member of ["ada", "bo", "cy"]) {
+      const finished = snap[member] !== "Joined";
+      byId("commit-" + member).disabled = finished;
+      byId("reveal-" + member).disabled = finished;
+    }
   }
 
   // Tickets are 64-bit numbers. Show them on a 0 to 100 scale.
@@ -118,10 +137,15 @@ async function start() {
     let late = null;
     byId("late-" + name).addEventListener("click", run("members", async () => {
       late = await simulator.payMissedRound(name);
-    }, () => label + " paid " + simulator.units + " units for round " + late.round + ". They went to " + late.receiver
-      + ", who received that round. " + (late.stillMissed > 0
+    }, () => label + " paid " + simulator.units + " units for round " + late.round + ". They " + (late.setAside
+        ? "were added to the pot set aside for " + late.receiver
+        : "went to " + late.receiver + ", who received that round") + ". " + (late.stillMissed > 0
         ? label + " still has " + late.stillMissed + " missed " + (late.stillMissed === 1 ? "round" : "rounds") + " to pay."
         : label + " has no earlier round left to pay.")));
+    let collected = null;
+    byId("collect-" + name).addEventListener("click", run("draw", async () => {
+      collected = await simulator.claimSetAsidePot(name);
+    }, () => label + " collected the " + collected.units + " units set aside from round " + collected.round + "."));
     byId("notice-" + name).addEventListener("click", run("close", () => simulator.giveCloseNotice(name),
       "Notice given. The ledger shows that a member gave it, but not that it was " + label + ". Members now have one hour to pay what they owe and enter the draw, which cancels the notice."));
     byId("refund-" + name).addEventListener("click", run("close", () => simulator.takeRefund(name),
@@ -153,17 +177,24 @@ async function start() {
     const name = { Ada: "ada", Bo: "bo", Cy: "cy" }[receiver];
     if (!name) throw new Error("This round has not been drawn yet.");
     await simulator.claim(name);
-    const snap = simulator.snapshot();
-    for (const member of ["ada", "bo", "cy"]) {
-      const paid = snap[member] === "Paid";
-      byId("commit-" + member).disabled = paid;
-      byId("reveal-" + member).disabled = paid;
-    }
+    openNextDraw();
   }, () => {
     const snap = simulator.snapshot();
-    return snap.completed
+    return snap.completed && snap.setAside.length > 0
+      ? "Final pot claimed. The circle is complete, and a pot is still set aside for " + snap.setAside.map((pot) => pot.name).join(" and ") + " to collect."
+      : snap.completed
       ? "Final pot claimed. The circle is complete — every member was paid exactly once, and the total paid out equals what members paid in."
       : "Pot claimed by this round's receiver. Round " + snap.round + " is now open.";
+  }));
+
+  byId("set-aside").addEventListener("click", run("draw", async () => {
+    await simulator.setPotAside();
+    openNextDraw();
+  }, () => {
+    const snap = simulator.snapshot();
+    const pot = snap.setAside.at(-1);
+    return pot.units + " units are set aside for " + pot.name + ", who can collect them at any time. "
+      + (snap.completed ? "The circle is complete." : "Round " + snap.round + " is now open.");
   }));
 
   updateLedger();

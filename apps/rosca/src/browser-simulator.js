@@ -94,6 +94,23 @@ export async function openSimulator() {
     return NAMES[Object.keys(members).find((name) => members[name].slot === slot)] ?? "—";
   };
 
+  // Pots waiting for a receiver who did not claim in time.
+  const setAsidePots = () => {
+    const { setAsideRounds, claimedRounds, roundContributions } = ledger(state);
+    return Array.from(setAsideRounds)
+      .filter((round) => !claimedRounds.member(round))
+      .map((round) => ({
+        round: Number(round),
+        name: receiverName(round),
+        units: Number(roundContributions.lookup(round)) * UNITS,
+      }));
+  };
+
+  function clearRound() {
+    for (const member of Object.values(members)) member.draw = null;
+    payments = [];
+  }
+
   // Earlier rounds a member has not paid for. Only the member can work this
   // out, because it takes their secret to recognise their own codes.
   const missedRounds = (name) => {
@@ -136,7 +153,12 @@ export async function openSimulator() {
       const [round] = missedRounds(name);
       if (round === undefined) throw new Error(NAMES[name] + " has not missed an earlier round.");
       await pay("payMissedRound", who, round, BigInt(round), BigInt(UNITS));
-      return { round, receiver: receiverName(round), stillMissed: missedRounds(name).length };
+      return {
+        round,
+        receiver: receiverName(round),
+        setAside: !ledger(state).claimedRounds.member(BigInt(round)),
+        stillMissed: missedRounds(name).length,
+      };
     },
     async commitDraw(name, number = randomNumber()) {
       const draw = { drawSeed: number, drawSalt: randomBytes() };
@@ -149,7 +171,7 @@ export async function openSimulator() {
       await apply("revealDraw", asMember(name, member.draw), BigInt(time));
     },
     draw() {
-      return apply("draw", {});
+      return apply("draw", {}, BigInt(time));
     },
     waitOneWindow() {
       time += DRAW_WINDOW_SECONDS;
@@ -177,8 +199,17 @@ export async function openSimulator() {
     },
     async claim(name) {
       await apply("claim", asMember(name));
-      for (const member of Object.values(members)) member.draw = null;
-      payments = [];
+      clearRound();
+    },
+    async setPotAside() {
+      await apply("setPotAside", {});
+      clearRound();
+    },
+    async claimSetAsidePot(name) {
+      const pot = setAsidePots().find((candidate) => candidate.name === NAMES[name]);
+      if (!pot) throw new Error("No pot is set aside for " + NAMES[name] + ".");
+      await apply("claimSetAsidePot", asMember(name), BigInt(pot.round));
+      return pot;
     },
     async giveCloseNotice(name) {
       await apply("giveCloseNotice", asMember(name), BigInt(time));
@@ -195,11 +226,14 @@ export async function openSimulator() {
       const contributions = publicState.roundContributions.member(BigInt(round))
         ? Number(publicState.roundContributions.lookup(BigInt(round)))
         : 0;
+      const setAside = setAsidePots();
       const status = (name) => {
         const member = members[name];
         if (member.slot === null) return "Not joined";
+        if (setAside.some((pot) => pot.name === NAMES[name])) return "Pot set aside";
         return publicState.paidSlots.member(BigInt(member.slot)) ? "Paid" : "Joined";
       };
+      const awaitingClaim = publicState.receiverByRound.member(BigInt(round)) && !publicState.completed;
       const notice = publicState.closeNoticeEndsAt.member(BigInt(round))
         ? Number(publicState.closeNoticeEndsAt.lookup(BigInt(round)))
         : null;
@@ -210,6 +244,10 @@ export async function openSimulator() {
       };
       return {
         noticeSecondsLeft: notice === null ? null : Math.max(0, notice - time),
+        claimSecondsLeft: awaitingClaim
+          ? Math.max(0, Number(publicState.claimsCloseAt.lookup(BigInt(round))) - time)
+          : null,
+        setAside,
         closedEarly: publicState.closedEarly,
         totalRefunded: Number(publicState.totalRefunded),
         refundable: Object.fromEntries(Object.keys(members).map((name) => [name, canRefund(name)])),
@@ -225,7 +263,7 @@ export async function openSimulator() {
         missed: Object.fromEntries(Object.keys(members).map((name) => [
           name, publicState.completed ? [] : missedRounds(name),
         ])),
-        paid: Number(publicState.paidCount),
+        paid: Number(publicState.paidCount) - setAside.length,
         totalPaidOut: Number(publicState.totalPaidOut),
         completed: publicState.completed,
         ada: status("ada"),

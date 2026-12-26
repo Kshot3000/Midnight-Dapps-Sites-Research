@@ -93,6 +93,14 @@
               <button id="run-draw" class="button primary" type="button">Run draw</button>
               <button id="claim-pot" class="button primary" type="button">Claim pot</button>
             </div>
+            <h3>Receiver never claimed?</h3>
+            <p id="claim-hint" class="hint"></p>
+            <div class="actions">
+              <button id="set-aside" class="button" type="button" disabled>Set pot aside</button>
+              <button id="collect-ada" class="button" type="button" disabled>Collect saved pot as Ada</button>
+              <button id="collect-bo" class="button" type="button" disabled>Collect saved pot as Bo</button>
+              <button id="collect-cy" class="button" type="button" disabled>Collect saved pot as Cy</button>
+            </div>
           </fieldset>
           <p id="draw-status" class="feedback" role="status"></p>
           <div id="draw-result" class="draw-result" hidden>
@@ -138,6 +146,7 @@
             <div><dt>This round's receiver</dt><dd id="receiver">—</dd></div>
             <div><dt>Members paid</dt><dd id="paid">—</dd></div>
             <div><dt>Total paid out (units)</dt><dd id="total-paid">—</dd></div>
+            <div><dt>Pots set aside</dt><dd id="set-aside-pots">—</dd></div>
             <div><dt>Notice to close</dt><dd id="notice">—</dd></div>
             <div><dt>Total returned (units)</dt><dd id="total-refunded">—</dd></div>
             <div><dt>Ada</dt><dd id="ada-status">—</dd></div>
@@ -156,7 +165,7 @@
             <dt>Private throughout</dt>
             <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, payout totals, any notice to close, and which payments were returned after closing (by one-time code, not by slot).</dd>
+            <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, payout totals, any pot set aside and when it is collected, any notice to close, and which payments were returned after closing (by one-time code, not by slot).</dd>
             <dt>Honest limits</dt>
             <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Closing early returns only the current round's payments. What went into earlier pots stays with the members who received them, so a member who was never drawn can still lose money.</dd>
           </dl>
