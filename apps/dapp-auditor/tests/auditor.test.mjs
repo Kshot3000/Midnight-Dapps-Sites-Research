@@ -221,7 +221,9 @@ test("rosca: the inputs that become public are named", async () => {
 
 // The auditor run against this repo's own contracts, with every warning
 // expected. The ones listed are real: ROSCA names the member's slot and
-// reveals draw seeds, and Silent Gavel publishes the winning price.
+// reveals draw seeds, and Silent Gavel publishes the winning
+// price. Its opened bids go on the ledger encrypted, which the auditor
+// cannot tell from a plain disclosure, so it warns there too.
 for (const [path, secrets, expected] of [
   ["nightattest/contract/nightattest", ["holderSecret"], []],
   ["nightpass/contract/nightpass", ["holderSecret"], []],
@@ -232,7 +234,7 @@ for (const [path, secrets, expected] of [
   ["payroll/contract/payroll", ["holderSecret", "holderSalary"], []],
   ["veil-vote/contract/veil-vote", ["secretKey"], []],
   ["rosca/contract/rosca", ["memberSecret"], ["witness-disclosed:memberSlot:requireMember", "witness-disclosed:drawSeed:revealDraw"]],
-  ["silent-gavel/contract/silent-gavel", ["bidOpening"], ["witness-disclosed:openedBids:finalize"]],
+  ["silent-gavel/contract/silent-gavel", ["bidOpening"], ["witness-disclosed:bidOpening:revealBid", "witness-disclosed:openedBids:finalize"]],
 ]) {
   test(`${path.split("/")[0]}: read in full, with exactly the expected warnings`, async () => {
     const src = await readFile(new URL(`../../${path}.compact`, import.meta.url), "utf8");

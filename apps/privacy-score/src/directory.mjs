@@ -87,14 +87,14 @@ export const DIRECTORY = [
     evidence: "apps/silent-gavel/README.md",
     network: "Preview testnet",
     summary:
-      "Sealed-bid auction: the browser version is a simulator (no proofs, no wallet, no assets moved), and the contract completed a verified live run on Preview (testnet) on 2026-11-29. The winning price is public by design. Honest caveat from its README: the finalizer is handed each opened bid off-chain to run the winner circuit — designing the private handoff is a prerequisite for funded use.",
+      "Sealed-bid auction: the browser version is a simulator (no proofs, no wallet, no assets moved), and an earlier version of the contract completed a verified live run on Preview (testnet) on 2026-11-29. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
     shares: [
       { item: "winning commitment and winning price (public by design at finalization)", sensitive: false },
-      { item: "bid count, slot and open/forfeit flags, phase timing", sensitive: false },
+      { item: "bid count, slot and open/forfeit flags, phase timing, and each opened bid encrypted for the auctioneer", sensitive: false },
     ],
     proves: ["the winner is the highest eligible bid from the complete accepted set — losing amounts are not published, though an equal losing bid can sometimes be inferred"],
     keepsPrivate: ["unopened bids' amounts and nonces"],
-    collectsOffChain: ["opened bid amounts and nonces — handed to the finalizer off-chain, losing bids included"],
+    collectsOffChain: ["opened bid amounts — read by the auctioneer, who decrypts them off-chain, losing bids included"],
   },
   {
     id: "android-prover",

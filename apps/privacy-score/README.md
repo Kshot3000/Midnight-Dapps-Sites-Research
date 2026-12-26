@@ -54,7 +54,7 @@ Anyone can recompute a score by hand:
 The rubric is deliberately crude. Its job is to make the trade-offs
 visible and comparable, not to pretend a single number is an audit.
 Where an app's README states a caveat — Silent Gavel's finalizer
-receiving opened bids off-chain, NightAttest's issuer checking
+reading every opened bid, NightAttest's issuer checking
 eligibility off-chain, BlackBox's administrator knowing who is enrolled,
 VeilVote's opened ballots, Proof Station's database URI retained in Docker's
 local container config — the caveat is scored, not hidden. The tests

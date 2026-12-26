@@ -33,7 +33,9 @@ commitment or comparison on the way:
   private.
 
 A warning is not always a mistake: Silent Gavel publishes its winning
-price by design, and the auditor reports it.
+price by design, and the auditor reports it. It also puts opened bids on
+the ledger encrypted. The auditor cannot tell encryption from a plain
+disclosure, so it warns about that too.
 
 ## Honesty boundary — read this first
 

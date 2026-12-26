@@ -1,4 +1,5 @@
 import {
+  JUBJUB_SCALAR_MODULUS,
   createCircuitContext,
   createConstructorContext,
   sampleContractAddress,
@@ -10,17 +11,39 @@ const coinPublicKey = "00".repeat(32); // Fixture context, without a wallet.
 const emptyOpening = { amount: 0n, nonce: new Uint8Array(32) };
 const contract = new Contract({
   bidOpening: ({ privateState }) => [privateState, privateState.bid],
+  handoffScalar: ({ privateState }) => [privateState, privateState.scalar],
   reserveOpening: ({ privateState }) => [privateState, privateState.reserve],
   openedBids: ({ privateState }) => [privateState, privateState.openings],
 });
 
-export const { bidCommitment, reserveCommitment } = pureCircuits;
+export const { bidCommitment, reserveCommitment, handoffKey, readHandoff } = pureCircuits;
 
-export async function openSimulator({ auctionId, commitDeadline, revealDeadline, depositUnits, reserveDigest }) {
+// 64 random bytes, so reducing by the group order leaves no usable bias.
+export function randomScalar() {
+  let scalar;
+  do {
+    const bytes = crypto.getRandomValues(new Uint8Array(64));
+    scalar = bytes.reduce((value, byte) => (value << 8n) | BigInt(byte), 0n) % JUBJUB_SCALAR_MODULUS;
+  } while (scalar === 0n);
+  return scalar;
+}
+
+// Everything the auctioneer needs to finalize comes from the ledger and their key.
+export function readOpenings(state, auctioneerSecret) {
+  const openings = [];
+  for (const [slot, handoff] of state.handoffs) {
+    openings[Number(slot)] = readHandoff(state.auctionId, auctioneerSecret, handoff);
+  }
+  return openings;
+}
+
+export async function openSimulator({
+  auctionId, commitDeadline, revealDeadline, finalizeDeadline, auctioneerKey, depositUnits, reserveDigest,
+}) {
   const address = sampleContractAddress();
   const deployed = await contract.initialState(
     createConstructorContext({}, coinPublicKey),
-    auctionId, commitDeadline, revealDeadline, depositUnits, reserveDigest,
+    auctionId, commitDeadline, revealDeadline, finalizeDeadline, auctioneerKey, depositUnits, reserveDigest,
   );
   let state = deployed.currentContractState.data;
   let time = 0;
@@ -60,13 +83,16 @@ export async function openSimulator({ auctionId, commitDeadline, revealDeadline,
     commit(bid) {
       return apply("commitBid", { bid });
     },
-    reveal(slot, bid) {
-      return apply("revealBid", { bid }, slot);
+    reveal(slot, bid, scalar = randomScalar()) {
+      return apply("revealBid", { bid, scalar }, slot);
     },
     finalize(reserve, openingsBySlot) {
       const openings = Array.from({ length: BID_CAPACITY }, (_, slot) =>
         openingsBySlot[slot] ?? emptyOpening);
       return apply("finalize", { reserve, openings });
+    },
+    cancel() {
+      return apply("cancelUnfinalized", {});
     },
     evaluate,
     ledger: () => ledger(state),

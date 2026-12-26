@@ -4,7 +4,8 @@
 // per-run auction id, a fixed deposit ceiling of 100 units and a
 // committed reserve of 70. Two bidders commit sealed bids (76 and 92)
 // inside the commit window; after the commit deadline passes on-chain
-// both reveal; after the reveal deadline the auctioneer finalizes and
+// both reveal, which also hands the auctioneer each amount encrypted;
+// after the reveal deadline the auctioneer finalizes and
 // the highest opened bid (92) must be the winner at clearing price 92.
 // The outcome is verified by reading the contract state back through
 // the Midnight-hosted Preview indexer.
@@ -14,6 +15,9 @@
 // 900 s after deploy, reveal closes 900 s after that. The runner
 // sleeps until each deadline has passed before moving to the next
 // phase, so a full run takes ~35–50 minutes including wallet sync.
+//
+// This runner was updated for the encrypted handoff and the finalize
+// deadline after the 2026-11-29 run. The updated version has not been run.
 //
 // Honesty boundaries: the bids, reserve, nonces and auction id are
 // per-run demo values on Preview testnet; the contract holds no token
@@ -67,7 +71,7 @@ if (proxyUrl) {
 }
 
 import { CompiledContract } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-js';
-import { ContractState } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
+import { ContractState, JUBJUB_SCALAR_MODULUS } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { deployContract, findDeployedContract } from '@midnight-ntwrk/midnight-js-contracts';
 import { httpClientProofProvider } from '@midnight-ntwrk/midnight-js-http-client-proof-provider';
 import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
@@ -94,6 +98,7 @@ const CONFIG = {
 const DUST_WAIT_MS = Number(process.env.GAVEL_DUST_WAIT_MS ?? 100 * 60_000);
 const COMMIT_WINDOW_S = Number(process.env.GAVEL_COMMIT_WINDOW_S ?? 900);
 const REVEAL_WINDOW_S = Number(process.env.GAVEL_REVEAL_WINDOW_S ?? 900);
+const FINALIZE_WINDOW_S = Number(process.env.GAVEL_FINALIZE_WINDOW_S ?? 3600);
 const log = (msg) => console.log(`[${new Date().toISOString()}] ${msg}`);
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 const timed = async (label, fn) => {
@@ -120,7 +125,17 @@ function nonzeroRandom() {
   return new Uint8Array(b);
 }
 
+// 64 random bytes, so reducing by the group order leaves no usable bias.
+function randomScalar() {
+  let scalar;
+  do {
+    scalar = BigInt('0x' + randomBytes(64).toString('hex')) % JUBJUB_SCALAR_MODULUS;
+  } while (scalar === 0n);
+  return scalar;
+}
+
 const witnesses = {
+  handoffScalar: ({ privateState }) => [privateState, privateState.scalar],
   bidOpening: ({ privateState }) => [privateState, privateState.bid],
   reserveOpening: ({ privateState }) => [privateState, privateState.reserve],
   openedBids: ({ privateState }) => [privateState, privateState.openings],
@@ -257,7 +272,8 @@ async function main() {
     { amount: 92n, nonce: nonzeroRandom() },
   ];
   const emptyOpening = { amount: 0n, nonce: new Uint8Array(32) };
-  const openings = Array.from({ length: 8 }, (_, i) => bids[i] ?? emptyOpening);
+  const auctioneerSecret = randomScalar();
+  const scalars = bids.map(() => randomScalar());
   const reserveDigest = pureCircuits.reserveCommitment(auctionId, reserve.amount, reserve.nonce);
   results.auctionId = hex(auctionId);
   results.depositUnits = '100';
@@ -267,6 +283,8 @@ async function main() {
   const nowS = Math.floor(Date.now() / 1000);
   const commitDeadline = BigInt(nowS + COMMIT_WINDOW_S);
   const revealDeadline = BigInt(nowS + COMMIT_WINDOW_S + REVEAL_WINDOW_S);
+  const finalizeDeadline = revealDeadline + BigInt(FINALIZE_WINDOW_S);
+  results.finalizeDeadline = String(finalizeDeadline);
   results.commitDeadline = String(commitDeadline);
   results.revealDeadline = String(revealDeadline);
 
@@ -274,8 +292,11 @@ async function main() {
     deployContract(providers, {
       compiledContract: CompiledGavel,
       privateStateId: 'gavel-live-auctioneer',
-      initialPrivateState: { reserve, openings },
-      args: [auctionId, commitDeadline, revealDeadline, 100n, reserveDigest],
+      initialPrivateState: { reserve },
+      args: [
+        auctionId, commitDeadline, revealDeadline, finalizeDeadline,
+        pureCircuits.handoffKey(auctioneerSecret), 100n, reserveDigest,
+      ],
     }),
   );
   results.steps.deployMs = deployMs;
@@ -292,7 +313,7 @@ async function main() {
       compiledContract: CompiledGavel,
       contractAddress: results.contractAddress,
       privateStateId: `gavel-live-bidder-${i + 1}`,
-      initialPrivateState: { bid: bids[i] },
+      initialPrivateState: { bid: bids[i], scalar: scalars[i] },
     });
     const { out: tx, ms } = await timed(`commitBid (bidder ${i + 1} of 2)`, () => handle.callTx.commitBid());
     results.steps[`commitBid${i + 1}Ms`] = ms;
@@ -308,7 +329,7 @@ async function main() {
       compiledContract: CompiledGavel,
       contractAddress: results.contractAddress,
       privateStateId: `gavel-live-bidder-${i + 1}`,
-      initialPrivateState: { bid: bids[i] },
+      initialPrivateState: { bid: bids[i], scalar: scalars[i] },
     });
     const { out: tx, ms } = await timed(`revealBid (bidder ${i + 1} of 2)`, () => handle.callTx.revealBid(BigInt(i)));
     results.steps[`revealBid${i + 1}Ms`] = ms;
@@ -318,6 +339,18 @@ async function main() {
 
   // The reveal window must end before finalize.
   await sleepUntil(Number(revealDeadline) + 15, 'reveal window close');
+  // The auctioneer learns the bids only from the ledger and their key.
+  const openings = Array(8).fill(emptyOpening);
+  {
+    const read = await providers.publicDataProvider.queryContractState(results.contractAddress);
+    if (read?.contractState.era !== 'v9') throw new Error('expected ledger 9 contract state before finalize');
+    const state = ledger(read.contractState.deserialize({ v9: ContractState }).data);
+    if (String(state.handoffs.size()) !== String(bids.length)) throw new Error('indexer does not show every opened bid yet');
+    for (const [slot, handoff] of state.handoffs) {
+      openings[Number(slot)] = pureCircuits.readHandoff(auctionId, auctioneerSecret, handoff);
+    }
+  }
+  await providers.privateStateProvider.set('gavel-live-auctioneer', { reserve, openings });
   const { out: finTx, ms: finMs } = await timed('finalize', () => deployed.callTx.finalize());
   results.steps.finalizeMs = finMs;
   results.finalizeTxId = finTx.public.txId;

@@ -103,6 +103,10 @@ input, select { width: min(100%, 16rem); min-height: 2.75rem; padding: .42rem .6
 .facts dt { color: var(--muted); font-size: .85rem; }
 .facts dd { font-size: .91rem; font-weight: 640; min-width: 0; }
 code { overflow-wrap: anywhere; }
+.inbox { margin-block: .85rem; padding: .8rem; border: 1px solid var(--line); border-radius: .5rem; }
+.inbox h3 { margin: 0; font-size: .98rem; }
+.inbox .small { margin-block: .15rem .6rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 #ledger-view details { padding-bottom: .72rem; }
 #ledger-view details code { display: block; margin-top: .3rem; }
 .ledger-list { display: grid; gap: .45rem; }

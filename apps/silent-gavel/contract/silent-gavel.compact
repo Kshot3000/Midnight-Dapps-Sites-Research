@@ -13,6 +13,21 @@ struct SealedAmount {
   amount: Uint<32>
 }
 
+// What an opened bid leaves on the ledger for the auctioneer. The amount is
+// masked with a secret only the bidder and the auctioneer can compute, and the
+// digest commits to that amount under a nonce derived from the same secret.
+struct Handoff {
+  point: JubjubPoint,
+  maskedAmount: Field,
+  digest: Bytes<32>
+}
+
+struct SharedSecret {
+  domain: Bytes<32>,
+  auction: Bytes<32>,
+  point: JubjubPoint
+}
+
 struct Candidate {
   digest: Bytes<32>,
   price: Uint<32>
@@ -21,6 +36,8 @@ struct Candidate {
 export sealed ledger auctionId: Bytes<32>;
 export sealed ledger commitDeadline: Uint<64>;
 export sealed ledger revealDeadline: Uint<64>;
+export sealed ledger finalizeDeadline: Uint<64>;
+export sealed ledger auctioneerKey: JubjubPoint;
 export sealed ledger depositUnits: Uint<32>;
 export sealed ledger reserveDigest: Bytes<32>;
 
@@ -28,31 +45,40 @@ export ledger bidCount: Uint<8>;
 export ledger bids: Map<Uint<8>, Bytes<32>>;
 export ledger acceptedDigests: Set<Bytes<32>>;
 export ledger opened: Set<Uint<8>>;
+export ledger handoffs: Map<Uint<8>, Handoff>;
 export ledger forfeited: Set<Uint<8>>;
 export ledger finalized: Boolean;
+export ledger cancelled: Boolean;
 export ledger hasWinner: Boolean;
 export ledger winningCommitment: Bytes<32>;
 export ledger clearingPrice: Uint<32>;
 
 witness bidOpening(): Opening;
+witness handoffScalar(): JubjubScalar;
 witness reserveOpening(): Opening;
 witness openedBids(): Vector<8, Opening>;
 
 constructor(tag: Bytes<32>, commitsEnd: Uint<64>, revealsEnd: Uint<64>,
+            finalizeEnd: Uint<64>, sellerKey: JubjubPoint,
             fixedDeposit: Uint<32>, reserve: Bytes<32>) {
   const id = disclose(tag);
   const commitEnd = disclose(commitsEnd);
   const revealEnd = disclose(revealsEnd);
+  const closeEnd = disclose(finalizeEnd);
+  const key = disclose(sellerKey);
   const deposit = disclose(fixedDeposit);
   const reserveHash = disclose(reserve);
   assert(id != default<Bytes<32>>, "Auction id must be nonzero");
-  assert(commitEnd > 0 && commitEnd < revealEnd, "Deadlines must be positive and ordered");
+  assert(commitEnd > 0 && commitEnd < revealEnd && revealEnd < closeEnd, "Deadlines must be positive and ordered");
+  assert(key != ecMulGenerator(0 as JubjubScalar), "Auctioneer key must not be the identity point");
   assert(deposit > 0, "Deposit must be positive");
   assert(reserveHash != default<Bytes<32>>, "Reserve commitment must be nonzero");
 
   auctionId = id;
   commitDeadline = commitEnd;
   revealDeadline = revealEnd;
+  finalizeDeadline = closeEnd;
+  auctioneerKey = key;
   depositUnits = deposit;
   reserveDigest = reserveHash;
 }
@@ -69,6 +95,38 @@ export pure circuit reserveCommitment(tag: Bytes<32>, amount: Uint<32>, nonce: B
     SealedAmount { domain: pad(32, "silent-gavel:reserve:v1"), auction: tag, amount: amount },
     nonce
   );
+}
+
+export pure circuit handoffKey(secret: JubjubScalar): JubjubPoint {
+  return ecMulGenerator(secret);
+}
+
+pure circuit handoffMask(tag: Bytes<32>, shared: JubjubPoint): Field {
+  return transientHash<SharedSecret>(
+    SharedSecret { domain: pad(32, "silent-gavel:mask:v1"), auction: tag, point: shared }
+  );
+}
+
+pure circuit handoffNonce(tag: Bytes<32>, shared: JubjubPoint): Bytes<32> {
+  return persistentHash<SharedSecret>(
+    SharedSecret { domain: pad(32, "silent-gavel:nonce:v1"), auction: tag, point: shared }
+  );
+}
+
+pure circuit handoffCommitment(tag: Bytes<32>, amount: Uint<32>, nonce: Bytes<32>): Bytes<32> {
+  return persistentCommit<SealedAmount>(
+    SealedAmount { domain: pad(32, "silent-gavel:handoff:v1"), auction: tag, amount: amount },
+    nonce
+  );
+}
+
+// The auctioneer runs this off-chain with their secret key to read an opened bid.
+export pure circuit readHandoff(tag: Bytes<32>, secret: JubjubScalar, handoff: Handoff): Opening {
+  const shared = ecMul(handoff.point, secret);
+  return Opening {
+    amount: (handoff.maskedAmount - handoffMask(tag, shared)) as Uint<32>,
+    nonce: handoffNonce(tag, shared)
+  };
 }
 
 // Admission checks a fixed demo deposit ceiling. The contract has no token transfers.
@@ -89,6 +147,9 @@ export circuit commitBid(): [] {
   bidCount = (slot + 1) as Uint<8>;
 }
 
+// Opening a bid also hands its amount to the auctioneer, encrypted, in the same
+// proof. A bidder cannot mark a bid opened and then keep the amount back, so no
+// bidder can stop the auction from finalizing.
 export circuit revealBid(index: Uint<8>): [] {
   assert(!finalized && blockTimeGte(commitDeadline) && blockTimeLt(revealDeadline), "Reveal window is closed");
   const slot = disclose(index);
@@ -98,6 +159,16 @@ export circuit revealBid(index: Uint<8>): [] {
   const opening = bidOpening();
   const digest = bids.lookup(slot);
   assert(disclose(bidCommitment(auctionId, opening.amount, opening.nonce) == digest), "Opening does not match accepted bid");
+
+  const scalar = handoffScalar();
+  const point = ecMulGenerator(scalar);
+  assert(disclose(point != ecMulGenerator(0 as JubjubScalar)), "Handoff scalar must be nonzero");
+  const shared = ecMul(auctioneerKey, scalar);
+  handoffs.insert(slot, disclose(Handoff {
+    point: point,
+    maskedAmount: (opening.amount as Field) + handoffMask(auctionId, shared),
+    digest: handoffCommitment(auctionId, opening.amount, handoffNonce(auctionId, shared))
+  }));
   opened.insert(slot);
 }
 
@@ -109,10 +180,12 @@ circuit considerBid(best: Candidate, slot: Uint<8>, opening: Opening, reserve: U
     forfeited.insert(slot);
     return best;
   }
-  const digest = bids.lookup(slot);
-  assert(disclose(bidCommitment(auctionId, opening.amount, opening.nonce) == digest), "Finalizer must supply every accepted opening");
+  // Read both before comparing amounts, so the ledger reads say nothing about them.
+  const accepted = bids.lookup(slot);
+  const digest = handoffs.lookup(slot).digest;
+  assert(disclose(handoffCommitment(auctionId, opening.amount, opening.nonce) == digest), "Finalizer must supply every accepted opening");
   if (opening.amount >= reserve && opening.amount > best.price) {
-    return Candidate { digest: digest, price: opening.amount };
+    return Candidate { digest: accepted, price: opening.amount };
   }
   return best;
 }
@@ -120,6 +193,7 @@ circuit considerBid(best: Candidate, slot: Uint<8>, opening: Opening, reserve: U
 export circuit finalize(): [] {
   assert(!finalized, "Auction already finalized");
   assert(blockTimeGte(revealDeadline), "Reveal window has not ended");
+  assert(blockTimeLt(finalizeDeadline), "Too late to finalize: the finalize deadline has passed");
 
   const ceiling = depositUnits;
   const tag = auctionId;
@@ -141,4 +215,13 @@ export circuit finalize(): [] {
   clearingPrice = price;
   winningCommitment = disclose(winner.digest);
   finalized = true;
+}
+
+// Only the auctioneer can finalize. If they do not do it in time, anyone can end
+// the auction with no winner. Nobody forfeits, because no bidder caused this.
+export circuit cancelUnfinalized(): [] {
+  assert(!finalized, "Auction already finalized");
+  assert(!cancelled, "Auction already cancelled");
+  assert(blockTimeGte(finalizeDeadline), "The auctioneer still has time to finalize");
+  cancelled = true;
 }

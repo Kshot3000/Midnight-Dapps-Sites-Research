@@ -1,15 +1,18 @@
-import { BID_CAPACITY, openSimulator, reserveCommitment } from "./simulator.mjs";
+import { BID_CAPACITY, handoffKey, openSimulator, randomScalar, readOpenings, reserveCommitment } from "./simulator.mjs";
 import lotImage from "../../../sites/hub/ideas/assets/obsidian-study.webp?url";
 
 const deposit = 100n;
 const commitDeadline = 60;
 const revealDeadline = 120;
+const finalizeDeadline = 180;
 const phaseLabels = {
   setup: "Setup",
   commit: "Bidding open",
   reveal: "Opening window",
   close: "Ready to finalize",
+  late: "Finalize deadline missed",
   done: "Finalized",
+  cancelled: "Cancelled",
 };
 
 const get = (id) => document.getElementById(id);
@@ -34,9 +37,10 @@ function randomBytes() {
 function phaseOf(state) {
   if (!state) return "setup";
   if (state.finalized) return "done";
+  if (state.cancelled) return "cancelled";
   if (auction.time < commitDeadline) return "commit";
   if (auction.time < revealDeadline) return "reveal";
-  return "close";
+  return auction.time < finalizeDeadline ? "close" : "late";
 }
 
 function slotLabel(slot) {
@@ -73,7 +77,10 @@ function renderLedger(state) {
     list.append(row);
   }
   get("bids-empty").hidden = rows.length > 0;
-  result.hidden = !state.finalized;
+  result.hidden = !state.finalized && !state.cancelled;
+  if (state.cancelled) {
+    result.textContent = "Cancelled with no winner. The auctioneer missed the finalize deadline, so nobody forfeits.";
+  }
   if (state.finalized) {
     const winner = rows.find(([, digest]) => hex(digest) === hex(state.winningCommitment));
     result.textContent = winner
@@ -91,9 +98,12 @@ function renderBidder(state, phase) {
       : "Each new commitment adds another simulated bidder in this tab.",
     reveal: "Select a local receipt to open that bid before the reveal deadline.",
     close: "The opening window is closed. The auctioneer can finalize now.",
+    late: "The auctioneer did not finalize in time. Anyone, bidders included, can now end the auction.",
     done: "Bidding has ended. View the public result in Observer.",
+    cancelled: "The auction was cancelled with no winner. No bid amount was published.",
   }[phase];
   get("commit-form").hidden = phase !== "commit" || count === BID_CAPACITY;
+  get("cancel-panel").hidden = phase !== "late";
   const localBids = auction?.bids ?? [];
   get("receipt-panel").hidden = localBids.length === 0;
   receiptSelect.replaceChildren(...localBids.map((_, i) => new Option(slotLabel(i), i)));
@@ -112,26 +122,53 @@ function renderBidder(state, phase) {
   get("open-bid").hidden = !canOpen;
 }
 
-function renderAuctioneer(phase) {
+function renderInbox(state, phase) {
+  const show = phase === "reveal" || phase === "close";
+  get("inbox").hidden = !show;
+  if (!show) return;
+  const openings = readOpenings(state, auction.secret);
+  get("inbox-list").replaceChildren(...openings.flatMap((opening, slot) => {
+    const row = document.createElement("li");
+    const title = document.createElement("strong");
+    const amount = document.createElement("span");
+    title.textContent = slotLabel(slot);
+    amount.textContent = opening.amount + " demo credits";
+    row.append(title, amount);
+    return [row];
+  }));
+  get("inbox-empty").hidden = openings.length > 0;
+}
+
+function renderAuctioneer(state, phase) {
   get("setup-form").hidden = phase !== "setup";
   get("manage-auction").hidden = phase === "setup";
-  get("advance").hidden = phase !== "commit" && phase !== "reveal";
-  get("advance").textContent = phase === "commit" ? "Advance to opening" : "Advance to close";
+  get("advance").hidden = !nextTime[phase];
+  get("advance").textContent = {
+    commit: "Advance to opening", reveal: "Advance to close", close: "Miss the finalize deadline",
+  }[phase] ?? "";
+  get("advance").classList.toggle("quiet", phase === "close");
   get("finalize").hidden = phase !== "close";
-  get("reset").hidden = phase !== "done";
+  get("reset").hidden = phase !== "done" && phase !== "cancelled";
+  renderInbox(state, phase);
   get("manage-intro").textContent = {
     commit: "Bidders can add up to eight commitments. Advance the simulated clock to freeze the bid set.",
     reveal: "Bidders can open their commitments. Advance the clock again to close the opening window.",
     close: "Finalize against every slot marked opened. Tied bids use commitment order.",
+    late: "The finalize deadline has passed, so you can no longer pick a winner. Anyone can end the auction from the Bidder view.",
     done: "The compiled simulator recorded a final result. Open Observer to review it.",
+    cancelled: "The auction ended with no winner because it was not finalized in time.",
   }[phase] ?? "";
   get("manage-disclosure").textContent = {
     commit: "Advancing changes the simulated clock. The bid amounts stay off-ledger.",
     reveal: "Any slot still unopened when finalizing will be marked forfeited in the simulated ledger.",
-    close: "The finalizer uses the opened amounts, nonces and reserve privately in this tab. The ledger receives the winning commitment, clearing price and forfeiture flags.",
+    close: "Your key reads the opened amounts from the simulated ledger. They and the reserve stay in this tab. The ledger receives the winning commitment, clearing price and forfeiture flags.",
+    late: "A cancelled auction has no winner and marks nobody forfeited.",
     done: "Reset clears this tab’s simulated ledger and all local receipts.",
+    cancelled: "Reset clears this tab’s simulated ledger and all local receipts.",
   }[phase] ?? "";
 }
+
+const nextTime = { commit: commitDeadline, reveal: revealDeadline, close: finalizeDeadline };
 
 function render() {
   const focused = document.activeElement;
@@ -143,13 +180,13 @@ function render() {
   get("opened-count").textContent = state?.opened.size() ?? 0n;
   get("forfeited-count").textContent = state?.forfeited.size() ?? 0n;
   for (const step of document.querySelectorAll("[data-phase]")) {
-    if (step.dataset.phase === (phase === "done" ? "close" : phase)) {
+    if (step.dataset.phase === (["late", "done", "cancelled"].includes(phase) ? "close" : phase)) {
       step.setAttribute("aria-current", "step");
     } else {
       step.removeAttribute("aria-current");
     }
   }
-  renderAuctioneer(phase);
+  renderAuctioneer(state, phase);
   renderBidder(state, phase);
   renderLedger(state);
   if (focused?.closest("[hidden]")) get(role + "-title").focus();
@@ -194,14 +231,17 @@ get("setup-form").addEventListener("submit", (event) => {
   run(async () => {
     const auctionId = randomBytes();
     const reserve = { amount: BigInt(get("reserve").valueAsNumber), nonce: randomBytes() };
+    const secret = randomScalar();
     const sim = await openSimulator({
       auctionId,
       commitDeadline: BigInt(commitDeadline),
       revealDeadline: BigInt(revealDeadline),
+      finalizeDeadline: BigInt(finalizeDeadline),
+      auctioneerKey: handoffKey(secret),
       depositUnits: deposit,
       reserveDigest: reserveCommitment(auctionId, reserve.amount, reserve.nonce),
     });
-    auction = { sim, time: 0, bids: [], reserve };
+    auction = { sim, time: 0, bids: [], reserve, secret };
     selectedSlot = 0;
     event.target.reset();
   }, "Auction created. Switch to Bidder to commit a demo bid.");
@@ -209,12 +249,16 @@ get("setup-form").addEventListener("submit", (event) => {
 
 get("advance").addEventListener("click", () => {
   const phase = phaseOf(auction?.sim.ledger());
-  if (phase !== "commit" && phase !== "reveal") return;
-  const time = phase === "commit" ? commitDeadline : revealDeadline;
+  const time = nextTime[phase];
+  if (!time) return;
   run(() => {
     auction.sim.advanceTo(time);
     auction.time = time;
-  }, phase === "commit" ? "The opening window is active." : "The opening window is closed.");
+  }, {
+    commit: "The opening window is active.",
+    reveal: "The opening window is closed.",
+    close: "The finalize deadline has passed.",
+  }[phase]);
 });
 
 get("commit-form").addEventListener("submit", (event) => {
@@ -238,16 +282,20 @@ receiptSelect.addEventListener("change", () => {
 get("open-bid").addEventListener("click", () => {
   if (phaseOf(auction?.sim.ledger()) !== "reveal") return;
   const slot = selectedSlot;
-  run(() => auction.sim.reveal(BigInt(slot), auction.bids[slot]), slotLabel(slot) + " opened.");
+  run(() => auction.sim.reveal(BigInt(slot), auction.bids[slot]), slotLabel(slot) + " opened. Only the auctioneer can read its amount.");
 });
 
 get("finalize").addEventListener("click", () => {
   if (phaseOf(auction?.sim.ledger()) !== "close") return;
   run(() => {
     const state = auction.sim.ledger();
-    const openings = auction.bids.map((bid, slot) => state.opened.member(BigInt(slot)) ? bid : undefined);
-    return auction.sim.finalize(auction.reserve, openings);
+    return auction.sim.finalize(auction.reserve, readOpenings(state, auction.secret));
   }, "Auction finalized. Switch to Observer to read the public result.");
+});
+
+get("cancel").addEventListener("click", () => {
+  if (phaseOf(auction?.sim.ledger()) !== "late") return;
+  run(() => auction.sim.cancel(), "Auction cancelled. Switch to Observer to read the public result.");
 });
 
 get("reset").addEventListener("click", () => {
