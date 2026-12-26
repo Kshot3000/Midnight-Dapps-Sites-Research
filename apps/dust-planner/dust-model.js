@@ -138,6 +138,48 @@ export function remainingAfterSpend(currentSpecks, plannedSpendSpecks) {
 }
 
 /**
+ * Seconds until one planned fee fits, if nothing else is spent. 0n when it
+ * already fits; null when it never will: unregistered NIGHT, or a fee above
+ * the cap.
+ */
+export function secondsUntilAffordable(nightStars, currentSpecks, feeSpecks, registered) {
+  if (currentSpecks >= feeSpecks) return 0n;
+  if (!registered || feeSpecks > capSpecks(nightStars)) return null;
+  const rate = generationPerSecond(nightStars);
+  return (feeSpecks - currentSpecks + rate - 1n) / rate;
+}
+
+/** Smallest NIGHT amount (in STAR) whose cap holds one fee of this size. */
+export function nightStarsForSingleFee(feeSpecks) {
+  return (feeSpecks + NIGHT_DUST_RATIO - 1n) / NIGHT_DUST_RATIO;
+}
+
+/**
+ * NIGHT needed to pay a steady number of equal fees every day.
+ *
+ * The amount is the smallest that generates one day of fees per day. Starting
+ * with one day of generation, it covers each day's fees at any time in that
+ * day: the balance is back to a full day of fees when the next day begins. The
+ * cap does not break this, because it holds about 7 days of generation. That
+ * would not be true of a weekly allowance, so this works in days only.
+ */
+export function planNightNeeded({ feeSpecks, transactionsPerDay }) {
+  if (feeSpecks <= 0n) throw new Error("Fee per transaction must be more than 0.");
+  if (transactionsPerDay <= 0n) throw new Error("Transactions per day must be at least 1.");
+  const dailyFeesSpecks = feeSpecks * transactionsPerDay;
+  const perStarPerDay = GENERATION_DECAY_RATE * SECONDS_PER_DAY;
+  const nightStars = (dailyFeesSpecks + perStarPerDay - 1n) / perStarPerDay;
+  const cap = capSpecks(nightStars);
+  return {
+    dailyFeesSpecks,
+    nightStars,
+    capSpecks: cap,
+    waitSeconds: SECONDS_PER_DAY,
+    transactionsWhenFull: cap / feeSpecks,
+  };
+}
+
+/**
  * @param {object} input
  * @param {bigint} input.nightStars
  * @param {boolean} input.registered
@@ -167,6 +209,8 @@ export function plan(input) {
     currentSpecks: current,
     remainingAfterSpendSpecks: remaining,
     shortfallSpecks: shortfall,
+    secondsUntilSpendFits: secondsUntilAffordable(nightStars, current, plannedSpendSpecks, registered),
+    nightStarsForSpend: nightStarsForSingleFee(plannedSpendSpecks),
     atCap,
     secondsToCap: registered ? secondsToCapFrom(nightStars, current) : TIME_TO_CAP_SECONDS,
     secondsToCapAfterSpend: registered ? secondsToCapFrom(nightStars, remaining) : TIME_TO_CAP_SECONDS,
@@ -223,6 +267,17 @@ export function parseDust(text) {
   return parseFixed(text, SPECKS_PER_DUST, "Planned DUST spend", 15);
 }
 
+export function parseFee(text) {
+  return parseFixed(text, SPECKS_PER_DUST, "Fee per transaction", 15);
+}
+
+export function parseTransactions(text) {
+  const raw = String(text ?? "").trim();
+  if (raw === "") throw new Error("Enter transactions per day.");
+  if (!/^\d+$/.test(raw)) throw new Error("Transactions per day must be a whole number.");
+  return BigInt(raw);
+}
+
 export function parseDaysToSeconds(text) {
   const dayScale = 1_000_000_000n;
   const daysScaled = parseFixed(
@@ -233,6 +288,15 @@ export function parseDaysToSeconds(text) {
     "Enter days since registration.",
   );
   return (daysScaled * SECONDS_PER_DAY) / dayScale;
+}
+
+/** A wait in days, hours and minutes, rounded up to the next minute. */
+export function formatWait(seconds) {
+  const minutes = (seconds + 59n) / 60n;
+  const parts = [[minutes / 1440n, "day"], [(minutes % 1440n) / 60n, "hour"], [minutes % 60n, "minute"]]
+    .filter(([count]) => count > 0n)
+    .map(([count, unit]) => `${count} ${unit}${count === 1n ? "" : "s"}`);
+  return parts.join(", ") || "0 minutes";
 }
 
 export function formatSeconds(seconds) {

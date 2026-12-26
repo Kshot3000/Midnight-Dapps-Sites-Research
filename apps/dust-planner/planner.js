@@ -1,11 +1,16 @@
 import {
   formatDust,
+  formatNight,
   formatSeconds,
+  formatWait,
   parseDaysToSeconds,
   parseDust,
+  parseFee,
   parseNight,
+  parseTransactions,
   plan,
-} from "./dust-model.js";
+  planNightNeeded,
+} from "./dust-model.js?v=2";
 
 export const OUTPUT_PLACEHOLDER = "—";
 
@@ -43,6 +48,19 @@ function dustLabel(specks) {
   return `${formatDust(specks)} DUST (modelled estimate)`;
 }
 
+export function shortfallLabel(result) {
+  const short = `Short by ${formatDust(result.shortfallSpecks)} DUST.`;
+  let next;
+  if (result.secondsUntilSpendFits !== null) {
+    next = `Enough in ${formatWait(result.secondsUntilSpendFits)} if nothing else is spent`;
+  } else if (result.plannedSpendSpecks > result.capSpecks) {
+    next = `Waiting won’t help: this fee is above the cap. It needs at least ${formatNight(result.nightStarsForSpend)} registered NIGHT`;
+  } else {
+    next = "Register the NIGHT first";
+  }
+  return `${short} ${next} (modelled estimate).`;
+}
+
 export function renderPlan(ui, result) {
   ui.unregisteredAlert.hidden = result.registered;
   ui.outCurrent.textContent = dustLabel(result.currentSpecks);
@@ -52,7 +70,7 @@ export function renderPlan(ui, result) {
     ? (result.atCap ? "Already at cap (modelled estimate)" : formatSeconds(result.secondsToCap) + " remaining (modelled estimate)")
     : formatSeconds(result.timeToCapSeconds) + " from empty, if registered (modelled estimate)";
   if (result.shortfallSpecks > 0n) {
-    ui.outRemaining.textContent = `0 DUST left; shortfall ${formatDust(result.shortfallSpecks)} DUST (modelled estimate)`;
+    ui.outRemaining.textContent = shortfallLabel(result);
   } else {
     ui.outRemaining.textContent = dustLabel(result.remainingAfterSpendSpecks);
   }
@@ -144,7 +162,66 @@ export function bindPlanner(doc) {
   return { update, ui };
 }
 
+export function renderNeeded(ui, result) {
+  ui.night.textContent = `${formatNight(result.nightStars)} NIGHT`;
+  ui.nightNote.textContent = `Modelled estimate of the least registered NIGHT that generates ${formatDust(result.dailyFeesSpecks)} DUST a day.`;
+  ui.wait.textContent = formatWait(result.waitSeconds);
+  ui.full.textContent = `${result.transactionsWhenFull} transaction${result.transactionsWhenFull === 1n ? "" : "s"}`;
+}
+
+export function bindNeeded(doc) {
+  const form = doc.querySelector("#needed-form");
+  const errors = doc.querySelector("#needed-errors");
+  const ui = {
+    night: doc.querySelector("#out-needed-night"),
+    nightNote: doc.querySelector("#out-needed-note"),
+    wait: doc.querySelector("#out-needed-wait"),
+    full: doc.querySelector("#out-needed-full"),
+  };
+
+  function update() {
+    const messages = [];
+    const read = (parse, name) => {
+      try {
+        return parse(form.elements[name].value);
+      } catch (error) {
+        messages.push(error.message);
+        return null;
+      }
+    };
+    const feeSpecks = read(parseFee, "fee");
+    const transactionsPerDay = read(parseTransactions, "transactions");
+    let result;
+    if (!messages.length) {
+      try {
+        result = planNightNeeded({ feeSpecks, transactionsPerDay });
+      } catch (error) {
+        messages.push(error.message);
+      }
+    }
+    if (messages.length) {
+      for (const output of [ui.night, ui.wait, ui.full]) output.textContent = OUTPUT_PLACEHOLDER;
+      ui.nightNote.textContent = "";
+      showErrors(errors, messages, (tag) => doc.createElement(tag));
+      return;
+    }
+    clearErrors(errors);
+    renderNeeded(ui, result);
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    update();
+  });
+  for (const name of ["fee", "transactions"]) form.elements[name].addEventListener("input", update);
+  update();
+}
+
 if (typeof document !== "undefined") {
+  if (document.querySelector("#needed-form")) {
+    bindNeeded(document);
+  }
+
   if (document.querySelector("#planner-form")) {
     bindPlanner(document);
   }

@@ -7,8 +7,8 @@
   <meta name="description" content="DUST Planner Pro models how much DUST a given amount of registered NIGHT can generate over time. Every output is a modelled estimate. This is a planner, not a wallet.">
   <title>DUST Planner Pro · Midnight Dapps, Sites &amp; Research</title>
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="stylesheet" href="./planner.css?v=1">
-  <script defer type="module" src="./planner.js?v=1"></script>
+  <link rel="stylesheet" href="./planner.css?v=2">
+  <script defer type="module" src="./planner.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -20,6 +20,7 @@
       </a>
       <nav aria-label="Main navigation">
         <a class="nav-highlight" href="#planner">Planner</a>
+        <a href="#needed">NIGHT needed</a>
         <a href="#sources">Sources</a>
         <a href="#support">Support</a>
       </nav>
@@ -32,7 +33,7 @@
       <div class="wrap hero-content">
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">DUST Planner Pro<br><em>a modelled estimate, never a promise.</em></h1>
-        <p class="hero-intro">Estimate how much DUST a given amount of registered NIGHT can generate, and whether a planned fee spend fits that model. This is a static planner. It does not connect to a wallet, read an indexer, request keys, or submit transactions.</p>
+        <p class="hero-intro">Estimate how much DUST a given amount of registered NIGHT can generate, whether a planned fee fits, and how much NIGHT covers your fees every day. This is a static planner. It does not connect to a wallet, read an indexer, request keys, or submit transactions.</p>
         <div class="hero-flags">
           <span class="flag">Every output is a modelled estimate</span>
           <span class="flag">Preview &amp; Preprod are testnets</span>
@@ -111,7 +112,7 @@
               <article class="estimate-card">
                 <h3>After planned fee spend</h3>
                 <p class="estimate-value" id="out-remaining">—</p>
-                <p class="estimate-note">Modelled estimate of DUST left after the planned fee. Fees are paid in DUST.</p>
+                <p class="estimate-note">Modelled estimate of DUST left after the planned fee, or how long until it fits. Fees are paid in DUST.</p>
               </article>
               <article class="estimate-card">
                 <h3>If backing NIGHT is spent</h3>
@@ -120,6 +121,55 @@
               </article>
             </div>
             <p class="estimate-note" id="out-summary"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="needed" aria-labelledby="needed-title">
+      <div class="wrap planner-layout">
+        <form class="form-card" id="needed-form" novalidate>
+          <div class="section-intro">
+            <h2 id="needed-title">How much NIGHT do I need?</h2>
+            <p>Enter what you expect to send each day. The answer is the least registered NIGHT whose DUST keeps up with those fees.</p>
+          </div>
+
+          <div class="field">
+            <label for="fee-each">Fee per transaction, in DUST</label>
+            <input id="fee-each" name="fee" type="text" inputmode="decimal" autocomplete="off" value="0.2" required aria-describedby="fee-hint">
+            <p class="hint" id="fee-hint">Use the fee your wallet shows, plus some room, because fees change. The example rounds up one real fee: <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/midnight-prover-whitepaper.md">about 0.156 DUST</a> on mainnet, 5 December 2026. Contract calls can cost more.</p>
+          </div>
+
+          <div class="field">
+            <label for="transactions-per-day">Transactions per day</label>
+            <input id="transactions-per-day" name="transactions" type="text" inputmode="numeric" autocomplete="off" value="10" required aria-describedby="transactions-hint">
+            <p class="hint" id="transactions-hint">If you pay fees for your app’s users, count theirs too. Use your busiest day.</p>
+          </div>
+        </form>
+
+        <div class="results-panel" role="region" aria-labelledby="needed-results-title">
+          <h2 id="needed-results-title">What to hold</h2>
+          <p class="estimate-label">Modelled estimates. No wallet or network is read.</p>
+          <div id="needed-errors" hidden></div>
+          <div class="results-body">
+            <article class="estimate-card">
+              <h3>Registered NIGHT, at least</h3>
+              <p class="estimate-value estimate-main" id="out-needed-night">—</p>
+              <p class="estimate-note" id="out-needed-note"></p>
+            </article>
+            <div class="results-grid needed-grid">
+              <article class="estimate-card">
+                <h3>Wait after registering</h3>
+                <p class="estimate-value" id="out-needed-wait">—</p>
+                <p class="estimate-note">DUST starts from zero, so let one day of fees build up first.</p>
+              </article>
+              <article class="estimate-card">
+                <h3>In one go, when full</h3>
+                <p class="estimate-value" id="out-needed-full">—</p>
+                <p class="estimate-note">How many of these fees the DUST cap holds, after about 7 days without spending.</p>
+              </article>
+            </div>
+            <p class="estimate-note">Keep this NIGHT still: moving it starts its DUST again from zero. The DUST paying a fee stays locked until that transaction confirms, so sending several at once can take more than one NIGHT UTXO.</p>
           </div>
         </div>
       </div>
