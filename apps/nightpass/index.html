@@ -88,6 +88,12 @@
                 aria-describedby="holder-help">
               <p id="holder-help" class="hint">Use the current challenge from Verifier. The simulator evaluates the circuit without generating proof bytes.</p>
               <button id="load-challenge" class="text-button" type="button" disabled>Use verifier challenge</button>
+              <label for="holder-site">Site you are on</label>
+              <select id="holder-site" name="site" aria-describedby="site-help">
+                <option value="https://members.example">members.example (real)</option>
+                <option value="https://members-login.example">members-login.example (fake)</option>
+              </select>
+              <p id="site-help" class="hint">Your answer counts only for this site. Pick the fake one to see what happens when a copycat passes on the real site’s challenge to log in as you.</p>
               <div class="actions">
                 <button class="button primary" type="submit">Simulate presentation</button>
               </div>
@@ -98,7 +104,7 @@
 
         <section id="verifier" class="role-panel" aria-labelledby="verifier-title" hidden>
           <h2 id="verifier-title">Check a presentation</h2>
-          <p class="role-intro">Issue a fresh challenge for this session, then check whether the simulated contract accepted it.</p>
+          <p class="role-intro">You are members.example. Issue a fresh challenge, then check whether the simulated contract holds an answer made for your site.</p>
           <fieldset id="verifier-controls" disabled>
             <button id="issue-challenge" class="button" type="button">Issue fresh challenge</button>
             <div id="verifier-output" class="value-box" hidden>
@@ -128,9 +134,9 @@
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private during presentation</dt>
-            <dd>The holder secret, selected commitment and Merkle path. The circuit checks membership against the current active root.</dd>
+            <dd>The holder secret, selected commitment, Merkle path, challenge and the site being answered. The circuit checks membership against the current active root.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>Issuance and revocation expose commitments, slots, status and each credential’s expiry epoch. A presentation reveals its challenge, the root checked and acceptance. Transaction timing and metadata can still reveal patterns.</dd>
+            <dd>Issuance and revocation expose commitments, slots, status and each credential’s expiry epoch. A presentation reveals the root checked and one hash that only someone who knows the site and its challenge can recognise. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>The epoch clock</dt>
             <dd>The epoch is a contract counter the issuer advances — a simulator stand-in for a block-height clock, not the chain’s real block height.</dd>
           </dl>

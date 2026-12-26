@@ -41,14 +41,14 @@ export const DIRECTORY = [
     evidence: "apps/nightpass/README.md",
     network: "local simulator",
     summary:
-      "Reusable credential passport (the NightAttest protocol): an issuer registers an opaque commitment; the holder answers a verifier's fresh challenge. This slice is the local simulator — no wallet, no network, no proof generation. The protocol's live run is NightAttest's Preview testnet run.",
+      "Reusable credential passport (the NightAttest protocol): an issuer registers an opaque commitment; the holder answers a site's fresh challenge, and the answer counts only for that site. The browser version is a simulator: no wallet, no network, no proof generation. An earlier version of the contract completed a run on Preview (testnet) on 2026-11-29; the current one has not been deployed.",
     shares: [
       { item: "credential commitment (an opaque hash on the simulated ledger)", sensitive: false },
       { item: "credential expiry epoch and the issuer-advanced epoch counter", sensitive: false },
-      { item: "accepted challenge after a successful presentation", sensitive: false },
+      { item: "a hash of the site and its challenge after a successful presentation", sensitive: false },
     ],
-    proves: ["a valid, unrevoked, unexpired credential answered the verifier's fresh challenge"],
-    keepsPrivate: ["credential secret", "credential attribute values", "Merkle path"],
+    proves: ["a valid, unrevoked, unexpired credential answered this site's fresh challenge"],
+    keepsPrivate: ["credential secret", "Merkle path", "which site asked, and its challenge"],
     collectsOffChain: [],
   },
   {
