@@ -18,3 +18,5 @@
 #cloud-chat button { margin-top: .55rem; }
 .cloud-status:not(:empty) { margin-top: .75rem; color: var(--accent); }
 .cloud-status[data-error] { color: #ffcea6; }
+.cut-off { display: block; margin-top: .55rem; font-size: .83rem; color: #ffcea6; }
+#continue { margin-block: .6rem; }

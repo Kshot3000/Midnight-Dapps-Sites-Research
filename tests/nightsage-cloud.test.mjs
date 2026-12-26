@@ -48,7 +48,7 @@ test("chat uses only the named provider, with no cookies, credential forwarding 
       assert.deepEqual(JSON.parse(options.body), { model: input.model, messages, max_tokens: 768, stream: false });
       return Response.json({ choices: [{ message: { content: "<b>Plain text</b>" } }] });
     });
-    assert.equal(reply, "<b>Plain text</b>");
+    assert.deepEqual(reply, { text: "<b>Plain text</b>", cutOff: false });
   }
 });
 
@@ -70,6 +70,17 @@ test("chat rejects malformed or excessive provider responses", async () => {
   await assert.rejects(send("x".repeat(257 * 1024)), /exceeded/);
 });
 
+test("a reply that hits the length limit is reported as cut off", async () => {
+  const connection = createConnection(credentials);
+  const reply = (content, finish_reason) => complete(connection, messages, signal(), async () =>
+    Response.json({ choices: [{ message: { content }, finish_reason }] }));
+  assert.deepEqual(await reply("Half an ans", "length"), { text: "Half an ans", cutOff: true });
+  assert.deepEqual(await reply("Whole answer.", "stop"), { text: "Whole answer.", cutOff: false });
+  assert.deepEqual(await reply("x".repeat(8_001), "stop"), { text: "x".repeat(8_000), cutOff: true });
+  await assert.rejects(reply(null, "length"), /whole reply limit before writing an answer/);
+  await assert.rejects(reply("", "stop"), /no text reply/);
+});
+
 test("the Pages build publishes both studios and all Cloud Studio assets", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "nightsage-pages-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -78,7 +89,7 @@ test("the Pages build publishes both studios and all Cloud Studio assets", async
   assert.match(await read("index.html"), /href="\.\/cloud\/">Cloud Studio/);
   assert.match(await read("studio/index.html"), /Simulated session/);
   assert.match(await read("cloud/index.html"), /Bring your own provider/);
-  assert.match(await read("cloud/cloud.mjs"), /from "\.\/provider.mjs"/);
+  assert.match(await read("cloud/cloud.mjs"), /from "\.\/provider\.mjs\?v=\d+"/);
   assert.match(await read("cloud/provider.mjs"), /chat\/completions/);
   assert.match(await read("cloud/cloud.css"), /#provider-form input/);
   assert.match(await read("studio/studio.css"), /\.studio/);

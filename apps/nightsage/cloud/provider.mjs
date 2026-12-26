@@ -2,6 +2,7 @@ export const defaultModel = "cognitivecomputations/dolphin-mistral-24b-venice-ed
 export const limits = { maxPrompt: 4_000, maxContext: 24_000, maxMessages: 19 };
 const openRouter = "https://openrouter.ai/api/v1/chat/completions";
 const maxReply = 8_000;
+const maxReplyTokens = 768;
 const maxResponseBytes = 256 * 1024;
 
 function vllmEndpoint(value) {
@@ -55,9 +56,15 @@ async function readReply(body) {
   } catch {
     throw new Error("The provider returned an invalid chat response.");
   }
-  const reply = payload?.choices?.[0]?.message?.content;
-  if (typeof reply !== "string" || !reply.trim()) throw new Error("The provider returned no text reply.");
-  return reply.slice(0, maxReply);
+  const choice = payload?.choices?.[0];
+  const reply = choice?.message?.content;
+  const hitLimit = choice?.finish_reason === "length";
+  if (typeof reply !== "string" || !reply.trim()) {
+    throw new Error(hitLimit
+      ? "The model used the whole reply limit before writing an answer. Reasoning models can do this. Try a shorter question or another model."
+      : "The provider returned no text reply.");
+  }
+  return { text: reply.slice(0, maxReply), cutOff: hitLimit || reply.length > maxReply };
 }
 
 function httpError(status) {
@@ -81,7 +88,7 @@ export async function complete(connection, messages, signal, fetcher = fetch) {
       redirect: "error",
       referrerPolicy: "no-referrer",
       signal: deadline,
-      body: JSON.stringify({ model: connection.model, messages, max_tokens: 768, stream: false }),
+      body: JSON.stringify({ model: connection.model, messages, max_tokens: maxReplyTokens, stream: false }),
     });
   } catch (error) {
     if (signal.aborted) throw error;
