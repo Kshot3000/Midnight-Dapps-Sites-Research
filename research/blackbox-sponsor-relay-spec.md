@@ -88,7 +88,7 @@ The spec's §7 two-phase flow requires the *client* to balance with `['shielded'
 
 ### 3.2 Mode A — two-phase sponsorship (the product flow)
 
-**Stage 0 — credentialing (off-chain, once per insider, unchanged from Phase 2):** the org admin issues `reporterSecret` + `membershipPath(leaf)` + the org's `orgId`/`category`/`targetId` constants. Stored on the reporter's machine.
+**Stage 0 — credentialing (off-chain, once per insider):** the insider makes `reporterSecret` on their own machine and sends the org admin only the leaf. The admin returns the full leaf list, from which the insider computes `membershipPath(leaf)`, + the org's `orgId`/`category`/`targetId` constants. Stored on the reporter's machine.
 
 **Stage 1 — reporter's machine (sidecar):**
 

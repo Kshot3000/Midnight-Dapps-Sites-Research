@@ -1,10 +1,11 @@
 # BlackBox — Threshold Whistleblower Escrow
 
-**Status: Phase 2 — contract core + local simulator, built and tested in
-this repo. Nothing is deployed; nothing here touches a network, a wallet,
-or real funds.** Design: [`research/blackbox-spec.md`](../../research/blackbox-spec.md)
-(Phase 1, CLAUDE-WHISTLE-1). Target network when deployed (Phase 5):
-Midnight **Preview testnet** (a testnet — labelled as such everywhere).
+**Status: contract core, local simulator and a simulated page. The
+contract completed a [live run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md)
+on 2026-11-29. The page and simulator touch no network, wallet or real
+funds.** Design: [`research/blackbox-spec.md`](../../research/blackbox-spec.md)
+(Phase 1, CLAUDE-WHISTLE-1). Network: Midnight **Preview testnet**
+only (a testnet — labelled as such everywhere).
 
 BlackBox lets verified insiders of an organization report misconduct
 without exposing themselves. A report's evidence bundle is encrypted
@@ -26,10 +27,10 @@ incident flip to `unlocked`, and only then does the Investigator Portal
   no threshold parameter, so a first reporter choosing T = 1 is
   impossible by construction**).
 - `src/credentials.mjs` — the Identity Credential Adapter, MVP mode:
-  the org administrator issues insider secrets off-chain, builds the
-  depth-10 Merkle tree over `persistentHash(secret, orgId)` leaves with
-  the runtime's own `StateBoundedMerkleTree`, and registers only the
-  root. Two encoding notes, both verified by the tests below: the
+  each insider makes their own secret and sends the org administrator only
+  its leaf, `persistentHash(secret, orgId)`. The administrator builds the
+  depth-10 Merkle tree over the leaves with the runtime's own
+  `StateBoundedMerkleTree` and registers only the root. Two encoding notes, both verified by the tests below: the
   ledger stores the root as its `persistentHash` (Bytes<32>, per spec
   §6) because a computed path root is a `MerkleTreeDigest`, which
   Compact 0.28 cannot compare against Bytes<32> directly; and pointers /
@@ -44,6 +45,31 @@ incident flip to `unlocked`, and only then does the Investigator Portal
   no capsule-release path exists below threshold (there is no release
   circuit at all in this phase); reporter-supplied threshold impossible
   by construction.
+
+## Enrolling insiders without being able to unmask them
+
+A report publishes a nullifier made from the reporter's secret and the
+incident tag, and the tag can be guessed. Anyone holding a list of
+insiders' secrets can therefore work out who reported. Earlier versions
+had the administrator create the secrets, which gave exactly that list to
+the organization being reported. Now no one but the insider has one:
+
+```js
+// Each insider, on their own device. Keep `secret`; send only `leaf`.
+const { secret, leaf } = createInsiderCredential(orgId);
+
+// The administrator collects one leaf per person, registers the root and
+// gives every insider the whole list.
+const { root } = buildOrgTree(leaves);
+
+// Each insider, on their own device. Checks the list against the chain.
+const path = pathFromRoster(leaves, leaf, organization.insiderRoot);
+```
+
+Get the whole list when you enrol, not when you report: asking for it later
+tells the administrator who is about to report. The contract did not
+change, so this works with the version that ran on Preview (testnet). That
+run was a demo in which one program held every secret.
 
 ## `emit` spike (spec §2, correction 1 — reported pass or fail)
 
@@ -64,12 +90,18 @@ NightAttest Preview run — stands unchanged.
   capsule early can open it. The Shamir committee variant is the
   production path (open decision, Kyle's).
 - **L3** — corroboration means **distinct secrets, not proven distinct
-  people**. An org that issues one person five secrets defeats it;
-  issuance discipline is the org's.
+  people**. An org that accepts five leaves from one person defeats it;
+  taking one leaf per person is the org's job.
 - **L4** — metadata scrubbing (Phase 4) is best-effort; a reporter who
   uploads a self-identifying document defeats it.
 - **L5** — events, ECDSA credentials, and Cascade storage are
   unverified until their spikes pass (the `emit` spike above failed).
+- **L6** — a reporter is hidden only among the enrolled insiders. The
+  administrator knows whose leaf is whose, so a small group, or a list
+  padded with the administrator's own leaves, narrows it down. An
+  organization registered separately for one person identifies that person.
+  Compare the list and the org id with colleagues before relying on them.
+  Timing, writing style and network traces are not covered either.
 
 ## Run it
 

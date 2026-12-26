@@ -93,6 +93,7 @@ h1 { margin: .45rem 0 .12rem; font-size: clamp(2.75rem, 8.5vw, 5.2rem); font-wei
 .completed .step-number { border-color: var(--sage); color: var(--sage); }
 .privacy-note { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); font-size: .84rem; color: var(--muted); }
 .privacy-note strong { display: block; color: var(--text); margin-bottom: .25rem; }
+.privacy-note p + strong { margin-top: .85rem; }
 
 .fields { display: grid; gap: .85rem; }
 label { display: block; margin: 0 0 .35rem; color: var(--text); font-size: .9rem; font-weight: 650; }

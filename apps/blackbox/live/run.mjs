@@ -264,13 +264,11 @@ async function main() {
   results.orgId = hex(orgId);
   results.threshold = String(THRESHOLD);
 
-  const tree = buildOrgTree(orgId, insiderSecrets);
-  leafPaths = new Map(
-    insiderSecrets.map((secret) => [
-      hex(pureCircuits.insiderLeaf(secret, orgId)),
-      tree.pathFor(secret),
-    ]),
-  );
+  // This runner plays every role, so it holds all three secrets. In real
+  // use each insider keeps their own and sends in only the leaf.
+  const insiderLeaves = insiderSecrets.map((secret) => pureCircuits.insiderLeaf(secret, orgId));
+  const tree = buildOrgTree(insiderLeaves);
+  leafPaths = new Map(insiderLeaves.map((leaf) => [hex(leaf), tree.pathFor(leaf)]));
   const tag = pureCircuits.incidentTag(orgId, category, targetId);
   results.incidentTag = hex(tag);
 

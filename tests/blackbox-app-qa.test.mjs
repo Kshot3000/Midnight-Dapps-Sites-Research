@@ -89,7 +89,11 @@ test("the BlackBox app surfaces still carry the lines the brief cites and their 
   assert.ok(readme.includes("policy, not cryptography"));
   assert.match(readme, /distinct secrets, not proven distinct\s+people/);
   assert.match(readme, /Preview testnet/);
-  assert.ok(readme.includes("Nothing is deployed"));
+  assert.match(readme, /completed a \[live run on Preview \(testnet\)\]\(RUNBOOK-LIVE-PREVIEW\.md\)/);
+  // An organization that holds its insiders' secrets can work out who reported.
+  for (const [name, content] of Object.entries({ readme, ui, design, spec: read("research/blackbox-spec.md") })) {
+    assert.doesNotMatch(content, /administrator issues|admin issues|distinct issued secrets/, name);
+  }
   assert.match(readme, /parse error:\s*found "ThresholdReached" looking for "\("/);
   const source = contract.split("\n").filter((line) => !line.trimStart().startsWith("//")).join("\n");
   assert.doesNotMatch(source, /ownPublicKey/);
