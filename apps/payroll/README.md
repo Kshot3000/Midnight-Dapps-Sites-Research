@@ -22,7 +22,7 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 
 ## Three-role simulator UI
 
-`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (issue Alice's and Bob's credentials, revoke, advance the epoch), **Holder** (answer the verifier's request, or try to cheat by lowering the minimum or answering about the other fact) and **Verifier** (ask for a salary of 50000 or a tenure of 24 months, and see whether that request was answered). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice attested salary 85000 / tenure 30 months, Bob attested 42000 / 8 months, credentials valid through epoch 3) so the panels can share one flow; the facts and secrets stay in the tab's memory and never land on the simulated ledger — only commitments, status records and accepted request keys are public there. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record.
+`index.html` runs the same compiled contract in the browser against a simulated ledger, with the three roles as separate panels — **Issuer** (issue Alice's and Bob's credentials, revoke, advance the epoch, and try to answer as Alice with everything the issuer holds), **Holder** (answer the verifier's request, or try to cheat by lowering the minimum or answering about the other fact) and **Verifier** (ask for a salary of 50000 or a tenure of 24 months, and see whether that request was answered). Each circuit call carries only that role's secrets, the way separate wallets would in a real deployment. The browser session uses a fixed simulated setup (Alice attested salary 85000 / tenure 30 months, Bob attested 42000 / 8 months, credentials valid through epoch 3) so the panels can share one flow; the facts and secrets stay in the tab's memory and never land on the simulated ledger — only commitments, status records and accepted request keys are public there. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record.
 
 ```sh
 cd apps/payroll
@@ -33,12 +33,28 @@ npm run test:browser
 
 ## How the proof works in this slice
 
-- **Issue.** Issuer only. The issuer computes the credential commitment from the holder's secret plus the attested salary and tenure (all stay off-ledger; only the commitment is issued) plus an expiry epoch, bound into the Merkle leaf exactly as in NightPass — the holder cannot extend it.
+- **Make a holder key.** The holder makes a random secret on their own device and sends the issuer only `holderKey(secret)`, a one-way hash. See [For a holder and an issuer](#for-a-holder-and-an-issuer).
+- **Issue.** Issuer only. The issuer computes the credential commitment from the holder's key plus the attested salary and tenure (all stay off-ledger; only the commitment is issued) plus an expiry epoch, bound into the Merkle leaf exactly as in NightPass — the holder cannot extend it.
 - **Ask.** The verifier makes a request from the fact it cares about, its web address, its threshold and a random nonce, and keeps it. `salaryRequestKey` or `tenureRequestKey` hashes them together under a tag for that fact. This needs no wallet and no transaction.
 - **Present compensation / tenure.** The holder's circuit recomputes the commitment from their secret and both witness facts, proves the leaf is in the current active tree, checks the credential has not expired, and asserts `salary >= threshold` (or `tenureMonths >= threshold`). It derives the request key from that same threshold and records only the key, so the record cannot name a threshold or a fact that was not checked. Each presentation recomputes the full commitment from both witnesses, so the un-asked fact stays private too. An answered request cannot be answered again; `acceptedCount` tallies every accepted answer, including answers to questions no verifier asked.
 - **Check.** The verifier recomputes the key from the request it kept and looks for it in `acceptedRequests`. A holder who swaps in a lower threshold, the other fact or another verifier creates a different key: the verifier's request stays unanswered and is not used up. Asking about both facts takes two requests.
 - **Below threshold.** The presentation rejects and consumes nothing — the same request can still be answered by a holder who meets the threshold.
 - **Revoke / expiry.** Payroll facts go stale: the issuer bounds staleness with short-lived credentials, and revokes when employment ends — after revocation, presentations fail. Presentations also fail once the epoch passes the credential's expiry. The epoch is a contract counter that only the issuer advances, not a clock. A commitment can be issued only once, so a refresh needs a new holder secret or new facts, and the old credential stays valid until its expiry unless the issuer revokes it.
+
+### For a holder and an issuer
+
+[`src/holder-credential.mjs`](src/holder-credential.mjs) covers issuing:
+
+```js
+// Holder, on their own device. Keep and back up `secret`; send only `holderKey`, and only to the issuer.
+const { secret, holderKey } = createHolderCredential();
+// Issuer: what to pass to issue(), with the last epoch.
+const commitment = credentialFor(holderKey, { salary: 85000, tenureMonths: 30 });
+// Holder, afterwards: were exactly these facts recorded, and until when? null means they were not.
+issuedCredential(ledger(contractState), holderKey, { salary: 85000, tenureMonths: 30 });
+```
+
+Make a new credential for each issuer. Anyone who has a holder key can test guesses against the public commitments and learn that person's salary and tenure, so treat it as private between the holder and the issuer.
 
 ### For a verifier
 
@@ -60,6 +76,7 @@ Make a new request for every person, check the request you kept rather than anyt
 - **The issuer is not hidden.** The ledger holds only the issuer's key digest, but the contract address belongs to one issuer. A contract run by a single employer points to that employer; one run by a payroll provider points only to the provider.
 - **An answer is not a login.** It shows that someone eligible answered the request, not that it was the person in front of the verifier. An eligible friend could answer for them. Tying the answer to one person is not built.
 - **The request key hides the question, not its kind or timing.** The circuit discloses only the key, and the test reads each call's public transcript to check that the verifier, threshold and nonce are absent. Which circuit was called is public, so an observer can tell a salary answer from a tenure one. This has not been checked on a network.
+- **The issuer cannot pose as the holder, but still knows them.** Holders make their own secret, so an employer cannot answer for an employee with what it was sent. It does know the salary, the tenure and which commitment belongs to whom, and it can still issue a credential to anyone, itself included. A holder who loses the secret needs a new credential. In a real deployment this depends on the holder's own device or software making the secret, not the employer's; the browser demo creates both sides in one tab.
 - **Attestation is not verification.** A proof shows the issuer *attested* the fact and that the attested value meets the threshold. It does not show the underlying payroll record was honest — whether the issuer's records are accurate is the issuer's off-chain responsibility and is not claimed here.
 - **Who can honestly issue.** An employer or payroll provider can attest facts from its own records; a bank could attest deposit regularity, which is a different fact. This slice does not pick an issuer for any real deployment — that is a product decision, covered in the [feasibility brief](../../research/payroll-proof-feasibility.md).
 - **The page is a simulator.** It generates no proofs, connects no wallet and submits nothing. Preview and Preprod are testnets wherever a later live slice names them.
@@ -71,11 +88,12 @@ Make a new request for every person, check the request you kept rather than anyt
 | Salary threshold boolean | Compiled local simulator. A holder attested 85000 meets a threshold of 50000 and the request is accepted once; answering it again rejects. A holder attested 42000 rejects against 50000 and the request stays open. |
 | Tenure threshold boolean | Compiled local simulator. A holder attested 30 months meets a 24-month threshold; a holder attested 8 months rejects against 24 and meets 6. |
 | Request binding | Compiled local simulator. A holder attested 42000 / 8 months who answers the verifier's nonce at a lower salary, or with tenure instead, leaves the verifier's request for 50000 unanswered and still open to an eligible holder. An answer made out to another verifier does not count. |
+| Holder-made secrets | Compiled local simulator. The issuer issues from the holder key alone. The key, the commitment or the issuer's own secret in place of the holder's secret is refused for both questions, even with the real Merkle path. |
 | Fact binding | Compiled local simulator. Presenting with any salary or tenure other than the attested pair — higher or lower — computes an unissued commitment and rejects. |
 | Fact privacy | Compiled local simulator. The public ledger fields carry no salary or tenure value after issue and presentation; only commitments, status records and accepted request keys are public. |
 | Expiry and revocation | Compiled local simulator. Presentation fails past the expiry epoch and after revocation; a self-extended expiry fails the leaf-path check; other holders are unaffected. |
 | Three-role simulator UI | Browser simulator over the same compiled contract: issuer / holder / verifier panels, salary and tenure thresholds met and unmet, a lowered minimum, an answer about the other fact, replay rejection, revocation and expiry paths, exact attribution footer at desktop and mobile widths. |
-| Proving, live run | The earlier contract, without request binding, was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md) on 2026-11-30. The current contract has not been proven or deployed; the runner is updated for it but has not been run. |
+| Proving, live run | The earlier contract, without request binding or holder keys, was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md) on 2026-11-30. The current contract has not been proven or deployed; the runner is updated for it but has not been run. |
 
 Pattern references: [NightAttest](../nightattest/) (the credential core this generalises), [NightPass](../nightpass/) (CLAUDE-NP-1), [Eligibility widget](../eligibility/) (CLAUDE-ELIG-1), [Compact pattern outline](../../research/compact-patterns-outline.md).
 

@@ -40,7 +40,8 @@
 //   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
 //
 // NOT YET RUN in this form: the recorded 2026-11-30 run used the earlier
-// contract, before each answer was bound to the verifier's question.
+// contract, before each answer was bound to the verifier's question
+// and before the commitment was made from the holder's key.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
@@ -81,6 +82,7 @@ import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/payroll/contract/index.js';
 import { createRequest, isAnswered, requestKeyOf } from '../src/verifier-request.mjs';
+import { credentialFor } from '../src/holder-credential.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -263,7 +265,7 @@ async function main() {
   results.compensationThreshold = String(COMP_THRESHOLD);
   results.tenureThresholdMonths = String(TENURE_THRESHOLD);
   const issuerDigest = pureCircuits.issuerKey(issuerSecret);
-  const commitment = pureCircuits.credentialCommitment(holderSecret, SALARY, TENURE);
+  const commitment = credentialFor(pureCircuits.holderKey(holderSecret), { salary: SALARY, tenureMonths: TENURE });
   results.credentialCommitment = hex(commitment);
 
   const initialPrivateState = {

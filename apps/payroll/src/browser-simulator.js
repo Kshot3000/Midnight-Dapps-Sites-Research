@@ -5,6 +5,7 @@ import {
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/payroll/contract/index.js";
 import { createRequest, isAnswered, requestKeyOf } from "./verifier-request.mjs";
+import { createHolderCredential, credentialFor } from "./holder-credential.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
@@ -67,12 +68,16 @@ export async function openSimulator() {
   let request = null; // Kept by the verifier. The holder only receives a copy.
 
   const holders = {
-    alice: { secret: randomBytes(), salary: 85000n, tenureMonths: 30n },
-    bob: { secret: randomBytes(), salary: 42000n, tenureMonths: 8n },
+    alice: { ...createHolderCredential(), salary: 85000n, tenureMonths: 30n },
+    bob: { ...createHolderCredential(), salary: 42000n, tenureMonths: 8n },
   };
+  // All the issuer ever holds about a holder: their key and the two facts.
+  const issuerFile = Object.fromEntries(Object.entries(holders).map(
+    ([name, { holderKey, salary, tenureMonths }]) => [name, { holderKey, salary, tenureMonths }],
+  ));
   const commitments = {
-    alice: pureCircuits.credentialCommitment(holders.alice.secret, holders.alice.salary, holders.alice.tenureMonths),
-    bob: pureCircuits.credentialCommitment(holders.bob.secret, holders.bob.salary, holders.bob.tenureMonths),
+    alice: credentialFor(issuerFile.alice.holderKey, issuerFile.alice),
+    bob: credentialFor(issuerFile.bob.holderKey, issuerFile.bob),
   };
 
   async function apply(circuit, privateState, ...args) {
@@ -122,6 +127,23 @@ export async function openSimulator() {
     advanceEpoch() {
       return apply("advanceEpoch", asIssuer());
     },
+    // The issuer tries to answer as Alice with everything it holds: her key
+    // in place of her secret, her salary and tenure, and her real place in
+    // the tree. The contract must refuse, so an accepted answer is an error.
+    async answerAsAliceFromIssuer() {
+      requireRequest();
+      const { holderKey, salary, tenureMonths } = issuerFile.alice;
+      const path = ledger(state).activeCredentials.findPathForLeaf(pureCircuits.credentialLeaf(commitments.alice, EXPIRES_AT_EPOCH));
+      if (!path) throw new Error("Alice has no active credential to misuse. Issue it first.");
+      try {
+        await apply(QUESTIONS[request.fact].circuit, { ...asHolder({ secret: holderKey, salary, tenureMonths }), path },
+          request.verifierId, request.threshold, request.nonce, EXPIRES_AT_EPOCH);
+      } catch (error) {
+        if (error.message.includes("Path does not match the credential")) return;
+        throw error;
+      }
+      throw new Error("The contract accepted an answer made without Alice's secret.");
+    },
     async newRequest(fact) {
       request = await createRequest(VERIFIER, fact, QUESTIONS[fact].minimum);
     },
@@ -152,6 +174,8 @@ export async function openSimulator() {
         epoch: Number(publicState.epoch),
         alice: status("alice"),
         bob: status("bob"),
+        aliceKey: shortHex(issuerFile.alice.holderKey),
+        bobKey: shortHex(issuerFile.bob.holderKey),
         request: request && {
           key: shortHex(requestKeyOf(request)),
           fact: request.fact,

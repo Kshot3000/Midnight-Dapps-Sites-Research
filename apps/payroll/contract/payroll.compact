@@ -66,14 +66,21 @@ export pure circuit issuerKey(secret: Bytes<32>): Bytes<32> {
   return persistentHash<Vector<2, Bytes<32>>>([pad(32, "payroll:issuer:v1"), secret]);
 }
 
-// The commitment binds the holder's secret AND both attested facts, so a
+// The holder makes their own secret and hands the issuer only this key. The
+// issuer needs the key to work out the commitment, but cannot get the
+// secret back from it, so an employer cannot answer as its employee.
+export pure circuit holderKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "payroll:holder:v1"), secret]);
+}
+
+// The commitment binds the holder's key AND both attested facts, so a
 // holder cannot present a higher salary or a longer tenure than the
 // issuer attested, and two employees with identical facts still hold
 // distinct credentials.
-export pure circuit credentialCommitment(secret: Bytes<32>, salary: Uint<64>, tenureMonths: Uint<64>): Bytes<32> {
+export pure circuit credentialCommitment(holder: Bytes<32>, salary: Uint<64>, tenureMonths: Uint<64>): Bytes<32> {
   const salaryHash = persistentHash<Uint<64>>(salary);
   const tenureHash = persistentHash<Uint<64>>(tenureMonths);
-  return persistentHash<Vector<4, Bytes<32>>>([pad(32, "payroll:credential:v1"), secret, salaryHash, tenureHash]);
+  return persistentHash<Vector<4, Bytes<32>>>([pad(32, "payroll:credential:v2"), holder, salaryHash, tenureHash]);
 }
 
 // The Merkle leaf binds the credential commitment to its expiry epoch,
@@ -141,7 +148,8 @@ circuit requirePresentable(verifierId: Bytes<32>, nonce: Bytes<32>, expiresAtEpo
   assert(disclose(verifierId != default<Bytes<32>>), "Verifier identity must be nonzero");
   assert(disclose(nonce != default<Bytes<32>>), "Request nonce must be nonzero");
   assert(disclose(epoch.read() <= expiresAtEpoch), "Credential has expired");
-  const commitment = credentialCommitment(holderSecret(), holderSalary(), holderTenureMonths());
+  // The key alone is not accepted: the circuit derives it from the secret.
+  const commitment = credentialCommitment(holderKey(holderSecret()), holderSalary(), holderTenureMonths());
   const leaf = credentialLeaf(commitment, expiresAtEpoch);
   const path = holderPath(leaf);
   assert(disclose(path.leaf == leaf && commitment != default<Bytes<32>>), "Path does not match the credential");

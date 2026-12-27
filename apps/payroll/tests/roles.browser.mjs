@@ -146,6 +146,37 @@ test("a holder who answers an easier question does not satisfy the verifier", as
   }
 });
 
+test("the issuer cannot answer as Alice with what it holds, but Alice can", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(url);
+    await click(page, "Try to answer as Alice");
+    await message(page, "The verifier has not made a request yet.");
+    assert.match(await page.locator("#alice-key").textContent(), /^[0-9a-f]{16}…$/);
+    await newRequest(page);
+    await role(page, "Issuer");
+    await click(page, "Try to answer as Alice");
+    await message(page, "Alice has no active credential to misuse.");
+    await issueAlice(page);
+    for (const question of ["tenure", "salary"]) {
+      await newRequest(page, question);
+      const accepted = await page.locator("#accepted").textContent();
+      await role(page, "Issuer");
+      await click(page, "Try to answer as Alice");
+      await message(page, "Refused by the contract.");
+      assert.equal(await page.locator("#accepted").textContent(), accepted);
+      assert.equal(await page.locator("#answer").textContent(), "Not answered");
+      if (question === "salary") await screenshot(page, "07-simulated-issuer-refused.png");
+      await role(page, "Holder");
+      await click(page, "Answer as Alice");
+      await message(page, "Accepted in the simulated ledger.");
+      assert.equal(await page.locator("#answer").textContent(), "Yes, minimum met");
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test("revocation and expiry both end presentations", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   try {
@@ -198,6 +229,9 @@ test("a narrow viewport keeps roles keyboard-accessible and attribution text exa
       "@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.",
     ]);
     await screenshot(page, "04-simulated-holder-mobile.png");
+    await role(page, "Issuer");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await screenshot(page, "08-simulated-issuer-mobile.png");
   } finally {
     await page.close();
   }
