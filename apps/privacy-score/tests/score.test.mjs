@@ -95,7 +95,7 @@ test("directory scores are deterministic, in range, and sorted best-first", () =
 test("a caveat that an app's own README states always costs points", () => {
   const scores = Object.fromEntries(scoreDirectory(DIRECTORY).map(({ result }) => [result.id, `${result.score} ${result.grade}`]));
   assert.deepEqual(scores, {
-    "dust-planner": "100 A",
+    "dust-planner": "85 B",
     "idea-lab": "100 A",
     "android-prover": "85 B",
     nightpass: "85 B",

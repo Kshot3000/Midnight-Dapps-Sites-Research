@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b15">
-  <meta name="description" content="DUST Planner Pro models how much DUST a given amount of registered NIGHT can generate over time. Every output is a modelled estimate. This is a planner, not a wallet.">
+  <meta name="description" content="DUST Planner Pro models how much DUST a given amount of registered NIGHT can generate over time. Check whether your NIGHT is registered. DUST amounts are modelled estimates. This is a planner, not a wallet.">
   <title>DUST Planner Pro · Midnight Dapps, Sites &amp; Research</title>
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="stylesheet" href="./planner.css?v=2">
-  <script defer type="module" src="./planner.js?v=2"></script>
+  <link rel="stylesheet" href="./planner.css?v=3">
+  <script defer type="module" src="./planner.js?v=3"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -19,7 +19,8 @@
         <span>DUST Planner Pro <small>Midnight Dapps, Sites &amp; Research</small></span>
       </a>
       <nav aria-label="Main navigation">
-        <a class="nav-highlight" href="#planner">Planner</a>
+        <a class="nav-highlight" href="#check">Check NIGHT</a>
+        <a href="#planner">Planner</a>
         <a href="#needed">NIGHT needed</a>
         <a href="#sources">Sources</a>
         <a href="#support">Support</a>
@@ -33,13 +34,55 @@
       <div class="wrap hero-content">
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">DUST Planner Pro<br><em>a modelled estimate, never a promise.</em></h1>
-        <p class="hero-intro">Estimate how much DUST a given amount of registered NIGHT can generate, whether a planned fee fits, and how much NIGHT covers your fees every day. This is a static planner. It does not connect to a wallet, read an indexer, request keys, or submit transactions.</p>
+        <p class="hero-intro">Check whether your NIGHT is making DUST, whether a planned fee fits, and how much NIGHT covers your fees every day. This is a static planner. It does not connect to a wallet, request keys, or submit transactions. Only the address check reads a network, and only when you ask.</p>
         <div class="hero-flags">
-          <span class="flag">Every output is a modelled estimate</span>
+          <span class="flag">DUST amounts are modelled estimates</span>
           <span class="flag">Preview &amp; Preprod are testnets</span>
           <span class="flag">Not a live wallet balance</span>
         </div>
-        <p class="network-note">Model only · testnet tNIGHT / tDUST where you use Preview or Preprod</p>
+        <p class="network-note">Testnet tNIGHT / tDUST where you use Preview or Preprod</p>
+      </div>
+    </section>
+
+    <section class="section" id="check" aria-labelledby="check-title">
+      <div class="wrap planner-layout">
+        <form class="form-card" id="check-form" novalidate>
+          <div class="section-intro">
+            <h2 id="check-title">Is my NIGHT making DUST?</h2>
+            <p>Paste a public address to see whether its NIGHT is registered, and how much DUST it can have made.</p>
+          </div>
+
+          <div class="field">
+            <label for="check-address">Your public address</label>
+            <input id="check-address" name="address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mn_addr… or stake…" aria-describedby="check-address-hint">
+            <p class="hint" id="check-address-hint">Your unshielded Midnight address, or the Cardano stake address if your NIGHT is on Cardano. Never a recovery phrase or key.</p>
+          </div>
+
+          <div class="field" id="check-testnet-field" hidden>
+            <label for="check-testnet">Which testnet?</label>
+            <select id="check-testnet" name="testnet">
+              <option value="preview">Preview</option>
+              <option value="preprod">Preprod</option>
+            </select>
+          </div>
+
+          <div class="field" id="check-project-field" hidden>
+            <label for="check-project">Blockfrost project ID</label>
+            <input id="check-project" name="project" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="check-project-hint">
+            <p class="hint" id="check-project-hint">Mainnet and Preprod are read through <a href="https://docs.midnight.network/relnotes/network">Blockfrost, the service Midnight’s docs name</a>, with a project ID for that network from blockfrost.io. It is sent only to Blockfrost and not saved. We have tested this check on Preview only.</p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="button button-primary" id="check-button">Check this address</button>
+          </div>
+          <p class="hint check-privacy">The address goes to the network’s indexer, whose operator can see it and your internet address. This page keeps neither.</p>
+        </form>
+
+        <div class="results-panel" role="region" aria-labelledby="check-results-title">
+          <h2 id="check-results-title">Result</h2>
+          <div class="check-result" id="check-result" role="status"><p>The answer appears here.</p></div>
+          <p class="estimate-note"><a href="https://docs.midnight.network/guides/manage-dust">How to register NIGHT</a>, in Midnight’s DUST guide.</p>
+        </div>
       </div>
     </section>
 
@@ -179,7 +222,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="sources-title">Official sources and parameters</h2>
-          <p>The planner uses documented ledger&nbsp;9 DUST parameters. It does not copy Ledger&nbsp;8-era numbers, and it does not treat the older tokenomics whitepaper speck ratio as authoritative. These are ledger parameters, not constants: each network stores its own set, and governance can replace it. This page does not read live parameters from an indexer.</p>
+          <p>The planner uses documented ledger&nbsp;9 DUST parameters. It does not copy Ledger&nbsp;8-era numbers, and it does not treat the older tokenomics whitepaper speck ratio as authoritative. These are ledger parameters, not constants: each network stores its own set, and governance can replace it. This page does not read live parameters from an indexer, so the address check uses these values too.</p>
         </div>
         <div class="planner-layout">
           <article class="source-card">

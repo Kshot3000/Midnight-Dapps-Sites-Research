@@ -13,13 +13,13 @@ export const DIRECTORY = [
     name: "DUST Planner Pro",
     appPath: "apps/dust-planner",
     evidence: "apps/dust-planner/README.md",
-    network: "local-only",
+    network: "Preview testnet",
     summary:
-      "Static local planner for modelled DUST generation and fee capacity. Not a wallet: it connects to no network, requests no keys and submits no transactions, and reads no live balance.",
+      "Planner for modelled DUST generation and fee capacity, with a check of whether the NIGHT at a public address is registered. Not a wallet: it requests no keys and submits no transactions.",
     shares: [],
     proves: [],
-    keepsPrivate: ["NIGHT amount, registration state and planned fee spend — typed into a local page and never sent anywhere"],
-    collectsOffChain: [],
+    keepsPrivate: ["NIGHT amount, registration state and planned fee spend — typed into the planner and never sent anywhere"],
+    collectsOffChain: ["The address you check goes to a network indexer, whose operator can see it and your internet address"],
   },
   {
     id: "idea-lab",

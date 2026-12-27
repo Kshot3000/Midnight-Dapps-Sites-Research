@@ -14,7 +14,7 @@ The [hub](sites/hub/) hosts nine contract simulators and a set of browser tools,
 
 The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to the Windows build and its hardware results. [Proof Station setup guide](apps/proof-station/README.md)
 
-[DUST Planner Pro](apps/dust-planner/) is a static modelled-estimate tool for DUST generation and decay. It does not connect to a wallet.
+[DUST Planner Pro](apps/dust-planner/) checks whether the NIGHT at an address is registered to make DUST, and estimates DUST generation and decay. It does not connect to a wallet.
 
 [Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. It also shows who can change a contract you are about to use, and later whether they did. It reads builds and public contract state. It does not sign or submit anything.
 
