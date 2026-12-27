@@ -122,7 +122,7 @@ export const DIRECTORY = [
       { item: "a one-time key for each answered request, and when it was answered — the key hides the site and the minimum", sensitive: false },
     ],
     proves: ["the number an issuer attested meets the minimum the site asked for"],
-    keepsPrivate: ["holder secret", "which credential answered", "Merkle path"],
+    keepsPrivate: ["holder secret (the issuer never receives it)", "which credential answered", "Merkle path"],
     collectsOffChain: ["the attested number, such as an age — the issuer checks and knows it off-chain"],
   },
   {

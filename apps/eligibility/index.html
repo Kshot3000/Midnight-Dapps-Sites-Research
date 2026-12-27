@@ -44,13 +44,18 @@
 
         <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
           <h2 id="issuer-title">Attest a credential</h2>
-          <p class="role-intro">The issuer attests a numeric attribute once — Alice at 30, Bob at 19 in this simulated session — and it is bound into a credential commitment. Only the commitment lands on the ledger; the attribute itself never does. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, and a revoked credential cannot be issued again.</p>
+          <p class="role-intro">The issuer attests a numeric attribute once — Alice at 30, Bob at 19 in this simulated session — and it is bound into a credential commitment. Each holder makes their own secret and sends the issuer only a holder key made from it, so the issuer can attest but cannot answer for them. Only the commitment lands on the ledger; the attribute itself never does. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, and a revoked credential cannot be issued again.</p>
           <fieldset id="issuer-controls" disabled>
             <div class="actions">
               <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
               <button id="issue-bob" class="button" type="button">Issue Bob's credential</button>
               <button id="revoke-alice" class="button" type="button">Revoke Alice's credential</button>
               <button id="advance-epoch" class="button" type="button">Advance epoch</button>
+            </div>
+            <h3>Can the issuer pose as a holder?</h3>
+            <p class="hint">Issue Alice's credential and make a request in the Relying site panel. Then let the issuer try to answer it with everything it holds about Alice.</p>
+            <div class="actions">
+              <button id="impersonate-alice" class="button" type="button">Try to answer as Alice</button>
             </div>
           </fieldset>
           <p id="issuer-status" class="feedback" role="status"></p>
@@ -100,6 +105,14 @@
             <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
             </dl>
         </section>
+        <section class="context-card" aria-labelledby="issuer-view-title">
+          <h2 id="issuer-view-title">What the issuer holds</h2>
+          <dl class="ledger">
+            <div><dt>Alice's holder key</dt><dd id="alice-key">—</dd></div>
+            <div><dt>Bob's holder key</dt><dd id="bob-key">—</dd></div>
+            <div><dt>Holders' secrets</dt><dd>Never sent</dd></div>
+          </dl>
+        </section>
         <section class="context-card" aria-labelledby="site-view-title">
           <h2 id="site-view-title">What the site sees</h2>
           <dl class="ledger">
@@ -111,7 +124,7 @@
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each holder's secret and attested attribute, and the issuer's secret. The ledger holds only credential commitments, status records and accepted request keys.</dd>
+            <dd>Each holder's secret, which not even the issuer receives, and the issuer's secret. The attested attribute and the holder key are known only to that holder and the issuer. The ledger holds only credential commitments, status records and accepted request keys.</dd>
             <dt>Public on a deployed contract</dt>
             <dd>The issuer digest, the commitments, expiry epochs, and a key for each accepted request. The key hides the site and its minimum from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>

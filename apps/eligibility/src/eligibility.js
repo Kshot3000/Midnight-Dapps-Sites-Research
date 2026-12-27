@@ -29,6 +29,8 @@ async function start() {
     byId("epoch").textContent = String(snap.epoch);
     byId("alice-status").textContent = snap.alice;
     byId("bob-status").textContent = snap.bob;
+    byId("alice-key").textContent = snap.aliceKey;
+    byId("bob-key").textContent = snap.bobKey;
     const { request } = snap;
     byId("request").textContent = request ? request.key : "None";
     byId("answer").textContent = !request ? "No request yet" : request.answered ? "Yes, minimum met" : "Not answered";
@@ -64,6 +66,8 @@ async function start() {
   }, "Bob's credential issued in the simulated ledger. Only the commitment is public — his attested attribute is not."));
   byId("revoke-alice").addEventListener("click", run("issuer", () => simulator.revoke("alice"),
     "Alice's credential revoked in the simulated ledger. Her presentations will now fail."));
+  byId("impersonate-alice").addEventListener("click", run("issuer", () => simulator.answerAsAliceFromIssuer(),
+    "Refused by the contract. The issuer used Alice's holder key, her attribute and her place in the tree, but only the secret on her own device can answer for her."));
   byId("advance-epoch").addEventListener("click", run("issuer", () => simulator.advanceEpoch(),
     "Epoch advanced. Credentials are valid through epoch " + simulator.expiresAtEpoch + "."));
 

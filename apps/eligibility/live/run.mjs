@@ -39,7 +39,8 @@
 // (the NightPass / Silent Gavel live worktrees carry the same symlink.)
 //
 // NOT YET RUN in this form: the recorded 2026-11-29 run used the earlier
-// contract, before each answer was bound to the site and threshold.
+// contract, before each answer was bound to the site and threshold
+// and before the commitment was made from the holder's key.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 
@@ -80,6 +81,7 @@ import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/eligibility/contract/index.js';
 import { createRequest, isAnswered, requestKeyOf } from '../src/site-request.mjs';
+import { credentialFor } from '../src/holder-credential.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -229,7 +231,7 @@ async function main() {
   results.attestedAttribute = String(ATTRIBUTE);
   results.thresholdPass = String(THRESHOLD_PASS);
   results.thresholdFail = String(THRESHOLD_FAIL);
-  const commitment = pureCircuits.credentialCommitment(holderSecret, ATTRIBUTE);
+  const commitment = credentialFor(pureCircuits.holderKey(holderSecret), ATTRIBUTE);
   results.credentialCommitment = hex(commitment);
   const EXPIRY_EPOCH = 1n;
   results.expiresAtEpoch = String(EXPIRY_EPOCH);

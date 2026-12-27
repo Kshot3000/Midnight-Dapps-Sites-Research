@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { credentialCommitment, credentialLeaf, issuerKey, openSimulator, requestKey } from "../src/simulator.mjs";
+import { credentialCommitment, credentialLeaf, holderKey, issuerKey, openSimulator, requestKey } from "../src/simulator.mjs";
 import { createRequest, isAnswered, requestKeyOf, siteIdFor } from "../src/site-request.mjs";
+import { createHolderCredential, credentialFor, issuedCredential } from "../src/holder-credential.mjs";
 
 // Deterministic fixture bytes only. Real secrets and nonces need secure randomness.
 const bytes = (tag) => new Uint8Array(32).fill(tag);
@@ -9,8 +10,8 @@ const issuerSecret = bytes(1);
 const issuerDigest = issuerKey(issuerSecret);
 const alice = { secret: bytes(2), attribute: 30n }; // e.g. attested age 30
 const bob = { secret: bytes(3), attribute: 19n }; // e.g. attested age 19
-const aliceCommitment = credentialCommitment(alice.secret, alice.attribute);
-const bobCommitment = credentialCommitment(bob.secret, bob.attribute);
+const aliceCommitment = credentialCommitment(holderKey(alice.secret), alice.attribute);
+const bobCommitment = credentialCommitment(holderKey(bob.secret), bob.attribute);
 const FAR_FUTURE = 100n;
 const OVER_21 = 21n;
 const shop = bytes(50);
@@ -35,9 +36,9 @@ test("deployment pins a nonzero issuer digest with separate hash domains", async
   assert.equal(sim.ledger().acceptedCount, 0n);
   // The attribute is bound into the commitment: same holder, different
   // attested attribute is a different credential, and vice versa.
-  assert.notDeepEqual(credentialCommitment(alice.secret, 31n), aliceCommitment);
-  assert.notDeepEqual(credentialCommitment(bob.secret, alice.attribute), aliceCommitment);
-  assert.notDeepEqual(credentialCommitment(issuerSecret, alice.attribute), issuerDigest);
+  assert.notDeepEqual(credentialCommitment(holderKey(alice.secret), 31n), aliceCommitment);
+  assert.notDeepEqual(credentialCommitment(holderKey(bob.secret), alice.attribute), aliceCommitment);
+  assert.notDeepEqual(credentialCommitment(holderKey(issuerSecret), alice.attribute), issuerDigest);
 });
 
 test("only the issuer can issue, revoke or advance the epoch", async () => {
@@ -193,7 +194,7 @@ test("the call's public transcript carries the request key but not the site, thr
   const sim = await issued();
   const threshold = 0x1122334455667788n;
   const holder = { secret: bytes(4), attribute: 2n ** 63n };
-  await sim.issue(issuerSecret, credentialCommitment(holder.secret, holder.attribute), FAR_FUTURE);
+  await sim.issue(issuerSecret, credentialCommitment(holderKey(holder.secret), holder.attribute), FAR_FUTURE);
   const request = { siteId: bytes(0xa1), threshold, nonce: bytes(0xb2) };
   const result = await sim.evaluate(
     "presentEligibility",
@@ -207,7 +208,7 @@ test("the call's public transcript carries the request key but not the site, thr
   const littleEndian = Buffer.alloc(8);
   littleEndian.writeBigUInt64LE(threshold);
   assert.ok(transcript.includes(hex(requestKeyOf(request))), "request key is public");
-  for (const [name, value] of Object.entries({ site: request.siteId, nonce: request.nonce, threshold: littleEndian, secret: holder.secret })) {
+  for (const [name, value] of Object.entries({ site: request.siteId, nonce: request.nonce, threshold: littleEndian, secret: holder.secret, "holder key": holderKey(holder.secret) })) {
     assert.ok(!transcript.includes(hex(value)), name + " must not be public");
   }
 });
@@ -225,4 +226,40 @@ test("a site makes a new random request each time and is named by its web origin
   await sim.presentEligibility(alice, first, FAR_FUTURE);
   assert.equal(isAnswered(sim.ledger(), first), true);
   assert.equal(isAnswered(sim.ledger(), second), false);
+});
+
+test("everything the issuer holds about a holder is not enough to answer as them", async () => {
+  const sim = await widget();
+  const { secret, holderKey: key } = createHolderCredential();
+  const attribute = 30n;
+  const commitment = credentialFor(key, attribute); // The issuer needs only the key and the attribute.
+  await sim.issue(issuerSecret, commitment, FAR_FUTURE);
+  const path = sim.ledger().activeCredentials.findPathForLeaf(credentialLeaf(commitment, FAR_FUTURE));
+  assert.ok(path);
+  // The issuer also knows the leaf's real place in the tree.
+  for (const guess of [key, commitment, issuerSecret]) {
+    await assert.rejects(
+      sim.presentEligibility({ secret: guess, attribute, path }, ask(10), FAR_FUTURE),
+      /Path does not match the credential/,
+    );
+  }
+  assert.equal(isAnswered(sim.ledger(), ask(10)), false);
+  // The holder's own secret works for the same request.
+  await sim.presentEligibility({ secret, attribute }, ask(10), FAR_FUTURE);
+  assert.equal(isAnswered(sim.ledger(), ask(10)), true);
+});
+
+test("a holder can check that the issuer recorded their key and attribute", async () => {
+  const sim = await widget();
+  const mine = createHolderCredential();
+  const other = createHolderCredential();
+  assert.notDeepEqual(mine.secret, other.secret);
+  assert.notDeepEqual(mine.holderKey, mine.secret);
+  assert.equal(issuedCredential(sim.ledger(), mine.holderKey, 30), null);
+  // Another attribute, or someone else's key, is not this holder's credential.
+  await sim.issue(issuerSecret, credentialFor(mine.holderKey, 29), FAR_FUTURE);
+  await sim.issue(issuerSecret, credentialFor(other.holderKey, 30), FAR_FUTURE);
+  assert.equal(issuedCredential(sim.ledger(), mine.holderKey, 30), null);
+  await sim.issue(issuerSecret, credentialFor(mine.holderKey, 30), 5n);
+  assert.deepEqual(issuedCredential(sim.ledger(), mine.holderKey, 30), { slot: 2n, active: true, expiresAtEpoch: 5n });
 });

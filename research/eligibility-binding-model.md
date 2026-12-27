@@ -6,6 +6,8 @@
 
 This brief is **design only — no contract change, no changed-contract compile gate, no testnet run, no candidate circuit built.** It keeps GROK-42's findings byte-accurate against the files they cite, ties every expressibility claim to a primitive present in the merged tree, and holds the honesty lines exactly.
 
+**Update 2026-12-27:** the commitment is now made from a key the holder derives from their own secret, so the issuer never receives the secret. Line numbers here describe the contract as checked on 2026-11-30.
+
 ## What the app does today, and where it stands
 
 CLAUDE-ELIG-1 (`400e530`, merged) is the contract core: the issuer attests a numeric attribute bound into a NightPass-pattern credential commitment (`eligibility.compact:57`), and the holder answers a relying site's fresh challenge by proving `attribute >= threshold` in circuit — the attribute is a witness (`eligibility.compact:40, 114`) and never lands on the ledger. Expiry and revocation follow CLAUDE-NP-1 (`eligibility.compact:19-22, 122`). CLAUDE-ELIG-2 (`c1caca9`, merged) is the three-role simulator UI; CLAUDE-LIVE-3 (`86a497c`, merged) is the live Preview (testnet) run, verified — the app is one of the six live-verified apps on the board. The board row for CLAUDE-ELIG-1 still carries stale "in progress" copy; GROK-43's sweep listed that staleness as a finding (its own fix list), so this brief cites the merged state.
