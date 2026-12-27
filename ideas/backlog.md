@@ -29,7 +29,7 @@ What the network still lacks after the December releases, strongest first. These
 
 - **Upgrade Check** (built, [apps/upgrade-check](../apps/upgrade-check/)). Midnight.js 6.0.0 [forces a recompile](https://midnight.network/blog/state-of-the-network-december-2026), which can change the keys of contracts already deployed. The [official steps](https://docs.midnight.network/relnotes/ledger-9) are manual and name no tool to find the affected circuits.
 - **Committee signer** (built as Keyholders, [apps/keyholders](../apps/keyholders/)). Midnight's [updatability guide](https://docs.midnight.network/guides/updatability) recommends spreading control of a contract across independent parties, but Midnight.js 6.0.0 adds only one signature to a maintenance update. Version 7.0.0-rc.1 does the same.
-- **Contract watch** (partly built: [Upgrade Check](../apps/upgrade-check/#who-controls-a-contract) shows who controls a contract now; watching for changes is still an idea). Whoever holds a contract's maintenance key can change what it accepts. A read-only page could show users who controls a contract and flag when its keys or committee change.
+- **Contract watch** (built into [Upgrade Check](../apps/upgrade-check/#who-controls-a-contract): it shows who controls a contract, and says what changed since you saved it. It checks when asked; alerts that arrive on their own are still an idea). Whoever holds a contract's maintenance key can change what it accepts. A read-only page could show users who controls a contract and flag when its keys or committee change.
 
 Support — all work in this repo carries both addresses:
 ADA: addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v

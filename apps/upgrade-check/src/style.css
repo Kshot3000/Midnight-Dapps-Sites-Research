@@ -82,6 +82,25 @@ h3 { font-size: 1.05rem; }
 #notes ul { padding-left: 1.2rem; }
 #notes li + li { margin-top: .35rem; }
 
+#since { margin-top: 1.5rem; padding: 1rem 1.25rem; border-radius: .5rem; background: var(--panel); }
+#since[data-tone="good"] h3, .saved-state[data-tone="good"] { color: var(--good); }
+#since[data-tone="act"] h3, .saved-state[data-tone="act"] { color: var(--act); }
+#since[data-tone="stop"] h3, .saved-state[data-tone="stop"] { color: var(--stop); }
+#since p { margin-top: .25rem; max-width: 46rem; color: var(--soft); }
+#since ul { margin-top: .5rem; padding-left: 1.2rem; overflow-wrap: anywhere; }
+#since ul:empty { display: none; }
+#save-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1.25rem; color: var(--soft); font-size: .9rem; }
+
+#saved { margin-top: 2.5rem; }
+#saved > p { margin-top: .75rem; color: var(--soft); font-size: .9rem; }
+.saved-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.saved-head h2 { font-size: 1.25rem; }
+#saved-list { margin-top: .75rem; padding: 0; list-style: none; }
+#saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; padding-block: .75rem; border-top: 1px solid var(--line); }
+#saved-list li > div { flex: 1 1 16rem; min-width: 0; }
+#saved-list code { font: .9rem/1.5 var(--mono); margin-right: .75rem; }
+#saved-list span { color: var(--soft); font-size: .9rem; }
+
 .table-scroll { margin-top: 1.5rem; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .6rem 1rem .6rem 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }

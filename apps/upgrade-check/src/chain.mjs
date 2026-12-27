@@ -49,9 +49,14 @@ export async function decodeState(runtime, bytes) {
   };
 }
 
-export async function fetchState({ url, address, headers = {}, fetch = globalThis.fetch }) {
+export function cleanAddress(address) {
   const clean = address.trim().replace(/^0x/i, "").toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(clean)) throw new ChainError("A contract address is 64 hexadecimal characters.");
+  return clean;
+}
+
+export async function fetchState({ url, address, headers = {}, fetch = globalThis.fetch }) {
+  const clean = cleanAddress(address);
   let endpoint;
   try { endpoint = new URL(url); } catch { throw new ChainError("The indexer address is not a valid URL."); }
   if (endpoint.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(endpoint.hostname)) {
