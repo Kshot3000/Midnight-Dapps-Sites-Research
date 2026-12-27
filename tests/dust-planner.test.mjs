@@ -56,13 +56,14 @@ test("planner files exist as a static app with no build step", () => {
     "apps/dust-planner/planner.css",
     "apps/dust-planner/planner.js",
     "apps/dust-planner/dust-model.js",
+    "apps/dust-planner/address-check.js",
     "apps/dust-planner/README.md",
     "apps/dust-planner/favicon.png",
   ]) {
     assert.ok(existsSync(join(root, path)), path);
   }
-  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=2">/);
-  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=2">/);
+  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=3">/);
+  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=3">/);
 });
 
 test("the planner footer has both exact donation addresses and the independence line", () => {
@@ -102,7 +103,7 @@ test("every output on the planner is labelled as a modelled estimate", () => {
   assert.match(page, /This is a static planner/);
   assert.match(page, /does not connect to a wallet/);
   assert.match(page, /Preview &amp; Preprod are testnets/);
-  assert.match(page, /Model only · testnet tNIGHT \/ tDUST/);
+  assert.match(page, /Testnet tNIGHT \/ tDUST/);
   assert.match(page, /id="estimate-banner"/);
   assert.equal((page.match(/modelled estimate/gi) || []).length >= 6, true);
   assert.match(script, /modelled estimate/);

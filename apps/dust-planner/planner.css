@@ -27,7 +27,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; }
 h1, h2, h3, p, dl, dd, figure, ul { margin: 0; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent); text-underline-offset: .27em; }
 a:hover { color: var(--accent-strong); }
@@ -256,7 +256,7 @@ h2 {
   font-size: .8rem;
 }
 
-.field input[type="text"], .field input[type="number"] {
+.field input[type="text"], .field input[type="number"], .field select {
   width: 100%;
   min-height: 2.75rem;
   border: 1px solid var(--line);
@@ -360,6 +360,32 @@ h2 {
 .estimate-main { font-size: clamp(1.7rem, 4.5vw, 2.4rem); }
 .results-grid.needed-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 .results-body { display: grid; gap: .9rem; }
+
+.check-privacy { margin-top: 1rem; }
+.check-result { display: grid; gap: .8rem; margin: .9rem 0; color: var(--muted); }
+.check-network, .check-result h4 {
+  color: var(--quiet);
+  font-family: var(--mono);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.check-result h4 { margin: 0; }
+.verdict { margin: 0; color: var(--text); font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.verdict::before { content: ""; display: inline-block; width: .65em; height: .65em; margin-right: .45em; border: 2px solid currentColor; border-radius: 50%; }
+.verdict-yes::before { background: #7fe0b0; border-color: #7fe0b0; }
+.verdict-partly::before { background: linear-gradient(90deg, #7fe0b0 50%, transparent 50%); border-color: var(--warn); }
+.verdict-no::before { border-color: var(--warn); }
+.check-error { color: var(--warn); }
+.results-grid.check-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.coin-heading { padding-top: .3rem; }
+.coin-list { display: grid; padding: 0; list-style: none; }
+.coin-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; padding-block: .6rem; border-top: 1px solid var(--line); }
+.coin-list strong { color: var(--text); overflow-wrap: anywhere; }
+.coin-list small { flex-basis: 100%; color: var(--quiet); }
+.coin-on { color: #7fe0b0; }
+.coin-off { color: var(--warn); }
 
 .source-card h3, .wallet h3 {
   font-size: 1.18rem;

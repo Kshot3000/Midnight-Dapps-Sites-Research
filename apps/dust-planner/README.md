@@ -1,8 +1,8 @@
 # DUST Planner Pro
 
-A static planner that models how much DUST a given amount of registered NIGHT can generate over time, and whether a planned fee spend fits that model. Every output is labelled as a modelled estimate. This is not a wallet, and it does not connect to a network, request keys, or submit transactions.
+A static planner that models how much DUST a given amount of registered NIGHT can generate over time, and whether a planned fee spend fits that model. It also checks whether the NIGHT at a public address is registered to make DUST. DUST amounts are labelled as modelled estimates. This is not a wallet, and it does not request keys or submit transactions.
 
-Preview and Preprod are testnets. On those networks the display names are tNIGHT and tDUST. This tool does not read a live testnet or mainnet balance.
+Preview and Preprod are testnets. On those networks the display names are tNIGHT and tDUST. Only the address check reads a network, and only when you press its button.
 
 Open [the planner](./index.html) from a local static server, or use the commands below from the repository root.
 
@@ -12,6 +12,16 @@ python3 -m http.server 4174 --bind 127.0.0.1 --directory apps/dust-planner
 ```
 
 [Open the local planner](http://127.0.0.1:4174/)
+
+## Is my NIGHT making DUST?
+
+Paste an unshielded Midnight address (`mn_addr…`) or, for NIGHT held on Cardano, a stake address (`stake…`).
+
+- **Midnight address:** the page reads the address's history from the indexer's `unshieldedTransactions` subscription and keeps the NIGHT that is still unspent. Each amount carries `registeredForDustGeneration`, which the DUST guide defines as whether it generates DUST. The page adds up registered and unregistered NIGHT and models, from when each amount arrived, how much DUST it can have made. If the connection drops before the newest transaction arrives, it shows an error, never a partial answer.
+- **Stake address:** the page shows what the indexer's `dustGenerationStatus` query reports. Midnight's docs warn that it may cover only one of several NIGHT amounts.
+- **Upper limit:** "made so far" does not subtract fees already paid, because those are private. DUST still fading from NIGHT that has moved is not counted either. Your wallet has the real balance.
+- **Networks:** Preview is read from Midnight's own indexer. Midnight's docs name Blockfrost for Mainnet and Preprod, so those ask for a Blockfrost project ID. It is sent only to Blockfrost and is not saved.
+- **Privacy:** the indexer's operator sees the address you check and your internet address. Text with spaces, such as a recovery phrase, is refused before anything is sent.
 
 ## Inputs and model
 
@@ -62,7 +72,8 @@ Pinned stack context for this repo, from `research/stack-versions.md` (checked 2
 ## What I did not verify
 
 - I did not read live DUST parameters from Mainnet, Preview, or Preprod myself.
-- I did not run a wallet, proof server, or indexer, and I did not estimate real transaction fees.
+- The address check was run against Preview only, on 27 December 2026. Mainnet and Preprod through Blockfrost were not run. No registered stake address was available, so that answer was tested only with a made-up reply in the format the docs show.
+- I did not run a wallet or proof server, and I did not estimate real transaction fees.
 - I did not model multiple NIGHT UTXOs or a spend that splits change.
 
 Support — both addresses, character for character, alongside [@kshot9000](https://x.com/kshot9000):
