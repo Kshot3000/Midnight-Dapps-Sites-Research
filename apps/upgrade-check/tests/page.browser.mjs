@@ -70,6 +70,33 @@ test("looks up a Preview contract by address", async (t) => {
   assert.equal(await verdict(page), "No key changes needed");
 });
 
+test("shows who controls a contract without any build", async (t) => {
+  const page = await open(t);
+  const only = page.getByRole("button", { name: "Only show who controls it" });
+  await only.click();
+  await page.getByText("Pick where to read the contract on chain first.").waitFor();
+  const state = Buffer.from(await stateBytes({ keys: keysOf(OLD), committee: [] })).toString("hex");
+  await page.route("https://indexer.preview.midnight.network/**", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { data: { block: { height: 1 }, contract: { state } } } }));
+  await page.getByLabel("Where to read it").selectOption("preview");
+  await page.getByLabel("Contract address").fill("ab".repeat(32));
+  await only.click();
+  assert.equal(await verdict(page), "Nobody can change this contract");
+  assert.equal(await page.locator("#compared").isHidden(), true);
+
+  await page.getByRole("button", { name: "who controls it", exact: true }).click();
+  await page.getByText("One key can change this contract").waitFor();
+  assert.equal(await page.locator("#callable-text").textContent(), "advanceEpoch, issue, present, revoke");
+  await shoot(page, "who-controls-it");
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await shoot(page, "who-controls-it-phone");
+
+  // An upgrade check afterwards brings its own sections back.
+  await page.getByRole("button", { name: "keys changed" }).click();
+  await page.getByText("3 circuits need a new key").waitFor();
+  assert.deepEqual([await page.locator("#compared").isHidden(), await page.locator("#callable").isHidden()], [false, true]);
+});
+
 test("without the deployed build, asks for it instead of giving code", async (t) => {
   const page = await open(t);
   await choose(page, "next", NEW);

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { BuildError, readBuild } from "../src/build.mjs";
 import { ChainError, decodeState, fetchState, parseHex } from "../src/chain.mjs";
-import { checkUpgrade, compareLedger, headline, judgeAuthority, upgradeCode } from "../src/check.mjs";
+import { checkControl, checkUpgrade, compareLedger, headline, judgeAuthority, upgradeCode } from "../src/check.mjs";
 import { NEW, OLD, build, chain, committeeKey, files, fixtures, keysOf, runtime, stateBytes } from "./helpers.mjs";
 
 const statuses = ({ circuits }) => Object.fromEntries(circuits.map(({ name, status }) => [name, status]));
@@ -180,6 +180,34 @@ test("reads who can change the contract", async () => {
   assert.deepEqual(authority.committee, [a]);
   const multi = checkUpgrade({ next: await build(NEW), chain: await chain({ keys: keysOf(OLD), committee: [a, b, c], threshold: 2 }) });
   assert.equal(upgradeCode(multi), null, "Midnight.js cannot collect several signatures");
+});
+
+test("tells someone without a build who can change a contract", async () => {
+  const [a, b, c] = [committeeKey(), committeeKey(), committeeKey()];
+  const control = async (options) => checkControl(await chain({ keys: keysOf(OLD), ...options }));
+  const title = async (committee, threshold) => (await control({ committee, threshold })).title;
+  assert.equal(await title([], 1), "Nobody can change this contract");
+  assert.equal(await title([a, b], 3), "Nobody can change this contract");
+  assert.equal(await title([a], 1), "One key can change this contract");
+  assert.equal(await title([a, b], 1), "Any one of several keys can change this contract");
+  assert.equal(await title([a, b, c], 2), "It takes 2 keys to change this contract");
+  assert.equal(await title([a], 0), "Anyone can change this contract");
+
+  const locked = await control({ committee: [] });
+  assert.deepEqual([locked.tone, locked.authority.keysNeeded, locked.circuits], ["good", null, ["increment1", "increment2", "reset"]]);
+  const blank = await control({ keys: { ...keysOf(OLD), reset: null } });
+  assert.deepEqual(blank.circuits, ["increment1", "increment2"]);
+  assert.ok(blank.notes.some((note) => /nobody can call them now: reset/.test(note)));
+});
+
+test("a key listed twice is not counted as two people", async () => {
+  const [a, b, c] = [committeeKey(), committeeKey(), committeeKey()];
+  const control = async (committee, threshold) => checkControl(await chain({ committee, threshold }));
+  const alone = await control([a, b, a], 2);
+  assert.deepEqual([alone.title, alone.authority.keysNeeded], ["One key can change this contract", 1]);
+  assert.match(alone.authority.text, /one key alone can provide them/);
+  assert.equal((await control([a, b, a, c], 3)).title, "It takes 2 keys to change this contract");
+  assert.equal((await control([a, a], 1)).title, "One key can change this contract");
 });
 
 test("explains contract states it cannot read", async () => {

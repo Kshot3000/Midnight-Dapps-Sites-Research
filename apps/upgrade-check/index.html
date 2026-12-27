@@ -18,11 +18,12 @@
 
   <main class="wrap" id="main" tabindex="-1">
     <h1>Upgrade Check</h1>
-    <p class="lead">Recompiling a Midnight contract can change its verifier keys, and then your app can no longer call the one you deployed. Compare the two before you switch.</p>
+    <p class="lead">Recompiling a Midnight contract can change its verifier keys, and then your app can no longer call the one you deployed. Compare the two before you switch. Using someone else’s contract? See who can change its rules.</p>
     <p class="examples">Try an example:
       <button type="button" class="link" data-example="replace">keys changed</button>
       <button type="button" class="link" data-example="locked">contract is locked</button>
       <button type="button" class="link" data-example="same">nothing to do</button>
+      <button type="button" class="link" id="control-example">who controls it</button>
     </p>
 
     <form id="form" novalidate>
@@ -70,7 +71,8 @@
       </div>
       <div class="actions">
         <button type="submit" class="primary">Check the upgrade</button>
-        <p>Your files stay in this browser. Only a contract address is sent, and only to the indexer you pick.</p>
+        <button type="button" class="second" id="control">Only show who controls it</button>
+        <p>Who controls it needs only a contract on chain, no build. Your files stay in this browser. Only a contract address is sent, and only to the indexer you pick.</p>
       </div>
       <p class="error" id="error" role="alert" hidden></p>
     </form>
@@ -80,7 +82,7 @@
       <h2 id="verdict"></h2>
       <p class="lead" id="verdict-text"></p>
 
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Circuits">
+      <div class="table-scroll" id="compared" tabindex="0" role="region" aria-label="Circuits">
         <table>
           <thead><tr><th scope="col">Circuit</th><th scope="col">Result</th><th scope="col">Deployed key</th><th scope="col">New key</th></tr></thead>
           <tbody id="circuits"></tbody>
@@ -92,6 +94,11 @@
         <p id="authority-text"></p>
         <ul id="committee"></ul>
         <p id="counter"></p>
+      </div>
+
+      <div id="callable" hidden>
+        <h3>What people can call now</h3>
+        <p id="callable-text"></p>
       </div>
 
       <div id="notes" hidden>
