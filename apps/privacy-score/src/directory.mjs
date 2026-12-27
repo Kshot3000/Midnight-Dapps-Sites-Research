@@ -139,7 +139,7 @@ export const DIRECTORY = [
       { item: "whose contract it is — one run by a single employer points to that employer", sensitive: false },
     ],
     proves: ["the salary or tenure an issuer attested meets the minimum the verifier asked for"],
-    keepsPrivate: ["holder secret", "which credential answered", "Merkle path"],
+    keepsPrivate: ["holder secret (the issuer never receives it)", "which credential answered", "Merkle path"],
     collectsOffChain: ["exact salary and tenure — the employer or payroll provider that attests them knows both"],
   },
   {

@@ -44,13 +44,18 @@
 
         <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
           <h2 id="issuer-title">Attest a payroll credential</h2>
-          <p class="role-intro">The issuer — an employer or payroll provider — attests two facts once: Alice at a salary of 85000 with 30 months' tenure, Bob at 42000 with 8 months, in this simulated session. Both facts are bound into one credential commitment, and only the commitment lands on the ledger. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, the step an issuer takes when employment ends. A revoked credential cannot be issued again.</p>
+          <p class="role-intro">The issuer — an employer or payroll provider — attests two facts once: Alice at a salary of 85000 with 30 months' tenure, Bob at 42000 with 8 months, in this simulated session. Both facts are bound into one credential commitment, and only the commitment lands on the ledger. Each holder makes their own secret and sends the issuer only a holder key made from it, so an employer can attest but cannot answer for its employees. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, the step an issuer takes when employment ends. A revoked credential cannot be issued again.</p>
           <fieldset id="issuer-controls" disabled>
             <div class="actions">
               <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
               <button id="issue-bob" class="button" type="button">Issue Bob's credential</button>
               <button id="revoke-alice" class="button" type="button">Revoke Alice's credential</button>
               <button id="advance-epoch" class="button" type="button">Advance epoch</button>
+            </div>
+            <h3>Can the issuer pose as an employee?</h3>
+            <p class="hint">Issue Alice's credential and make a request in the Verifier panel. Then let the issuer try to answer it with everything it holds about Alice.</p>
+            <div class="actions">
+              <button id="impersonate-alice" class="button" type="button">Try to answer as Alice</button>
             </div>
           </fieldset>
           <p id="issuer-status" class="feedback" role="status"></p>
@@ -100,6 +105,14 @@
             <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
           </dl>
         </section>
+        <section class="context-card" aria-labelledby="issuer-view-title">
+          <h2 id="issuer-view-title">What the issuer holds</h2>
+          <dl class="ledger">
+            <div><dt>Alice's holder key</dt><dd id="alice-key">—</dd></div>
+            <div><dt>Bob's holder key</dt><dd id="bob-key">—</dd></div>
+            <div><dt>Holders' secrets</dt><dd>Never sent</dd></div>
+          </dl>
+        </section>
         <section class="context-card" aria-labelledby="verifier-view-title">
           <h2 id="verifier-view-title">What the verifier sees</h2>
           <dl class="ledger">
@@ -111,7 +124,7 @@
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each holder's secret, attested salary and tenure, and the issuer's secret. The ledger holds only credential commitments, status records and accepted request keys.</dd>
+            <dd>Each holder's secret, which not even the issuer receives, and the issuer's secret. The salary, the tenure and the holder key are known only to that holder and the issuer. The ledger holds only credential commitments, status records and accepted request keys.</dd>
             <dt>Public on a deployed contract</dt>
             <dd>The issuer digest, the commitments, expiry epochs, a key for each accepted request, and whether it was about salary or tenure. The key hides the verifier and its minimum from anyone who does not have the request. A contract run by one employer points to that employer. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>

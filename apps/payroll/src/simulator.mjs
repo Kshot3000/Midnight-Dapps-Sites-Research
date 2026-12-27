@@ -19,7 +19,7 @@ const contract = new Contract({
   },
 });
 
-export const { credentialCommitment, credentialLeaf, issuerKey, salaryRequestKey, tenureRequestKey } = pureCircuits;
+export const { credentialCommitment, credentialLeaf, holderKey, issuerKey, salaryRequestKey, tenureRequestKey } = pureCircuits;
 
 export async function openSimulator(issuerDigest) {
   const address = sampleContractAddress();

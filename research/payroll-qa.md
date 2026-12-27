@@ -10,6 +10,8 @@ Method: the GROK-10 / GROK-14 / GROK-26 / GROK-41 / GROK-42 method ([`blackbox-q
 
 **Circuit names, noted rather than assumed.** The packet says "issue / present salary / present tenure / revoke / advanceEpoch". In the code the salary circuit is named `presentCompensation`, not "present salary"; the others are `issue`, `presentTenure`, `revoke` and `advanceEpoch`. These are 5 impure circuits, matching the compiler's count. There are also 3 exported pure circuits (`issuerKey`, `credentialCommitment`, `credentialLeaf`), two internal helpers (`requireIssuer`, `requirePresentable`) and 5 witnesses (`issuerSecret`, `holderSecret`, `holderSalary`, `holderTenureMonths`, `holderPath`). No surface invents a circuit that does not exist.
 
+**Update 2026-12-27 (PAY-HOLDER-KEY-1):** the commitment is now made from a key the holder derives from their own secret (`holderKey`, tag `payroll:holder:v1`), so the issuer never receives the secret. The commitment tag is now `payroll:credential:v2`.
+
 **Update 2026-12-24 (PAY-BIND-1):** F1–F5 and F7–F10 are resolved in `apps/payroll/`. The contract now derives a request key from the fact asked about, the verifier, the threshold it compares against and a nonce (`salaryRequestKey` and `tenureRequestKey`, tags `payroll:request:salary:v1` and `payroll:request:tenure:v1`) and records only that key in `acceptedRequests`. That makes 5 exported pure circuits. The rest of this brief, including its line numbers and probes, describes the contract as it was when checked. F6 (hub, Ideas and backlog wording) is outside that change.
 
 ## Summary

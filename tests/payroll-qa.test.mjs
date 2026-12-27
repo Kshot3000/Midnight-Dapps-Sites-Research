@@ -50,7 +50,7 @@ test("the brief names every exported circuit and witness, and both facts stay wi
   const pure = [...source.matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
   const witnesses = [...source.matchAll(/^witness (\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(impure, ["issue", "revoke", "advanceEpoch", "presentCompensation", "presentTenure"]);
-  assert.deepEqual(pure, ["issuerKey", "credentialCommitment", "credentialLeaf", "salaryRequestKey", "tenureRequestKey"]);
+  assert.deepEqual(pure, ["issuerKey", "holderKey", "credentialCommitment", "credentialLeaf", "salaryRequestKey", "tenureRequestKey"]);
   for (const name of [...impure, ...pure, ...witnesses]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("5 impure circuits"));
   for (const fact of ["holderSalary", "holderTenureMonths"]) assert.ok(witnesses.includes(fact), fact + " must be a witness");
@@ -60,7 +60,7 @@ test("the brief names every exported circuit and witness, and both facts stay wi
   }
   const ledgerLines = source.split("\n").filter((l) => /^export (sealed )?ledger /.test(l));
   assert.ok(!ledgerLines.some((l) => /salary|tenure|employer/i.test(l)), "no fact or employer field on the ledger");
-  for (const tag of ["payroll:issuer:v1", "payroll:credential:v1", "payroll:leaf:v1", "payroll:request:salary:v1", "payroll:request:tenure:v1"]) {
+  for (const tag of ["payroll:issuer:v1", "payroll:holder:v1", "payroll:credential:v2", "payroll:leaf:v1", "payroll:request:salary:v1", "payroll:request:tenure:v1"]) {
     assert.ok(source.includes('"' + tag + '"'), tag + " domain tag");
     assert.ok(content.includes(tag));
   }
@@ -72,8 +72,8 @@ test("the fixed simulated setup in the brief matches the browser simulator", () 
   assert.match(sim, /const MIN_SALARY = 50000n;/);
   assert.match(sim, /const MIN_TENURE_MONTHS = 24n;/);
   assert.match(sim, /const EXPIRES_AT_EPOCH = 3n;/);
-  assert.match(sim, /alice: \{ secret: randomBytes\(\), salary: 85000n, tenureMonths: 30n \}/);
-  assert.match(sim, /bob: \{ secret: randomBytes\(\), salary: 42000n, tenureMonths: 8n \}/);
+  assert.match(sim, /alice: \{ \.\.\.createHolderCredential\(\), salary: 85000n, tenureMonths: 30n \}/);
+  assert.match(sim, /bob: \{ \.\.\.createHolderCredential\(\), salary: 42000n, tenureMonths: 8n \}/);
   assert.ok(content.includes("Alice attested salary 85000 / tenure 30 months, Bob 42000 / 8 months, public policies salary >= 50000 and tenure >= 24 months, credentials expiring at epoch 3"));
 });
 

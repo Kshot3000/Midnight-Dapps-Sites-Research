@@ -6,6 +6,8 @@
 
 **Stack pins (ledger 9):** Compact toolchain 0.36.1 (contract pragma `language_version 0.28`) · Midnight.js 5.0.1 · Wallet SDK 2.0.1 · proof server 9.0.2 · DApp Connector 4.1.0 · indexer 4.4.101.
 
+**Update 2026-12-27:** the commitment is now made from a key the holder derives from their own secret, so the issuer never receives the secret. Line numbers and hash formulas here describe the contract as checked on 2026-12-01.
+
 ## What the build is, and where it stands
 
 Backlog idea #6 — "prove employment, tenure, or salary above a threshold without revealing employer or exact pay" (`ideas/backlog.md:14`). Merged as CLAUDE-PAY-1 (contract core + simulator) and CLAUDE-PAY-2 (three-role UI); verified live on Preview (testnet) as CLAUDE-LIVE-6 (PR #275, 2026-11-30 — `apps/payroll/live-run-results-2026-11-30.json`, `verified: true`); value-swept by GROK-55 (`research/payroll-live-qa.md`, 30 of 30 run values PASS, 0 DRIFT). The GROK-25 feasibility brief (`research/payroll-proof-feasibility.md`, PR #160) anticipated the merged design; its five predictions all hold against the contract as written (last section).
