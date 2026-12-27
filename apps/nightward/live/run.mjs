@@ -38,7 +38,8 @@
 //   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
 //
 // NOT YET RUN in this form: the recorded 2026-11-29 run used the earlier
-// contract, before each answer was bound to the asker's question.
+// contract, before each answer was bound to the asker's question. It does not
+// exercise the donor's own `withdraw` circuit, added later.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
 

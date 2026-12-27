@@ -213,3 +213,19 @@ export circuit presentAudit(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass
   recordAnswer(auditRequestKey(askerId, purpose, criteriaClass, nonce));
   auditCount.increment(1);
 }
+
+// The donor takes back their own consent, without asking the issuer. Only
+// someone who knows the secret and scope behind a commitment can end it.
+// The commitment was already public from the grant; the secret and scope
+// stay private. The effect is the same as a revocation and is final: this
+// commitment can never be granted again. It works after the window has
+// ended too. It cannot undo recorded licences or recall delivered data,
+// and it does not stop an issuer from granting a different commitment.
+export circuit withdraw(): [] {
+  const key = disclose(consentCommitment(holderSecret(), holderPurpose(), holderCriteriaClass()));
+  assert(consents.member(key), "No consent was granted for this donor and scope");
+  const record = consents.lookup(key);
+  assert(record.active, "Consent has already ended");
+  activeConsents.insertIndexDefault(record.slot);
+  consents.insert(key, ConsentStatus { slot: record.slot, active: false, expiresAtEpoch: record.expiresAtEpoch });
+}

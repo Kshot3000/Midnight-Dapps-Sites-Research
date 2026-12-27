@@ -83,6 +83,9 @@ export async function openSimulator(issuerDigest) {
     presentAudit(holder, { askerId, purpose, criteriaClass, nonce }, expiresAtEpoch) {
       return apply("presentAudit", asHolder(holder), askerId, purpose, criteriaClass, nonce, expiresAtEpoch);
     },
+    withdraw(holder) {
+      return apply("withdraw", asHolder(holder));
+    },
     evaluate,
     ledger: () => ledger(state),
   };

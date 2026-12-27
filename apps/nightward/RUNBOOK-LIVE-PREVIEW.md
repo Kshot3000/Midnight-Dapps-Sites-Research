@@ -6,7 +6,8 @@ this repository — secrets below are placeholders.
 
 > **The recorded results below are for the earlier contract.** On 2026-12-25
 > the contract changed so that each answer is bound to the asker, the scope
-> and the kind of answer it asked for. That contract needs a new deployment.
+> and the kind of answer it asked for, and on 2026-12-26 it gained a donor
+> `withdraw` circuit, which the runner does not exercise. That contract needs a new deployment.
 > The runner and the steps below match the new contract, but **have not been
 > run**.
 

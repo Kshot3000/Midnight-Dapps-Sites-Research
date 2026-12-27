@@ -151,7 +151,7 @@ export const DIRECTORY = [
     summary:
       "Shows a data buyer or auditor that a donor's consent covers the use they asked about. The current contract runs only in a simulator with invented donors; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a consent proof is not legal compliance, and revoking consent cannot take back a copy that was already delivered.",
     shares: [
-      { item: "consent commitment (an opaque hash), its slot, end date and whether it is active or revoked", sensitive: false },
+      { item: "consent commitment (an opaque hash), its slot, end date, whether it is active, and whether the donor or the controller ended it", sensitive: false },
       { item: "a one-time key for each answered request, when it was answered and whether it was a check, an audit or a licence", sensitive: false },
       { item: "each licence's purpose, data class and payment (public by design)", sensitive: false },
     ],
