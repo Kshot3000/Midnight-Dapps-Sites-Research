@@ -6,7 +6,8 @@ this repository — secrets below are placeholders.
 
 > **The recorded results below are for the earlier contract.** On 2026-12-24
 > the contract changed so that each answer is bound to the site and the
-> threshold it asked for. That contract needs a new deployment. The runner
+> threshold it asked for, and on 2026-12-27 so that credentials are made from
+> a holder key instead of the holder's secret. That contract needs a new deployment. The runner
 > and the steps below match the new contract, but **have not been run**.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the

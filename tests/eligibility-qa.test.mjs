@@ -50,13 +50,13 @@ test("the brief names every exported circuit and witness, and the attribute stay
   const pure = [...source.matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
   const witnesses = [...source.matchAll(/^witness (\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(impure, ["issue", "revoke", "advanceEpoch", "presentEligibility"]);
-  assert.deepEqual(pure, ["issuerKey", "credentialCommitment", "credentialLeaf", "requestKey"]);
+  assert.deepEqual(pure, ["issuerKey", "holderKey", "credentialCommitment", "credentialLeaf", "requestKey"]);
   for (const name of [...impure, ...pure, ...witnesses]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("4 impure circuits"));
   assert.ok(witnesses.includes("holderAttribute"));
   const signature = source.match(/^export circuit presentEligibility\(([^)]*)\)/m)[1];
   assert.doesNotMatch(signature, /attribute/i, "the attribute must not be a circuit argument");
-  for (const tag of ["eligibility:issuer:v1", "eligibility:credential:v1", "eligibility:leaf:v1", "eligibility:request:v1"]) {
+  for (const tag of ["eligibility:issuer:v1", "eligibility:holder:v1", "eligibility:credential:v2", "eligibility:leaf:v1", "eligibility:request:v1"]) {
     assert.ok(source.includes('"' + tag + '"'), tag + " domain tag");
     assert.ok(content.includes(tag));
   }
