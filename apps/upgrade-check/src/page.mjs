@@ -1,7 +1,8 @@
 import { BuildError, readBuild } from "./build.mjs";
-import { ChainError, INDEXERS, decodeState, fetchState, parseHex } from "./chain.mjs";
+import { ChainError, INDEXERS, cleanAddress, decodeState, fetchState, parseHex } from "./chain.mjs";
 import { STATUS_TEXT, checkControl, checkUpgrade, headline, historyText, upgradeCode } from "./check.mjs";
 import { loadControlExample, loadExample } from "./examples.mjs";
+import { compareLooks, readLook, takeLook } from "./watch.mjs";
 
 const $ = (id) => document.getElementById(id);
 const loadRuntime = () => import("@midnightntwrk/onchain-runtime-v4");
@@ -81,14 +82,94 @@ function syncSource() {
 $("source").addEventListener("change", syncSource);
 syncSource();
 
-async function readChain() {
+const lookUp = async ({ source, indexer, address }) =>
+  decodeState(await loadRuntime(), (await fetchState({ url: source === "custom" ? indexer : INDEXERS[source], address })).bytes);
+
+/** The contract the form points at, or null when it is not looked up by address. */
+function place() {
   const source = $("source").value;
-  if (source === "none") return null;
-  const bytes = source === "paste"
-    ? parseHex($("state").value)
-    : (await fetchState({ url: source === "custom" ? $("indexer").value : INDEXERS[source], address: $("address").value })).bytes;
-  return decodeState(await loadRuntime(), bytes);
+  if (!["preview", "custom"].includes(source)) return null;
+  return { source, indexer: source === "custom" ? $("indexer").value.trim() : null, address: cleanAddress($("address").value) };
 }
+
+async function readChain(at = place()) {
+  if (at) return lookUp(at);
+  return $("source").value === "paste" ? decodeState(await loadRuntime(), parseHex($("state").value)) : null;
+}
+
+// Contracts saved in this browser
+
+const STORE = "upgrade-check.saved";
+const day = (iso) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+const samePlace = (a, b) => a.source === b.source && a.indexer === b.indexer && a.address === b.address;
+
+function readSaved() {
+  let list;
+  try { list = JSON.parse(localStorage.getItem(STORE)); } catch { return []; }
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((entry) => {
+    try {
+      const look = readLook(entry.look);
+      const custom = entry.source === "custom" && typeof entry.indexer === "string";
+      if (!look.address || !(custom || Object.hasOwn(INDEXERS, entry.source))) return [];
+      return [{ source: entry.source, indexer: custom ? entry.indexer : null, address: look.address, look }];
+    } catch { return []; }
+  });
+}
+
+function writeSaved(list) {
+  try { localStorage.setItem(STORE, JSON.stringify(list.map(({ source, indexer, look }) => ({ source, indexer, look })))); }
+  catch (cause) { throw new ChainError("This browser does not let the page keep anything, so the contract was not saved.", { cause }); }
+}
+
+const networkName = ({ source, indexer }) => (source === "preview" ? "Preview testnet" : URL.canParse(indexer) ? new URL(indexer).host : indexer);
+
+function listSaved() {
+  const saved = readSaved();
+  $("saved").hidden = !saved.length;
+  $("saved-list").replaceChildren(...saved.map((entry) => {
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+    const row = make("li", {});
+    const short = `${entry.address.slice(0, 8)}…${entry.address.slice(-6)}`;
+    const about = make("div", {});
+    const state = make("p", { className: "saved-state", textContent: `Saved ${day(entry.look.savedAt)}` });
+    about.append(make("code", { textContent: short, title: entry.address }), make("span", { textContent: networkName(entry) }), state);
+    const details = make("button", { type: "button", className: "link", textContent: "Show details", ariaLabel: `Show details of ${short}` });
+    details.addEventListener("click", () => {
+      $("source").value = entry.source;
+      $("indexer").value = entry.indexer ?? "";
+      $("address").value = entry.address;
+      syncSource();
+      run(async () => controlAt(entry));
+    });
+    const forget = make("button", { type: "button", className: "link", textContent: "Forget", ariaLabel: `Forget ${short}` });
+    forget.addEventListener("click", () => {
+      try { writeSaved(readSaved().filter((other) => !samePlace(other, entry))); } catch (error) { showError(error); }
+      listSaved();
+      if (shown && samePlace(shown.at, entry)) showSince(shown.at, shown.chain);
+    });
+    row.append(about, details, forget);
+    return row;
+  }));
+  return saved;
+}
+
+async function checkSaved() {
+  const rows = listSaved().map((entry, index) => ({ entry, state: $("saved-list").children[index].querySelector(".saved-state") }));
+  for (const { state } of rows) state.textContent = "Checking…";
+  for (const { entry, state } of rows) {
+    try {
+      const since = compareLooks(entry.look, takeLook(await lookUp(entry), entry), day(entry.look.savedAt));
+      state.textContent = since.title;
+      state.dataset.tone = since.tone;
+    } catch (error) {
+      if (!(error instanceof ChainError)) console.error(error);
+      state.textContent = `Not checked. ${error instanceof ChainError ? error.message : "Something went wrong."}`;
+      state.dataset.tone = "stop";
+    }
+  }
+}
+$("check-saved").addEventListener("click", () => run(checkSaved, { keepResult: true }));
 
 // Showing the result
 
@@ -110,6 +191,36 @@ function showAuthority(authority) {
   $("counter").textContent = historyText(authority.counter);
 }
 
+let shown = null;
+/** Compares the contract on show with the saved one, and offers to save it. */
+function showSince(at, chain) {
+  shown = at && { at, chain };
+  const saved = at && readSaved().find((entry) => samePlace(entry, at));
+  const since = saved && compareLooks(saved.look, takeLook(chain, at), day(saved.look.savedAt));
+  $("since").hidden = !since;
+  if (since) {
+    $("since").dataset.tone = since.tone;
+    $("since-title").textContent = since.title;
+    $("since-text").textContent = since.text;
+    items($("since-list"), since.changes);
+  }
+  $("save-row").hidden = !at || since?.outcome === "same";
+  $("save").disabled = false;
+  $("save").textContent = saved ? "Save how it is now" : "Save to check for changes later";
+  $("save-hint").textContent = saved ? "Later checks will compare with this instead." : "Kept only in this browser.";
+}
+$("save").addEventListener("click", () => {
+  const { at, chain } = shown;
+  clearError();
+  try {
+    writeSaved([...readSaved().filter((entry) => !samePlace(entry, at)), { ...at, look: takeLook(chain, at) }]);
+  } catch (error) { return showError(error); }
+  listSaved();
+  $("since").hidden = true;
+  $("save-hint").textContent = "Saved. Come back and press “Check for changes”.";
+  $("save").disabled = true;
+});
+
 function reveal(notes) {
   items($("note-list"), notes);
   $("notes").hidden = !notes.length;
@@ -118,7 +229,8 @@ function reveal(notes) {
   $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
-function showControl(result, { about } = {}) {
+function showControl(result, { about, at = null, chain } = {}) {
+  showSince(at, chain);
   showAnswer({ ...result, about });
   showAuthority(result.authority);
   $("compared").hidden = true;
@@ -129,6 +241,7 @@ function showControl(result, { about } = {}) {
 }
 
 function show(result, { address, about } = {}) {
+  showSince(null);
   const tone = result.verdict === "none" && !result.exact ? "act" : TONE[result.verdict];
   showAnswer({ ...headline(result), tone, about });
   $("compared").hidden = false;
@@ -151,10 +264,10 @@ function show(result, { address, about } = {}) {
   reveal(result.notes);
 }
 
-async function run(work) {
-  const buttons = document.querySelectorAll(".primary, .second, [data-example], #control-example");
+async function run(work, { keepResult = false } = {}) {
+  const buttons = document.querySelectorAll(".primary, .second, [data-example], #control-example, #saved button");
   clearError();
-  $("result").hidden = true;
+  if (!keepResult) $("result").hidden = true;
   for (const button of buttons) button.disabled = true;
   try { await work(); } catch (error) { showError(error); } finally { for (const button of buttons) button.disabled = false; }
 }
@@ -164,18 +277,19 @@ $("form").addEventListener("submit", (event) => {
   run(async () => {
     if (!builds.next) throw new BuildError("Choose the new build first.");
     if (!builds.previous && $("source").value === "none") throw new BuildError("Add the deployed build, or pick where to read the contract on chain.");
-    const usesAddress = ["preview", "custom"].includes($("source").value);
-    show(checkUpgrade({ ...builds, chain: await readChain() }), { address: usesAddress ? $("address").value.trim() : undefined });
+    const at = place();
+    show(checkUpgrade({ ...builds, chain: await readChain(at) }), { address: at?.address });
   });
 });
-$("control").addEventListener("click", () => run(async () => {
-  const chain = await readChain();
+async function controlAt(at) {
+  const chain = await readChain(at);
   if (!chain) {
     $("source").focus();
     throw new ChainError("Pick where to read the contract on chain first.");
   }
-  showControl(checkControl(chain));
-}));
+  showControl(checkControl(chain), { at, chain });
+}
+$("control").addEventListener("click", () => run(async () => controlAt(place())));
 $("control-example").addEventListener("click", () => run(async () => {
   const { about, chain } = await loadControlExample(loadRuntime);
   showControl(checkControl(chain), { about });
@@ -201,3 +315,5 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     setTimeout(() => { button.textContent = label; $("copied").textContent = ""; }, 2000);
   });
 }
+
+listSaved();

@@ -62,6 +62,15 @@ node cli.mjs --who --address <contract address>
 
 It says whether nobody, one key, several keys together or anyone can replace the contract's rules, how often that has happened, and which circuits can be called now. `--who` exits 0 whenever it could read the contract, whatever the answer.
 
+**Has it changed since?** On the page, press "Save to check for changes later". The next time you visit, "Check for changes" looks up every contract you saved and says which ones changed. The list stays in that browser, and nothing is looked up until you press the button. The command can do it on a schedule:
+
+```sh
+node cli.mjs --who --address <contract address> --save saved.json
+node cli.mjs --who --address <contract address> --since saved.json
+```
+
+`--since` exits 0 if nothing changed, 1 if the contract changed or is not the one you saved, and 4 if it could not check. Give both options with the same file to move on to the newest look after each run. Saved looks hold public data only. This follows the rules and who controls them, not the data or balances the contract holds, and it shows that rules were replaced, not whether the new ones are safe.
+
 - The [ledger's own check](https://github.com/midnightntwrk/midnight-ledger/blob/main/ledger/src/verify.rs) counts places on the committee, not different keys. A key listed twice can sign twice, so the tool reports how many different keys are really needed.
 - It shows keys, not people. One person may hold several.
 - It does not look at powers written into the contract's own code, such as an admin.
@@ -77,6 +86,8 @@ It says whether nobody, one key, several keys together or anyone can replace the
 ## Checked on Preview
 
 On 2026-12-23 the command read all nine of this project's contracts on the Preview testnet. All 42 keys on chain matched a fresh 0.37.0 build, so none of them needs a key change. The language pragma had to be widened first, because 0.37.0 refuses `language_version 0.28`.
+
+On 2026-12-27 `--since` compared NightPass on Preview with its state saved on 2026-12-23 and found no change. Two other contracts of this project were correctly told apart from it. A real contract that changed between two looks has not been tried yet; that case is tested with states assembled locally.
 
 ## Tests
 

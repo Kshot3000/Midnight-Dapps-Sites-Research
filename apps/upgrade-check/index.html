@@ -18,7 +18,7 @@
 
   <main class="wrap" id="main" tabindex="-1">
     <h1>Upgrade Check</h1>
-    <p class="lead">Recompiling a Midnight contract can change its verifier keys, and then your app can no longer call the one you deployed. Compare the two before you switch. Using someone else’s contract? See who can change its rules.</p>
+    <p class="lead">Recompiling a Midnight contract can change its verifier keys, and then your app can no longer call the one you deployed. Compare the two before you switch. Using someone else’s contract? See who can change its rules, and save it to find out later whether they did.</p>
     <p class="examples">Try an example:
       <button type="button" class="link" data-example="replace">keys changed</button>
       <button type="button" class="link" data-example="locked">contract is locked</button>
@@ -77,10 +77,30 @@
       <p class="error" id="error" role="alert" hidden></p>
     </form>
 
+    <section id="saved" aria-labelledby="saved-title" hidden>
+      <div class="saved-head">
+        <h2 id="saved-title">Contracts you saved</h2>
+        <button type="button" class="second" id="check-saved">Check for changes</button>
+      </div>
+      <ul id="saved-list"></ul>
+      <p>The list is kept only in this browser. It checks when you press the button, not on its own.</p>
+    </section>
+
     <section id="result" aria-labelledby="verdict" tabindex="-1" hidden>
       <p class="sample" id="sample" hidden></p>
       <h2 id="verdict"></h2>
       <p class="lead" id="verdict-text"></p>
+
+      <div id="since" hidden>
+        <h3 id="since-title"></h3>
+        <p id="since-text"></p>
+        <ul id="since-list"></ul>
+      </div>
+
+      <p id="save-row" hidden>
+        <button type="button" class="second" id="save"></button>
+        <span id="save-hint" role="status"></span>
+      </p>
 
       <div class="table-scroll" id="compared" tabindex="0" role="region" aria-label="Circuits">
         <table>

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { NEW, OLD, fixtures, keysOf, stateBytes } from "./helpers.mjs";
+import { NEW, OLD, committeeKey, fixtures, keysOf, stateBytes } from "./helpers.mjs";
 
 const cli = fileURLToPath(new URL("../cli.mjs", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "upgrade-check-"));
@@ -54,4 +54,37 @@ test("--who needs only the contract on chain", async () => {
   assert.equal(run("--who").status, 4);
   assert.equal(run("--who", "--state", state, "--new", at(NEW)).status, 4, "never stands in for the upgrade check");
   assert.equal(run("--state", state).status, 4, "forgetting --new is still an error");
+});
+
+test("--since tells a scheduled job whether a contract changed", async () => {
+  const committee = [committeeKey()];
+  const saved = join(temp, "saved.json");
+  const [first, later, other] = await Promise.all([
+    stateFile({ keys: keysOf(OLD), committee, counter: 2n }),
+    stateFile({ keys: keysOf(NEW), committee, counter: 3n }),
+    stateFile({ keys: keysOf(NEW), committee, counter: 1n }),
+  ]);
+  const since = (state, ...more) => run("--who", "--state", state, "--since", saved, ...more);
+  assert.equal(since(first).status, 4, "nothing saved yet");
+  assert.equal(run("--who", "--state", first, "--save", saved).status, 0);
+  const same = since(first);
+  assert.deepEqual([same.status, /^No change since \d{4}-/.test(same.stdout)], [0, true]);
+
+  const before = readFileSync(saved, "utf8");
+  const wrong = since(other, "--save", saved);
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout, /^This is not the contract you saved/);
+  assert.equal(readFileSync(saved, "utf8"), before, "another contract never replaces the saved one");
+
+  const changed = since(later, "--save", saved);
+  assert.equal(changed.status, 1);
+  assert.match(changed.stdout, /^Changed since .*\nIt was changed 1 time\..*\n  - Rules replaced: increment1, increment2, reset\./);
+  assert.equal(since(later).status, 0, "the saved look moved on");
+  assert.equal(JSON.parse(since(later, "--json").stdout).since.outcome, "same");
+
+  writeFileSync(saved, "{}");
+  assert.equal(since(later).status, 4);
+  const unused = join(temp, "unused.json");
+  assert.equal(run("--new", at(NEW), "--old", at(NEW), "--save", unused).status, 4);
+  assert.equal(existsSync(unused), false);
 });

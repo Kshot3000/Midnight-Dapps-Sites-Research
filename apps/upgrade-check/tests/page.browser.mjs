@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
-import { NEW, OLD, fixtures, keysOf, stateBytes } from "./helpers.mjs";
+import { NEW, OLD, committeeKey, fixtures, keysOf, stateBytes } from "./helpers.mjs";
 
 const shots = process.env.UPGRADE_CHECK_SCREENSHOTS;
 let server;
@@ -95,6 +95,69 @@ test("shows who controls a contract without any build", async (t) => {
   await page.getByRole("button", { name: "keys changed" }).click();
   await page.getByText("3 circuits need a new key").waitFor();
   assert.deepEqual([await page.locator("#compared").isHidden(), await page.locator("#callable").isHidden()], [false, true]);
+});
+
+test("saves a contract and says later what changed", async (t) => {
+  const page = await open(t);
+  const [first, second] = [committeeKey(), committeeKey()];
+  let state = await stateBytes({ keys: keysOf(OLD), committee: [first], counter: 1n });
+  await page.route("https://indexer.preview.midnight.network/**", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { data: { block: { height: 1 }, contract: { state: Buffer.from(state).toString("hex") } } } }));
+  assert.equal(await page.locator("#saved").isHidden(), true);
+  await page.getByLabel("Where to read it").selectOption("preview");
+  await page.getByLabel("Contract address").fill(`0x${"AB".repeat(32)}`);
+  await page.getByRole("button", { name: "Only show who controls it" }).click();
+  await page.getByRole("button", { name: "Save to check for changes later" }).click();
+  await page.getByText("Contracts you saved").waitFor();
+
+  // It is still there after a reload, and nothing is sent until asked.
+  let lookups = 0;
+  page.on("request", (request) => { if (request.url().includes("indexer.preview")) lookups += 1; });
+  await page.reload();
+  const row = page.locator("#saved-list li");
+  await row.getByText(/^Saved /).waitFor();
+  assert.equal(lookups, 0);
+  const check = page.getByRole("button", { name: "Check for changes", exact: true });
+  await check.click();
+  await row.getByText(/^No change since /).waitFor();
+
+  state = await stateBytes({ keys: { ...keysOf(NEW), reset: null }, committee: [first, second], counter: 4n });
+  await check.click();
+  await row.getByText(/^Changed since /).waitFor();
+  await row.getByRole("button", { name: "Show details" }).click();
+  await page.locator("#since").waitFor();
+  assert.match(await page.locator("#since-title").textContent(), /^Changed since /);
+  assert.deepEqual(await page.locator("#since-list li").allTextContents(), [
+    "Rules replaced: increment1, increment2.",
+    "People can no longer call this: reset.",
+    "Keys in control: 1 added, 0 removed.",
+    "Before: One key can change this contract. Now: Any one of several keys can change this contract.",
+  ]);
+  await shoot(page, "changed-since");
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await shoot(page, "changed-since-phone");
+
+  await page.getByRole("button", { name: "Save how it is now" }).click();
+  await check.click();
+  await row.getByText(/^No change since /).waitFor();
+  await page.unroute("https://indexer.preview.midnight.network/**");
+  await page.route("https://indexer.preview.midnight.network/**", (route) => route.abort());
+  await check.click();
+  await row.getByText(/^Not checked\. Could not reach/).waitFor();
+  await row.getByRole("button", { name: "Forget" }).click();
+  assert.equal(await page.locator("#saved").isHidden(), true);
+  assert.equal(await page.evaluate(() => localStorage.getItem("upgrade-check.saved")), "[]");
+});
+
+test("survives damaged browser storage", async (t) => {
+  const page = await open(t);
+  for (const value of ["{", "7", '[null,{"source":"preview","look":{}}]']) {
+    await page.evaluate((text) => localStorage.setItem("upgrade-check.saved", text), value);
+    await page.reload();
+    await page.getByRole("button", { name: "keys changed" }).click();
+    assert.equal(await verdict(page), "3 circuits need a new key");
+    assert.equal(await page.locator("#saved").isHidden(), true);
+  }
 });
 
 test("without the deployed build, asks for it instead of giving code", async (t) => {
