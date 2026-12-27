@@ -4,11 +4,12 @@ import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { BuildError, readBuild } from "./src/build.mjs";
 import { ChainError, INDEXERS, decodeState, fetchState, parseHex } from "./src/chain.mjs";
-import { STATUS_TEXT, checkUpgrade, headline, upgradeCode } from "./src/check.mjs";
+import { STATUS_TEXT, checkControl, checkUpgrade, headline, historyText, upgradeCode } from "./src/check.mjs";
 
 const HELP = `Does a recompiled Midnight contract need new verifier keys on chain?
 
   node cli.mjs --new <folder> [--old <folder>] [--address <hex> | --state <file>]
+  node cli.mjs --who (--address <hex> | --state <file>)
 
   --new      Output folder of compact compile for the new build
   --old      Output folder of the build that was deployed. Without it, the
@@ -17,6 +18,7 @@ const HELP = `Does a recompiled Midnight contract need new verifier keys on chai
   --network  preview (default). Other networks need --indexer
   --indexer  GraphQL address of an indexer
   --state    File with the contract state in hexadecimal, instead of a lookup
+  --who      Only show who can change the contract. Needs no build
   --code     Also print the Midnight.js code for the steps
   --json     Print the full result as JSON
 
@@ -24,7 +26,8 @@ Set INDEXER_HEADERS to a JSON object to send extra request headers, such as a
 provider token. Nothing is signed or submitted.
 
 Exit codes: 0 no key changes, 1 key changes needed, 2 do not upgrade in place,
-3 not certain because keys or the deployed build are missing, 4 the check could not run.`;
+3 not certain because keys or the deployed build are missing, 4 the check could not run.
+--who exits 0 whenever it could read the contract, whatever the answer.`;
 
 const EXIT = { none: 0, update: 1, locked: 2, layout: 2, unchecked: 3, unsure: 3 };
 
@@ -41,14 +44,17 @@ async function main() {
   const { values } = parseArgs({ options: {
     new: { type: "string" }, old: { type: "string" }, address: { type: "string" }, state: { type: "string" },
     network: { type: "string", default: "preview" }, indexer: { type: "string" },
-    code: { type: "boolean" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    code: { type: "boolean" }, who: { type: "boolean" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
   } });
   if (values.help) return console.log(HELP), 0;
-  if (!values.new) throw new BuildError("Give the new build with --new. Use --help for all options.");
-  if (!values.old && !values.address && !values.state) throw new BuildError("Give the deployed build with --old, the contract with --address, or both.");
+  if (values.who) {
+    if (values.new || values.old || values.code) throw new BuildError("--who looks only at the contract on chain. Leave out --new, --old and --code.");
+    if (!values.address && !values.state) throw new ChainError("Give the contract with --address or --state.");
+  } else if (!values.new) throw new BuildError("Give the new build with --new. Use --help for all options.");
+  if (!values.who && !values.old && !values.address && !values.state) throw new BuildError("Give the deployed build with --old, the contract with --address, or both.");
   if (values.address && values.state) throw new ChainError("Use --address or --state, not both.");
 
-  const next = await folder(values.new);
+  const next = values.who ? null : await folder(values.new);
   const previous = values.old ? await folder(values.old) : null;
   let chain = null;
   if (values.address || values.state) {
@@ -64,6 +70,17 @@ async function main() {
       ({ bytes } = await fetchState({ url, address: values.address, headers }));
     }
     chain = await decodeState(await import("@midnightntwrk/onchain-runtime-v4"), bytes);
+  }
+
+  if (values.who) {
+    const result = checkControl(chain);
+    if (values.json) return console.log(JSON.stringify(result, null, 2)), 0;
+    const { committee, text, counter } = result.authority;
+    console.log(`${result.title}\n${result.text}\n\nWho can change it: ${text}`);
+    for (const { tag, value } of committee) console.log(`  ${tag} ${value}`);
+    console.log(`${historyText(counter)}\n\nWhat people can call now: ${result.circuits.join(", ") || "nothing"}`);
+    console.log(`\nNotes\n${result.notes.map((note) => `  - ${note}`).join("\n")}`);
+    return 0;
   }
 
   const result = checkUpgrade({ next, previous, chain });

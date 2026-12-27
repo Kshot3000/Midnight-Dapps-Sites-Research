@@ -1,7 +1,7 @@
 import { BuildError, readBuild } from "./build.mjs";
 import { ChainError, INDEXERS, decodeState, fetchState, parseHex } from "./chain.mjs";
-import { STATUS_TEXT, checkUpgrade, headline, upgradeCode } from "./check.mjs";
-import { loadExample } from "./examples.mjs";
+import { STATUS_TEXT, checkControl, checkUpgrade, headline, historyText, upgradeCode } from "./check.mjs";
+import { loadControlExample, loadExample } from "./examples.mjs";
 
 const $ = (id) => document.getElementById(id);
 const loadRuntime = () => import("@midnightntwrk/onchain-runtime-v4");
@@ -94,13 +94,45 @@ async function readChain() {
 
 const items = (list, texts) => list.replaceChildren(...texts.map((text) => Object.assign(document.createElement("li"), { textContent: text })));
 
-function show(result, { address, about = "" } = {}) {
-  const { title, text } = headline(result);
-  $("result").dataset.tone = result.verdict === "none" && !result.exact ? "act" : TONE[result.verdict];
+function showAnswer({ title, text, tone, about = "" }) {
+  $("result").dataset.tone = tone;
   $("sample").textContent = about;
   $("sample").hidden = !about;
   $("verdict").textContent = title;
   $("verdict-text").textContent = text;
+}
+
+function showAuthority(authority) {
+  $("authority").hidden = !authority;
+  if (!authority) return;
+  $("authority-text").textContent = authority.text;
+  items($("committee"), authority.committee.map(({ tag, value }) => `${tag} ${value}`));
+  $("counter").textContent = historyText(authority.counter);
+}
+
+function reveal(notes) {
+  items($("note-list"), notes);
+  $("notes").hidden = !notes.length;
+  $("result").hidden = false;
+  $("result").focus({ preventScroll: true });
+  $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function showControl(result, { about } = {}) {
+  showAnswer({ ...result, about });
+  showAuthority(result.authority);
+  $("compared").hidden = true;
+  $("code").hidden = true;
+  $("callable").hidden = false;
+  $("callable-text").textContent = result.circuits.length ? result.circuits.join(", ") : "None. No circuit has a key on chain.";
+  reveal(result.notes);
+}
+
+function show(result, { address, about } = {}) {
+  const tone = result.verdict === "none" && !result.exact ? "act" : TONE[result.verdict];
+  showAnswer({ ...headline(result), tone, about });
+  $("compared").hidden = false;
+  $("callable").hidden = true;
 
   $("circuits").replaceChildren(...result.circuits.map(({ name, status, now, next }) => {
     const row = document.createElement("tr");
@@ -112,25 +144,15 @@ function show(result, { address, about = "" } = {}) {
     return row;
   }));
 
-  $("authority").hidden = !result.authority;
-  if (result.authority) {
-    const { committee, counter, text: who } = result.authority;
-    $("authority-text").textContent = who;
-    items($("committee"), committee.map(({ tag, value }) => `${tag} ${value}`));
-    $("counter").textContent = counter === 0 ? "It has not been changed since it was deployed." : `It has been changed ${plural(counter, "time")} since it was deployed.`;
-  }
-  items($("note-list"), result.notes);
-  $("notes").hidden = !result.notes.length;
+  showAuthority(result.authority);
   const code = upgradeCode(result, address);
   $("code-text").textContent = code ?? "";
   $("code").hidden = !code;
-  $("result").hidden = false;
-  $("result").focus({ preventScroll: true });
-  $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  reveal(result.notes);
 }
 
 async function run(work) {
-  const buttons = document.querySelectorAll(".primary, [data-example]");
+  const buttons = document.querySelectorAll(".primary, .second, [data-example], #control-example");
   clearError();
   $("result").hidden = true;
   for (const button of buttons) button.disabled = true;
@@ -146,6 +168,18 @@ $("form").addEventListener("submit", (event) => {
     show(checkUpgrade({ ...builds, chain: await readChain() }), { address: usesAddress ? $("address").value.trim() : undefined });
   });
 });
+$("control").addEventListener("click", () => run(async () => {
+  const chain = await readChain();
+  if (!chain) {
+    $("source").focus();
+    throw new ChainError("Pick where to read the contract on chain first.");
+  }
+  showControl(checkControl(chain));
+}));
+$("control-example").addEventListener("click", () => run(async () => {
+  const { about, chain } = await loadControlExample(loadRuntime);
+  showControl(checkControl(chain), { about });
+}));
 for (const button of document.querySelectorAll("[data-example]")) {
   button.addEventListener("click", () => run(async () => {
     const { about, ...input } = await loadExample(button.dataset.example, loadRuntime);

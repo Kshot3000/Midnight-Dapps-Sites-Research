@@ -63,7 +63,9 @@ textarea, #address { font-family: var(--mono); font-size: .875rem; }
 .actions p { flex: 1 1 18rem; color: var(--soft); font-size: .9rem; }
 .primary { padding: .7rem 1.25rem; border: 0; border-radius: .4rem; background: var(--iris); color: #10162b; font-weight: 650; }
 .primary:hover { background: #d3daff; }
-.primary:disabled { opacity: .6; cursor: wait; }
+.second { padding: .65rem 1.2rem; border: 1px solid var(--iris); border-radius: .4rem; background: transparent; color: var(--iris); font-weight: 600; }
+.second:hover { background: var(--panel); }
+.primary:disabled, .second:disabled { opacity: .6; cursor: wait; }
 .error { margin-top: 1rem; color: var(--stop); }
 
 #result { margin-top: 3rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
@@ -73,8 +75,9 @@ textarea, #address { font-family: var(--mono); font-size: .875rem; }
 #result[data-tone="stop"] h2 { color: var(--stop); }
 .sample { color: var(--soft); margin-bottom: .75rem; }
 h3 { font-size: 1.05rem; }
-#authority, #notes, #code { margin-top: 2rem; }
-#authority p, #notes ul { margin-top: .4rem; max-width: 46rem; color: var(--soft); }
+#authority, #callable, #notes, #code { margin-top: 2rem; }
+#authority p, #callable p, #notes ul { margin-top: .4rem; max-width: 46rem; color: var(--soft); }
+#callable p { overflow-wrap: anywhere; }
 #authority ul { margin-top: .5rem; padding-left: 1.2rem; font-family: var(--mono); font-size: .85rem; overflow-wrap: anywhere; }
 #notes ul { padding-left: 1.2rem; }
 #notes li + li { margin-top: .35rem; }

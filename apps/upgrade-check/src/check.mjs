@@ -5,11 +5,28 @@
 // 2026 release (https://midnight.network/blog/state-of-the-network-december-2026).
 const CURRENT_TOOLCHAIN = "0.37.";
 
+/**
+ * The fewest different keys that can sign a change. The ledger counts places on
+ * the committee, not keys, so a key listed twice signs twice.
+ */
+export function keysNeeded({ committee, threshold }) {
+  const places = new Map();
+  for (const { tag, value } of committee) places.set(`${tag} ${value}`, (places.get(`${tag} ${value}`) ?? 0) + 1);
+  let signatures = 0;
+  let keys = 0;
+  for (const count of [...places.values()].sort((a, b) => b - a)) {
+    if (signatures >= threshold) break;
+    signatures += count;
+    keys += 1;
+  }
+  return keys;
+}
+
 /** What the maintenance authority allows, in the order the cases must be tested. */
 export function judgeAuthority({ committee, threshold }) {
   const size = committee.length;
   if (threshold === 0) {
-    return { kind: "open", canChange: true, text: "The signature threshold is 0. Treat this contract as changeable by anyone until you have confirmed otherwise." };
+    return { kind: "open", canChange: true, text: "The signature threshold is 0, so the ledger accepts a change that nobody signed. Anyone can change this contract." };
   }
   if (threshold > size) {
     return { kind: "locked", canChange: false, text: size === 0
@@ -17,9 +34,13 @@ export function judgeAuthority({ committee, threshold }) {
       : `Changes need ${threshold} signatures but the committee has only ${size} ${size === 1 ? "key" : "keys"}. Nobody can ever change this contract's keys.` };
   }
   if (threshold > 1) {
+    const keys = keysNeeded({ committee, threshold });
+    if (keys < threshold) {
+      return { kind: "multi", canChange: true, text: `Changes need ${threshold} of ${size} committee signatures, but the same key is listed more than once, so ${keys === 1 ? "one key alone" : `${keys} keys`} can provide them. Midnight.js signs maintenance updates once, so its built-in calls cannot complete this.` };
+    }
     return { kind: "multi", canChange: true, text: `Changes need ${threshold} of ${size} committee signatures. Midnight.js signs maintenance updates with one key, so its built-in calls cannot complete this alone.` };
   }
-  if (size > 1) {
+  if (new Set(committee.map(({ tag, value }) => `${tag} ${value}`)).size > 1) {
     return { kind: "any-one", canChange: true, text: `Any one of ${size} committee keys can change this contract. Midnight.js always signs as the first key on the list.` };
   }
   return { kind: "single", canChange: true, text: "One key controls this contract. Whoever holds it can change what the contract accepts, and if it is lost nobody can." };
@@ -148,6 +169,36 @@ export function checkUpgrade({ next, previous = null, chain = null }) {
 }
 
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** Who can change a contract, for someone deciding whether to trust it. Needs no build. */
+export function checkControl(chain) {
+  const authority = { ...chain.authority, ...judgeAuthority(chain.authority) };
+  const keys = keysNeeded(chain.authority);
+  const names = Object.keys(chain.operations).sort();
+  const callable = names.filter((name) => chain.operations[name].keyHash);
+  const power = "Whoever changes it can replace its rules without asking the people who use it, and new rules could move or rewrite anything the contract holds.";
+  const answer = {
+    open: { tone: "stop", title: "Anyone can change this contract", text: `No signature is needed. ${power}` },
+    locked: { tone: "good", title: "Nobody can change this contract", text: "Its rules are fixed for good. That also means a mistake in them can never be repaired." },
+    single: { tone: "act", title: "One key can change this contract", text: power },
+    "any-one": { tone: "act", title: "Any one of several keys can change this contract", text: power },
+    multi: keys === 1
+      ? { tone: "act", title: "One key can change this contract", text: `It asks for ${authority.threshold} signatures, but one key is listed often enough to give them all. ${power}` }
+      : { tone: "act", title: `It takes ${keys} keys to change this contract`, text: `${keys} different keys have to sign together. ${power}` },
+  }[authority.kind];
+  const notes = [
+    ...(authority.canChange ? ["The chain shows keys, not people. One person may hold several of them."] : []),
+    "This covers replacing the contract's rules. The rules themselves can also give someone special powers, such as an admin, and that is not checked here.",
+    ...(authority.canChange ? ["This is how the contract stands now. The people in control can hand it to other keys."] : []),
+  ];
+  const blank = names.filter((name) => !callable.includes(name));
+  if (blank.length) notes.push(`Without a key, so nobody can call them now: ${blank.join(", ")}.`);
+  return { ...answer, authority: { ...authority, keysNeeded: authority.canChange ? keys : null }, circuits: callable, notes };
+}
+
+export const historyText = (counter) => (counter === 0
+  ? "It has not been changed since it was deployed."
+  : `It has been changed ${plural(counter, "time")} since it was deployed.`);
 
 export function headline({ verdict, exact, steps, circuits, ledger }) {
   const touched = new Set(steps.map(({ circuit }) => circuit)).size;

@@ -28,6 +28,15 @@ async function pretendChain(runtime, files, committee) {
   return decodeState(runtime, state.serialize());
 }
 
+const readSaved = async (runtime) => decodeState(runtime, parseHex(await (await fetch(savedState)).text()));
+
+export async function loadControlExample(loadRuntime) {
+  return {
+    about: "Example: this project's NightPass contract, from a copy of its Preview testnet state saved on 23 December 2026.",
+    chain: await readSaved(await loadRuntime()),
+  };
+}
+
 export async function loadExample(name, loadRuntime) {
   const runtime = await loadRuntime();
   if (name === "same") {
@@ -35,7 +44,7 @@ export async function loadExample(name, loadRuntime) {
       about: "Example: this project's NightPass contract, compiled with toolchain 0.36.1 and again with 0.37.0. The contract on chain is a copy of its Preview testnet state, saved on 23 December 2026.",
       previous: await readBuild(folder("nightpass/toolchain-0.36.1")),
       next: await readBuild(folder("nightpass/toolchain-0.37.0")),
-      chain: await decodeState(runtime, parseHex(await (await fetch(savedState)).text())),
+      chain: await readSaved(runtime),
     };
   }
   const old = folder("midnight-js/toolchain-0.31.1");

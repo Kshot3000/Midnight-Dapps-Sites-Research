@@ -52,6 +52,20 @@ INDEXER_HEADERS='{"project_id":"<your project ID>"}' node cli.mjs --new ./manage
 
 Behind a proxy, also set `NODE_USE_ENV_PROXY=1`.
 
+## Who controls a contract
+
+Before you trust someone else's contract with money or data, look at who can change it. This needs no build. Pick where to read the contract and press "Only show who controls it", or run:
+
+```sh
+node cli.mjs --who --address <contract address>
+```
+
+It says whether nobody, one key, several keys together or anyone can replace the contract's rules, how often that has happened, and which circuits can be called now. `--who` exits 0 whenever it could read the contract, whatever the answer.
+
+- The [ledger's own check](https://github.com/midnightntwrk/midnight-ledger/blob/main/ledger/src/verify.rs) counts places on the committee, not different keys. A key listed twice can sign twice, so the tool reports how many different keys are really needed.
+- It shows keys, not people. One person may hold several.
+- It does not look at powers written into the contract's own code, such as an admin.
+
 ## What it relies on
 
 - A key matches only if its bytes match, compared by SHA-256. Files that disagree with `contract-manifest.json` are reported.

@@ -42,3 +42,16 @@ test("prints the result, the code and JSON", async () => {
   assert.match(noOld.stdout, /Check the stored data first/);
   assert.doesNotMatch(noOld.stdout, /submitRemoveVerifierKeyTx/);
 });
+
+test("--who needs only the contract on chain", async () => {
+  const state = await stateFile({ keys: keysOf(OLD), counter: 2n });
+  const plain = run("--who", "--state", state);
+  assert.equal(plain.status, 0);
+  assert.match(plain.stdout, /^One key can change this contract/);
+  assert.match(plain.stdout, /changed 2 times/);
+  assert.match(plain.stdout, /call now: increment1, increment2, reset/);
+  assert.equal(JSON.parse(run("--who", "--state", state, "--json").stdout).authority.keysNeeded, 1);
+  assert.equal(run("--who").status, 4);
+  assert.equal(run("--who", "--state", state, "--new", at(NEW)).status, 4, "never stands in for the upgrade check");
+  assert.equal(run("--state", state).status, 4, "forgetting --new is still an error");
+});
