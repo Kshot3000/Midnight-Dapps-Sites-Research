@@ -74,7 +74,8 @@ test("the leaky sample surfaces all three warning shapes", async (t) => {
   await page.getByText("[witness-disclosed]").waitFor({ state: "visible" });
   await page.getByText("[possible-raw-witness-to-ledger]").waitFor({ state: "visible" });
   await page.getByText("[guessable-hash]").waitFor({ state: "visible" });
-  assert.match(await page.locator("#verdict").textContent(), /^2 places where a private value can become public.*1 private value can be guessed from a public hash.*1 circuit input becomes public/);
+  await page.getByText("[published-salt]").waitFor({ state: "visible" });
+  assert.match(await page.locator("#verdict").textContent(), /^2 places where a private value can become public.*2 private values can be guessed from a public hash.*2 circuit inputs become public/);
   assert.match(await page.locator("#share-list").textContent(), /Input password of circuit unlock: all or part of it becomes public/);
   const privates = await page.locator("#private-list").textContent();
   assert.match(privates, /No witness stays fully private/);

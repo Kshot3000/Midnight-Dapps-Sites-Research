@@ -18,12 +18,17 @@ test("the credential sample keeps its secrets private and proves with them", () 
   assert.ok(r.prove.some((p) => p.circuit === "present"));
 });
 
-test("the leaky sample trips all three warning shapes", () => {
+test("the leaky sample trips every warning shape", () => {
   const r = auditContract(LEAKY_SAMPLE.source, LEAKY_SAMPLE.name);
   const kinds = r.warnings.map((w) => w.kind).sort();
   assert.deepEqual(kinds, ["guessable-hash", "possible-raw-witness-to-ledger", "witness-disclosed"]);
   assert.deepEqual(r.keepPrivate, []);
-  assert.deepEqual(r.inputs, [{ circuit: "unlock", name: "password", status: "public" }]);
+  assert.deepEqual(r.inputs, [
+    { circuit: "unlock", name: "password", status: "public" },
+    { circuit: "sealVote", name: "vote", status: "guessable", publishedSalt: r.inputs[1].publishedSalt },
+    { circuit: "sealVote", name: "salt", status: "public" },
+  ]);
+  assert.match(r.inputs[1].publishedSalt, /hash of input vote of circuit sealVote public.*mixed with input salt of circuit sealVote/);
 });
 
 test("the two-file sample leaks only through the file it imports", () => {
@@ -61,6 +66,6 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=5"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=5"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=6"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=6"/);
 });

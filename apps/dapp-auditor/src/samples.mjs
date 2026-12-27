@@ -2,8 +2,8 @@
 // synthetic, and written for this tool: the clean one keeps its
 // credential secret private and compiles with Compact 0.36.1; the leaky
 // one is a broken draft on purpose. Its reveal circuit is refused by the
-// compiler, while revealThroughCopy, unlock and recordAge compile and still
-// give a secret away. Neither is a shipped contract. The two-file one is not
+// compiler, while revealThroughCopy, unlock, recordAge and sealVote compile and
+// still give a secret away. Neither is a shipped contract. The two-file one is not
 // either: it compiles, and its leak is in the file it imports.
 
 export const CLEAN_SAMPLE = {
@@ -45,6 +45,8 @@ import CompactStandardLibrary;
 
 export ledger lastSecret: Bytes<32>;
 export ledger ageHash: Bytes<32>;
+export ledger voteSeal: Bytes<32>;
+export ledger voteSalt: Bytes<32>;
 export ledger lookups: Counter;
 
 witness mySecret(): Bytes<32>;
@@ -68,6 +70,12 @@ export circuit unlock(password: Bytes<32>): [] {
 
 export circuit recordAge(): [] {
   ageHash = disclose(persistentHash<Uint<8>>(myAge()));
+  lookups.increment(1);
+}
+
+export circuit sealVote(vote: Boolean, salt: Bytes<32>): [] {
+  voteSeal = disclose(persistentCommit<Boolean>(vote, salt));
+  voteSalt = disclose(salt);
   lookups.increment(1);
 }
 `,
