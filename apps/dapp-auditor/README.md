@@ -28,6 +28,13 @@ commitment or comparison on the way:
   the ledger or an exported circuit's result with no `disclose()`. The
   Compact compiler refuses these, so they only show up in drafts that
   have not been compiled.
+- `guessable-hash` — only a hash or commitment of it gets there, but
+  nothing in that hash is both secret and possibly random. A number, a
+  Boolean or an enum (an age, an amount, a vote) can then be found by
+  hashing every likely value. Circuit inputs hashed this way are listed
+  as warnings too. A `Uint<128>` or smaller counts as guessable, so a
+  random salt of that type gives a false alarm: use `Bytes<32>` or
+  `Field`, as `persistentCommit` and `transientCommit` do.
 - `not-followed` — it goes through code the auditor cannot see (such as
   an imported file) or cannot read. Those witnesses are never listed as
   private.
@@ -43,9 +50,9 @@ This is a **static, heuristic read of the source text**. It does not
 compile the contract (no Compact toolchain is involved), does not run
 any circuit, and does not prove the absence of leaks: off-chain witness
 implementations, side channels, timing and metadata are all outside
-what a source-text read can see. So is guessing: a plain hash of an age
-or a small amount can be guessed, and the auditor counts any hash as
-protection. A clean report means exactly "none of the checked leak
+what a source-text read can see. The guessing check goes by type only: it
+cannot tell that a `Bytes<32>` holds a name or a short password, and it
+does not notice a salt that is published separately or used twice. A clean report means exactly "none of the checked leak
 shapes was found in this source" — never "this dApp is safe". Reports
 are labelled with the name you type; no live chain, wallet or network is
 involved in any way.
@@ -56,7 +63,8 @@ involved in any way.
 (`auditContract(source, name)` → report object; `formatReport(report)`
 → the three-bucket markdown). `src/flow.mjs` parses the circuits and
 follows each witness value (AUDIT-FLOW-1) and circuit input
-(AUDIT-INPUTS-1) through them.
+(AUDIT-INPUTS-1) through them, and which hashes can be guessed
+(AUDIT-GUESS-1).
 `tests/auditor.test.mjs` covers the classification rules on synthetic
 fixtures and runs the auditor against ten of this repo's own contracts,
 with the exact warnings expected for each.
@@ -67,9 +75,9 @@ imports the same `src/auditor.mjs` the node tests exercise, so the page
 and the tests can never drift apart. Two built-in samples
 (`src/samples.mjs`) load with one click: a credential contract that
 keeps its secrets private and compiles with Compact 0.36.1, and a leaky
-draft that publishes a secret three ways (the compiler refuses one of
-them and accepts the other two, one of which is a password passed in as
-a circuit input).
+draft that gives secrets away four ways (the compiler refuses one of
+them and accepts the other three, among them a password passed in as a
+circuit input and an age hashed with no salt).
 Everything runs locally in the browser — the page makes no network
 requests beyond its own static files, and report items are rendered
 with `textContent` only, so pasted source cannot inject markup.

@@ -66,13 +66,14 @@ test("the credential sample audits clean: secrets stay private, no warnings", as
   assert.match(warnings, /not a security proof/);
 });
 
-test("the leaky sample surfaces both warning shapes", async (t) => {
+test("the leaky sample surfaces all three warning shapes", async (t) => {
   const page = await openAuditor(t);
   await page.getByRole("button", { name: "Load the leaky sample" }).click();
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("[witness-disclosed]").waitFor({ state: "visible" });
   await page.getByText("[possible-raw-witness-to-ledger]").waitFor({ state: "visible" });
-  assert.match(await page.locator("#verdict").textContent(), /^2 places where a private value can become public.*1 circuit input becomes public/);
+  await page.getByText("[guessable-hash]").waitFor({ state: "visible" });
+  assert.match(await page.locator("#verdict").textContent(), /^2 places where a private value can become public.*1 private value can be guessed from a public hash.*1 circuit input becomes public/);
   assert.match(await page.locator("#share-list").textContent(), /Input password of circuit unlock: all or part of it becomes public/);
   const privates = await page.locator("#private-list").textContent();
   assert.match(privates, /No witness stays fully private/);

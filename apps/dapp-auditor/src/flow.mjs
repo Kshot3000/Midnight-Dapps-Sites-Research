@@ -4,8 +4,10 @@
 // plus a walk that tracks where each witness value, and each value handed to
 // an exported circuit, goes: through local variables, tuples, structs,
 // arithmetic and helper circuits, up to the places where a value can become
-// public. It never runs or compiles the contract. Anything it cannot read is
-// reported as not followed, never as private.
+// public. A hash hides a value only if it cannot be guessed, so numbers and
+// yes/no values hashed with nothing secret are tracked too. It never runs or
+// compiles the contract. Anything it cannot read is reported as not followed,
+// never as private.
 
 // Compact standard library calls whose result does not give the input back.
 const HIDING = new Set([
@@ -19,6 +21,8 @@ const CARRYING = new Set([
   "degradeToTransient", "upgradeFromTransient", "constructJubjubPoint",
   "jubjubPointX", "jubjubPointY",
 ]);
+// Calls that mix their inputs, so a secret random one covers the others.
+const BLENDING = new Set(["ecAdd"]);
 const COMPARISONS = new Set(["==", "!=", "<", ">", "<=", ">="]);
 const PRECEDENCE = {
   "||": 1, "&&": 2, "==": 3, "!=": 3, "<": 4, ">": 4, "<=": 4, ">=": 4,
@@ -85,25 +89,29 @@ class Parser {
     return this.next();
   }
 
-  // --- Types are only skipped ---
+  // --- Types: { name, args }, or { items } for a tuple ---
   type() {
     if (this.accept("[")) {
-      while (!this.accept("]")) { this.type(); this.accept(","); }
-      return;
+      const items = [];
+      while (!this.accept("]")) { items.push(this.type()); this.accept(","); }
+      return { items };
     }
-    if (this.accept("#")) { this.next(); return; }
+    if (this.accept("#")) return { name: this.next(), args: [] };
     if (!/^[\w$"]/.test(this.peek() ?? "")) throw new Error("expected a type");
-    this.next();
-    while (this.accept(".")) this.name();
-    if (this.peek() === "<") this.typeArguments();
-    if (this.accept("..")) this.next();
+    let name = this.next();
+    while (this.accept(".")) name = this.name();
+    const args = this.peek() === "<" ? this.typeArguments() : [];
+    if (this.accept("..")) return { name: "..", args: [name, this.next()] };
+    return { name, args };
   }
   typeArguments() {
+    const args = [];
     this.expect("<");
     while (!this.accept(">")) {
-      this.type();
+      args.push(this.type());
       if (this.peek() !== ">") this.expect(",");
     }
+    return args;
   }
   // `name<...>` is a generic use only when a call or struct value follows.
   skipGenericUse() {
@@ -141,8 +149,9 @@ class Parser {
     const params = [];
     this.expect("(");
     while (!this.accept(")")) {
-      params.push(this.pattern());
-      if (this.accept(":")) this.type();
+      const param = this.pattern();
+      if (this.accept(":")) param.type = this.type();
+      params.push(param);
       if (this.peek() !== ")") this.expect(",");
     }
     return params;
@@ -390,34 +399,121 @@ export function findCircuits(code, declaredNames = []) {
   return circuits;
 }
 
+// The types the source declares: structs, enums, aliases and what each witness
+// returns. A generic or unreadable declaration is left out, so it is unknown.
+export function findTypes(code) {
+  const tokens = tokenize(code);
+  const types = { named: new Map(), witnesses: new Map() };
+  for (let i = 0; i < tokens.length; i += 1) {
+    const { text } = tokens[i];
+    if (!["struct", "enum", "type", "witness"].includes(text) || !isName(tokens[i + 1]?.text)) continue;
+    const parser = new Parser(tokens, i + 1);
+    try {
+      const name = parser.name();
+      if (text === "witness") {
+        parser.parameters();
+        parser.expect(":");
+        types.witnesses.set(name, parser.type());
+      } else if (text === "enum") types.named.set(name, { name: "Boolean", args: [] });
+      else if (text === "type") {
+        parser.expect("=");
+        types.named.set(name, parser.type());
+      } else {
+        const fields = [];
+        parser.expect("{");
+        while (!parser.accept("}")) {
+          const field = parser.name();
+          parser.expect(":");
+          fields.push([field, parser.type()]);
+          if (parser.peek() !== "}" && !parser.accept(";")) parser.expect(",");
+        }
+        types.named.set(name, { fields });
+      }
+    } catch { /* unknown */ }
+  }
+  return types;
+}
+
+// Whether a value of this type could be a random secret. Booleans, enums,
+// short Bytes and numbers up to Uint<128>, the size of a token amount, are
+// taken as guessable. Anything unknown is given the benefit of the doubt.
+function canBeRandom(type, named, depth = 0) {
+  if (!type || depth > 6) return true;
+  const inner = (t) => canBeRandom(t, named, depth + 1);
+  if (type.items) return type.items.some(inner);
+  if (type.fields) return type.fields.some(([, t]) => inner(t));
+  if (named.has(type.name)) return inner(named.get(type.name));
+  const [first, second] = type.args;
+  if (type.name === "Boolean") return false;
+  if (type.name === "Uint") return Number(first?.name) > 128;
+  if (type.name === "Bytes") return !(Number(first?.name) < 16);
+  if (type.name === "Vector") return !(Number(first?.name) < 64) || inner(second);
+  return true;
+}
+
 // What is known about a value:
 //   raw    — private values it carries unprotected: a witness's name, or an
 //            input object ({ circuit, name }) for a value the caller hands in
 //   unsure — private values that went through code this read cannot see
 //   deps   — every one that influences it, hashed or compared included
+//   guess  — private values it carries only hashed, with nothing random in the
+//            hash, so trying every likely value finds the real one
+//   random — whether it carries something private that could be random
 //   parts  — the same per tuple position or struct field, when known
-const NOTHING = { raw: new Set(), unsure: new Set(), deps: new Set(), parts: null };
+const NOTHING = { raw: new Set(), unsure: new Set(), deps: new Set(), guess: new Set(), random: false, parts: null };
 function join(values, parts = null) {
   const merge = (key) => new Set(values.flatMap((v) => [...v[key]]));
-  return { raw: merge("raw"), unsure: merge("unsure"), deps: merge("deps"), parts };
+  return { raw: merge("raw"), unsure: merge("unsure"), deps: merge("deps"), guess: merge("guess"), random: values.some((v) => v.random), parts };
 }
 const conceal = (value) => ({ ...NOTHING, deps: value.deps });
-const obscure = (value) => ({ raw: new Set(), unsure: new Set([...value.raw, ...value.unsure]), deps: value.deps, parts: null });
+// Unseen code may or may not cover a guessable hash with the random value
+// that came along, so that is unsure as well.
+const obscure = (value) => ({
+  ...value,
+  raw: new Set(),
+  unsure: new Set([...value.raw, ...value.unsure, ...(value.random ? value.guess : [])]),
+  guess: value.random ? new Set() : value.guess,
+  parts: null,
+});
+// A hash protects what goes in only if part of it cannot be guessed.
+const hash = (value) => (value.random || value.unsure.size > 0
+  ? { ...conceal(value), random: true }
+  : { ...conceal(value), guess: new Set([...value.raw, ...value.guess]) });
+// Adding a private random value to a hash covers it, as in an encrypted amount.
+const blend = (values) => join(values.map((v, i) => (
+  values.some((other, j) => j !== i && other.random) ? { ...v, guess: new Set() } : v)));
+
+// A private value of a known type, with its struct fields or tuple positions.
+function privateValue(source, type, named, depth = 0) {
+  const known = named.get(type?.name) ?? type;
+  const entries = depth > 2 ? null : known?.fields ?? known?.items?.map((t, i) => [String(i), t]);
+  return {
+    raw: new Set([source]), unsure: new Set(), deps: new Set([source]), guess: new Set(),
+    random: canBeRandom(type, named),
+    parts: entries ? new Map(entries.map(([key, t]) => [key, privateValue(source, t, named, depth + 1)])) : null,
+  };
+}
 
 function bind(env, pattern, value) {
   if (pattern.name) env.set(pattern.name, value);
   else for (const [key, inner] of pattern.entries) bind(env, inner, value.parts?.get(key) ?? { ...value, parts: null });
 }
 
-const boundNames = (pattern) => (pattern.name ? [pattern.name] : pattern.entries.flatMap(([, inner]) => boundNames(inner)));
+// Each name a parameter binds, with its type where that is known.
+function boundNames(pattern, named, type = pattern.type) {
+  if (pattern.name) return [[pattern.name, type]];
+  const known = named.get(type?.name) ?? type;
+  const typeOf = (key) => known?.items?.[key] ?? known?.fields?.find(([field]) => field === key)?.[1];
+  return pattern.entries.flatMap(([key, inner]) => boundNames(inner, named, typeOf(key)));
+}
 
 // Walk every circuit and report where private values end up. `onSink` gets
-// { kind, circuit, root, witness, sure, node, field } and `onAssert` gets
-// (circuit, private values). The result lists the inputs that were followed:
+// { kind, circuit, root, witness, sure, guess, node, field } and `onAssert`
+// gets (circuit, private values). The result lists the inputs that were followed:
 // what callers hand to an exported circuit, or the deployer to the
 // constructor. The compiler treats those as private until disclosed. Pure
 // circuits are left out, because they cannot touch the ledger.
-export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onAssert }) {
+export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSink, onAssert }) {
   const witnessNames = new Set(witnesses);
   const ledger = new Set([...ledgerFields, "kernel"]);
   const stack = [];
@@ -427,6 +523,7 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onA
     const at = { kind, node, field, circuit: stack.at(-1), root: stack[0] };
     for (const witness of value.raw) onSink({ ...at, witness, sure: true });
     for (const witness of value.unsure) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: false });
+    for (const witness of value.guess) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: true, guess: true });
   };
 
   const ledgerRoot = (node, env) => {
@@ -483,13 +580,14 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onA
       for (const circuit of new Set(stack)) onAssert(circuit, values[0]?.deps ?? new Set());
       return NOTHING;
     }
-    if (witnessNames.has(name)) return { raw: new Set([name]), unsure: new Set(), deps: new Set([name]), parts: null };
+    if (witnessNames.has(name)) return privateValue(name, types.witnesses.get(name), types.named);
     if (candidates.length > 0) {
       const fitting = candidates.filter((c) => c.params?.length === values.length);
       const results = (fitting.length > 0 ? fitting : candidates).map((c) => apply(c, values));
       return results.length === 1 ? results[0] : join(results);
     }
-    if (HIDING.has(name)) return conceal(all);
+    if (HIDING.has(name)) return hash(all);
+    if (BLENDING.has(name)) return obscure(blend(values));
     if (CARRYING.has(name)) return all;
     return obscure(all);
   }
@@ -529,7 +627,7 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onA
         return join([test, yes, no]);
       }
       case "binary": {
-        const both = join([evaluate(node.left, env), evaluate(node.right, env)]);
+        const both = blend([evaluate(node.left, env), evaluate(node.right, env)]);
         // A comparison answers yes or no about a value without giving it.
         // Comparing with true or false gives a Boolean straight back.
         const gives = node.left.kind === "boolean" || node.right.kind === "boolean";
@@ -572,11 +670,11 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, onSink, onA
     if (!circuit.params) { unread.push(circuit); continue; }
     const env = new Map();
     const callable = circuit.name === "constructor" || (circuit.exported && !circuit.pure);
-    for (const name of circuit.params.flatMap(boundNames)) {
+    for (const [name, type] of circuit.params.flatMap((p) => boundNames(p, types.named))) {
       if (!callable) { env.set(name, NOTHING); continue; }
       const input = { circuit, name };
       inputs.push(input);
-      env.set(name, { raw: new Set([input]), unsure: new Set(), deps: new Set([input]), parts: null });
+      env.set(name, privateValue(input, type, types.named));
     }
     stack.length = 0;
     stack.push(circuit);

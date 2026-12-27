@@ -18,10 +18,10 @@ test("the credential sample keeps its secrets private and proves with them", () 
   assert.ok(r.prove.some((p) => p.circuit === "present"));
 });
 
-test("the leaky sample trips both warning shapes", () => {
+test("the leaky sample trips all three warning shapes", () => {
   const r = auditContract(LEAKY_SAMPLE.source, LEAKY_SAMPLE.name);
   const kinds = r.warnings.map((w) => w.kind).sort();
-  assert.deepEqual(kinds, ["possible-raw-witness-to-ledger", "witness-disclosed"]);
+  assert.deepEqual(kinds, ["guessable-hash", "possible-raw-witness-to-ledger", "witness-disclosed"]);
   assert.deepEqual(r.keepPrivate, []);
   assert.deepEqual(r.inputs, [{ circuit: "unlock", name: "password", status: "public" }]);
 });
@@ -53,6 +53,6 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=3"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=3"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=4"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=4"/);
 });

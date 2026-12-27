@@ -2,8 +2,8 @@
 // synthetic, and written for this tool: the clean one keeps its
 // credential secret private and compiles with Compact 0.36.1; the leaky
 // one is a broken draft on purpose. Its reveal circuit is refused by the
-// compiler, while revealThroughCopy and unlock compile and still publish
-// a secret. Neither is a shipped contract.
+// compiler, while revealThroughCopy, unlock and recordAge compile and still
+// give a secret away. Neither is a shipped contract.
 
 export const CLEAN_SAMPLE = {
   name: "sample-credential.compact",
@@ -43,9 +43,11 @@ export const LEAKY_SAMPLE = {
 import CompactStandardLibrary;
 
 export ledger lastSecret: Bytes<32>;
+export ledger ageHash: Bytes<32>;
 export ledger lookups: Counter;
 
 witness mySecret(): Bytes<32>;
+witness myAge(): Uint<8>;
 
 export circuit reveal(): [] {
   lastSecret = mySecret();
@@ -60,6 +62,11 @@ export circuit revealThroughCopy(): [] {
 
 export circuit unlock(password: Bytes<32>): [] {
   lastSecret = disclose(password);
+  lookups.increment(1);
+}
+
+export circuit recordAge(): [] {
+  ageHash = disclose(persistentHash<Uint<8>>(myAge()));
   lookups.increment(1);
 }
 `,
