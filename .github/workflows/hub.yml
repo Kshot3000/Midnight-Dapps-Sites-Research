@@ -26,6 +26,7 @@ on:
       - 'apps/moonshroud/**'
       - 'apps/upgrade-check/**'
       - 'apps/keyholders/**'
+      - 'apps/same-price/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'
@@ -73,6 +74,7 @@ jobs:
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: bash scripts/setup-compact-ci.sh
+      - run: bash scripts/setup-compact-ci.sh 0.37.0
       - run: |
           bash scripts/build-simulators.sh
           npm run build:pages -- --with-compiled-simulators
@@ -109,6 +111,7 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/setup-compact-ci.sh
+      - run: bash scripts/setup-compact-ci.sh 0.37.0
       - run: |
           bash scripts/build-simulators.sh
           npm run build:pages -- --with-compiled-simulators

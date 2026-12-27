@@ -1,0 +1,5 @@
+managed/
+midnight-level-db/
+.states/
+logs/
+zz-*

@@ -18,6 +18,8 @@ The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to
 
 [Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. It also shows who can change a contract you are about to use. It reads builds and public contract state. It does not sign or submit anything.
 
+[SamePrice](apps/same-price/) tells you whether you paid more than other people for the same thing. The contract checks the shop's own signature on your email receipt, and nobody sees the receipt. Made-up shops and test networks only.
+
 [Keyholders](apps/keyholders/) lets several people share control of a contract, so a change goes through only when enough of them have signed it. Test networks only.
 
 ## Repository

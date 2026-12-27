@@ -1,0 +1,398 @@
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+// SamePrice: did you pay the same price as everyone else?
+//
+// A shop's email server signs the receipts it sends (DKIM, RFC 6376). This
+// contract checks that signature itself, inside the proof, so a shop does not
+// have to take part and a buyer cannot make up a price.
+//
+// There are three steps, and they cannot be linked to each other:
+//   1. addReceipt      proves a signed receipt and leaves a sealed entry.
+//                      Public: which shop signed it, a fingerprint of the
+//                      signed email, and the sealed entry.
+//   2. countPrice      proves "one of the sealed entries is mine and its price
+//                      is in this range" and adds one to that range.
+//   3. joinClaim       proves "one of the sealed entries is mine and I paid
+//                      more than this limit" and adds one to the claim.
+//
+// Steps 2 and 3 never say which entry was used. That matters because a shop
+// can recognise its own email from the fingerprint in step 1. It learns that a
+// receipt was added, and nothing about what was done with it.
+//
+// What a proof does not show: that the shop's key on the list is really the
+// shop's. The list is kept by one organiser, and anyone can compare it with
+// the key the shop publishes in DNS.
+
+// ---- Signed email layout -------------------------------------------------
+
+// Compact's SHA-256 takes a fixed number of bytes, so every receipt has to
+// have exactly this many signed bytes, and the fields below sit at fixed
+// places. 375 bytes fill six SHA-256 blocks. See EMAIL-CHECK.md for
+// what that means for real shops.
+//
+//   subject:Receipt 48213907 for OAT-MILK-32Z at $0004.79 on 2026-12-27\r\n
+//   0       8       16       24  29           41  46      53  57
+
+// ---- RSA-2048 numbers ------------------------------------------------------
+
+// A 2048-bit number as eighteen 120-bit limbs, lowest first. Fifteen bytes per
+// limb keeps every column sum below 2^246, well inside Compact's Field.
+struct Big { limbs: Vector<18, Uint<120>> }
+
+// One modular multiplication, worked out by the prover and checked here:
+// a * b = quotient * modulus + remainder. Carries are shifted by 2^126 so they
+// are never negative.
+struct Reduction {
+  quotient: Vector<18, Uint<120>>,
+  remainder: Vector<18, Uint<120>>,
+  carries: Vector<34, Uint<127>>
+}
+
+// ---- Public state ----------------------------------------------------------
+
+struct Comparison {
+  shop: Bytes<32>,
+  item: Bytes<12>,
+  month: Bytes<7>,
+  lowCents: Uint<32>,
+  stepCents: Uint<32>
+}
+
+struct Bar { comparison: Bytes<32>, index: Uint<8> }
+
+struct Claim {
+  comparison: Bytes<32>,
+  overCents: Uint<32>,
+  needed: Uint<16>
+}
+
+export sealed ledger organiser: Bytes<32>;
+export ledger shopKeys: Map<Bytes<32>, Big>;
+export ledger usedReceipts: Set<Bytes<32>>;
+export ledger entries: HistoricMerkleTree<16, Bytes<32>>;
+export ledger entryCount: Counter;
+export ledger comparisons: Map<Bytes<32>, Comparison>;
+export ledger bars: Map<Bar, Counter>;
+export ledger claims: Map<Bytes<32>, Claim>;
+export ledger supporters: Map<Bytes<32>, Counter>;
+export ledger usedAnswers: Set<Bytes<32>>;
+
+// ---- Private inputs --------------------------------------------------------
+
+witness organiserSecret(): Bytes<32>;
+witness signedHeaders(): Bytes<375>;
+witness signature(): Big;
+witness reductions(modulus: Big): Vector<17, Reduction>;
+witness receiptSecret(): Bytes<32>;
+witness receiptDetails(): Details;
+witness entryPath(entry: Bytes<32>): MerkleTreePath<16, Bytes<32>>;
+
+struct Details {
+  shop: Bytes<32>,
+  item: Bytes<12>,
+  month: Bytes<7>,
+  cents: Uint<32>
+}
+
+constructor(organiserDigest: Bytes<32>) {
+  assert(disclose(organiserDigest) != default<Bytes<32>>, "Organiser digest must be nonzero");
+  organiser = disclose(organiserDigest);
+}
+
+// ---- Hashes ----------------------------------------------------------------
+
+export pure circuit organiserKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "sameprice:organiser:v1"), secret]);
+}
+
+export pure circuit emailDigest(headers: Bytes<375>): Bytes<32> {
+  return persistentHash<Bytes<375>>(headers);
+}
+
+export pure circuit receiptFingerprint(digest: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "sameprice:receipt:v1"), digest]);
+}
+
+export pure circuit sealEntry(secret: Bytes<32>, details: Details): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([
+    pad(32, "sameprice:entry:v1"), secret, persistentHash<Details>(details)
+  ]);
+}
+
+export pure circuit comparisonId(comparison: Comparison): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([
+    pad(32, "sameprice:comparison:v1"), persistentHash<Comparison>(comparison)
+  ]);
+}
+
+export pure circuit claimId(claim: Claim): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([
+    pad(32, "sameprice:claim:v1"), persistentHash<Claim>(claim)
+  ]);
+}
+
+// One receipt answers each comparison once and each claim once. Two answers
+// from the same receipt look unrelated because the secret is inside the hash.
+export pure circuit answerTag(secret: Bytes<32>, question: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "sameprice:answer:v1"), secret, question]);
+}
+
+// ---- Reading the email -------------------------------------------------------
+
+pure circuit digit(byte: Uint<8>): Uint<8> {
+  assert(byte >= 48 && byte <= 57, "The price must be written in digits");
+  return (byte - 48) as Uint<8>;
+}
+
+export pure circuit readDetails(shop: Bytes<32>, headers: Bytes<375>): Details {
+  assert(slice<16>(headers, 0) == "subject:Receipt "
+    && slice<5>(headers, 24) == " for "
+    && slice<5>(headers, 41) == " at $"
+    && slice<1>(headers, 50) == "."
+    && slice<4>(headers, 53) == " on "
+    && slice<2>(headers, 67) == Bytes[13, 10], "This email is not a receipt");
+  const cents = digit(headers[46]) * 100000 + digit(headers[47]) * 10000
+    + digit(headers[48]) * 1000 + digit(headers[49]) * 100
+    + digit(headers[51]) * 10 + digit(headers[52]);
+  return Details {
+    shop: shop,
+    item: slice<12>(headers, 29),
+    month: slice<7>(headers, 57),
+    cents: cents as Uint<32>
+  };
+}
+
+// ---- Checking the signature --------------------------------------------------
+
+pure circuit dot(a: Vector<18, Uint<120>>, b: Vector<18, Uint<120>>): Field {
+  return fold((sum, x, y): Field => sum + (x as Field) * (y as Field), 0 as Field, a, b);
+}
+
+// The limbs back to front with seventeen zeros on each side. The slice that
+// starts at 34 - k then lines up with a so that dot() gives column k of a * b.
+pure circuit sliding(b: Vector<18, Uint<120>>): Vector<52, Uint<120>> {
+  const none = default<Vector<17, Uint<120>>>;
+  return [...none,
+    b[17], b[16], b[15], b[14], b[13], b[12], b[11], b[10], b[9],
+    b[8], b[7], b[6], b[5], b[4], b[3], b[2], b[1], b[0],
+    ...none];
+}
+
+// The columns of a * a. Each pair of different limbs turns up twice, so it is
+// multiplied once and doubled. That halves the work of a squaring.
+pure circuit squareColumns(big: Big): Vector<35, Field> {
+  const a = map((limb): Field => limb as Field, big.limbs);
+  const d = map((limb): Field => limb + limb, a);
+  return [
+    a[0] * a[0],
+    d[0] * a[1],
+    d[0] * a[2] + a[1] * a[1],
+    d[0] * a[3] + d[1] * a[2],
+    d[0] * a[4] + d[1] * a[3] + a[2] * a[2],
+    d[0] * a[5] + d[1] * a[4] + d[2] * a[3],
+    d[0] * a[6] + d[1] * a[5] + d[2] * a[4] + a[3] * a[3],
+    d[0] * a[7] + d[1] * a[6] + d[2] * a[5] + d[3] * a[4],
+    d[0] * a[8] + d[1] * a[7] + d[2] * a[6] + d[3] * a[5] + a[4] * a[4],
+    d[0] * a[9] + d[1] * a[8] + d[2] * a[7] + d[3] * a[6] + d[4] * a[5],
+    d[0] * a[10] + d[1] * a[9] + d[2] * a[8] + d[3] * a[7] + d[4] * a[6] + a[5] * a[5],
+    d[0] * a[11] + d[1] * a[10] + d[2] * a[9] + d[3] * a[8] + d[4] * a[7] + d[5] * a[6],
+    d[0] * a[12] + d[1] * a[11] + d[2] * a[10] + d[3] * a[9] + d[4] * a[8] + d[5] * a[7] + a[6] * a[6],
+    d[0] * a[13] + d[1] * a[12] + d[2] * a[11] + d[3] * a[10] + d[4] * a[9] + d[5] * a[8] + d[6] * a[7],
+    d[0] * a[14] + d[1] * a[13] + d[2] * a[12] + d[3] * a[11] + d[4] * a[10] + d[5] * a[9] + d[6] * a[8] + a[7] * a[7],
+    d[0] * a[15] + d[1] * a[14] + d[2] * a[13] + d[3] * a[12] + d[4] * a[11] + d[5] * a[10] + d[6] * a[9] + d[7] * a[8],
+    d[0] * a[16] + d[1] * a[15] + d[2] * a[14] + d[3] * a[13] + d[4] * a[12] + d[5] * a[11] + d[6] * a[10] + d[7] * a[9] + a[8] * a[8],
+    d[0] * a[17] + d[1] * a[16] + d[2] * a[15] + d[3] * a[14] + d[4] * a[13] + d[5] * a[12] + d[6] * a[11] + d[7] * a[10] + d[8] * a[9],
+    d[1] * a[17] + d[2] * a[16] + d[3] * a[15] + d[4] * a[14] + d[5] * a[13] + d[6] * a[12] + d[7] * a[11] + d[8] * a[10] + a[9] * a[9],
+    d[2] * a[17] + d[3] * a[16] + d[4] * a[15] + d[5] * a[14] + d[6] * a[13] + d[7] * a[12] + d[8] * a[11] + d[9] * a[10],
+    d[3] * a[17] + d[4] * a[16] + d[5] * a[15] + d[6] * a[14] + d[7] * a[13] + d[8] * a[12] + d[9] * a[11] + a[10] * a[10],
+    d[4] * a[17] + d[5] * a[16] + d[6] * a[15] + d[7] * a[14] + d[8] * a[13] + d[9] * a[12] + d[10] * a[11],
+    d[5] * a[17] + d[6] * a[16] + d[7] * a[15] + d[8] * a[14] + d[9] * a[13] + d[10] * a[12] + a[11] * a[11],
+    d[6] * a[17] + d[7] * a[16] + d[8] * a[15] + d[9] * a[14] + d[10] * a[13] + d[11] * a[12],
+    d[7] * a[17] + d[8] * a[16] + d[9] * a[15] + d[10] * a[14] + d[11] * a[13] + a[12] * a[12],
+    d[8] * a[17] + d[9] * a[16] + d[10] * a[15] + d[11] * a[14] + d[12] * a[13],
+    d[9] * a[17] + d[10] * a[16] + d[11] * a[15] + d[12] * a[14] + a[13] * a[13],
+    d[10] * a[17] + d[11] * a[16] + d[12] * a[15] + d[13] * a[14],
+    d[11] * a[17] + d[12] * a[16] + d[13] * a[15] + a[14] * a[14],
+    d[12] * a[17] + d[13] * a[16] + d[14] * a[15],
+    d[13] * a[17] + d[14] * a[16] + a[15] * a[15],
+    d[14] * a[17] + d[15] * a[16],
+    d[15] * a[17] + a[16] * a[16],
+    d[16] * a[17],
+    a[17] * a[17]
+  ];
+}
+
+pure circuit productColumns(a: Big, b: Big): Vector<35, Field> {
+  const other = sliding(b.limbs);
+  return [
+    dot(a.limbs, slice<18>(other, 34)), dot(a.limbs, slice<18>(other, 33)),
+    dot(a.limbs, slice<18>(other, 32)), dot(a.limbs, slice<18>(other, 31)),
+    dot(a.limbs, slice<18>(other, 30)), dot(a.limbs, slice<18>(other, 29)),
+    dot(a.limbs, slice<18>(other, 28)), dot(a.limbs, slice<18>(other, 27)),
+    dot(a.limbs, slice<18>(other, 26)), dot(a.limbs, slice<18>(other, 25)),
+    dot(a.limbs, slice<18>(other, 24)), dot(a.limbs, slice<18>(other, 23)),
+    dot(a.limbs, slice<18>(other, 22)), dot(a.limbs, slice<18>(other, 21)),
+    dot(a.limbs, slice<18>(other, 20)), dot(a.limbs, slice<18>(other, 19)),
+    dot(a.limbs, slice<18>(other, 18)), dot(a.limbs, slice<18>(other, 17)),
+    dot(a.limbs, slice<18>(other, 16)), dot(a.limbs, slice<18>(other, 15)),
+    dot(a.limbs, slice<18>(other, 14)), dot(a.limbs, slice<18>(other, 13)),
+    dot(a.limbs, slice<18>(other, 12)), dot(a.limbs, slice<18>(other, 11)),
+    dot(a.limbs, slice<18>(other, 10)), dot(a.limbs, slice<18>(other, 9)),
+    dot(a.limbs, slice<18>(other, 8)), dot(a.limbs, slice<18>(other, 7)),
+    dot(a.limbs, slice<18>(other, 6)), dot(a.limbs, slice<18>(other, 5)),
+    dot(a.limbs, slice<18>(other, 4)), dot(a.limbs, slice<18>(other, 3)),
+    dot(a.limbs, slice<18>(other, 2)), dot(a.limbs, slice<18>(other, 1)),
+    dot(a.limbs, slice<18>(other, 0))
+  ];
+}
+
+// product = quotient * modulus + remainder, column by column. Both sides of each
+// line stay below 2^248, so nothing wraps around in the Field.
+circuit checkProduct(product: Vector<35, Field>, modulus: Vector<52, Uint<120>>, step: Reduction): [] {
+  const remainder = [...step.remainder, ...default<Vector<17, Uint<120>>>];
+  const none = 85070591730234615865843651857942052864 as Uint<127>;
+  const carries = [none, ...step.carries, none];
+  for (const k of 0 .. 35) {
+    assert(
+      product[k] + (carries[k] as Field) + 113078212145816597093331040047546785012958969400039613319782796882727665664
+      == dot(step.quotient, slice<18>(modulus, 34 - k)) + (remainder[k] as Field)
+        + (carries[k + 1] as Field) * 1329227995784915872903807060280344576 + 85070591730234615865843651857942052864,
+      "The signature arithmetic does not add up");
+  }
+}
+
+pure circuit bigEndian<#N>(bytes: Bytes<N>): Field {
+  return fold((sum, byte): Field => sum * 256 + (byte as Field), 0 as Field, bytes);
+}
+
+// The number a correct RSA signature turns into: RFC 8017's padding, the label
+// that says "SHA-256", and the hash of the email.
+circuit checkPadding(result: Big, digest: Bytes<32>): [] {
+  const limbs = result.limbs;
+  assert(limbs[0] as Field == bigEndian<15>(slice<15>(digest, 17)), "The shop did not sign this email");
+  assert(limbs[1] as Field == bigEndian<15>(slice<15>(digest, 2)), "The shop did not sign this email");
+  assert(limbs[2] as Field == bigEndian<2>(slice<2>(digest, 0)) + 501184046165534561841292994265743360, "The shop did not sign this email");
+  assert(limbs[3] == 1329227995784915872831802454060107273, "The shop did not sign this email");
+  for (const k of 4 .. 16) {
+    assert(limbs[k] == 1329227995784915872903807060280344575, "The shop did not sign this email");
+  }
+  assert(limbs[16] == 10384593717069655257060992658440191 && limbs[17] == 0, "The shop did not sign this email");
+}
+
+// signature ^ 65537 mod modulus: sixteen squarings and one multiplication.
+circuit checkSignature(modulus: Big, digest: Bytes<32>): [] {
+  const signed = signature();
+  const steps = reductions(modulus);
+  const sliced = sliding(modulus.limbs);
+  checkProduct(squareColumns(signed), sliced, steps[0]);
+  for (const i of 1 .. 16) {
+    checkProduct(squareColumns(Big { limbs: steps[i - 1].remainder }), sliced, steps[i]);
+  }
+  checkProduct(productColumns(Big { limbs: steps[15].remainder }, signed), sliced, steps[16]);
+  checkPadding(Big { limbs: steps[16].remainder }, digest);
+}
+
+// ---- The organiser's list of shop keys ---------------------------------------
+
+circuit requireOrganiser(): [] {
+  assert(disclose(organiserKey(organiserSecret()) == organiser), "Only the organiser can change the shop list");
+}
+
+// Shops change their keys now and then, so adding a shop again replaces its key.
+export circuit setShop(shop: Bytes<32>, modulus: Big): [] {
+  requireOrganiser();
+  shopKeys.insert(disclose(shop), disclose(modulus));
+}
+
+export circuit removeShop(shop: Bytes<32>): [] {
+  requireOrganiser();
+  shopKeys.remove(disclose(shop));
+}
+
+// ---- Step 1: add a receipt ------------------------------------------------------
+
+export circuit addReceipt(shop: Bytes<32>): [] {
+  const sender = disclose(shop);
+  assert(shopKeys.member(sender), "This shop is not on the list");
+  const headers = signedHeaders();
+  const digest = emailDigest(headers);
+  checkSignature(shopKeys.lookup(sender), digest);
+
+  const fingerprint = disclose(receiptFingerprint(digest));
+  assert(!usedReceipts.member(fingerprint), "This receipt has already been added");
+  usedReceipts.insert(fingerprint);
+  entries.insert(disclose(sealEntry(receiptSecret(), readDetails(sender, headers))));
+  entryCount.increment(1);
+}
+
+// ---- Questions anyone can open ----------------------------------------------------
+
+export circuit openComparison(comparison: Comparison): Bytes<32> {
+  const asked = disclose(comparison);
+  assert(shopKeys.member(asked.shop), "This shop is not on the list");
+  assert(asked.stepCents > 0, "Each price range needs a width");
+  const id = comparisonId(asked);
+  assert(!comparisons.member(id), "This comparison is already open");
+  comparisons.insert(id, asked);
+  return id;
+}
+
+export circuit openClaim(claim: Claim): Bytes<32> {
+  const made = disclose(claim);
+  assert(comparisons.member(made.comparison), "Open the comparison first");
+  assert(made.needed > 1, "A claim needs at least two people");
+  const id = claimId(made);
+  assert(!claims.member(id), "This claim is already open");
+  claims.insert(id, made);
+  supporters.insertDefault(id);
+  return id;
+}
+
+// ---- Steps 2 and 3: answer without saying who ---------------------------------------
+
+// Shows that a sealed entry for this shop, item and month belongs to the
+// caller, uses it up for this one question, and gives back its price, which
+// stays private.
+circuit answerWith(question: Bytes<32>, comparison: Comparison): Uint<32> {
+  const secret = receiptSecret();
+  const details = receiptDetails();
+  assert(details.shop == comparison.shop && details.item == comparison.item
+    && details.month == comparison.month, "Your receipt is for something else");
+  const entry = sealEntry(secret, details);
+  const path = entryPath(entry);
+  assert(path.leaf == entry, "That is not your entry");
+  assert(entries.checkRoot(disclose(merkleTreePathRoot<16, Bytes<32>>(path))), "Your receipt has not been added yet");
+  const tag = disclose(answerTag(secret, question));
+  assert(!usedAnswers.member(tag), "This receipt has already been used here");
+  usedAnswers.insert(tag);
+  return details.cents;
+}
+
+// Twenty ranges. The first also holds everything cheaper and the last
+// everything dearer.
+export circuit countPrice(comparison: Bytes<32>, index: Uint<8>): [] {
+  const id = disclose(comparison);
+  const bar = disclose(index);
+  assert(comparisons.member(id), "There is no such comparison");
+  assert(bar < 20, "There are twenty price ranges");
+  const asked = comparisons.lookup(id);
+  const cents = answerWith(id, asked);
+  const floor = asked.lowCents + bar * asked.stepCents;
+  assert(bar == 0 || cents >= floor, "Your price is below that range");
+  assert(bar == 19 || cents < floor + asked.stepCents, "Your price is above that range");
+  const key = Bar { comparison: id, index: bar };
+  if (!bars.member(key)) {
+    bars.insertDefault(key);
+  }
+  bars.lookup(key).increment(1);
+}
+
+export circuit joinClaim(claim: Bytes<32>): [] {
+  const id = disclose(claim);
+  assert(claims.member(id), "There is no such claim");
+  const made = claims.lookup(id);
+  assert(answerWith(id, comparisons.lookup(made.comparison)) > made.overCents, "You did not pay more than this claim says");
+  supporters.lookup(id).increment(1);
+}

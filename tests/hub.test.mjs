@@ -108,11 +108,15 @@ test("the hub lists every app, tool and idea with the right status", () => {
   const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
   const contracts = live.toSpliced(2, 0, "veilvote");
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
-  assert.deepEqual(slugs("try"), [...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
-  assert.deepEqual(slugs("testnet"), [...live, "keyholders", "umbra"]);
+  assert.deepEqual(slugs("try"), ["same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
+  assert.deepEqual(slugs("testnet"), ["same-price", ...live, "keyholders", "umbra"]);
   const run = JSON.parse(read("apps/keyholders/live/last-run-preview.json"));
   assert.equal(run.network, "preview");
   assert.equal(run.steps.length, 8);
+  const prices = JSON.parse(read("apps/same-price/live/last-run-preview.json"));
+  assert.equal(prices.network, "preview");
+  assert.match(prices.address, /^(?!0{64})[0-9a-f]{64}$/);
+  assert.ok(prices.steps.filter(({ tx }) => tx).length >= 20);
   assert.deepEqual(slugs("idea"), ["eclipse", "moonmanifest"]);
   for (const { slug, kinds, html } of entries) {
     for (const kind of kinds) assert.ok(hub.includes('data-filter="' + kind + '"'), slug + " needs a " + kind + " filter");

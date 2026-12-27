@@ -1,0 +1,233 @@
+{
+  "network": "preview",
+  "date": "2026-12-27T15:02:47.660Z",
+  "address": "f9f28827f55e7deb20fef86f53cf6c1417e2e92a2d79925db46035db5d1f3983",
+  "steps": [
+    {
+      "step": "deployed",
+      "seconds": 24,
+      "tx": "e329efbecf598cdc7288b01c9a103bea8e9498595b71ea974725024e6fda96d2"
+    },
+    {
+      "step": "listed Lantern Market",
+      "seconds": 24,
+      "tx": "4a198aeecbf415c7a43e30a69f0b584b3a022cfade6bcd470d91fd489e8df169"
+    },
+    {
+      "step": "listed St. Elm Hospital",
+      "seconds": 24,
+      "tx": "1c2059f762d57050e5e0e15b33f37cabb6991b3088aa6cb3fd55ca17c69bd16b"
+    },
+    {
+      "step": "listed Harbor Rentals",
+      "seconds": 24,
+      "tx": "e765530ef35c91032e66259b9e2c04e869fd6ade1ee136d02df5b352dabe6b57"
+    },
+    {
+      "step": "listed Northway Auto",
+      "seconds": 24,
+      "tx": "a25ece2793ddfdb9a40c17391a631c58d23f2c6848408e002cdbddbaf96a41ca"
+    },
+    {
+      "step": "Lantern Market: a receipt with a changed price is refused"
+    },
+    {
+      "step": "Lantern Market: receipt 1 of 8 added",
+      "seconds": 47,
+      "tx": "81af32dacf377eb5bc242e3c6c034f1ed234ea5b138ffd849014f118a1bbe463"
+    },
+    {
+      "step": "Lantern Market: receipt 2 of 8 added",
+      "seconds": 41,
+      "tx": "28809ab88eaf8421a19284775f116fde9003903ec0329bd16cb0a2c7472cd8c7"
+    },
+    {
+      "step": "Lantern Market: receipt 3 of 8 added",
+      "seconds": 48,
+      "tx": "47f465e8c28f030226098b69d9e5c1ac3bf25dd47b0e50e3df7b800a6ded3241"
+    },
+    {
+      "step": "Lantern Market: receipt 4 of 8 added",
+      "seconds": 41,
+      "tx": "fdcf33d1a59d96bb8d66ec750549c8e40b546c696d8e45aed5ab7b82257623a2"
+    },
+    {
+      "step": "Lantern Market: receipt 5 of 8 added",
+      "seconds": 42,
+      "tx": "a34be13c03cc1f664c200dc288a9bdef40d3d6d4d23dd85cca52fb6d5a8b8361"
+    },
+    {
+      "step": "Lantern Market: receipt 6 of 8 added",
+      "seconds": 41,
+      "tx": "8045b09eaf34c4796ec9ef62a348fa8e618326219d26aa736d7def4807655b8d"
+    },
+    {
+      "step": "Lantern Market: receipt 7 of 8 added",
+      "seconds": 42,
+      "tx": "d9bdefa947bdc7d81f0f59e9cab600c49db19ca62effc0f0ef565a77f2a87bf1"
+    },
+    {
+      "step": "Lantern Market: receipt 8 of 8 added",
+      "seconds": 41,
+      "tx": "eb0b1fb0f2450c10d698a7e69f424231d628e1837b7ef142d5c31e7c89f0d6db"
+    },
+    {
+      "step": "Lantern Market: the same receipt again is refused"
+    },
+    {
+      "step": "Lantern Market: comparison opened",
+      "seconds": 24,
+      "tx": "45e1ddc46a0fa713248e2a69f6b921c95b73dfff4c8845d541a755e2cb88fafc"
+    },
+    {
+      "step": "Lantern Market: price 1 of 8 counted",
+      "seconds": 24,
+      "tx": "1c76ccb28b184ef6743f0eaf055a041c5ca1933b84519179921c20642e08cb6c"
+    },
+    {
+      "step": "Lantern Market: price 2 of 8 counted",
+      "seconds": 24,
+      "tx": "b0e500a758ee019c2afaa51398c644b5001803efc7d4915509061eecb6eaaaf7"
+    },
+    {
+      "step": "Lantern Market: price 3 of 8 counted",
+      "seconds": 24,
+      "tx": "f09d7e8627d078ff54f8969e880069d3290549883b4988e144cd7c764dd0501e"
+    },
+    {
+      "step": "Lantern Market: price 4 of 8 counted",
+      "seconds": 24,
+      "tx": "7e6603c0d626c06242ae35c3c4706b05f9339ba1c5524b3dbad80cd1ceac42e9"
+    },
+    {
+      "step": "Lantern Market: price 5 of 8 counted",
+      "seconds": 24,
+      "tx": "5eda554b4b6c67e6284e01c8a0645649b2bb8b141448ffd052beb1056dfb57e3"
+    },
+    {
+      "step": "Lantern Market: price 6 of 8 counted",
+      "seconds": 24,
+      "tx": "a0b8f28fbe2155195f0531abdc9d4429f2c881755aaf91b6925a6682ae94ab32"
+    },
+    {
+      "step": "Lantern Market: price 7 of 8 counted",
+      "seconds": 24,
+      "tx": "b1e0fd6bbd581da6c580d25b2ac5f353a751f736808f3f863ad8596ccc76e00b"
+    },
+    {
+      "step": "Lantern Market: price 8 of 8 counted",
+      "seconds": 24,
+      "tx": "d01d264d0de3aef211c19ce318931fd8353fe1163fd77a211745795202da6898"
+    },
+    {
+      "step": "Lantern Market: claim opened",
+      "seconds": 24,
+      "tx": "099b96e926a3f1bf80064d3716978e6f70785983ff487f6bd344fdd7124523c7"
+    },
+    {
+      "step": "Lantern Market: person 1 joined the claim",
+      "seconds": 24,
+      "tx": "9f49e2599f418a689be27d8e0f16784f524275351e21b291ef51de6ca7c2166e"
+    },
+    {
+      "step": "Lantern Market: person 2 joined the claim",
+      "seconds": 24,
+      "tx": "fbc3a1ec5ec0a468f4177ba748b2d315e92ec8b77036635e69180d6124af1860"
+    },
+    {
+      "step": "Lantern Market: person 3 joined the claim",
+      "seconds": 24,
+      "tx": "c295345893b777ac320d814a671ff2fe2bd6e4bedce38e349994582b1723f800"
+    },
+    {
+      "step": "Lantern Market: someone who paid less can't join"
+    },
+    {
+      "step": "St. Elm Hospital: a receipt with a changed price is refused"
+    },
+    {
+      "step": "St. Elm Hospital: receipt 1 of 5 added",
+      "seconds": 47,
+      "tx": "504582697eeb72711a9acf0b0ada8f5a985475c7a948cc574e9d87c41a1f8785"
+    },
+    {
+      "step": "St. Elm Hospital: receipt 2 of 5 added",
+      "seconds": 48,
+      "tx": "8a5ec33e090cdbf68e061c523f7454521d95bf0e1b7affead1b44e48f6edd5e9"
+    },
+    {
+      "step": "St. Elm Hospital: receipt 3 of 5 added",
+      "seconds": 47,
+      "tx": "81148da33a93c0542b27ba3b686ed02f526c46be10d50d6c381b9485c681030c"
+    },
+    {
+      "step": "St. Elm Hospital: receipt 4 of 5 added",
+      "seconds": 42,
+      "tx": "eccbb835438289db93458a2d5c1a094cb5a52115dec511fc2481f3daa226e1d5"
+    },
+    {
+      "step": "St. Elm Hospital: receipt 5 of 5 added",
+      "seconds": 48,
+      "tx": "198c83ff4e887e984b8ded90133ebc689c0efbf27724bd4e1f531c9b4ddeaca3"
+    },
+    {
+      "step": "St. Elm Hospital: the same receipt again is refused"
+    },
+    {
+      "step": "St. Elm Hospital: comparison opened",
+      "seconds": 24,
+      "tx": "91ea62aef6becd515f97ba2cbedfea3df3b3eb5fd455906f7ff1f50210bf448e"
+    },
+    {
+      "step": "St. Elm Hospital: price 1 of 5 counted",
+      "seconds": 24,
+      "tx": "d8552868387afb14a8c553fb4c8fb4340e24c1c40006eb716a53fa4c823fa8c7"
+    },
+    {
+      "step": "St. Elm Hospital: price 2 of 5 counted",
+      "seconds": 24,
+      "tx": "5d3db772da5f7d914f6a1f853d072bed90a66a582fdf362bcd1abe44b17693b9"
+    },
+    {
+      "step": "St. Elm Hospital: price 3 of 5 counted",
+      "seconds": 24,
+      "tx": "2edbbc5f77564be376b9d4501c0d64a5e3f9990d63534bf00e13fc01fdb69403"
+    },
+    {
+      "step": "St. Elm Hospital: price 4 of 5 counted",
+      "seconds": 24,
+      "tx": "00cffe04fb188a3e8a2bcb8d590a1391fd8d45b6a170cb2cb71f5056ab2ee0e5"
+    },
+    {
+      "step": "St. Elm Hospital: price 5 of 5 counted",
+      "seconds": 23,
+      "tx": "ddabd430031577752772c0d77e2bcd498e6b154ec33b5601f7b2e86ac4261db0"
+    },
+    {
+      "step": "St. Elm Hospital: claim opened",
+      "seconds": 24,
+      "tx": "7ef85feb9e511561d08cd078e400cfabc06a0ede39b1d41073407f44f4452451"
+    },
+    {
+      "step": "St. Elm Hospital: person 1 joined the claim",
+      "seconds": 24,
+      "tx": "d608a6b4322421a9468a8d05cda8fc21a1c7312ddbf6ffbf41b67887b1109611"
+    },
+    {
+      "step": "St. Elm Hospital: person 2 joined the claim",
+      "seconds": 24,
+      "tx": "f112d1b4a7ec2c3b7334b1fb9f9e34d4e58a8da885b16e38e9b62d3373184e2f"
+    },
+    {
+      "step": "St. Elm Hospital: person 3 joined the claim",
+      "seconds": 24,
+      "tx": "81265f260f53679664fc8fbea6802192ec82a548895627f075adc33398a4e8e7"
+    },
+    {
+      "step": "St. Elm Hospital: someone who paid less can't join"
+    },
+    {
+      "step": "St. Elm Hospital: the chain shows 5 prices and a claim proven by 3 people"
+    }
+  ]
+}
