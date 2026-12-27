@@ -41,31 +41,16 @@ export function prepareSource(source) {
   return { clean, code };
 }
 
-// Names an import renames, put back to the name used where they are declared:
-// `import M prefix K_;` and `import { a as b } from M;`.
-function originalNames(code, declared) {
-  const prefixes = [...code.matchAll(/\bimport\b[^;]*\bprefix\s+([\w$]+)/g)].map((m) => m[1]);
-  const aliases = new Map([...code.matchAll(/\bimport\s*\{([^}]*)\}/g)]
-    .flatMap((m) => [...m[1].matchAll(/([\w$]+)\s+as\s+([\w$]+)/g)].map((a) => [a[2], a[1]])));
-  return (name) => {
-    if (declared.has(name)) return name;
-    const prefix = prefixes.find((p) => name.startsWith(p));
-    const short = prefix ? name.slice(prefix.length) : name;
-    const original = aliases.get(short) ?? aliases.get(name) ?? short;
-    return declared.has(original) ? original : name;
-  };
-}
-
-function tokenize(code) {
+export function tokenize(code) {
   const tokens = [];
   const re = /"[^"\n]*"|0x[0-9a-fA-F]+|\d[\d_]*|[A-Za-z_$][\w$]*|\.\.\.|\.\.|=>|==|!=|<=|>=|&&|\|\||\+=|-=|[^\s]/g;
   for (const m of code.matchAll(re)) tokens.push({ text: m[0], start: m.index, end: m.index + m[0].length });
   return tokens;
 }
 
-const isName = (text) => text !== undefined && /^[A-Za-z_$]/.test(text);
+export const isName = (text) => text !== undefined && /^[A-Za-z_$]/.test(text);
 
-class Parser {
+export class Parser {
   constructor(tokens, at = 0) {
     this.tokens = tokens;
     this.at = at;
@@ -340,100 +325,6 @@ class Parser {
   }
 }
 
-// Find every circuit (and the constructor) in the prepared source.
-export function findCircuits(code, declaredNames = []) {
-  const tokens = tokenize(code);
-  const original = originalNames(code, new Set([
-    ...declaredNames, ...[...code.matchAll(/\bcircuit\s+([\w$]+)/g)].map((m) => m[1]),
-  ]));
-  for (const token of tokens) if (isName(token.text)) token.text = original(token.text);
-  const exportedByList = new Set();
-  for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}/g)) {
-    for (const name of m[1].split(",")) exportedByList.add(name.trim());
-  }
-  const circuits = [];
-  let depth = 0;
-  for (let i = 0; i < tokens.length; i += 1) {
-    const { text } = tokens[i];
-    if (text === "{") depth += 1;
-    else if (text === "}") depth -= 1;
-    const isConstructor = text === "constructor" && tokens[i + 1]?.text === "(";
-    if (!isConstructor && !(text === "circuit" && isName(tokens[i + 1]?.text))) continue;
-    const name = isConstructor ? "constructor" : tokens[i + 1].text;
-    const marked = tokens[i - 1]?.text === "export" || (tokens[i - 1]?.text === "pure" && tokens[i - 2]?.text === "export");
-    let open = i;
-    while (open < tokens.length && tokens[open].text !== "(") open += 1;
-    for (let level = 0; open < tokens.length; open += 1) { // past the parameters
-      if (tokens[open].text === "(") level += 1;
-      else if (tokens[open].text === ")" && (level -= 1) === 0) break;
-    }
-    while (open < tokens.length && tokens[open].text !== "{" && tokens[open].text !== ";") open += 1;
-    if (tokens[open]?.text !== "{") continue; // a declaration without a body
-    let close = open;
-    for (let level = 0; close < tokens.length; close += 1) {
-      if (tokens[close].text === "{") level += 1;
-      else if (tokens[close].text === "}" && (level -= 1) === 0) break;
-    }
-    const circuit = {
-      name,
-      // Only a top-level export is callable from outside the contract.
-      exported: depth === 0 && (marked || exportedByList.has(name)),
-      pure: tokens[i - 1]?.text === "pure",
-      start: tokens[open].start,
-      end: tokens[Math.min(close, tokens.length - 1)].end,
-      params: null,
-      block: null,
-    };
-    try {
-      const parser = new Parser(tokens, i + (isConstructor ? 1 : 2));
-      if (parser.peek() === "<") parser.typeArguments();
-      circuit.params = parser.parameters();
-      if (parser.accept(":")) parser.type();
-      circuit.block = parser.block();
-    } catch {
-      circuit.params = null; // reported as not followed
-    }
-    circuits.push(circuit);
-    i = close;
-  }
-  return circuits;
-}
-
-// The types the source declares: structs, enums, aliases and what each witness
-// returns. A generic or unreadable declaration is left out, so it is unknown.
-export function findTypes(code) {
-  const tokens = tokenize(code);
-  const types = { named: new Map(), witnesses: new Map() };
-  for (let i = 0; i < tokens.length; i += 1) {
-    const { text } = tokens[i];
-    if (!["struct", "enum", "type", "witness"].includes(text) || !isName(tokens[i + 1]?.text)) continue;
-    const parser = new Parser(tokens, i + 1);
-    try {
-      const name = parser.name();
-      if (text === "witness") {
-        parser.parameters();
-        parser.expect(":");
-        types.witnesses.set(name, parser.type());
-      } else if (text === "enum") types.named.set(name, { name: "Boolean", args: [] });
-      else if (text === "type") {
-        parser.expect("=");
-        types.named.set(name, parser.type());
-      } else {
-        const fields = [];
-        parser.expect("{");
-        while (!parser.accept("}")) {
-          const field = parser.name();
-          parser.expect(":");
-          fields.push([field, parser.type()]);
-          if (parser.peek() !== "}" && !parser.accept(";")) parser.expect(",");
-        }
-        types.named.set(name, { fields });
-      }
-    } catch { /* unknown */ }
-  }
-  return types;
-}
-
 // Whether a value of this type could be a random secret. Booleans, enums,
 // short Bytes and numbers up to Uint<128>, the size of a token amount, are
 // taken as guessable. Anything unknown is given the benefit of the doubt.
@@ -507,15 +398,15 @@ function boundNames(pattern, named, type = pattern.type) {
   return pattern.entries.flatMap(([key, inner]) => boundNames(inner, named, typeOf(key)));
 }
 
-// Walk every circuit and report where private values end up. `onSink` gets
+// Walk every circuit and report where private values end up. `program` comes
+// from readProgram(). `onSink` gets
 // { kind, circuit, root, witness, sure, guess, node, field } and `onAssert`
 // gets (circuit, private values). The result lists the inputs that were followed:
 // what callers hand to an exported circuit, or the deployer to the
 // constructor. The compiler treats those as private until disclosed. Pure
 // circuits are left out, because they cannot touch the ledger.
-export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSink, onAssert }) {
-  const witnessNames = new Set(witnesses);
-  const ledger = new Set([...ledgerFields, "kernel"]);
+export function followWitnesses({ program, onSink, onAssert }) {
+  const { circuits, types, resolve } = program;
   const stack = [];
   let steps = 0;
 
@@ -529,7 +420,17 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
   const ledgerRoot = (node, env) => {
     let at = node;
     while (at.kind === "member" || at.kind === "method") at = at.object;
-    return at.kind === "name" && ledger.has(at.name) && !env.has(at.name) ? at.name : null;
+    if (at.kind !== "name" || env.has(at.name)) return null;
+    const { decls, std } = resolve(stack.at(-1).scope, at.name);
+    return decls.find((d) => d.kind === "ledger")?.id ?? ((std ?? at.name) === "kernel" ? "kernel" : null);
+  };
+
+  // Code in a file that was not given can publish whatever it is handed.
+  const sinkUnseen = (value, node) => sink("unseen", { ...NOTHING, unsure: obscure(value).unsure }, node);
+  const isUnseen = (node, env) => {
+    let at = node;
+    while (at.kind === "member" || at.kind === "method") at = at.object;
+    return at.kind === "name" && !env.has(at.name) && resolve(stack.at(-1).scope, at.name).unseen;
   };
 
   function runBody(block, env) {
@@ -552,16 +453,22 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
   }
 
   function call(node, env) {
-    const { name } = node;
-    const candidates = circuits.filter((c) => c.name === name && name !== "constructor");
+    const { decls, std, unseen } = resolve(stack.at(-1).scope, node.name);
+    const name = std ?? node.name;
+    const candidates = decls.filter((d) => d.kind === "circuit").map((d) => d.circuit);
     if ((name === "map" || name === "fold") && candidates.length === 0 && node.args.length > 1) {
       const [step, ...rest] = node.args;
       const values = rest.map((a) => evaluate(a, env));
       const all = join(values);
       let targets = [];
       if (step.kind === "arrow") targets = [{ ...step, env }];
-      else if (step.kind === "name") targets = circuits.filter((c) => c.name === step.name);
-      if (targets.length === 0) return obscure(all);
+      else if (step.kind === "name") {
+        targets = resolve(stack.at(-1).scope, step.name).decls.filter((d) => d.kind === "circuit").map((d) => d.circuit);
+      }
+      if (targets.length === 0) {
+        if (step.kind === "name" && isUnseen(step, env)) sinkUnseen(all, node);
+        return obscure(all);
+      }
       const elements = values.map((v) => ({ ...v, parts: null }));
       if (name === "map") return join(targets.map((t) => apply(t, elements)));
       // Fold: run once from the starting value, then again with whatever
@@ -580,7 +487,11 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
       for (const circuit of new Set(stack)) onAssert(circuit, values[0]?.deps ?? new Set());
       return NOTHING;
     }
-    if (witnessNames.has(name)) return privateValue(name, types.witnesses.get(name), types.named);
+    const witness = decls.find((d) => d.kind === "witness");
+    if (witness) {
+      node.witness = witness.id;
+      return privateValue(witness.id, types.witnesses.get(witness.id), types.named);
+    }
     if (candidates.length > 0) {
       const fitting = candidates.filter((c) => c.params?.length === values.length);
       const results = (fitting.length > 0 ? fitting : candidates).map((c) => apply(c, values));
@@ -589,6 +500,7 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
     if (HIDING.has(name)) return hash(all);
     if (BLENDING.has(name)) return obscure(blend(values));
     if (CARRYING.has(name)) return all;
+    if (unseen) sinkUnseen(all, node);
     return obscure(all);
   }
 
@@ -613,7 +525,10 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
         const values = node.args.map((a) => evaluate(a, env));
         const object = evaluate(node.object, env);
         const field = ledgerRoot(node, env);
-        if (!field) return obscure(join([object, ...values]));
+        if (!field) {
+          if (isUnseen(node, env)) sinkUnseen(join(values), node);
+          return obscure(join([object, ...values]));
+        }
         for (const value of values) sink("ledger", value, node, field);
         return conceal(join([object, ...values]));
       }
@@ -669,7 +584,7 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
   for (const circuit of circuits) {
     if (!circuit.params) { unread.push(circuit); continue; }
     const env = new Map();
-    const callable = circuit.name === "constructor" || (circuit.exported && !circuit.pure);
+    const callable = circuit.exported && !circuit.pure;
     for (const [name, type] of circuit.params.flatMap((p) => boundNames(p, types.named))) {
       if (!callable) { env.set(name, NOTHING); continue; }
       const input = { circuit, name };
@@ -680,7 +595,7 @@ export function followWitnesses({ circuits, witnesses, ledgerFields, types, onSi
     stack.push(circuit);
     try {
       const result = runBody(circuit.block, env);
-      if (circuit.exported) sink("return", result, circuit.block);
+      if (circuit.exported && circuit.name !== "constructor") sink("return", result, circuit.block);
     } catch {
       unread.push(circuit);
     }

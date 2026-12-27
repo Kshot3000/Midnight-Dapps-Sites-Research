@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { auditContract } from "../src/auditor.mjs";
-import { CLEAN_SAMPLE, LEAKY_SAMPLE } from "../src/samples.mjs";
+import { CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE } from "../src/samples.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -24,6 +24,14 @@ test("the leaky sample trips all three warning shapes", () => {
   assert.deepEqual(kinds, ["guessable-hash", "possible-raw-witness-to-ledger", "witness-disclosed"]);
   assert.deepEqual(r.keepPrivate, []);
   assert.deepEqual(r.inputs, [{ circuit: "unlock", name: "password", status: "public" }]);
+});
+
+test("the two-file sample leaks only through the file it imports", () => {
+  const { name, source, files } = TWO_FILE_SAMPLE;
+  const r = auditContract(source, name, { files });
+  assert.deepEqual(r.warnings.map((w) => `${w.kind}:${w.circuit}`), ["witness-disclosed:SampleRoster.leave"]);
+  assert.deepEqual(r.filesRead, ["SampleRoster.compact"]);
+  assert.deepEqual(r.unseenImports, []);
 });
 
 test("the page carries the exact attribution footer", async () => {
@@ -53,6 +61,6 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=4"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=4"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=5"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=5"/);
 });

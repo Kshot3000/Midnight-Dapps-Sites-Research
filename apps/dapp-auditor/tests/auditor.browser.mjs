@@ -5,6 +5,7 @@ import { extname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { TWO_FILE_SAMPLE } from "../src/samples.mjs";
 
 // Static-file browser check for the auditor UI: serves apps/dapp-auditor/
 // with a plain node http server (the app has no build step) and drives
@@ -83,4 +84,41 @@ test("an empty paste is an inline error, not a crash", async (t) => {
   const page = await openAuditor(t);
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText(/Nothing to audit yet/).waitFor({ state: "visible" });
+});
+
+test("the two-file sample names the leak in the imported file, and the missing file once it is removed", async (t) => {
+  const page = await openAuditor(t);
+  await page.getByRole("button", { name: "Load the two-file sample" }).click();
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText("Imported files read too: SampleRoster.compact").waitFor({ state: "visible" });
+  assert.match(await page.locator("#warning-list").textContent(), /memberCode\(\) reaches disclose\(code\) in circuit SampleRoster\.leave/);
+  await page.getByRole("button", { name: "Remove all" }).click();
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText(/imports \.\/SampleRoster, which you have not added/).waitFor({ state: "visible" });
+  assert.equal(await page.locator("#files-read").isVisible(), false);
+  assert.doesNotMatch(await page.locator("#private-list").textContent(), /memberCode/);
+});
+
+test("chosen files open the contract among them, and pasted text is never replaced", async (t) => {
+  const page = await openAuditor(t);
+  const upload = (name, source) => ({ name, mimeType: "text/plain", buffer: Buffer.from(source) });
+  const { source, files } = TWO_FILE_SAMPLE;
+  const chosen = [upload("club.compact", source), upload("SampleRoster.compact", files[0].source), upload("notes.txt", "x")];
+  await page.locator("#file-input").setInputFiles(chosen);
+  await page.getByText("2 files added.").waitFor({ state: "visible" });
+  assert.equal(await page.getByLabel("Compact contract source").inputValue(), source);
+  assert.equal(await page.getByLabel("Contract to audit").inputValue(), "club.compact");
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText("Imported files read too: SampleRoster.compact").waitFor({ state: "visible" });
+
+  await page.getByRole("button", { name: "Remove all" }).click();
+  await page.getByLabel("Compact contract source").fill("export ledger mine: Field;");
+  await page.locator("#file-input").setInputFiles(chosen);
+  await page.getByText("2 files added.").waitFor({ state: "visible" });
+  assert.equal(await page.getByLabel("Compact contract source").inputValue(), "export ledger mine: Field;");
+  assert.equal(await page.getByLabel("Contract to audit").inputValue(), "");
+  await page.getByLabel("Contract to audit").selectOption("club.compact");
+  assert.equal(await page.getByLabel("Compact contract source").inputValue(), source);
+  await page.locator("#file-input").setInputFiles([upload("notes.txt", "x")]);
+  await page.getByText("No .compact files found there.").waitFor({ state: "visible" });
 });

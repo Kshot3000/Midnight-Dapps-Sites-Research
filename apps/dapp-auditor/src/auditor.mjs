@@ -27,7 +27,8 @@
 // listed as private. Treat a clean report as "no leak of the checked
 // shapes was found in the source", never as a security proof.
 
-import { findCircuits, findTypes, followWitnesses, prepareSource } from "./flow.mjs";
+import { followWitnesses } from "./flow.mjs";
+import { readProgram } from "./program.mjs";
 
 const oneLine = (text) => text.replace(/\s+/g, " ").trim();
 const shorten = (text) => (text.length > 90 ? `${text.slice(0, 87)}...` : text);
@@ -61,7 +62,7 @@ function describe(leak, clean) {
   }
   if (kind === "disclose") {
     const [arg] = node.args;
-    if (node.args.length === 1 && arg.kind === "call" && arg.name === witness) {
+    if (node.args.length === 1 && arg.kind === "call" && arg.witness === witness) {
       return `Witness ${witness}() is the whole argument of a disclose() call in circuit ${circuit.name} — the raw private value itself can become public.`;
     }
     const shown = shorten(oneLine(clean.slice(node.start, node.end)));
@@ -79,22 +80,15 @@ const KINDS = {
   return: "witness-returned",
 };
 
-export function auditContract(source, name = "contract") {
+// `files` holds the other files the contract may import, as { path, source }.
+// Only the ones it really imports are read. `path` is where the contract
+// itself sits among them, so that "../utils/Math" finds the right one.
+export function auditContract(source, name = "contract", { files = [], path = "" } = {}) {
   if (typeof source !== "string" || source.trim() === "") {
     throw new Error("Contract source must be a non-empty string");
   }
-  const { clean, code } = prepareSource(source);
-  const ledgerFields = unique([...code.matchAll(/\bledger\s+([\w$]+)\s*:/g)].map((m) => m[1]));
-  const witnesses = unique([...code.matchAll(/\bwitness\s+([\w$]+)\s*[(<]/g)].map((m) => m[1]));
-  const circuits = findCircuits(code, [...witnesses, ...ledgerFields]);
-
-  // Imported files that are not part of the pasted source.
-  const modules = new Set([...code.matchAll(/\bmodule\s+([\w$]+)/g)].map((m) => m[1]));
-  const unseenImports = unique([...code.matchAll(/^\s*(?:import|include)\b[^;]*/gm)].flatMap((m) => {
-    const text = clean.slice(m.index, m.index + m[0].length);
-    const target = text.match(/"([^"]*)"/)?.[1] ?? text.match(/(?:\bfrom|\bimport)\s+([\w$]+)/)?.[1];
-    return !target || target === "CompactStandardLibrary" || target === "std" || modules.has(target) ? [] : [target];
-  }));
+  const program = readProgram(source, { files, path });
+  const { clean, code, circuits, witnesses, ledgerFields, unseenImports, filesRead } = program;
 
   const warnings = [];
   const seen = new Set();
@@ -110,10 +104,7 @@ export function auditContract(source, name = "contract") {
   const unclearInputs = new Set();
   const guessableInputs = new Set();
   const { unread, inputs: followed } = followWitnesses({
-    circuits,
-    witnesses,
-    ledgerFields,
-    types: findTypes(code),
+    program,
     onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
     onSink: (leak) => {
       const { circuit, witness } = leak;
@@ -133,7 +124,7 @@ export function auditContract(source, name = "contract") {
       }
     },
   });
-  const mentions = (circuit, w) => new RegExp(`(?<![\\w$])${w.replaceAll("$", "\\$")}\\s*[(<]`).test(code.slice(circuit.start, circuit.end));
+  const mentions = (circuit, w) => circuit.uses.has(w);
   for (const circuit of unread) {
     for (const w of witnesses.filter((x) => mentions(circuit, x))) {
       warn("not-followed", circuit.name, w,
@@ -170,6 +161,7 @@ export function auditContract(source, name = "contract") {
     inputs,
     unreadCircuits: unread.map((c) => c.name),
     unseenImports,
+    filesRead,
     circuits: details,
     warnings,
   };
@@ -220,7 +212,7 @@ export function reportLines(report) {
         .map((c) => `[not-followed] Circuit ${c} could not be read in full — check it by hand.`),
       ...inputsThat("not-followed").filter((i) => !unreadCircuits.includes(i.circuit))
         .map((i) => `[not-followed] ${inputLabel(i)}: it goes through code this read cannot see before it can become public. Check that code by hand.`),
-      ...unseenImports.map((i) => `[not-followed] This source imports ${i}, which is not part of what you pasted — anything in it is not covered here.`),
+      ...unseenImports.map((i) => `[not-followed] This source imports ${i}, which you have not added — anything in it is not covered here.`),
     ], `None of the checked leak shapes was found for witnesses: no witness value was seen reaching disclose(), the ledger or a returned result without a hash, commitment or comparison, or in a hash that is easy to guess. ${inputsThat("public").length > 0 ? "Circuit inputs do become public: check the ones listed under It SHARES. " : ""}This is not a security proof.`),
   };
 }
@@ -231,6 +223,7 @@ export function formatReport(report) {
   return [
     `# What does this dApp see? — ${report.name}`,
     "",
+    ...(report.filesRead.length > 0 ? [`Imported files read too: ${report.filesRead.join(", ")}.`, ""] : []),
     "Static heuristic read of the Compact source. It does not compile or run the contract and is not a security proof.",
     "",
     ...section("It SHARES (public on the ledger)", lines.share),

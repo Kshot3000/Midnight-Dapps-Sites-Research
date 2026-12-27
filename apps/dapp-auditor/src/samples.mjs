@@ -1,9 +1,10 @@
-// Built-in sample contracts for the auditor UI. Both are small,
+// Built-in sample contracts for the auditor UI. All are small,
 // synthetic, and written for this tool: the clean one keeps its
 // credential secret private and compiles with Compact 0.36.1; the leaky
 // one is a broken draft on purpose. Its reveal circuit is refused by the
 // compiler, while revealThroughCopy, unlock and recordAge compile and still
-// give a secret away. Neither is a shipped contract.
+// give a secret away. Neither is a shipped contract. The two-file one is not
+// either: it compiles, and its leak is in the file it imports.
 
 export const CLEAN_SAMPLE = {
   name: "sample-credential.compact",
@@ -72,4 +73,45 @@ export circuit recordAge(): [] {
 `,
 };
 
-export const SAMPLES = [CLEAN_SAMPLE, LEAKY_SAMPLE];
+export const TWO_FILE_SAMPLE = {
+  name: "sample-club.compact",
+  source: `pragma language_version 0.28;
+import CompactStandardLibrary;
+import "./SampleRoster" prefix Roster_;
+
+witness memberCode(): Bytes<32>;
+
+export circuit join(): [] {
+  Roster_join(memberCode());
+}
+
+export circuit leave(): [] {
+  Roster_leave(memberCode());
+}
+`,
+  files: [{
+    path: "SampleRoster.compact",
+    source: `module SampleRoster {
+  import CompactStandardLibrary;
+
+  export ledger members: Set<Bytes<32>>;
+  export ledger lastLeft: Bytes<32>;
+
+  circuit entryOf(code: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "sample:member"), code]);
+  }
+
+  export circuit join(code: Bytes<32>): [] {
+    members.insert(disclose(entryOf(code)));
+  }
+
+  export circuit leave(code: Bytes<32>): [] {
+    members.remove(disclose(entryOf(code)));
+    lastLeft = disclose(code);
+  }
+}
+`,
+  }],
+};
+
+export const SAMPLES = [CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE];

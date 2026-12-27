@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
   <title>What Does This dApp See? · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./auditor.css?v=4">
-  <script defer type="module" src="./auditor-ui.js?v=4"></script>
+  <link rel="stylesheet" href="./auditor.css?v=5">
+  <script defer type="module" src="./auditor-ui.js?v=5"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -46,7 +46,7 @@
         <form class="form-card" id="auditor-form" novalidate>
           <div class="section-intro">
             <h2 id="auditor-title">Audit a contract</h2>
-            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample is a broken draft that gives its secrets away on purpose.</p>
+            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample is a broken draft that gives its secrets away on purpose; the two-file sample leaks through a file it imports.</p>
           </div>
 
           <div class="field">
@@ -60,10 +60,29 @@
             <p class="hint" id="source-hint">The source never leaves this page — the analysis is plain JavaScript running locally.</p>
           </div>
 
+          <div class="field files" role="group" aria-labelledby="files-label" aria-describedby="files-hint">
+            <p class="files-label" id="files-label">Files it imports</p>
+            <p class="hint" id="files-hint">If the contract imports other files, such as a token library, add them so private values can be followed there too. You can also choose the contract itself this way. Only the files it imports are read, and none of them leaves this page.</p>
+            <div class="files-actions">
+              <button type="button" class="button button-quiet" id="add-files">Add files</button>
+              <button type="button" class="button button-quiet" id="add-folder">Add a folder</button>
+              <button type="button" class="button button-quiet" id="clear-files" hidden>Remove all</button>
+            </div>
+            <input type="file" id="file-input" accept=".compact" multiple hidden>
+            <input type="file" id="folder-input" webkitdirectory hidden>
+            <p class="files-status" id="files-status" role="status"></p>
+            <ul class="files-list" id="files-list" aria-labelledby="files-label" tabindex="0" hidden></ul>
+            <div id="contract-choice" hidden>
+              <label for="contract-pick">Contract to audit</label>
+              <select id="contract-pick"></select>
+            </div>
+          </div>
+
           <div class="form-actions">
             <button type="submit" class="button button-primary">Audit this contract</button>
             <button type="button" class="button button-quiet" id="load-clean">Load the credential sample</button>
             <button type="button" class="button button-quiet" id="load-leaky">Load the leaky sample</button>
+            <button type="button" class="button button-quiet" id="load-two-file">Load the two-file sample</button>
           </div>
           <p class="form-error" id="form-error" role="alert" hidden></p>
         </form>
@@ -73,6 +92,7 @@
           <p class="results-empty" id="results-empty">No audit yet. Paste a contract — or load a sample — and run the auditor.</p>
           <div id="results" hidden>
             <p class="results-for">Report for <strong id="report-name"></strong></p>
+            <p class="results-for" id="files-read" hidden></p>
             <p class="verdict" id="verdict"></p>
 
             <h3>Warnings</h3>
@@ -103,7 +123,7 @@
           <li><strong>KEEP PRIVATE</strong> — witnesses whose value was followed through variables, structs, arithmetic and helper circuits without reaching <code>disclose()</code>, the ledger or a returned result unprotected, and circuit inputs not seen reaching <code>disclose()</code> or the ledger that way.</li>
           <li><strong>Warnings</strong> — a private value reaching <code>disclose()</code>, the ledger or a returned result with no hash, commitment or comparison on the way. Some contracts publish a value on purpose, such as a winning price, so check whether each one is meant.</li>
           <li><strong>Guessable hashes</strong> — a hash hides a value only if nobody can guess it. An age, an amount or a vote hashed with nothing secret and random beside it is a warning, because anyone can hash every likely value and see which one matches.</li>
-          <li><strong>Not followed</strong> — code this read cannot see or read, such as an imported file. Private values that pass through it are never listed as private.</li>
+          <li><strong>Not followed</strong> — code this read cannot see or read, such as an imported file you have not added. Private values that pass through it are never listed as private.</li>
           <li><strong>Still your job</strong> — the guessing check goes by type. It cannot tell that a <code>Bytes</code> value holds something easy to guess, such as a name or a short password, or that a salt is published or used twice. Yes/no answers also give a little away each time.</li>
         </ul>
         <p class="how-note">A clean report is <strong>not a security proof</strong>. It means none of the checked leak shapes was found in the source — nothing more.</p>

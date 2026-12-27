@@ -94,6 +94,20 @@ a:hover { color: var(--accent-strong); }
 }
 .field textarea { font-family: var(--mono); font-size: .86rem; line-height: 1.45; resize: vertical; }
 .hint { color: var(--quiet); font-size: .88rem; margin-top: .35rem; }
+.field select {
+  width: 100%; font: inherit; background: var(--panel-raised); color: var(--text);
+  border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .75rem;
+}
+.files-label { font-weight: 600; }
+.files-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; }
+.files-status { color: var(--muted); margin-top: .6rem; font-size: .92rem; }
+.files-status:empty { display: none; }
+.files-list {
+  max-height: 9rem; overflow-y: auto; margin-top: .4rem; padding: .5rem .75rem; list-style: none;
+  border: 1px solid var(--line); border-radius: .6rem; color: var(--muted);
+  font-family: var(--mono); font-size: .84rem; overflow-wrap: anywhere;
+}
+#contract-choice { margin-top: .8rem; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
 .button {
   border-radius: .6rem; padding: .6rem 1.1rem;

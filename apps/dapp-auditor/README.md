@@ -36,13 +36,29 @@ commitment or comparison on the way:
   random salt of that type gives a false alarm: use `Bytes<32>` or
   `Field`, as `persistentCommit` and `transientCommit` do.
 - `not-followed` — it goes through code the auditor cannot see (such as
-  an imported file) or cannot read. Those witnesses are never listed as
-  private.
+  an imported file you have not added) or cannot read. Those witnesses are
+  never listed as private.
 
 A warning is not always a mistake: Silent Gavel publishes its winning
 price by design, and the auditor reports it. It also puts opened bids on
 the ledger encrypted. The auditor cannot tell encryption from a plain
 disclosure, so it warns about that too.
+
+## Contracts in several files
+
+Many contracts import a library, such as OpenZeppelin's Compact contracts.
+Add those files, or a whole folder, and private values are followed into
+them. `import` (with `prefix`, chosen names and `as`), `export { ... }` and
+`include` are understood, and a name used in two files is shown with its
+module in front, such as `Token.mint`. Only files the contract really
+imports are read, and the report lists them.
+
+An import is matched by its path from the importing file. If no file is
+there, the only added file with that name is used, so check the list in the
+report. If two have that name, neither is read and the import is reported as
+missing. An imported file must hold exactly one module, as Compact requires.
+
+From code: `auditContract(source, name, { files: [{ path, source }], path })`.
 
 ## Honesty boundary — read this first
 
@@ -61,7 +77,9 @@ involved in any way.
 
 **Slice 1 (CLAUDE-AUDIT-1)** — `src/auditor.mjs` is the analyser
 (`auditContract(source, name)` → report object; `formatReport(report)`
-→ the three-bucket markdown). `src/flow.mjs` parses the circuits and
+→ the three-bucket markdown). `src/program.mjs` reads the contract with the files
+it imports and works out what each name means (AUDIT-FILES-1).
+`src/flow.mjs` parses the circuits and
 follows each witness value (AUDIT-FLOW-1) and circuit input
 (AUDIT-INPUTS-1) through them, and which hashes can be guessed
 (AUDIT-GUESS-1).
@@ -72,12 +90,13 @@ with the exact warnings expected for each.
 **Slice 2 (CLAUDE-AUDIT-2)** — the paste-in web UI: `index.html` +
 `auditor.css` + `auditor-ui.js`, a static page with no build step. It
 imports the same `src/auditor.mjs` the node tests exercise, so the page
-and the tests can never drift apart. Two built-in samples
+and the tests can never drift apart. Three built-in samples
 (`src/samples.mjs`) load with one click: a credential contract that
-keeps its secrets private and compiles with Compact 0.36.1, and a leaky
+keeps its secrets private and compiles with Compact 0.36.1, a leaky
 draft that gives secrets away four ways (the compiler refuses one of
 them and accepts the other three, among them a password passed in as a
-circuit input and an age hashed with no salt).
+circuit input and an age hashed with no salt), and a contract that
+compiles but leaks through a file it imports.
 Everything runs locally in the browser — the page makes no network
 requests beyond its own static files, and report items are rendered
 with `textContent` only, so pasted source cannot inject markup.
