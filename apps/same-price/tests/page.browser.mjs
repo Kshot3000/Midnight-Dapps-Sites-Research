@@ -106,6 +106,16 @@ test("it fits a phone, also with large steps finished", async (t) => {
   await shoot(page, "phone");
 });
 
+test("shared links get a picture", async (t) => {
+  const { page } = await open(t);
+  const address = await page.locator('meta[property="og:image"]').getAttribute("content");
+  const size = await page.evaluate(async (name) => {
+    const image = await createImageBitmap(await (await fetch(name)).blob());
+    return [image.width, image.height];
+  }, address.split("/").at(-1));
+  assert.deepEqual(size, [1200, 630]);
+});
+
 test("a contract that isn't there is reported", async () => {
   await assert.rejects(readContract("00".repeat(32), async () => Response.json({ data: { contract: null } })), /no contract/);
 });
