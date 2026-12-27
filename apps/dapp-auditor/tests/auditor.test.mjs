@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { auditContract, formatReport, headline } from "../src/auditor.mjs";
+import { findContracts } from "../src/program.mjs";
 
 const LEAKY = `
 pragma language_version 0.28;
@@ -151,7 +152,7 @@ test("code the auditor cannot see or read is said so, and its witnesses are not 
   assert.match(formatReport(audit("@")), /Circuit c could not be read in full/);
   const imported = auditContract(`import CompactStandardLibrary;\nimport "./keys/Secrets" prefix K_;\n${HEADER}`);
   assert.deepEqual(imported.unseenImports, ["./keys/Secrets"]);
-  assert.match(formatReport(imported), /imports \.\/keys\/Secrets, which is not part of what you pasted/);
+  assert.match(formatReport(imported), /imports \.\/keys\/Secrets, which you have not added/);
   for (const r of [unseen, unread, imported]) assert.match(headline(r), /need a check by hand/);
 });
 
@@ -304,3 +305,78 @@ for (const [path, secrets, expected] of [
     for (const secret of secrets) assert.ok(r.keepPrivate.includes(secret), `${secret} should be private`);
   });
 }
+
+// --- Contracts split over several files ---
+
+const PRAGMA = "import CompactStandardLibrary;\n";
+const SECRET = "witness secret(): Bytes<32>;\n";
+const file = (path, body) => ({ path, source: `module ${path.split("/").at(-1).replace(".compact", "")} {\nimport CompactStandardLibrary;\n${body}\n}` });
+const PUBLISHES = "export ledger seen: Bytes<32>;\nexport circuit put(x: Bytes<32>): [] { seen = disclose(x); }";
+const statuses = (r) => r.inputs.map((i) => `${i.circuit}.${i.name}:${i.status}`);
+
+test("a private value handed to an imported file that was not added is never called private", () => {
+  for (const use of ["K_put(secret());", "K_seen.insert(secret());", "map(K_put, [secret()]);"]) {
+    const r = auditContract(`${PRAGMA}import "./Keys" prefix K_;\n${SECRET}export circuit c(): [] { ${use} }`);
+    assert.deepEqual(found(r), ["not-followed:secret:c"], use);
+    assert.deepEqual(r.keepPrivate, [], use);
+  }
+  const input = auditContract(`${PRAGMA}import "./Keys" prefix K_;\nexport circuit c(x: Bytes<32>): [] { K_put(x); }`);
+  assert.deepEqual(statuses(input), ["c.x:not-followed"]);
+  // A value that was hashed first is fine.
+  const hashed = auditContract(`${PRAGMA}import "./Keys" prefix K_;\n${SECRET}export circuit c(): [] { K_put(disclose(persistentHash<Bytes<32>>(secret()))); }`);
+  assert.deepEqual(hashed.warnings, []);
+});
+
+test("a private value is followed into the imported file once it is added", () => {
+  const source = `${PRAGMA}import "./Keys" prefix K_;\n${SECRET}export circuit c(): [] { K_put(secret()); }`;
+  const r = auditContract(source, "c", { files: [file("Keys.compact", PUBLISHES), file("Unused.compact", PUBLISHES)] });
+  assert.deepEqual(found(r), ["witness-disclosed:secret:put"]);
+  assert.deepEqual(r.filesRead, ["Keys.compact"]);
+  assert.deepEqual(r.unseenImports, []);
+  assert.deepEqual(r.share.ledgerFields, ["seen"]);
+  assert.match(formatReport(r), /Imported files read too: Keys\.compact/);
+});
+
+test("the same name in two files is kept apart", () => {
+  const wrapper = (body) => auditContract(`${PRAGMA}import "./A" prefix A_;\nimport "./B" prefix B_;\nexport circuit put(x: Bytes<32>): [] { ${body} }`, "c", {
+    files: [file("A.compact", PUBLISHES), file("B.compact", "export circuit put(x: Bytes<32>): [] { assert(x == x, \"\"); }")],
+  });
+  assert.deepEqual(statuses(wrapper("A_put(x);")), ["put.x:public"]);
+  assert.deepEqual(statuses(wrapper("B_put(x);")), ["put.x:private"]);
+});
+
+test("imports are found by folder, and the wrong one of two same-named files is never guessed", () => {
+  const files = [file("lib/a/Keys.compact", PUBLISHES), file("lib/b/Keys.compact", "export circuit put(x: Bytes<32>): [] { }")];
+  const status = (target, path) => auditContract(`${PRAGMA}import "${target}" prefix K_;\nexport circuit c(x: Bytes<32>): [] { K_put(x); }`, "c", { files, path });
+  assert.deepEqual(statuses(status("../lib/a/Keys", "app/main.compact")), ["c.x:public"]);
+  assert.deepEqual(statuses(status("../lib/b/Keys", "app/main.compact")), ["c.x:private"]);
+  const unsure = status("./Keys", "app/main.compact");
+  assert.deepEqual(statuses(unsure), ["c.x:not-followed"]);
+  assert.deepEqual(unsure.unseenImports, ["./Keys"]);
+});
+
+test("re-exports, chosen names, include files and circular imports are followed", () => {
+  const files = [
+    file("Outer.compact", 'import { put as store } from "./Inner";\nexport { store };'),
+    file("Inner.compact", `import "./Outer" prefix O_;\n${PUBLISHES}`),
+    { path: "shared.compact", source: `${SECRET}/* an unclosed comment ends with its file` },
+  ];
+  const r = auditContract(`${PRAGMA}include "shared";\nimport Outer;\nexport { store };\nexport circuit c(): [] { store(secret()); }`, "c", { files });
+  assert.deepEqual(found(r), ["witness-disclosed:secret:put"]);
+  assert.deepEqual(statuses(r), ["put.x:public"]);
+  assert.deepEqual(r.filesRead, ["shared.compact", "Outer.compact", "Inner.compact"]);
+  assert.deepEqual(auditContract('include "gone";').unseenImports, ["gone"]);
+});
+
+test("an imported file's own types decide what can be guessed", () => {
+  const typed = (type) => file("Ages.compact", `struct Entry { value: ${type}; }\nwitness entry(): Entry;\nexport ledger seen: Bytes<32>;\nexport circuit put(): [] { seen = disclose(persistentHash<Entry>(entry())); }`);
+  // The contract has a type with the same name that is not guessable.
+  const source = `${PRAGMA}import Ages;\nstruct Entry { value: Bytes<32>; }\nexport { put };`;
+  assert.deepEqual(found(auditContract(source, "c", { files: [typed("Uint<8>")] })), ["guessable-hash:entry:put"]);
+  assert.deepEqual(found(auditContract(source, "c", { files: [typed("Bytes<32>")] })), []);
+});
+
+test("files that can be audited by themselves are told from files made to be imported", () => {
+  const contract = { path: "main.compact", source: `${PRAGMA}export circuit c(): [] { }` };
+  assert.deepEqual(findContracts([file("Keys.compact", PUBLISHES), contract, { path: "empty.compact", source: "" }]), [contract]);
+});
