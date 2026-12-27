@@ -36,9 +36,11 @@ export circuit receiveTokens(amount: Uint<128>): [] {
 
 Privacy contract: private: nothing (this is the public path) · proven publicly: color, amount, destination, and that both sides matched · on the public ledger: the transfer event. Auctions use this for public bid amounts and winner payouts (silent-auction); use C5/C8 instead when the *amount* must stay private.
 
-Documented leaks/traps: unshielded balances are indexable — anyone can track every holder of a color over time, which is exactly why silent-auction documents its model as "bidders are aware of each other's bids and the current highest bid" (silent-auction.compact:3–4). For private-amount flows see C5 (receive shielded) and C8 (send shielded).
+Documented leaks/traps: unshielded balances are indexable — anyone can track every holder of a color over time, which is exactly why silent-auction documents its model as "bidders are aware of each other's bids and the current highest bid" (silent-auction.compact:3–4). For private-amount flows see C5 (receive shielded) and C8 (send shielded). WARNING: this core has no access check, so anyone can call its `sendToUser` and pay the contract's tokens to themselves. Before holding real value, require a secret-derived key first (B7) or fix the destination at deploy (C4).
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T06:17:24Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): added the missing-access-check warning. The code is unchanged.
 
 ---
 

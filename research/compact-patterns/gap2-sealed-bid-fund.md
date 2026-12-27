@@ -23,8 +23,8 @@ import CompactStandardLibrary;
 // NIGHT: the winner pays the bid, the organizer receives bid + stake.
 // Claimed privacy boundary: the bid amount stays private until reveal;
 // before then the chain shows only that a bid >= minimum exists (E3) and
-// nothing about the reserve. Compile-gated only (wave-1 bar); no runtime
-// test.
+// nothing about the reserve. Run up to the reveal
+// in a local simulator only; never deployed.
 export sealed ledger organizer: Bytes<32>;
 export sealed ledger reserveCommit: Bytes<32>;
 export sealed ledger minimumBid: Uint<64>;
@@ -33,6 +33,7 @@ export enum Phase { STAKING, BIDDING, RESERVE_REVEALED, SETTLED }
 export ledger phase: Phase;
 export ledger bidCommit: Bytes<32>;
 export ledger bidderKey: Bytes<32>;
+export ledger hasBid: Boolean;
 export ledger revealedBid: Uint<64>;
 export ledger publicReserve: Uint<64>;
 export ledger organizerAddress: UserAddress;
@@ -52,13 +53,16 @@ circuit bidderKeyOf(sk: Bytes<32>): Bytes<32> {
   return persistentHash<Vector<2, Bytes<32>>>([pad(32, "gap2:bidder:"), sk]);
 }
 
-circuit bidSalt(key: Bytes<32>): Bytes<32> {
-  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "gap2:salt:"), kernel.self().bytes, key]);
+// Derived from the bidder's SECRET. A salt made from the public bidder key
+// would let anyone test amounts until one matches the commitment.
+circuit bidSalt(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "gap2:salt:"), kernel.self().bytes, sk]);
 }
 
 constructor(minimum: Uint<64>, reserve: Uint<64>, stake: Uint<64>, address: UserAddress) {
   // The organizer's secret reserve is committed here and sealed; the value
   // itself never touches the ledger until revealReserve.
+  organizer = disclose(orgKey(localSk()));
   minimumBid = disclose(minimum);
   reserveCommit = commitPrice(reserve, localSalt());
   stakeAmount = disclose(stake);
@@ -75,15 +79,19 @@ export circuit stake(): [] {
 
 export circuit placeBid(amount: Uint<64>): [] {
   assert(phase == Phase.BIDDING, "Bidding is closed");
+  assert(!hasBid, "A bid is already in");
   assert(amount >= minimumBid, "Bid is below the minimum");
-  const key = disclose(bidderKeyOf(localSk()));
+  const sk = localSk();
+  const key = disclose(bidderKeyOf(sk));
   assert(key != organizer, "The organizer cannot bid");
   bidderKey = key;
-  bidCommit = persistentCommit<Uint<64>>(amount, bidSalt(key));
+  bidCommit = persistentCommit<Uint<64>>(amount, bidSalt(sk));
+  hasBid = true;
 }
 
 export circuit revealReserve(reserve: Uint<64>): [] {
   assert(phase == Phase.BIDDING, "Reserve already revealed");
+  assert(hasBid, "No bid yet");
   assert(organizer == disclose(orgKey(localSk())), "You are not the organizer");
   assert(commitPrice(reserve, localSalt()) == reserveCommit,
       "Reserve does not match the deploy commitment");
@@ -93,8 +101,9 @@ export circuit revealReserve(reserve: Uint<64>): [] {
 
 export circuit revealBid(amount: Uint<64>): [] {
   assert(phase == Phase.RESERVE_REVEALED, "Reserve not revealed yet");
-  assert(bidderKey == disclose(bidderKeyOf(localSk())), "Not the bidder");
-  assert(bidCommit == persistentCommit<Uint<64>>(amount, bidSalt(bidderKey)),
+  const sk = localSk();
+  assert(bidderKey == disclose(bidderKeyOf(sk)), "Not the bidder");
+  assert(bidCommit == persistentCommit<Uint<64>>(amount, bidSalt(sk)),
       "Amount does not match the committed bid");
   revealedBid = disclose(amount);
 }
@@ -110,11 +119,13 @@ export circuit settle(): [] {
 }
 ```
 
-Privacy contract (claimed boundary — this card is invented; verify before relying on it): private: the bid amount (until `revealBid`), the reserve (until `revealReserve`), both secret keys (witnesses only) · proven publicly: at placeBid that some bid ≥ minimum exists (opaque key + opaque commitment); at reveals that each disclosed value reproduces its commitment; at settle that bid ≥ reserve and the funds moved · on the public ledger: the sealed fields (opaque), the phase, the commitment hashes, and post-reveal the amounts and the settlement payment.
+Privacy contract (claimed boundary — this card is invented; verify before relying on it): private: the bid amount (until `revealBid`), the reserve (until `revealReserve`), both secret keys (witnesses only) · proven publicly: at placeBid that some bid ≥ minimum exists (opaque key + opaque commitment); at reveals that each disclosed value reproduces its commitment; at settle that bid ≥ reserve and the funds moved · on the public ledger: the organizer key, minimum, stake and reserve commitment (all readable by anyone; only the commitment hides something), the phase, the commitment hashes, and post-reveal the amounts and the settlement payment.
 
-Documented leaks/traps (design notes): the bid is *single* (one `bidderKey` slot) — a multi-bidder version is GAP-3's territory. The deterministic per-bidder salt is safe here because the bidder commits exactly once (private-bid's trap note applies). `settle` pays the organizer from the bid receipt — there is no escrow delay or dispute window; adding one is the difference from the escrow domain (gap 4). Settlement is public NIGHT: a private-funds version would need the C5–C13 shielded paths.
+Documented leaks/traps (design notes): the bid is *single* (one `bidderKey` slot) — a multi-bidder version is GAP-3's territory. The per-bidder salt comes from the bidder's secret, and is safe to reuse because the bidder commits exactly once (private-bid's trap note applies). `settle` pays the organizer from the bid receipt — there is no escrow delay or dispute window; adding one is the difference from the escrow domain (gap 4). Settlement is public NIGHT: a private-funds version would need the C5–C13 shielded paths. If the bidder never reveals, or the bid misses the reserve, there is no way out and the organizer's stake stays locked; add a deadline (E9) before using this.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T06:22:18Z (offline, `--skip-zk`): exit 0 (second attempt; first failed on a `bidderKey` name collision between the ledger field and the helper circuit — renamed to `bidderKeyOf`).
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the bid salt was made from the public bidder key, so anyone could work out the hidden bid by trying amounts. The organizer was never set, so nobody could open the auction. A later bidder could also overwrite the bid. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

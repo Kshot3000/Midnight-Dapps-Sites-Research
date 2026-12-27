@@ -9,6 +9,11 @@ import CompactStandardLibrary;
 export ledger adminKey: JubjubPoint;
 export ledger approved: Boolean;
 
+// The signer's key is fixed at deploy; without it no signature can verify.
+constructor(pk: JubjubPoint) {
+  adminKey = disclose(pk);
+}
+
 export circuit attest(userHash: Field, signature: JubjubSchnorrSignature): [] {
   const msg: Vector<1, Field> = [userHash];
   assert(jubjubSchnorrVerify<1>(msg, signature, adminKey), "Invalid attestation signature");

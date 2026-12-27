@@ -2,7 +2,7 @@
 
 Category: A (foundational) · Status: demonstrated
 
-One-line invariant: `constructor` runs once at deploy and is the *only* place `sealed ledger` fields may be written — from constructor arguments (disclosed to the network) or deploy-time witnesses (kept private); afterwards sealed state is frozen, so anything sealed must be decided at deploy time.
+One-line invariant: `constructor` runs once at deploy and is the *only* place `sealed ledger` fields may be written — from constructor arguments (disclosed to the network) or from values derived from deploy-time witnesses (the witness stays private, the stored value is public); afterwards sealed state is frozen, so anything sealed must be decided at deploy time.
 
 Compact features: `constructor(args)`, sealed fields written from witnesses (`witness secretKey(): Bytes<32>`), derived sealed state (hash of a witness-derived key), plain public fields initialized alongside.
 
@@ -35,11 +35,13 @@ constructor(pid: Bytes<32>) {
 }
 ```
 
-Privacy contract: private: the deploy secret key (witness) and any sealed value derived only from it · proven publicly: the constructor's proof (e.g. that `adminPk` is the correct hash of the claimed key) · on the public ledger: the constructor arguments and any non-sealed field you assign.
+Privacy contract: private: the deploy secret key (witness) · on the public ledger: every field the constructor assigns, sealed or not, including `adminPk` and `proposalId`. `sealed` stops later changes; it hides nothing.
 
-Documented leaks/traps: constructor *arguments* are public — `disclose(pid)` is an explicit public write; if the proposal id must stay private, pass it as a witness and seal the hash, or don't deploy with it at all. You cannot rotate sealed state later: sealed `adminPk` set in the constructor is the forever admin (rotation requires a public key + admin-gated public field, the E7 pattern). A deploy where the witness can't be reproduced by the deployer's client fails at deploy, not later — keep the deploy witness (e.g. the keypair) with the deployer, exactly as the E1 salt trap.
+Documented leaks/traps: constructor *arguments* are public — `disclose(pid)` is an explicit public write; if the proposal id must stay private, pass it as a witness and store a salted commitment to it (B4), or don't deploy with it at all. You cannot rotate sealed state later: sealed `adminPk` set in the constructor is the forever admin (rotation requires a public key + admin-gated public field, the E7 pattern). A deploy where the witness can't be reproduced by the deployer's client fails at deploy, not later — keep the deploy witness (e.g. the keypair) with the deployer, exactly as the E1 salt trap.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T07:10:48Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the card listed sealed values as private. They are public. The code is unchanged.
 
 ---
 

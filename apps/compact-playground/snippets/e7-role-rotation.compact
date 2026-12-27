@@ -22,6 +22,12 @@ export pure circuit deriveAdminPublicKey(sk: AdminSecretKey): AdminPublicKey {
     return persistentHash<[Bytes<18>, AdminSecretKey]>(["zkloan:admin:pk:v1", sk]) as AdminPublicKey;
 }
 
+// The deployer is the first admin. Without this the role belongs to nobody
+// and can never be rotated.
+constructor() {
+    contractAdmin = disclose(deriveAdminPublicKey(getAdminSecret()));
+}
+
 export circuit rotateAdmin(newAdmin: AdminPublicKey): [] {
     // The caller proves they hold the current admin secret; the equality is
     // all that matters — the secret never leaves the prover (zk-loan:266-273).

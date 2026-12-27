@@ -35,7 +35,11 @@ constructor(pk: Bytes<32>) {
 
 export circuit advance(sk: Bytes<32>): [] {
   assert(publicKey(currentRound, sk) == authority, "Not this round's authority");
-  currentRound = currentRound + 1;
+  // Hand the lock to the same person's key for the next round. Without this
+  // the stored key belongs to the old round and nobody can advance again.
+  const next = currentRound + 1;
+  authority = disclose(publicKey(next, sk));
+  currentRound = next;
 }
 ```
 
@@ -44,6 +48,8 @@ Privacy contract: private: the secret key and which round keys belong to the sam
 Documented leaks/traps: anti-linking is only as strong as the domain separation — keep the `pad(32, "midnight:examples:lock:pk")` prefix (or a project-specific tag); derive different purposes from the same secret with *different* tags. If the round is ever disclosed together with a secret in the same transaction, the link re-appears. The docs example's 0.27 pragma will not compile under toolchain 0.36.1 (exit 255, verified in HERMES-4) — pin 0.28.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T07:10:47Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the core advanced the round but kept the old round's key, so it worked once and then locked for good. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

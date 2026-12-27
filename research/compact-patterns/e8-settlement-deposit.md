@@ -54,11 +54,13 @@ export circuit refund(): [] {
 }
 ```
 
-Privacy contract: private: the organizer's secret key (witness only) · proven publicly: at stake, that the caller derives the sealed organizer key; at refund, that a stake exists and is being returned · on the public ledger: the deposit event, the refund event, and the sealed (opaque) `organizer`/`depositAmount` fields.
+Privacy contract: private: the organizer's secret key (witness only) · proven publicly: at stake, that the caller derives the sealed organizer key; at refund, that a stake exists and is being returned · on the public ledger: the deposit event, the refund event, and the `organizer` key and `depositAmount`, both readable by anyone (`sealed` only stops them changing).
 
-Documented leaks/traps: the stake is public money in motion — anyone can see the 50 NIGHT deposit and its refund, so the deposit also publicizes "an auction of this kind is running". The organizer address for the payout is public (needed for the send); the *dapp key* identity is the private side. If the organizer is unresponsive, the refund path is still open to the organizer's key holder — there is no third-party clawback in the canonical example; that is the economic trade-off, not an oversight to "fix" in the pattern core.
+Documented leaks/traps: the stake is public money in motion — anyone can see the 50 NIGHT deposit and its refund, so the deposit also publicizes "an auction of this kind is running". The organizer address for the payout is public (needed for the send); the *dapp key* identity is the private side. This core shows only the stake and the refund, with no settlement step between them: anyone can call `refund` as soon as the stake is in, and it always pays the organizer's address. On its own it therefore puts no pressure on the organizer. Pay the stake back inside the circuit that settles, as GAP-2 does.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T06:17:28Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the card called public fields opaque and said only the organizer could trigger the refund. The code is unchanged.
 
 ---
 

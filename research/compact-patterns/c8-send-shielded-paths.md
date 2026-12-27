@@ -50,9 +50,11 @@ export circuit burnHeld(key: Bytes<32>): [] {
 
 Privacy contract: private: (transient path) the coin's owner — the coin exists only within this transaction · proven publicly: nothing additional · on the public ledger: the burn outputs; in the held path the coin's metadata was already public at `insertCoin` time.
 
-Documented leaks/traps: (1) Accepting a `QualifiedShieldedCoinInfo` in the same-tx path would let the caller supply an arbitrary `mt_index` (chips:149–153) — the unqualified `ShieldedCoinInfo` argument is a design guard. (2) Held coin: NO `receiveShielded` in the spend circuit — claiming a receive would need a fresh output that does not exist (chips:193–196). (3) Change from a partial spend of a held coin is auto-received by the contract (chips:197–200) — the contract must persist it (MIP-0011; C11 `burnFromTreasury`). (4) Same-tx full burn: no change, nothing returned; a PARTIAL burn's change is the recipient's only copy — contract-initiated outputs carry no coin ciphertext (C10).
+Documented leaks/traps: (1) Accepting a `QualifiedShieldedCoinInfo` in the same-tx path would let the caller supply an arbitrary `mt_index` (chips:149–153) — the unqualified `ShieldedCoinInfo` argument is a design guard. (2) Held coin: NO `receiveShielded` in the spend circuit — claiming a receive would need a fresh output that does not exist (chips:193–196). (3) Change from a partial spend of a held coin is auto-received by the contract (chips:197–200) — the contract must persist it (MIP-0011; C11 `burnFromTreasury`). (4) Same-tx full burn: no change, nothing returned; a PARTIAL burn's change is the recipient's only copy — contract-initiated outputs carry no coin ciphertext (C10). (5) WARNING: this core has no access check, so anyone can call its `burnHeld` and destroy coins the contract holds. Before holding real value, require a secret-derived key first (B7) or fix the destination at deploy (C4).
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-29T03:03:29Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): added the missing-access-check warning. The code is unchanged.
 
 ---
 

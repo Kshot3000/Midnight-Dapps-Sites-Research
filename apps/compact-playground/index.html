@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b15">
-  <meta name="description" content="Browse and read the tested Compact pattern snippets from the HERMES-6 pattern cards. Read-only: nothing is compiled or proven in your browser. Runs entirely locally — no wallet, no network.">
+  <meta name="description" content="Compact patterns for Midnight contracts, each with what stays private, what goes wrong, and code to copy. Read-only: nothing is compiled or proven in your browser.">
   <title>Compact Playground · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./playground.css?v=1">
-  <script defer type="module" src="./playground-ui.js?v=1"></script>
+  <link rel="stylesheet" href="./playground.css?v=2">
+  <script defer type="module" src="./playground-ui.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -30,7 +30,7 @@
       <div class="wrap hero-content">
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">Compact patterns,<br><em>ready to read and reuse.</em></h1>
-        <p class="hero-intro">Every snippet below is a <strong>pattern core</strong> extracted byte-for-byte from the HERMES-6 pattern cards and <strong>compile-gated with compactc 0.36.1</strong> (language 0.28.0, <code>--skip-zk</code>). They are starting points for your own contracts — trimmed to compile standalone, <strong>not deployed and not audited</strong>.</p>
+        <p class="hero-intro">Copy small, working pieces of Midnight contracts, and see for each one what stays private and what can go wrong. Every snippet <strong>compiles with compactc 0.36.1 and 0.37.0</strong>. They are starting points, <strong>not deployed and not audited</strong>.</p>
         <div class="hero-flags">
           <span class="flag">Read-only browser — nothing is compiled or proven here</span>
           <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
@@ -44,7 +44,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="library-title">Snippet library</h2>
-          <p>Search by keyword or filter by card category (A foundational · B privacy · C tokens · D cryptography). Pick a pattern to read its invariant, the language features it uses, and its full source.</p>
+          <p>Search by keyword or pick a category, then choose a pattern. Read “What can go wrong” before you copy the code.</p>
         </div>
 
         <div class="filter-bar">
@@ -66,11 +66,24 @@
           <article class="detail" aria-labelledby="detail-title">
             <h3 id="detail-title"></h3>
             <p class="detail-meta" id="detail-meta"></p>
-            <h4>Invariant</h4>
+            <h4>What it guarantees</h4>
             <p id="detail-invariant"></p>
+            <h4>What is private, what is public</h4>
+            <ul class="detail-points" id="detail-privacy"></ul>
+            <section class="traps" aria-labelledby="traps-title">
+              <h4 id="traps-title">What can go wrong</h4>
+              <ul class="detail-points" id="detail-traps"></ul>
+            </section>
             <h4>Language features</h4>
             <p id="detail-features"></p>
-            <h4>Source</h4>
+            <div class="source-head">
+              <h4>Source</h4>
+              <div class="source-actions" id="source-actions">
+                <button type="button" id="copy-source">Copy code</button>
+                <a id="download-source">Download file</a>
+              </div>
+            </div>
+            <p class="copy-status" id="copy-status" role="status"></p>
             <pre class="source"><code id="detail-source"></code></pre>
             <p class="detail-note" id="detail-note"></p>
           </article>

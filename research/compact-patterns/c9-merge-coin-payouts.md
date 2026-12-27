@@ -58,9 +58,11 @@ export circuit claimPayout(matchKey: Bytes<32>): [] {
 
 Privacy contract: private: the player's escrow coin + salt (witness; C13) · proven publicly: that the prover can spend the escrow coin · on the public ledger: only the payout output — the merged coin's metadata, whose nonce is precisely the non-recomputable part.
 
-Documented leaks/traps: (1) ORDER matters: `mergeCoin(public, secret)` leaks — the payout nonce would be f(public coin nonce), and anyone watching the pool can recompute which payout belongs to which bet. (2) The payout is the full merged value (roulette:229–230): a partial payout would need a change path. (3) The escrowed coin is replayed from the player's private state — the contract never stores it (roulette:80–82; C13); if the client loses it, the bet is unrecoverable.
+Documented leaks/traps: (1) ORDER matters: `mergeCoin(public, secret)` leaks — the payout nonce would be f(public coin nonce), and anyone watching the pool can recompute which payout belongs to which bet. (2) The payout is the full merged value (roulette:229–230): a partial payout would need a change path. (3) The escrowed coin is replayed from the player's private state — the contract never stores it (roulette:80–82; C13); if the client loses it, the bet is unrecoverable. (4) WARNING: this core has no check that the caller won: anyone who replays an escrowed coin can claim any match coin in the pool. The win condition belongs in `claimPayout` before the merge.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-29T03:03:29Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): added the missing-access-check warning. The code is unchanged.
 
 ---
 

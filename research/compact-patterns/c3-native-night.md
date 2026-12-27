@@ -33,9 +33,11 @@ export circuit sendNightToUser(amount: Uint<64>, user_addr: UserAddress): [] {
 
 Privacy contract: private: nothing (NIGHT flows here are public) · proven publicly: amounts and destinations · on the public ledger: the in/out events. For private NIGHT flows (the shielded side), see C5/C6/C8 — that is where tip-jar's "tips stay private until withdrawal" model lives.
 
-Documented leaks/traps: `default<Bytes<32>>` and `nativeToken()` are the same color — pick one convention per contract (token-transfers uses `default<Bytes<32>>`, silent-auction uses `nativeToken()`). Public NIGHT movement to/from the contract is always observable; the private variants (C5–C8) exist because of that, not because of the token.
+Documented leaks/traps: `default<Bytes<32>>` and `nativeToken()` are the same color — pick one convention per contract (token-transfers uses `default<Bytes<32>>`, silent-auction uses `nativeToken()`). Public NIGHT movement to/from the contract is always observable; the private variants (C5–C8) exist because of that, not because of the token. WARNING: this core has no access check, so anyone can call its `sendNightToUser` and pay the contract's NIGHT to themselves. Before holding real value, require a secret-derived key first (B7) or fix the destination at deploy (C4).
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T06:17:25Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): added the missing-access-check warning. The code is unchanged.
 
 ---
 

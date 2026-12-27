@@ -2,7 +2,7 @@
 
 Category: A (foundational) · Status: demonstrated
 
-One-line invariant: every piece of contract state is declared up front with `ledger` (public) or `sealed ledger` (public hash, hidden value); circuits read state directly and write it with assignments — the declaration is what decides visibility, not how the data is used.
+One-line invariant: every piece of contract state is declared up front with `ledger` or `sealed ledger`, and both are public: anyone can read the value. `sealed` only means the field cannot change after deployment (A2). Circuits read state directly and write it with assignments.
 
 Compact features: `export ledger` vs `export sealed ledger`, fixed-width `Uint<16>` and `Opaque<"string">` types, `disclose` on state writes (A2), `circuit` entry points.
 
@@ -29,11 +29,13 @@ export circuit add(num1: Uint<16>, num2: Uint<16>): [] {
 }
 ```
 
-Privacy contract: none — this is the public-state baseline. Both fields are readable by anyone; `sealed` (A2) is the upgrade when a value must stay hidden but hash-verifiable.
+Privacy contract: none — this is the public-state baseline. Both fields are readable by anyone, and `sealed` (A2) would not change that. When a value must stay hidden but checkable, store a salted commitment instead (B4).
 
-Documented leaks/traps: fixed-width types are truncated unless you cast explicitly — `num1 + num2 as Uint<16>` in calculator is the pattern; overflow wraps silently. `Opaque<"string">` is arbitrary-length (heap) storage, unlike `Bytes<32>` — use the sized type when the value fits, it is cheaper and hashable.
+Documented leaks/traps: a sum is wider than its inputs, so it must be cast back: `num1 + num2 as Uint<16>`. The cast is checked: a sum above 65535 fails the call instead of wrapping. `Opaque<"string">` is arbitrary-length (heap) storage, unlike `Bytes<32>` — use the sized type when the value fits, it is cheaper and hashable.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T07:10:46Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the card said a `sealed` field hides its value and that overflow wraps silently. Neither is true. The code is unchanged.
 
 ---
 

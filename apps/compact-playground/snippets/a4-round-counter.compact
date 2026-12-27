@@ -22,5 +22,9 @@ constructor(pk: Bytes<32>) {
 
 export circuit advance(sk: Bytes<32>): [] {
   assert(publicKey(currentRound, sk) == authority, "Not this round's authority");
-  currentRound = currentRound + 1;
+  // Hand the lock to the same person's key for the next round. Without this
+  // the stored key belongs to the old round and nobody can advance again.
+  const next = currentRound + 1;
+  authority = disclose(publicKey(next, sk));
+  currentRound = next;
 }

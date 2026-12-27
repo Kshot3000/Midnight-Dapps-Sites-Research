@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { after, before, test } from "node:test";
@@ -40,8 +40,8 @@ after(async () => {
   server?.close();
 });
 
-async function openPlayground(t) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+async function openPlayground(t, viewport = { width: 1280, height: 900 }) {
+  const page = await browser.newPage({ viewport });
   const errors = [];
   const requests = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -49,7 +49,7 @@ async function openPlayground(t) {
   await page.goto(url);
   t.after(async () => {
     assert.deepEqual(errors, [], "page must not throw");
-    assert.ok(requests.every((r) => r.startsWith(url)), `no request may leave the page origin, saw: ${requests.join(", ")}`);
+    assert.ok(requests.every((r) => r.startsWith(url) || r.startsWith("blob:")), `no request may leave the page origin, saw: ${requests.join(", ")}`);
     await page.close();
   });
   return page;
@@ -78,4 +78,42 @@ test("a reference-only entry shows the prose-only note and no source", async (t)
   await page.locator('.snippet-item[data-entry-id="D4"]').click();
   assert.match(await page.locator("#detail-note").textContent(), /Reference-only card/);
   assert.equal(await page.locator("#detail-source").textContent(), "");
+});
+
+test("every category in the filter lists its patterns, and together they cover all of them", async (t) => {
+  const page = await openPlayground(t);
+  const values = await page.locator("#category-filter option").evaluateAll((all) => all.map((o) => o.value));
+  let total = 0;
+  for (const value of values.filter((v) => v !== "all")) {
+    await page.selectOption("#category-filter", value);
+    const count = await page.locator(".snippet-item").count();
+    assert.ok(count > 0, value);
+    total += count;
+  }
+  assert.equal(total, BROWSER_DATA.entries.length);
+});
+
+test("privacy and traps are shown, and copy and download give exactly the shown code", async (t) => {
+  const page = await openPlayground(t);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  await page.locator('.snippet-item[data-entry-id="GAP-3"]').click();
+  const entry = BROWSER_DATA.entries.find((e) => e.id === "GAP-3");
+  assert.ok((await page.locator("#detail-privacy li").count()) >= 3);
+  assert.equal(await page.locator("#detail-traps li").count(), 4); // (a) to (d)
+  await page.click("#copy-source");
+  await page.getByText("Copied.").waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), entry.source);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download-source")]);
+  assert.equal(download.suggestedFilename(), "gap3-multi-round-outbid.compact");
+  assert.equal(readFileSync(await download.path(), "utf8"), entry.source);
+  await page.locator('.snippet-item[data-entry-id="D4"]').click();
+  assert.equal(await page.locator("#source-actions").isVisible(), false);
+});
+
+test("nothing overflows sideways on a phone, whichever pattern is open", async (t) => {
+  const page = await openPlayground(t, { width: 390, height: 844 });
+  for (const entry of BROWSER_DATA.entries) {
+    await page.locator(`.snippet-item[data-entry-id="${entry.id}"]`).click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), entry.id);
+  }
 });

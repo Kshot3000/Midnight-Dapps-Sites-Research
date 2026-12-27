@@ -35,6 +35,12 @@ export pure circuit deriveAdminPublicKey(sk: AdminSecretKey): AdminPublicKey {
     return persistentHash<[Bytes<18>, AdminSecretKey]>(["zkloan:admin:pk:v1", sk]) as AdminPublicKey;
 }
 
+// The deployer is the first admin. Without this the role belongs to nobody
+// and can never be rotated.
+constructor() {
+    contractAdmin = disclose(deriveAdminPublicKey(getAdminSecret()));
+}
+
 export circuit rotateAdmin(newAdmin: AdminPublicKey): [] {
     // The caller proves they hold the current admin secret; the equality is
     // all that matters — the secret never leaves the prover (zk-loan:266-273).
@@ -48,6 +54,8 @@ Privacy contract: private: both parties' secrets (witness-only, never written) �
 Documented leaks/traps: (1) The next admin must pre-compute their own derived public key off-chain ("they compute it off-chain with `pureCircuits.deriveAdminPublicKey`", zk-loan:267–269) — naming a key nobody controls orphans the role; the only recovery is another `rotateAdmin`, which itself needs the orphaned secret. There is no social-recovery path in the pattern. (2) Nominal typing in the hash tuple is load-bearing: a bare `Bytes<32>` in the final slot of the tuple type is a parse error in compactc 0.36.1 (tested this session — e7 gate attempt 2); the nominal `AdminSecretKey` type is what makes `[Bytes<18>, AdminSecretKey]` parse. (3) Rotation is public state — the ledger records exactly when the key changed and to what; chain-linkage of the two derived keys is visible (same role, successive keys), even though the secrets are not. (4) The assert style is the B7 family: the role is bound to the proof, not the signer — a wallet address never participates.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T23:17:53Z (offline, `--skip-zk`): exit 0. Same-day record from the earlier gate run: a bare `Bytes<32>` in the tuple type failed to parse (see trap 2) — the nominal-typed form is the one that passes.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the core never set a first admin, so nobody could ever rotate the role. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

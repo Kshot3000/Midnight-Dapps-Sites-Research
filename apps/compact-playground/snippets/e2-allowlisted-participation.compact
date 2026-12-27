@@ -8,17 +8,38 @@ import CompactStandardLibrary;
 // the minimal pattern.
 export ledger roster: Set<Bytes<32>>;
 export ledger usedNullifiers: Set<Bytes<32>>;
+export sealed ledger admin: Bytes<32>;
+
+witness secretKey(): Bytes<32>;
+
+export pure circuit adminKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "e2:admin:"), sk]);
+}
+
+// The voter computes this off-chain and gives only the result to the admin.
+export pure circuit voterKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "e2:voter:"), sk]);
+}
+
+constructor() {
+  admin = disclose(adminKey(secretKey()));
+}
 
 export circuit enrol(pk: Bytes<32>): [] {
+  assert(adminKey(secretKey()) == admin, "Only the admin can enrol voters");
   const k = disclose(pk);
   assert(!roster.member(k), "Voter already enrolled");
   roster.insert(k);
 }
 
-export circuit act(pk: Bytes<32>, nonce: Bytes<32>): [] {
-  const k = disclose(pk);
+export circuit act(): [] {
+  // Both values come from the caller's secret. If the caller could pass them
+  // in, anyone could act as any voter, as often as they liked.
+  const sk = secretKey();
+  const k = disclose(voterKey(sk));
   assert(roster.member(k), "Not an enrolled voter");
-  const n = disclose(nonce);
+  const n = disclose(persistentHash<Vector<3, Bytes<32>>>(
+      [pad(32, "e2:nullifier:"), kernel.self().bytes, sk]));
   assert(!usedNullifiers.member(n), "Already voted");
   usedNullifiers.insert(n);
 }

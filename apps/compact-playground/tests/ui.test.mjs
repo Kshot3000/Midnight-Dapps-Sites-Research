@@ -5,7 +5,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { BROWSER_DATA } from "../src/browser-data.mjs";
-import { loadCatalogue, readSnippet } from "../src/catalogue.mjs";
+import { loadCatalogue, PORTABLE_PRAGMA, readSnippet } from "../src/catalogue.mjs";
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(appRoot, path), "utf8");
@@ -32,7 +32,7 @@ test("the page states the honesty boundary before the library", () => {
 
 test("the UI wires the generated browser data and renders with textContent only", () => {
   const ui = read("playground-ui.js");
-  assert.match(ui, /from "\.\/src\/browser-data\.mjs"/);
+  assert.match(ui, /from "\.\/src\/browser-data\.mjs\?v=2"/);
   assert.match(ui, /textContent/);
   assert.match(ui, /createElement/);
   assert.doesNotMatch(ui, /innerHTML/);
@@ -42,8 +42,8 @@ test("the UI wires the generated browser data and renders with textContent only"
 
 test("the page loads the UI as a local module with the cache-bust key", () => {
   const html = read("index.html");
-  assert.match(html, /src="\.\/playground-ui\.js\?v=1"/);
-  assert.match(html, /href="\.\/playground\.css\?v=1"/);
+  assert.match(html, /src="\.\/playground-ui\.js\?v=2"/);
+  assert.match(html, /href="\.\/playground\.css\?v=2"/);
 });
 
 test("browser data is a faithful snapshot of the catalogue and snippets", () => {
@@ -54,11 +54,29 @@ test("browser data is a faithful snapshot of the catalogue and snippets", () => 
     const snap = BROWSER_DATA.entries.find((e) => e.id === entry.id);
     assert.ok(snap, `browser data missing ${entry.id}`);
     assert.equal(snap.title, entry.title);
-    assert.equal(snap.source, readSnippet(entry), `${entry.id}: snapshot source must byte-match the snippet file`);
+    assert.equal(snap.privacy, entry.privacy);
+    assert.equal(snap.traps, entry.traps);
+    // Only the version line may differ from the snippet file.
+    const expected = entry.hasSnippet ? readSnippet(entry).replace("pragma language_version 0.28;", PORTABLE_PRAGMA) : null;
+    assert.equal(snap.source, expected, `${entry.id}: snapshot source must match the snippet file`);
   }
   assert.equal(BROWSER_DATA.entries.filter((e) => e.source !== null).length, 51);
   assert.deepEqual(
     BROWSER_DATA.entries.filter((e) => e.source === null).map((e) => e.id),
     ["D4", "D5", "D9"],
   );
+});
+
+test("every pattern says what stays private and what can go wrong", () => {
+  for (const entry of BROWSER_DATA.entries) {
+    assert.ok(entry.privacy.length > 20, `${entry.id}: privacy`);
+    assert.ok(entry.traps.length > 20, `${entry.id}: traps`);
+  }
+});
+
+test("no card says that a sealed field hides its value", () => {
+  for (const entry of BROWSER_DATA.entries) {
+    const text = [entry.invariant, entry.privacy, entry.traps].join(" ");
+    assert.doesNotMatch(text, /hidden value|sealed \(opaque\)|any sealed value/i, entry.id);
+  }
 });

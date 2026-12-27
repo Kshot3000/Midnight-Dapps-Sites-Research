@@ -57,7 +57,9 @@ export circuit issue(holderPubKey: Bytes<32>, credId: Bytes<32>): [] {
 // circuit checks the credential exists and is unrevoked, and returns the
 // credential id. Non-consuming: nothing is removed, so the SAME holder can
 // present the SAME credential repeatedly — each presentation is a fresh
-// private proof, unlinkable from the ledger's view (no nullifier, unlike B6).
+// proof. It is NOT unlinkable: the membership checks put the holder's key and
+// the credential id in the public transaction, so anyone can see which
+// credential was presented and how often.
 export circuit present(): Bytes<32> {
     const hk = disclose(holderKeyOf(getHolderSecret()));
     assert(issued.member(hk), "No credential issued to this holder");
@@ -76,11 +78,13 @@ export circuit revoke(credId: Bytes<32>): [] {
 }
 ```
 
-Privacy contract: private: the holder secret; the issuer secret · proven publicly: at `present`, that the prover knows the holder's preimage AND the credential is unrevoked · on the public ledger: the `issued` map (holder public key → cred id) — the credential's EXISTENCE is public; the presentations themselves leave no ledger trace (the circuit is non-consuming).
+Privacy contract: private: the holder secret; the issuer secret · proven publicly: at `present`, that the prover knows the holder's preimage AND the credential is unrevoked · on the public ledger: the `issued` map (holder public key → cred id) — the credential's EXISTENCE is public. A presentation changes no ledger state, but its transaction shows the holder's key and the credential id, so all presentations by one holder are linkable. For private presentations use a Merkle path (D3), as apps/nightpass does.
 
 Honest limits (no official example — invented): (1) INVENTED — compile-gated only (this wave's bar): before building on it, runtime verification (deploy + issue + present + revoke on a local testnet) is required. (2) The `issued` map is public: a verifier can see that a credential was issued to a given holder pseudonym (behavior-is-public, as B9). A fully private issuance would commit the holder image (C13 style) — a design upgrade, not implemented here. (3) No nullifier: the same credential is re-presentable until revoked — repeated presentation is the point (the portable-credential job); one-shot semantics need a per-purpose nullifier map (B6) added by the application. (4) Revocation lives in THIS contract: an in-circuit `present()` gets enforcement for free; an off-chain verifier reading only state must check the `revoked` set itself. (5) Expiry is not modeled — combine with E9-style `blockTimeLt`/`blockTimeGte` gates.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-29T03:03:35Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the card and its code comment said presentations are unlinkable. They are not. Only the comment changed in the code. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

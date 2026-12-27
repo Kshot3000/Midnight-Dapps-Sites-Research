@@ -13,6 +13,8 @@ export ledger countingEnds: Uint<64>;
 export ledger done: Boolean;
 
 export circuit open(d: Uint<64>): [] {
+  // Set once: otherwise anyone could move the deadline after the fact.
+  assert(deadline == 0, "Already open");
   const dl = disclose(d);
   assert(dl < 1000000000000, "Deadline out of range");
   assert(blockTimeLt(dl), "Deadline is in the past");

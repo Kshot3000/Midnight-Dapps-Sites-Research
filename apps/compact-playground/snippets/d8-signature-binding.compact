@@ -11,14 +11,27 @@ export ledger adminKey: JubjubPoint;
 export ledger approvedTier: Uint<64>;
 
 witness adminSignature(): JubjubSchnorrSignature;
+witness recipientSecret(): Bytes<32>;
+
+// The signer's key is fixed at deploy; without it no signature can verify.
+constructor(pk: JubjubPoint) {
+  adminKey = disclose(pk);
+}
+
+// The recipient computes this off-chain and gives only the result to the signer.
+export pure circuit recipientKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "d8:recipient:"), sk]);
+}
 
 circuit userHash(userPubKey: Bytes<32>): Field {
   return transientHash<Bytes<32>>(userPubKey);
 }
 
-export circuit requestLoan(userPubKey: Bytes<32>, tier: Uint<64>): [] {
-  const h = userHash(userPubKey);
-  const msg: Vector<1, Field> = [h];
-  assert(jubjubSchnorrVerify<1>(msg, adminSignature(), adminKey), "Invalid attestation signature");
+export circuit requestLoan(tier: Uint<64>): [] {
+  // Derived from the secret: a public key passed in by the caller could be
+  // anyone's. The tier is signed too, or the caller could claim any tier.
+  const h = userHash(recipientKey(recipientSecret()));
+  const msg: Vector<2, Field> = [h, tier as Field];
+  assert(jubjubSchnorrVerify<2>(msg, adminSignature(), adminKey), "Invalid attestation signature");
   approvedTier = disclose(tier);
 }

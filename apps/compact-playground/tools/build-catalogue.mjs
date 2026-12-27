@@ -5,6 +5,7 @@
 //   - id / title from the "### A1 ..." heading
 //   - category + status from the "Category: ... · Status: ..." line
 //   - the one-line invariant and the Compact-features line
+//   - the privacy contract and the documented leaks/traps (or honest limits)
 //   - the FIRST ```compact fenced block (the card's pattern core, trimmed
 //     by the card author to compile standalone) as snippets/<card>.compact
 // Cards with no compact block (reference-only cards: D4, D5, D9) are
@@ -44,6 +45,11 @@ for (const file of cardFiles) {
 
   const invariant = text.match(/^One-line invariant:\s*(.+)$/m)?.[1] ?? "";
   const features = text.match(/^Compact features[^:]*:\s*(.+)$/m)?.[1] ?? "";
+  // What stays private, and what goes wrong. Every card must say so: the page
+  // shows both next to the code, because a snippet copied without them is unsafe.
+  const privacy = text.match(/^Privacy contract[^:\n]*:\s*(.+)$/m)?.[1];
+  const traps = text.match(/^(?:Documented leaks\/traps|Honest limits)[^:\n]*:\s*(.+)$/m)?.[1];
+  if (!privacy || !traps) throw new Error(`${file}: missing the privacy or leaks/traps line`);
   const verifiedLine = text.match(/^Verified:\s*(.+)$/m)?.[1] ?? "";
 
   const block = text.match(/```compact\n([\s\S]*?)```/);
@@ -61,6 +67,8 @@ for (const file of cardFiles) {
     status: status.trim(),
     invariant: invariant.trim(),
     features: features.trim(),
+    privacy: privacy.trim(),
+    traps: traps.trim(),
     cardPath: `research/compact-patterns/${file}`,
     hasSnippet: Boolean(block),
     snippetPath: snippetFile ? `apps/compact-playground/snippets/${snippetFile}` : null,

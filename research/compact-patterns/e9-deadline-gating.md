@@ -26,6 +26,8 @@ export ledger countingEnds: Uint<64>;
 export ledger done: Boolean;
 
 export circuit open(d: Uint<64>): [] {
+  // Set once: otherwise anyone could move the deadline after the fact.
+  assert(deadline == 0, "Already open");
   const dl = disclose(d);
   assert(dl < 1000000000000, "Deadline out of range");
   assert(blockTimeLt(dl), "Deadline is in the past");
@@ -42,9 +44,11 @@ export circuit close(): [] {
 
 Privacy contract: time-gating is public mechanics — the deadline and phase are on the public ledger. The privacy lives in *what* happens in the window (sealed ballots, E1); the timestamps themselves leak when actions open and close.
 
-Documented leaks/traps: `blockTimeGte` is *not* builtin — without `import CompactStandardLibrary;` the compile fails with `unbound identifier blockTimeGte` (observed in this wave: first gate run of this core exited 255 until the import was added). Block time is chain-verified but coarse (block granularity) — "before the deadline" means before the deadline at the block your transaction lands in, and mempool timing is out of your control. Always range-check a deadline set from a public argument (voting's `dl < 1000000000000`) or a far-future deadline can wedge every time-gated circuit. If the counting window ends and `count` was never called, there is no state to recover — design the terminal phase so a missed window is a dead end you *want* (voting's `Done` is intentional).
+Documented leaks/traps: `blockTimeGte` is *not* builtin — without `import CompactStandardLibrary;` the compile fails with `unbound identifier blockTimeGte` (observed in this wave: first gate run of this core exited 255 until the import was added). Block time is chain-verified but coarse (block granularity) — "before the deadline" means before the deadline at the block your transaction lands in, and mempool timing is out of your control. Always range-check a deadline set from a public argument (voting's `dl < 1000000000000`) or a far-future deadline can wedge every time-gated circuit. If the counting window ends and `count` was never called, there is no state to recover — design the terminal phase so a missed window is a dead end you *want* (voting's `Done` is intentional). The first caller chooses the deadline here; gate `open` with a role key (B7) when that matters.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T07:24:39Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): anyone could call `open` again and move the deadline; it can now be set once. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

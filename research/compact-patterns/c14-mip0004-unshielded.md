@@ -64,9 +64,11 @@ export circuit sendNightTokensToUser(amount: Uint<64>, user_addr: UserAddress): 
 
 Privacy contract: private: nothing (unshielded by definition) · proven publicly: nothing · on the public ledger: the color, and the full transfer graph (contract, recipient, amounts).
 
-Documented leaks/traps: (1) The docs tutorial page for MIP-0004 is stale (pre-0.28 snippets) — `token-transfers` in midnight-examples is the current, CI-verified reference; the finding rides in the upstream docs-issue batch. (2) The color derives from the domain string — a domain collision = a token-color collision; keep domains unique (`pad(32, ...)` here). (3) Unshielded amounts + recipients are public: a private transfer means the shielded arm (C5/C8) or a C11 token. (4) NIGHT = `default<Bytes<32>>`: the zero color is the native token — `sendUnshielded(default<Bytes<32>>, ...)` moves NIGHT (C3).
+Documented leaks/traps: (1) The docs tutorial page for MIP-0004 is stale (pre-0.28 snippets) — `token-transfers` in midnight-examples is the current, CI-verified reference; the finding rides in the upstream docs-issue batch. (2) The color derives from the domain string — a domain collision = a token-color collision; keep domains unique (`pad(32, ...)` here). (3) Unshielded amounts + recipients are public: a private transfer means the shielded arm (C5/C8) or a C11 token. (4) NIGHT = `default<Bytes<32>>`: the zero color is the native token — `sendUnshielded(default<Bytes<32>>, ...)` moves NIGHT (C3). (5) WARNING: this core has no access check, so anyone can call its mint and send circuits and create tokens or pay the contract's tokens and NIGHT to themselves. Before holding real value, require a secret-derived key first (B7) or fix the destination at deploy (C4).
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-29T03:03:33Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): added the missing-access-check warning. The code is unchanged.
 
 ---
 

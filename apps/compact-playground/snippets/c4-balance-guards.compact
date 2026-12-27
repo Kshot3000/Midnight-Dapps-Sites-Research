@@ -7,6 +7,13 @@ import CompactStandardLibrary;
 // The outline's C4 row names token-transfers, which carries no guard —
 // the guard itself is the stdlib function, used in private-party.
 export ledger collected: Uint<64>;
+export sealed ledger organizer: UserAddress;
+
+// The payout address is fixed at deploy. If the caller could name it, anyone
+// could sweep the balance to themselves: the guard checks the amount only.
+constructor(organizer_: UserAddress) {
+  organizer = disclose(organizer_);
+}
 
 export circuit addEntry(fee: Uint<64>): [] {
   const f = disclose(fee);
@@ -14,11 +21,12 @@ export circuit addEntry(fee: Uint<64>): [] {
   collected = (collected + f) as Uint<64>;
 }
 
-export circuit sweepToOrganizer(user_addr: UserAddress): [] {
+export circuit sweepToOrganizer(): [] {
   assert(unshieldedBalanceGte(nativeToken(), collected), "Contract balance wrong");
   sendUnshielded(
       nativeToken(),
       collected as Uint<128>,
-      right<ContractAddress, UserAddress>(disclose(user_addr))
+      right<ContractAddress, UserAddress>(organizer)
   );
+  collected = 0;
 }
