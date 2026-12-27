@@ -198,6 +198,65 @@ test("a secret passed in as a circuit input is not given a clean report", () => 
   assert.match(formatReport(r), /Circuit inputs do become public: check the ones listed under It SHARES/);
 });
 
+const GUESS_HEADER = `
+enum Vote { no, yes }
+struct Bid { amount: Uint<64>, salt: Bytes<32> }
+new type Age = Uint<8>;
+export ledger pub: Bytes<32>;
+export ledger point: JubjubPoint;
+export ledger marks: Set<Bytes<32>>;
+witness s(): Bytes<32>;
+witness r(): Field;
+witness amt(): Uint<64>;
+witness vote(): Vote;
+witness age(): Age;
+witness bid(): Bid;
+`;
+const guess = (body) => auditContract(`${GUESS_HEADER}export circuit c(): [] { ${body} }`);
+
+for (const [what, body, witness] of [
+  ["a number", "pub = disclose(persistentHash<Uint<64>>(amt()));", "amt"],
+  ["an enum", "pub = disclose(persistentHash<Vote>(vote()));", "vote"],
+  ["a named number type", "pub = disclose(persistentHash<Age>(age()));", "age"],
+  ["one number out of a struct", "const { amount, salt } = bid(); pub = disclose(persistentHash<Uint<64>>(amount));", "bid"],
+  ["a number beside a fixed label", 'pub = disclose(persistentHash<Vector<2, Bytes<32>>>([pad(32, "app"), (amt() as Field) as Bytes<32>]));', "amt"],
+  ["a number hashed twice", "pub = disclose(persistentHash<Bytes<32>>(persistentHash<Uint<64>>(amt())));", "amt"],
+  ["a number with a fixed salt", 'marks.insert(persistentCommit<Uint<64>>(amt(), pad(32, "salt")));', "amt"],
+  ["a number as a curve point", "point = disclose(ecMulGenerator(amt() as Field));", "amt"],
+]) {
+  test(`a hash that can be guessed is caught: ${what}`, () => {
+    const r = guess(body);
+    assert.deepEqual(found(r), [`guessable-hash:${witness}:c`]);
+    assert.ok(!r.keepPrivate.includes(witness));
+    assert.equal(headline(r), "1 private value can be guessed from a public hash. See the warnings.");
+  });
+}
+
+for (const [what, body] of [
+  ["committed with a secret salt", "pub = disclose(persistentCommit<Uint<64>>(amt(), s()));"],
+  ["hashed in one struct with its salt", "pub = disclose(persistentHash<Bid>(bid()));"],
+  ["hashed, then hashed again with a secret", "pub = disclose(persistentHash<Vector<2, Bytes<32>>>([persistentHash<Uint<64>>(amt()), s()]));"],
+  ["covered by a random curve point", "point = disclose(ecAdd(ecMulGenerator(amt() as Field), ecMulGenerator(r())));"],
+  ["hashed only to compare", 'assert(disclose(persistentHash<Uint<64>>(amt()) == pub), "no");'],
+]) {
+  test(`no guessing alarm for a number ${what}`, () => assert.deepEqual(guess(body).warnings, []));
+}
+
+test("a salt that was already published does not protect a number", () => {
+  const r = guess("const n = disclose(s()); pub = disclose(persistentCommit<Uint<64>>(amt(), n));");
+  assert.deepEqual(found(r), ["witness-disclosed:s:c", "guessable-hash:amt:c"]);
+});
+
+test("a guessable circuit input is a warning and is not called private", () => {
+  const r = auditContract(`${GUESS_HEADER}export circuit c(pin: Uint<32>): [] { pub = disclose(persistentHash<Uint<32>>(pin)); }`);
+  assert.deepEqual(inputsOf(r), ["c.pin:guessable"]);
+  assert.match(headline(r), /^1 private value can be guessed/);
+  const md = formatReport(r);
+  assert.match(md, /\[guessable-hash\] Input pin of circuit c/);
+  assert.doesNotMatch(md, /^- Input pin of circuit c$/m);
+  assert.doesNotMatch(md, /None of the checked leak shapes/);
+});
+
 test("a kept input counts as proving, a public one does not", () => {
   const r = auditContract(`${HEADER}export circuit c(x: Uint<64>, y: Uint<64>): [] { assert(disclose(x > 5), "no"); assert(disclose(y) > 5, "no"); }`);
   assert.deepEqual(r.prove, [{ circuit: "c", privateInputs: ["x"] }]);

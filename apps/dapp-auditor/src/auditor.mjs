@@ -14,15 +14,20 @@
 //                 comparison in between, and circuit inputs not seen
 //                 reaching disclose() or the ledger that way.
 //
+// A hash or commitment counts as protection only if something in it could be
+// a random secret. A number or a yes/no hashed on its own is a warning,
+// because anyone can hash every likely value and compare.
+//
 // This is a STATIC, HEURISTIC read of the source text — it does not
 // compile the contract, does not run circuits, and does not prove the
 // absence of leaks through channels it cannot see (off-chain witness
-// implementations, side channels, metadata, guessing a hashed value).
+// implementations, side channels, metadata, a hashed value of a large type
+// that is easy to guess anyway, a salt that is published or used twice).
 // Code it cannot follow is a warning, and the witnesses in it are not
 // listed as private. Treat a clean report as "no leak of the checked
 // shapes was found in the source", never as a security proof.
 
-import { findCircuits, followWitnesses, prepareSource } from "./flow.mjs";
+import { findCircuits, findTypes, followWitnesses, prepareSource } from "./flow.mjs";
 
 const oneLine = (text) => text.replace(/\s+/g, " ").trim();
 const shorten = (text) => (text.length > 90 ? `${text.slice(0, 87)}...` : text);
@@ -50,6 +55,10 @@ function discloseArgs(code, clean, from, to) {
 function describe(leak, clean) {
   const { kind, circuit, root, witness, node, field } = leak;
   const via = circuit === root ? "" : ` (the value comes from circuit ${root.name})`;
+  if (leak.guess) {
+    const where = { disclose: "reaches a disclose() call", ledger: `is used with ${field} on the public ledger`, return: "is returned to the caller" }[kind];
+    return `A hash of witness ${witness}() ${where} in circuit ${circuit.name}${via}, and nothing in the hash is both secret and random. What goes in is a number, a yes/no or another small value, so anyone can hash every likely one and see which matches. Mix in a secret random salt, for example with persistentCommit().`;
+  }
   if (kind === "disclose") {
     const [arg] = node.args;
     if (node.args.length === 1 && arg.kind === "call" && arg.name === witness) {
@@ -99,20 +108,25 @@ export function auditContract(source, name = "contract") {
   const checked = new Map(circuits.map((c) => [c, new Set()]));
   const publicInputs = new Set();
   const unclearInputs = new Set();
+  const guessableInputs = new Set();
   const { unread, inputs: followed } = followWitnesses({
     circuits,
     witnesses,
     ledgerFields,
+    types: findTypes(code),
     onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
     onSink: (leak) => {
       const { circuit, witness } = leak;
       if (typeof witness === "object") {
         // Handing an input back to the caller who supplied it is not a leak,
         // and the compiler asks for no disclose() there.
-        if (leak.kind !== "return") (leak.sure ? publicInputs : unclearInputs).add(witness);
+        if (leak.kind === "return") return;
+        if (leak.guess) guessableInputs.add(witness);
+        else (leak.sure ? publicInputs : unclearInputs).add(witness);
         return;
       }
-      if (leak.sure) warn(KINDS[leak.kind], circuit.name, witness, describe(leak, clean));
+      if (leak.guess) warn("guessable-hash", circuit.name, witness, describe(leak, clean));
+      else if (leak.sure) warn(KINDS[leak.kind], circuit.name, witness, describe(leak, clean));
       else {
         warn("not-followed", circuit.name, witness,
           `Witness ${witness}() goes through code this read cannot see before it can become public in circuit ${circuit.name} — check that code by hand.`);
@@ -131,6 +145,7 @@ export function auditContract(source, name = "contract") {
     let status = "private";
     if (publicInputs.has(input)) status = "public";
     else if (unclearInputs.has(input) || unread.includes(input.circuit)) status = "not-followed";
+    else if (guessableInputs.has(input)) status = "guessable";
     return { circuit: input.circuit.name, name: input.name, status };
   });
 
@@ -162,11 +177,14 @@ export function auditContract(source, name = "contract") {
 
 // One line that says how to take the report, for the top of it.
 export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
-  const leaks = warnings.filter((w) => w.kind !== "not-followed").length;
+  const guesses = unique(warnings.filter((w) => w.kind === "guessable-hash").map((w) => w.witness)).length + inputs.filter((i) => i.status === "guessable").length;
+  const leaks = warnings.filter((w) => !["not-followed", "guessable-hash"].includes(w.kind)).length;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const shared = inputs.filter((i) => i.status === "public").length;
   const inputNote = shared > 0 ? ` ${plural(shared, "circuit input becomes", "circuit inputs become")} public. Check that ${shared === 1 ? "it is not" : "none of them is"} a secret.` : "";
-  if (leaks > 0) return `${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.${inputNote}`;
+  const guessNote = guesses > 0 ? `${plural(guesses, "private value", "private values")} can be guessed from a public hash.` : "";
+  if (leaks > 0) return `${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.${guessNote && ` ${guessNote}`}${inputNote}`;
+  if (guesses > 0) return `${guessNote} See the warnings.${inputNote}`;
   if (warnings.length > 0 || unreadCircuits.length > 0 || unseenImports.length > 0 || inputs.some((i) => i.status === "not-followed")) {
     return `No ${shared > 0 ? "witness " : ""}leak found in the parts this read could follow, but some parts need a check by hand.${inputNote}`;
   }
@@ -197,12 +215,13 @@ export function reportLines(report) {
         : "No witnesses found in this source."),
     warnings: orElse([
       ...warnings.map((w) => `[${w.kind}] ${w.detail}`),
+      ...inputsThat("guessable").map((i) => `[guessable-hash] ${inputLabel(i)}: only a hash of it becomes public, but nothing in the hash is both secret and random. What goes in is a number, a yes/no or another small value, so anyone can hash every likely one and see which matches. If it should stay private, mix in a secret random salt, for example with persistentCommit().`),
       ...unreadCircuits.filter((c) => !warnings.some((w) => w.kind === "not-followed" && w.circuit === c))
         .map((c) => `[not-followed] Circuit ${c} could not be read in full — check it by hand.`),
       ...inputsThat("not-followed").filter((i) => !unreadCircuits.includes(i.circuit))
         .map((i) => `[not-followed] ${inputLabel(i)}: it goes through code this read cannot see before it can become public. Check that code by hand.`),
       ...unseenImports.map((i) => `[not-followed] This source imports ${i}, which is not part of what you pasted — anything in it is not covered here.`),
-    ], `None of the checked leak shapes was found for witnesses: no witness value was seen reaching disclose(), the ledger or a returned result without a hash, commitment or comparison. ${inputsThat("public").length > 0 ? "Circuit inputs do become public: check the ones listed under It SHARES. " : ""}This is not a security proof.`),
+    ], `None of the checked leak shapes was found for witnesses: no witness value was seen reaching disclose(), the ledger or a returned result without a hash, commitment or comparison, or in a hash that is easy to guess. ${inputsThat("public").length > 0 ? "Circuit inputs do become public: check the ones listed under It SHARES. " : ""}This is not a security proof.`),
   };
 }
 
