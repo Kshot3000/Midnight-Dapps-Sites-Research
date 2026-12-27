@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffd800">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Find out if you paid more than other people for the same thing. Your receipt stays private.">
+  <title>SamePrice · Midnight Dapps</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffd800'/%3E%3Cpath d='M8 5h16v22l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2L8 27z' fill='%23fff' stroke='%23111' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12 13h8M12 18h8' stroke='%23e4002b' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/page.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <a class="brand" href="./"><svg viewBox="6 3 20 26" aria-hidden="true"><path d="M8 5h16v22l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2L8 27z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M12 13h8M12 18h8" stroke="#e4002b" stroke-width="2.6" stroke-linecap="round"/></svg>SamePrice</a>
+    <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/same-price">Source</a></nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap">
+        <div class="words">
+          <h1 id="title">Did you pay more than everyone else?</h1>
+          <p class="lead">Shops can charge people different prices for the same thing. SamePrice compares what people really paid, and nobody sees your receipt.</p>
+          <a class="primary" href="#try">Try it with a sample receipt</a>
+        </div>
+        <div class="crowd" id="crowd" role="img" aria-label="A crowd of receipts stacked by price, with the prices blacked out. One, further to the right than most, is yours."></div>
+      </div>
+    </section>
+
+    <section class="wrap" id="try" aria-labelledby="try-title" tabindex="-1">
+      <h2 id="try-title">Try it</h2>
+      <p class="note">The shops, people and prices are made up. The contract runs here in your browser, and nothing is sent anywhere.</p>
+      <fieldset class="tabs" id="shops"><legend class="visually-hidden">Choose a receipt</legend></fieldset>
+      <div class="desk">
+        <div class="paper-side">
+          <article class="paper" id="receipt" aria-label="Your receipt">
+            <h3 id="paper-shop"></h3>
+            <p id="paper-date"></p>
+            <dl>
+              <div><dt id="paper-item"></dt><dd><label class="visually-hidden" for="price">Price on the receipt, in dollars</label><span aria-hidden="true">$</span><input id="price" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></dd></div>
+            </dl>
+            <p id="paper-number"></p>
+            <p class="signed" id="paper-signed"></p>
+          </article>
+          <p class="note" id="edit-note">Try typing a different price.</p>
+          <button type="button" class="link" id="restore" hidden>Put the real price back</button>
+        </div>
+
+        <ol class="steps">
+          <li id="step-add">
+            <h3>Prove your receipt is real</h3>
+            <p>The shop’s email server already signed it. The contract checks that signature without showing the receipt.</p>
+            <button type="button" class="primary" id="add">Prove my receipt</button>
+            <p class="outcome" id="add-outcome" role="status"></p>
+          </li>
+          <li id="step-count">
+            <h3>Compare your price</h3>
+            <p id="count-text"></p>
+            <button type="button" class="primary" id="count" disabled>Compare my price</button>
+            <p class="outcome" id="count-outcome" role="status"></p>
+          </li>
+          <li id="step-claim">
+            <h3>Speak up together</h3>
+            <p id="claim-text"></p>
+            <button type="button" class="primary" id="claim" disabled>Join without my name</button>
+            <p class="outcome" id="claim-outcome" role="status"></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="answer" id="answer" aria-labelledby="answer-title" tabindex="-1" hidden>
+      <div class="wrap">
+        <h2 id="answer-title"></h2>
+        <p class="lead" id="answer-note"></p>
+        <div class="chart" id="chart"></div>
+        <div class="claim-bar" id="claim-bar" hidden><p id="claim-count"></p><div class="slips" id="claim-slips" aria-hidden="true"></div></div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="see-title">
+      <h2 id="see-title">Who sees what</h2>
+      <div class="sees">
+        <div class="public"><h3>Everyone can see</h3><ul id="public-list"></ul></div>
+        <div class="private"><h3>Only you know</h3><ul id="private-list"></ul></div>
+      </div>
+      <p class="note">The shop can recognise its own email, so it can tell that a receipt you got was added. It can’t tell whether you compared your price or joined a claim. When only a few people take part, the timing could still give a hint.</p>
+    </section>
+
+    <section class="net" id="testnet" aria-labelledby="net-title">
+      <div class="wrap">
+        <h2 id="net-title">Live on Midnight’s test network</h2>
+        <p class="lead" id="net-status" role="status">Reading the contract…</p>
+        <div id="net-comparisons"></div>
+        <p class="note" id="net-address" hidden></p>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="own-title">
+      <h2 id="own-title">Could your own receipts work?</h2>
+      <p class="note">Save a receipt from your email as an .eml file and open it here. It is read in your browser and goes nowhere.</p>
+      <label class="button">Check a receipt email<input type="file" id="own" accept=".eml,message/rfc822"></label>
+      <p class="outcome" id="own-outcome" role="status"></p>
+    </section>
+
+    <section class="wrap" aria-labelledby="limits-title">
+      <h2 id="limits-title">What it can’t do yet</h2>
+      <ul class="limits">
+        <li><h3>Read real shops’ emails</h3><p>The proof needs the price in the subject line and every receipt to have the same signed length. Real shops do neither, so today only the made-up shops work.</p></li>
+        <li><h3>Prove a receipt from this page on the network</h3><p>That takes a 181 MB proving file, so the test network run uses a command line tool.</p></li>
+        <li><h3>Check the shop list for you</h3><p>One organiser keeps the list of shops’ keys. A dishonest one could add a fake shop.</p></li>
+        <li><h3>Hold up as evidence</h3><p>It has had no outside security audit and runs on a test network only.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer id="support">
+    <div class="wrap">
+      <h2>Support this work</h2>
+      <p>If SamePrice is useful to you, tips are welcome.</p>
+      <details><summary>Show tip addresses</summary>
+      <dl class="tips">
+        <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
+        <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
+        <div><dt>USDC (Base)</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
+      </dl>
+      </details>
+      <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+  <p id="copied" class="visually-hidden" role="status"></p>
+</body>
+</html>

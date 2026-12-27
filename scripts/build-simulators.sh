@@ -17,3 +17,8 @@ npm ci --prefix apps/upgrade-check
 npm run build --prefix apps/upgrade-check
 npm ci --prefix apps/keyholders
 npm run build --prefix apps/keyholders
+
+# SamePrice needs the newer compiler that Midnight.js 6 works with.
+npm ci --prefix apps/same-price
+"${COMPACTC_037:-compactc}" --skip-zk apps/same-price/contract/same-price.compact apps/same-price/managed/same-price
+npm run build --prefix apps/same-price

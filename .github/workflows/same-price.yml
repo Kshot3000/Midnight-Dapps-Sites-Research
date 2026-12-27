@@ -1,0 +1,46 @@
+name: SamePrice checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/same-price/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/same-price.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/same-price/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/same-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/same-price
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: bash ../../scripts/setup-compact-ci.sh 0.37.0
+      - run: npm ci
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
+      - run: $COMPACTC_037 contract/same-price.compact managed/same-price
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          SAMEPRICE_SCREENSHOTS: ${{ runner.temp }}/same-price-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: same-price-previews
+          path: ${{ runner.temp }}/same-price-previews
+          if-no-files-found: error
