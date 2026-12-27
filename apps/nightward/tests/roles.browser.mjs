@@ -146,6 +146,34 @@ test("a licence is recorded for Alice and an audit answer is recorded for Bob", 
   }
 });
 
+test("Alice takes back her own consent and can no longer answer, while Bob still can", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(url);
+    await role(page, "Donor");
+    await click(page, "Withdraw Alice's consent");
+    await message(page, "No consent was granted for this donor and scope");
+    await grantAlice(page);
+    await grantBob(page);
+    await newRequest(page);
+    await role(page, "Donor");
+    await click(page, "Withdraw Alice's consent");
+    await message(page, "Alice took back their consent without the issuer.");
+    assert.equal(await page.locator("#alice-status").textContent(), "Ended");
+    assert.equal(await page.locator("#bob-status").textContent(), "Active");
+    await screenshot(page, "06-simulated-withdrawal.png");
+    await click(page, "Answer as Alice");
+    await message(page, "This donor has no active consent.");
+    assert.equal(await page.locator("#answer").textContent(), "Not answered");
+    await newRequest(page, { scope: "2" });
+    await role(page, "Donor");
+    await click(page, "Answer as Bob");
+    await message(page, "Accepted in the simulated ledger.");
+  } finally {
+    await page.close();
+  }
+});
+
 test("no requests leave the page origin and there are no page errors", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
   const errors = [];

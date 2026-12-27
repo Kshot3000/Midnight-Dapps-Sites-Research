@@ -308,3 +308,71 @@ test("an asker makes a new random request each time and is named by its web orig
   assert.equal(isAnswered(sim.ledger(), first), true);
   assert.equal(isAnswered(sim.ledger(), second), false);
 });
+
+test("a donor can withdraw their own consent without the issuer, and only their own", async () => {
+  const sim = await granted();
+  await sim.licence(alice, askLicence(80), FAR_FUTURE);
+  const open = ask("criteria", 81);
+
+  // Knowing the public commitment is not enough: the secret and the exact scope are needed.
+  for (const stranger of [
+    { ...alice, secret: bytes(9) },
+    { ...alice, secret: issuerSecret },
+    { ...alice, purpose: 2n },
+    { ...alice, criteriaClass: 2n },
+  ]) {
+    await assert.rejects(sim.withdraw(stranger), /No consent was granted for this donor and scope/);
+  }
+  assert.equal(sim.ledger().consents.lookup(aliceCommitment).active, true);
+
+  const oldPath = sim.ledger().activeConsents.findPathForLeaf(consentLeaf(aliceCommitment, FAR_FUTURE));
+  await sim.withdraw(alice);
+  assert.deepEqual(sim.ledger().consents.lookup(aliceCommitment), { slot: 0n, active: false, expiresAtEpoch: FAR_FUTURE });
+  await assert.rejects(sim.presentCriteria({ ...alice, path: oldPath }, open, FAR_FUTURE), /not in the current active tree/);
+  await assert.rejects(sim.licence({ ...alice, path: oldPath }, askLicence(82), FAR_FUTURE), /not in the current active tree/);
+  await assert.rejects(sim.presentAudit({ ...alice, path: oldPath }, ask("audit", 83), FAR_FUTURE), /not in the current active tree/);
+  assert.equal(isAnswered(sim.ledger(), open), false);
+
+  // It is final, whoever tries: no second end, and no new grant of the same consent.
+  await assert.rejects(sim.withdraw(alice), /Consent has already ended/);
+  await assert.rejects(sim.revoke(issuerSecret, aliceCommitment), /Consent is already revoked/);
+  await assert.rejects(sim.grant(issuerSecret, aliceCommitment, FAR_FUTURE), /already been granted/);
+
+  // The recorded licence stays, and another donor is unaffected.
+  assert.equal(sim.ledger().licences.member(requestKeyOf(askLicence(80))), true);
+  await sim.presentCriteria(bob, ask("criteria", 84, 2n, 2n), FAR_FUTURE);
+});
+
+test("a donor cannot withdraw a revoked consent, but can withdraw one whose window has ended", async () => {
+  const sim = await nightward();
+  await sim.grant(issuerSecret, aliceCommitment, 1n);
+  await sim.grant(issuerSecret, bobCommitment, FAR_FUTURE);
+  await sim.revoke(issuerSecret, bobCommitment);
+  await assert.rejects(sim.withdraw(bob), /Consent has already ended/);
+  await sim.advanceEpoch(issuerSecret);
+  await sim.advanceEpoch(issuerSecret);
+  await sim.withdraw(alice);
+  assert.equal(sim.ledger().consents.lookup(aliceCommitment).active, false);
+});
+
+test("withdrawing publishes the commitment but not the donor's secret or scope", async () => {
+  const sim = await nightward();
+  const holder = { secret: bytes(4), purpose: 0x1122334455667788n, criteriaClass: 0x2233445566778899n };
+  const commitment = consentCommitment(holder.secret, holder.purpose, holder.criteriaClass);
+  await sim.grant(issuerSecret, commitment, FAR_FUTURE);
+  const hex = (value) => Buffer.from(value).toString("hex");
+  const littleEndian = (value) => {
+    const buffer = Buffer.alloc(8);
+    buffer.writeBigUInt64LE(value);
+    return buffer;
+  };
+  const result = await sim.evaluate("withdraw", { holderSecret: holder.secret, holderPurpose: holder.purpose, holderCriteriaClass: holder.criteriaClass });
+  const [call] = result.context.callProofDataTrace;
+  const transcript = JSON.stringify(call.publicTranscript, (_, value) =>
+    value instanceof Uint8Array ? hex(value) : typeof value === "bigint" ? String(value) : value);
+  assert.ok(transcript.includes(hex(commitment)), "commitment is public");
+  assert.ok(!transcript.includes(hex(holder.secret)), "secret must not be public");
+  for (const value of [holder.purpose, holder.criteriaClass]) {
+    assert.ok(!transcript.includes(hex(littleEndian(value))), "scope must not be public");
+  }
+});

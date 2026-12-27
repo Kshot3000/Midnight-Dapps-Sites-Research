@@ -67,6 +67,12 @@
               <button id="cheat-scope" class="button" type="button">Answer a different question</button>
             </div>
             <p class="hint">The last button is a cheating attempt: the donor whose consent does not cover the request answers about what they did agree to.</p>
+            <h3>Changed your mind?</h3>
+            <p class="hint">A donor can take back their own consent at any time, without asking the issuer. It is final: the same consent cannot be granted again.</p>
+            <div class="actions">
+              <button id="withdraw-alice" class="button" type="button">Withdraw Alice's consent</button>
+              <button id="withdraw-bob" class="button" type="button">Withdraw Bob's consent</button>
+            </div>
           </fieldset>
           <p id="donor-status" class="feedback" role="status"></p>
         </section>
@@ -124,9 +130,9 @@
             <dt>Private throughout</dt>
             <dd>Each donor's secret and consented scope witnesses, and the issuer's secret. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
             <dt>Public on a deployed contract</dt>
-            <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, and whether it was a check, a licence or an audit. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
+            <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, whether it was a check, a licence or an audit, and whether the donor or the issuer ended a consent. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>
-            <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revocation stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. An answer shows that a donor with matching consent replied, not that it was the person in front of you. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
+            <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revoking or withdrawing consent stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. An answer shows that a donor with matching consent replied, not that it was the person in front of you. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
           </dl>
         </section>
       </aside>

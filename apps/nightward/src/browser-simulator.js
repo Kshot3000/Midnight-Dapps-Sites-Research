@@ -37,7 +37,7 @@ const contract = new Contract({
   holderCriteriaClass: ({ privateState }) => [privateState, privateState.holderCriteriaClass],
   holderPath: ({ privateState, ledger: publicState }, leaf) => {
     const path = privateState.path ?? publicState.activeConsents.findPathForLeaf(leaf);
-    if (!path) throw new Error("This donor has no active consent. Grant one in the Issuer panel, unless it was revoked.");
+    if (!path) throw new Error("This donor has no active consent. Grant one in the Issuer panel, unless it was revoked or withdrawn.");
     return [privateState, path];
   },
 });
@@ -132,11 +132,15 @@ export async function openSimulator() {
       await answer(name, holders[name]);
       return name;
     },
+    // Only the donor's own secrets are used here, never the issuer's.
+    withdraw(name) {
+      return apply("withdraw", asHolder(holders[name]));
+    },
     snapshot() {
       const publicState = ledger(state);
       const status = (name) => {
         try {
-          return publicState.consents.lookup(commitments[name]).active ? "Active" : "Revoked";
+          return publicState.consents.lookup(commitments[name]).active ? "Active" : "Ended";
         } catch {
           return "Not granted";
         }

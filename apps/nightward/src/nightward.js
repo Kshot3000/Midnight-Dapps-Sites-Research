@@ -90,6 +90,11 @@ async function start() {
       + " instead, and the contract recorded that as a different request. The asker's own request for " + SCOPES[request.scope] + " is "
       + (request.answered ? "already answered by someone else." : "still not answered.")));
 
+  for (const [name, donor] of [["alice", "Alice"], ["bob", "Bob"]]) {
+    byId("withdraw-" + name).addEventListener("click", run("donor", () => simulator.withdraw(name),
+      donor + " took back their consent without the issuer. New answers and licences under it will now fail. Licences already recorded stay, and data already delivered cannot be recalled."));
+  }
+
   byId("new-request").addEventListener("click", run("buyer",
     () => simulator.newRequest(byId("kind").value, Number(byId("scope").value)),
     ({ request }) => "New request made for " + question(request) + (request.kind === "criteria" ? " " : ". ") + "Ask the donor to answer it."));
