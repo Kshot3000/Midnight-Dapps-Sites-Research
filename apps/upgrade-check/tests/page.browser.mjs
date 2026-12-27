@@ -70,6 +70,21 @@ test("looks up a Preview contract by address", async (t) => {
   assert.equal(await verdict(page), "No key changes needed");
 });
 
+test("without the deployed build, asks for it instead of giving code", async (t) => {
+  const page = await open(t);
+  await choose(page, "next", NEW);
+  await page.getByText("Toolchain 0.38.0-rc.1, 3 circuits").waitFor();
+  await page.getByLabel("Where to read it").selectOption("paste");
+  await page.getByLabel("Contract state in hexadecimal").fill(Buffer.from(await stateBytes({ keys: keysOf(OLD) })).toString("hex"));
+  await page.getByRole("button", { name: "Check the upgrade" }).click();
+  assert.equal(await verdict(page), "Check the stored data first");
+  assert.equal(await page.locator("#code").isHidden(), true);
+  await shoot(page, "stored-data-unchecked");
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await shoot(page, "stored-data-unchecked-phone");
+});
+
 test("explains missing and wrong input", async (t) => {
   const page = await open(t);
   const check = page.getByRole("button", { name: "Check the upgrade" });

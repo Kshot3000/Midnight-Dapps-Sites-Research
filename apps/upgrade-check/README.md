@@ -25,6 +25,8 @@ npm run dev
 
 Choose the folder that `compact compile` wrote for the new build. Then add the build that was deployed, the contract on chain, or both. Giving both is best: the chain shows the real keys and who controls them, and the old build shows the data layout.
 
+If keys must change and the data layout could not be compared, the answer is "Check the stored data first" and no code is given. That happens when the deployed build is missing, has no `contract-info.json`, or is not the build on chain. If you no longer have it, compile the source you deployed again with the same toolchain.
+
 ## Use the command
 
 ```sh
@@ -38,7 +40,7 @@ Add `--code` for the Midnight.js calls, or `--json` for the full result.
 | 0 | No key changes needed |
 | 1 | Key changes needed |
 | 2 | Do not upgrade in place: the contract is locked or its data layout changed |
-| 3 | Not certain, because keys are missing or the build is damaged |
+| 3 | Not certain: keys are missing, a build is damaged, or keys must change and the stored data could not be compared |
 | 4 | The check could not run |
 
 The public indexer covers the Preview testnet. For the Preprod testnet or Mainnet, use a provider. [Blockfrost documents](https://docs.blockfrost.io/midnight) these addresses and this header:

@@ -32,9 +32,13 @@ test("exit codes tell a build pipeline what to do", async () => {
 
 test("prints the result, the code and JSON", async () => {
   const state = await stateFile({ keys: keysOf(OLD) });
-  const plain = run("--new", at(NEW), "--state", state, "--code");
+  const plain = run("--new", at(NEW), "--old", at(OLD), "--state", state, "--code");
   assert.match(plain.stdout, /3 circuits need a new key/);
   assert.match(plain.stdout, /One key controls this contract/);
   assert.match(plain.stdout, /submitRemoveVerifierKeyTx/);
-  assert.equal(JSON.parse(run("--new", at(NEW), "--state", state, "--json").stdout).verdict, "update");
+  assert.equal(JSON.parse(run("--new", at(NEW), "--old", at(OLD), "--state", state, "--json").stdout).verdict, "update");
+  const noOld = run("--new", at(NEW), "--state", state, "--code");
+  assert.equal(noOld.status, 3, "new keys are not cleared until the stored data was compared");
+  assert.match(noOld.stdout, /Check the stored data first/);
+  assert.doesNotMatch(noOld.stdout, /submitRemoveVerifierKeyTx/);
 });
