@@ -64,6 +64,48 @@ test("same keys on chain: nothing to do, even if locked", async () => {
   assert.equal(upgradeCode(result), null);
 });
 
+test("no go-ahead for new keys until the stored data was compared", async () => {
+  const [previous, next, onChain] = [await build(OLD), await build(NEW), await chain({ keys: keysOf(OLD) })];
+  const chainOnly = checkUpgrade({ next, chain: onChain });
+  assert.equal(chainOnly.verdict, "unchecked");
+  assert.equal(chainOnly.steps.length, 6);
+  assert.equal(upgradeCode(chainOnly), null);
+  assert.match(headline(chainOnly).text, /^3 circuits need a new key, but/);
+  assert.ok(!/keeps its address and its data/.test(headline(chainOnly).text));
+  for (const input of [{ next, previous: { ...previous, ledger: null } }, { next: { ...next, ledger: null }, previous }]) {
+    const result = checkUpgrade({ ...input, chain: onChain });
+    assert.equal(result.verdict, "unchecked");
+    assert.ok(result.notes.some((note) => /has no contract-info\.json/.test(note)));
+  }
+});
+
+test("the layout of a build that is not on chain is not used", async () => {
+  const [previous, next, onChain] = [await build(OLD), await build(NEW), await chain({ keys: keysOf(OLD) })];
+  const stale = structuredClone(previous);
+  stale.circuits.reset.keyHash = "00".repeat(32);
+  const extra = [...next.ledger, { name: "extra", index: 2, exported: true, storage: "Counter" }];
+  for (const ledger of [next.ledger, extra]) {
+    const result = checkUpgrade({ next, previous: { ...stale, ledger }, chain: onChain });
+    assert.deepEqual([result.verdict, result.ledger.known], ["unchecked", false]);
+    assert.ok(result.notes.some((note) => /not the one on chain.*: reset\./.test(note)));
+  }
+  const other = await build("nightpass/toolchain-0.36.1");
+  const unrelated = checkUpgrade({ next, previous: { ...other, ledger: next.ledger }, chain: onChain });
+  assert.equal(unrelated.verdict, "unchecked");
+  assert.ok(unrelated.notes.some((note) => /None of the keys on chain/.test(note)));
+});
+
+test("a half-finished upgrade still gets its remaining steps", async () => {
+  const [previous, next] = [await build(OLD), await build(NEW)];
+  const halfway = { ...keysOf(OLD), increment1: keysOf(NEW).increment1, increment2: null };
+  for (const keys of [halfway, { ...keysOf(NEW), reset: null }, {}]) {
+    const result = checkUpgrade({ next, previous, chain: await chain({ keys }) });
+    assert.equal(result.verdict, "update");
+    assert.deepEqual(result.notes.filter((note) => /not used/.test(note)), []);
+    assert.ok(upgradeCode(result));
+  }
+});
+
 test("a locked contract that needs new keys cannot be upgraded", async () => {
   const result = checkUpgrade({ next: await build(NEW), chain: await chain({ keys: keysOf(OLD), committee: [] }) });
   assert.equal(result.verdict, "locked");

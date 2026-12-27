@@ -67,6 +67,19 @@ export function compareLedger(before, after) {
 }
 
 /**
+ * Is `previous` really the build behind the contract on chain? A key the new
+ * build brings is no mismatch: an upgrade that stopped halfway has some.
+ */
+function matchDeployed(previous, next, operations) {
+  const key = (build, name) => (Object.hasOwn(build.circuits, name) ? build.circuits[name].keyHash : null);
+  const keyed = Object.entries(operations).filter(([, { keyHash }]) => keyHash);
+  const foreign = keyed.filter(([name, { keyHash }]) => keyHash !== key(previous, name) && keyHash !== key(next, name)).map(([name]) => name);
+  const differs = foreign.filter((name) => key(previous, name));
+  const confirmed = keyed.some(([name, { keyHash }]) => keyHash === key(previous, name));
+  return { differs, trusted: differs.length === 0 && (confirmed || foreign.length === 0) };
+}
+
+/**
  * @param {{next: object, previous?: object|null, chain?: object|null}} input
  *   `next` is the new build. `previous` is the build that was deployed.
  *   `chain` is the decoded on-chain state, which wins over `previous`.
@@ -93,17 +106,18 @@ export function checkUpgrade({ next, previous = null, chain = null }) {
   for (const name of having("add", "blank")) steps.push({ action: "insert", circuit: name });
 
   const authority = chain ? { ...chain.authority, ...judgeAuthority(chain.authority) } : null;
-  const ledger = previous ? compareLedger(previous.ledger, next.ledger) : { known: false, changes: [] };
+  const match = chain && previous ? matchDeployed(previous, next, chain.operations) : { differs: [], trusted: true };
+  // A layout read from some other build says nothing about this contract.
+  const ledger = previous && match.trusted ? compareLedger(previous.ledger, next.ledger) : { known: false, changes: [] };
 
   const notes = [];
   for (const [label, build] of [["New build", next], ["Deployed build", previous]]) {
     for (const problem of build?.problems ?? []) notes.push(`${label}: ${problem}`);
   }
-  if (chain && previous) {
-    const strays = Object.entries(previous.circuits)
-      .filter(([name, { keyHash }]) => keyHash && Object.hasOwn(chain.operations, name) && chain.operations[name].keyHash !== keyHash)
-      .map(([name]) => name);
-    if (strays.length) notes.push(`The build you gave as deployed is not the one on chain. These keys differ: ${strays.join(", ")}. The data layout comparison cannot be trusted.`);
+  if (match.differs.length) {
+    notes.push(`The build you gave as deployed is not the one on chain. These keys differ: ${match.differs.join(", ")}. Its data layout was not used.`);
+  } else if (!match.trusted) {
+    notes.push("None of the keys on chain could be matched to the build you gave as deployed, so its data layout was not used.");
   }
   if (!next.compiler.startsWith(CURRENT_TOOLCHAIN)) {
     notes.push(`The new build was made with toolchain ${next.compiler}. Midnight.js 6.0.0 accepts builds from 0.37.0.`);
@@ -112,13 +126,20 @@ export function checkUpgrade({ next, previous = null, chain = null }) {
     notes.push(`Not in the new build, still callable on chain until its key is removed: ${having("drop").join(", ")}.`);
   }
   if (!chain) notes.push("The contract on chain was not checked, so this does not show whether anyone can still change its keys.");
-  if (!ledger.known) notes.push("The stored data layout was not compared. Add the build that was deployed to check it.");
+  if (!ledger.known && match.trusted) {
+    notes.push(previous && next.ledger
+      ? "The stored data layout was not compared. The deployed build has no contract-info.json, which lists it."
+      : previous
+        ? "The stored data layout was not compared. The new build has no contract-info.json, which lists it."
+        : "The stored data layout was not compared. Add the build that was deployed to check it.");
+  }
 
   const unsure = having("unknown", "likely-same", "likely-replace").length > 0;
   let verdict;
   if (next.problems.length) verdict = "unsure";
   else if (ledger.changes.length) verdict = "layout";
   else if (steps.length && authority && !authority.canChange) verdict = "locked";
+  else if (steps.length && !ledger.known) verdict = "unchecked";
   else if (steps.length) verdict = "update";
   else if (having("unknown").length) verdict = "unsure";
   else verdict = "none";
@@ -139,6 +160,10 @@ export function headline({ verdict, exact, steps, circuits, ledger }) {
       text: `That takes ${plural(steps.length, "maintenance transaction")}. The contract keeps its address and its data.${exact ? "" : " Some keys were missing, so part of this is judged from the circuits alone."}`,
     };
     case "locked": return { title: "This contract cannot be upgraded", text: "The new build needs different keys and nobody can install them. Keep using the deployed build, or deploy the new one as a separate contract." };
+    case "unchecked": return {
+      title: "Check the stored data first",
+      text: `${plural(touched, "circuit needs", "circuits need")} a new key, but nothing here shows that the new build stores its data the same way. If it does not, new keys would misread what the contract already holds. Compare against the full build that was deployed before you change any key.`,
+    };
     case "layout": return { title: "Do not swap these keys", text: `The new build stores its data differently: ${ledger.changes.join("; ")}. New keys would not convert what is already stored.` };
     default: return { title: "Not enough to decide", text: "Some keys could not be compared. The notes below say what is missing." };
   }

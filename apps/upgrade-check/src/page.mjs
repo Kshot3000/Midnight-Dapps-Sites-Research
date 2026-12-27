@@ -6,7 +6,7 @@ import { loadExample } from "./examples.mjs";
 const $ = (id) => document.getElementById(id);
 const loadRuntime = () => import("@midnightntwrk/onchain-runtime-v4");
 const builds = { next: null, previous: null };
-const TONE = { none: "good", update: "act", locked: "stop", layout: "stop", unsure: "act" };
+const TONE = { none: "good", update: "act", locked: "stop", layout: "stop", unchecked: "act", unsure: "act" };
 const plural = (count, one) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
 function showError(error) {

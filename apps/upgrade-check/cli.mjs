@@ -11,7 +11,8 @@ const HELP = `Does a recompiled Midnight contract need new verifier keys on chai
   node cli.mjs --new <folder> [--old <folder>] [--address <hex> | --state <file>]
 
   --new      Output folder of compact compile for the new build
-  --old      Output folder of the build that was deployed
+  --old      Output folder of the build that was deployed. Without it, the
+             stored data cannot be compared
   --address  Contract address to look up
   --network  preview (default). Other networks need --indexer
   --indexer  GraphQL address of an indexer
@@ -23,9 +24,9 @@ Set INDEXER_HEADERS to a JSON object to send extra request headers, such as a
 provider token. Nothing is signed or submitted.
 
 Exit codes: 0 no key changes, 1 key changes needed, 2 do not upgrade in place,
-3 not certain because keys are missing, 4 the check could not run.`;
+3 not certain because keys or the deployed build are missing, 4 the check could not run.`;
 
-const EXIT = { none: 0, update: 1, locked: 2, layout: 2, unsure: 3 };
+const EXIT = { none: 0, update: 1, locked: 2, layout: 2, unchecked: 3, unsure: 3 };
 
 async function folder(path) {
   const info = await stat(path).catch(() => null);
