@@ -156,7 +156,7 @@ export const DIRECTORY = [
       { item: "each licence's purpose, data class and payment (public by design)", sensitive: false },
     ],
     proves: ["a live consent covers exactly the purpose and data class the asker named"],
-    keepsPrivate: ["donor secret", "which consent answered", "Merkle path"],
+    keepsPrivate: ["donor secret (the data controller never receives it)", "which consent answered", "Merkle path"],
     collectsOffChain: ["the donor's records — a data controller holds them, and a licensed copy would go to the buyer off-chain (delivery is not built)"],
   },
   {

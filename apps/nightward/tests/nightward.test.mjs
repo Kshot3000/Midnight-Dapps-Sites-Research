@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { consentCommitment, consentLeaf, issuerKey, openSimulator } from "../src/simulator.mjs";
+import { consentCommitment, consentLeaf, donorKey, issuerKey, openSimulator } from "../src/simulator.mjs";
 import { askerIdFor, createRequest, isAnswered, requestKeyOf } from "../src/asker-request.mjs";
+import { consentFor, createDonorCredential, grantedConsent } from "../src/donor-credential.mjs";
 
 // Deterministic fixture bytes only. Real secrets and nonces need secure randomness.
 // Purpose codes and criteria classes are small simulator enums by convention only:
@@ -11,8 +12,8 @@ const issuerSecret = bytes(1);
 const issuerDigest = issuerKey(issuerSecret);
 const alice = { secret: bytes(2), purpose: 1n, criteriaClass: 1n };
 const bob = { secret: bytes(3), purpose: 2n, criteriaClass: 2n };
-const aliceCommitment = consentCommitment(alice.secret, alice.purpose, alice.criteriaClass);
-const bobCommitment = consentCommitment(bob.secret, bob.purpose, bob.criteriaClass);
+const aliceCommitment = consentCommitment(donorKey(alice.secret), alice.purpose, alice.criteriaClass);
+const bobCommitment = consentCommitment(donorKey(bob.secret), bob.purpose, bob.criteriaClass);
 const FAR_FUTURE = 100n;
 const buyer = bytes(50);
 const ask = (kind, tag, purpose = 1n, criteriaClass = 1n, askerId = buyer) => ({ kind, askerId, purpose, criteriaClass, nonce: bytes(tag) });
@@ -38,10 +39,10 @@ test("deployment pins a nonzero issuer digest with separate hash domains", async
   // Both scope fields are bound into the commitment: changing either one
   // is a different consent, and the same scope under another donor's
   // secret is a different consent too.
-  assert.notDeepEqual(consentCommitment(alice.secret, 2n, alice.criteriaClass), aliceCommitment);
-  assert.notDeepEqual(consentCommitment(alice.secret, alice.purpose, 2n), aliceCommitment);
-  assert.notDeepEqual(consentCommitment(bob.secret, alice.purpose, alice.criteriaClass), aliceCommitment);
-  assert.notDeepEqual(consentCommitment(issuerSecret, alice.purpose, alice.criteriaClass), issuerDigest);
+  assert.notDeepEqual(consentCommitment(donorKey(alice.secret), 2n, alice.criteriaClass), aliceCommitment);
+  assert.notDeepEqual(consentCommitment(donorKey(alice.secret), alice.purpose, 2n), aliceCommitment);
+  assert.notDeepEqual(consentCommitment(donorKey(bob.secret), alice.purpose, alice.criteriaClass), aliceCommitment);
+  assert.notDeepEqual(consentCommitment(donorKey(issuerSecret), alice.purpose, alice.criteriaClass), issuerDigest);
 });
 
 test("only the issuer can grant, revoke or advance the epoch", async () => {
@@ -225,7 +226,7 @@ test("answering about another scope does not answer, or use up, the asker's requ
 test("purpose and class are bound separately, so swapping only one does not count", async () => {
   const sim = await nightward();
   const mixed = { secret: bytes(5), purpose: 1n, criteriaClass: 2n };
-  await sim.grant(issuerSecret, consentCommitment(mixed.secret, 1n, 2n), FAR_FUTURE);
+  await sim.grant(issuerSecret, consentCommitment(donorKey(mixed.secret), 1n, 2n), FAR_FUTURE);
   for (const [circuit, make] of [["presentCriteria", "criteria"], ["presentAudit", "audit"]]) {
     await sim[circuit](mixed, ask(make, 10, 1n, 2n), FAR_FUTURE);
     for (const [purpose, criteriaClass] of [[1n, 1n], [2n, 2n], [2n, 1n]]) {
@@ -259,7 +260,7 @@ test("an answer of one kind, or to one asker, does not count for another", async
 test("checks and audits publish the request key but not the asker, scope, nonce or secret", async () => {
   const sim = await nightward();
   const holder = { secret: bytes(4), purpose: 0x1122334455667788n, criteriaClass: 0x2233445566778899n };
-  await sim.grant(issuerSecret, consentCommitment(holder.secret, holder.purpose, holder.criteriaClass), FAR_FUTURE);
+  await sim.grant(issuerSecret, consentCommitment(donorKey(holder.secret), holder.purpose, holder.criteriaClass), FAR_FUTURE);
   const hex = (value) => Buffer.from(value).toString("hex");
   const littleEndian = (value) => {
     const buffer = Buffer.alloc(8);
@@ -276,7 +277,7 @@ test("checks and audits publish the request key but not the asker, scope, nonce 
     const transcript = JSON.stringify(call.publicTranscript, (_, value) =>
       value instanceof Uint8Array ? hex(value) : typeof value === "bigint" ? String(value) : value);
     assert.ok(transcript.includes(hex(requestKeyOf(request))), circuit + ": request key is public");
-    for (const [name, value] of Object.entries({ asker: request.askerId, nonce: request.nonce, secret: holder.secret })) {
+    for (const [name, value] of Object.entries({ asker: request.askerId, nonce: request.nonce, secret: holder.secret, "donor key": donorKey(holder.secret) })) {
       assert.ok(!transcript.includes(hex(value)), circuit + ": " + name + " must not be public");
     }
     return transcript;
@@ -358,7 +359,7 @@ test("a donor cannot withdraw a revoked consent, but can withdraw one whose wind
 test("withdrawing publishes the commitment but not the donor's secret or scope", async () => {
   const sim = await nightward();
   const holder = { secret: bytes(4), purpose: 0x1122334455667788n, criteriaClass: 0x2233445566778899n };
-  const commitment = consentCommitment(holder.secret, holder.purpose, holder.criteriaClass);
+  const commitment = consentCommitment(donorKey(holder.secret), holder.purpose, holder.criteriaClass);
   await sim.grant(issuerSecret, commitment, FAR_FUTURE);
   const hex = (value) => Buffer.from(value).toString("hex");
   const littleEndian = (value) => {
@@ -372,7 +373,49 @@ test("withdrawing publishes the commitment but not the donor's secret or scope",
     value instanceof Uint8Array ? hex(value) : typeof value === "bigint" ? String(value) : value);
   assert.ok(transcript.includes(hex(commitment)), "commitment is public");
   assert.ok(!transcript.includes(hex(holder.secret)), "secret must not be public");
+  assert.ok(!transcript.includes(hex(donorKey(holder.secret))), "donor key must not be public");
   for (const value of [holder.purpose, holder.criteriaClass]) {
     assert.ok(!transcript.includes(hex(littleEndian(value))), "scope must not be public");
   }
+});
+
+test("everything the issuer holds about a donor is not enough to answer or withdraw as them", async () => {
+  const sim = await nightward();
+  const { secret, donorKey: key } = createDonorCredential();
+  const scope = { purpose: 1n, criteriaClass: 1n };
+  const commitment = consentFor(key, scope); // The issuer needs only the key and the scope.
+  await sim.grant(issuerSecret, commitment, FAR_FUTURE);
+  const path = sim.ledger().activeConsents.findPathForLeaf(consentLeaf(commitment, FAR_FUTURE));
+  assert.ok(path);
+
+  // The issuer also knows the leaf's real place in the tree.
+  for (const guess of [key, commitment, issuerSecret]) {
+    const impostor = { ...scope, secret: guess, path };
+    await assert.rejects(sim.presentCriteria(impostor, ask("criteria", 90), FAR_FUTURE), /Path does not match the consent/);
+    await assert.rejects(sim.licence(impostor, askLicence(91), FAR_FUTURE), /Path does not match the consent/);
+    await assert.rejects(sim.presentAudit(impostor, ask("audit", 92), FAR_FUTURE), /Path does not match the consent/);
+    await assert.rejects(sim.withdraw(impostor), /No consent was granted for this donor and scope/);
+  }
+  assert.equal(isAnswered(sim.ledger(), ask("criteria", 90)), false);
+
+  // The donor's own secret works for the same requests.
+  await sim.presentCriteria({ ...scope, secret }, ask("criteria", 90), FAR_FUTURE);
+  await sim.withdraw({ ...scope, secret });
+  assert.equal(grantedConsent(sim.ledger(), key, scope).active, false);
+});
+
+test("a donor can check that the issuer recorded their key and the agreed scope", async () => {
+  const sim = await nightward();
+  const mine = createDonorCredential();
+  const other = createDonorCredential();
+  assert.notDeepEqual(mine.secret, other.secret);
+  assert.notDeepEqual(mine.donorKey, mine.secret);
+  const agreed = { purpose: 1, criteriaClass: 1 };
+  assert.equal(grantedConsent(sim.ledger(), mine.donorKey, agreed), null);
+  // A wider scope, or someone else's key, is not the consent the donor agreed to.
+  await sim.grant(issuerSecret, consentFor(mine.donorKey, { purpose: 2, criteriaClass: 1 }), FAR_FUTURE);
+  await sim.grant(issuerSecret, consentFor(other.donorKey, agreed), FAR_FUTURE);
+  assert.equal(grantedConsent(sim.ledger(), mine.donorKey, agreed), null);
+  await sim.grant(issuerSecret, consentFor(mine.donorKey, agreed), 5n);
+  assert.deepEqual(grantedConsent(sim.ledger(), mine.donorKey, agreed), { slot: 2n, active: true, expiresAtEpoch: 5n });
 });

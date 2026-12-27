@@ -19,7 +19,7 @@ const contract = new Contract({
   },
 });
 
-export const { consentCommitment, consentLeaf, issuerKey } = pureCircuits;
+export const { consentCommitment, consentLeaf, donorKey, issuerKey } = pureCircuits;
 
 export async function openSimulator(issuerDigest) {
   const address = sampleContractAddress();

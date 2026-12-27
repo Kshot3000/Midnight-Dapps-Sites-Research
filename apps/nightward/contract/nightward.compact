@@ -7,8 +7,8 @@ import CompactStandardLibrary;
 //
 // A data controller (the issuer) grants a donor (the holder) a scoped
 // consent credential: a purpose code and a criteria class are bound
-// into the credential commitment alongside the holder's secret, and the
-// consent window's end is bound into the Merkle leaf as its expiry
+// into the credential commitment alongside a key made from the holder's
+// secret, and the consent window's end is bound into the Merkle leaf as its expiry
 // epoch. The records themselves NEVER enter this contract — they stay
 // off-chain by design. What the chain can prove is exactly three
 // things: a consent credential existed and was in scope, it had not
@@ -73,16 +73,23 @@ export pure circuit issuerKey(secret: Bytes<32>): Bytes<32> {
   return persistentHash<Vector<2, Bytes<32>>>([pad(32, "nightward:issuer:v1"), secret]);
 }
 
-// The commitment binds the holder's secret AND the consented scope
+// The donor makes their own secret and hands the issuer only this key. The
+// issuer needs the key to work out the commitment, but cannot get the
+// secret back from it, so it cannot answer or withdraw as the donor.
+export pure circuit donorKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "nightward:donor:v1"), secret]);
+}
+
+// The commitment binds the donor's key AND the consented scope
 // (purpose code + criteria class), so a holder cannot present a wider
 // scope than the issuer granted, and two donors with identical scope
 // still hold distinct credentials. The scope values are witnesses:
 // the circuits never disclose them. The asked scope is a separate
 // argument that must equal them, and only a licence publishes it.
-export pure circuit consentCommitment(secret: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>): Bytes<32> {
+export pure circuit consentCommitment(donor: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>): Bytes<32> {
   const purposeHash = persistentHash<Uint<64>>(purpose);
   const classHash = persistentHash<Uint<64>>(criteriaClass);
-  return persistentHash<Vector<4, Bytes<32>>>([pad(32, "nightward:consent:v1"), secret, purposeHash, classHash]);
+  return persistentHash<Vector<4, Bytes<32>>>([pad(32, "nightward:consent:v2"), donor, purposeHash, classHash]);
 }
 
 // The Merkle leaf binds the consent commitment to its window end (the
@@ -110,6 +117,12 @@ export pure circuit auditRequestKey(askerId: Bytes<32>, purpose: Uint<64>, crite
 
 export pure circuit licenceRequestKey(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass: Uint<64>, payment: Uint<64>, nonce: Bytes<32>): Bytes<32> {
   return persistentHash<Vector<6, Bytes<32>>>([pad(32, "nightward:request:licence:v1"), askerId, persistentHash<Uint<64>>(purpose), persistentHash<Uint<64>>(criteriaClass), persistentHash<Uint<64>>(payment), nonce]);
+}
+
+// Only a caller who knows the secret behind the donor key can compute this
+// inside a circuit; the key alone is not accepted.
+circuit holderCommitment(): Bytes<32> {
+  return consentCommitment(donorKey(holderSecret()), holderPurpose(), holderCriteriaClass());
 }
 
 circuit requireIssuer(): [] {
@@ -160,7 +173,7 @@ circuit requirePresentable(askerId: Bytes<32>, nonce: Bytes<32>, expiresAtEpoch:
   assert(disclose(askerId != default<Bytes<32>>), "Asker identity must be nonzero");
   assert(disclose(nonce != default<Bytes<32>>), "Request nonce must be nonzero");
   assert(disclose(epoch.read() <= expiresAtEpoch), "Consent has expired");
-  const commitment = consentCommitment(holderSecret(), holderPurpose(), holderCriteriaClass());
+  const commitment = holderCommitment();
   const leaf = consentLeaf(commitment, expiresAtEpoch);
   const path = holderPath(leaf);
   assert(disclose(path.leaf == leaf && commitment != default<Bytes<32>>), "Path does not match the consent");
@@ -222,7 +235,7 @@ export circuit presentAudit(askerId: Bytes<32>, purpose: Uint<64>, criteriaClass
 // ended too. It cannot undo recorded licences or recall delivered data,
 // and it does not stop an issuer from granting a different commitment.
 export circuit withdraw(): [] {
-  const key = disclose(consentCommitment(holderSecret(), holderPurpose(), holderCriteriaClass()));
+  const key = disclose(holderCommitment());
   assert(consents.member(key), "No consent was granted for this donor and scope");
   const record = consents.lookup(key);
   assert(record.active, "Consent has already ended");
