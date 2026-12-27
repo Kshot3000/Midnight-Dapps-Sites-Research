@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { portableSource } from "../src/catalogue.mjs";
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const catalogue = JSON.parse(readFileSync(join(appRoot, "catalogue.json"), "utf8"));
@@ -15,7 +16,7 @@ const catalogue = JSON.parse(readFileSync(join(appRoot, "catalogue.json"), "utf8
 const entries = catalogue.entries.map((entry) => ({
   ...entry,
   source: entry.hasSnippet
-    ? readFileSync(join(appRoot, "snippets", `${entry.slug}.compact`), "utf8")
+    ? portableSource(readFileSync(join(appRoot, "snippets", `${entry.slug}.compact`), "utf8"))
     : null,
 }));
 

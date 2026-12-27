@@ -3,13 +3,23 @@
 // are the generated src/browser-data.mjs snapshot of the same catalogue
 // the node tests exercise. No fetch, no wallet, no network, and nothing
 // is compiled or proven in the browser — snippets are read-only starting
-// points whose compile gate ran in CI with compactc 0.36.1.
+// points; CI compiles them with compactc 0.36.1 and 0.37.0.
 // Entry text and snippet source are rendered with textContent /
 // createElement only, so catalogue content can never inject markup.
 
-import { BROWSER_DATA } from "./src/browser-data.mjs";
+import { BROWSER_DATA } from "./src/browser-data.mjs?v=2";
 
+const REPO = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/";
+const CATEGORIES = [
+  ["A", "Foundations"],
+  ["B", "Privacy"],
+  ["C", "Tokens"],
+  ["D", "Cryptography"],
+  ["E", "Combined patterns"],
+  ["GAP", "Our own designs, no official example"],
+];
 const entries = BROWSER_DATA.entries;
+let downloadUrl = null;
 const searchBox = document.querySelector("#snippet-search");
 const categoryBox = document.querySelector("#category-filter");
 const listBox = document.querySelector("#snippet-list");
@@ -19,6 +29,12 @@ const titleBox = document.querySelector("#detail-title");
 const metaBox = document.querySelector("#detail-meta");
 const invariantBox = document.querySelector("#detail-invariant");
 const featuresBox = document.querySelector("#detail-features");
+const privacyBox = document.querySelector("#detail-privacy");
+const trapsBox = document.querySelector("#detail-traps");
+const actionsBox = document.querySelector("#source-actions");
+const copyButton = document.querySelector("#copy-source");
+const downloadLink = document.querySelector("#download-source");
+const copyStatus = document.querySelector("#copy-status");
 const sourceBox = document.querySelector("#detail-source");
 const noteBox = document.querySelector("#detail-note");
 
@@ -29,10 +45,55 @@ function el(tag, className, text) {
   return node;
 }
 
+const categoryOf = (entry) => entry.id.match(/^[A-Z]+/)[0];
+
+// Card text uses `code`, **bold**, *emphasis* and [links](https://…). Build those as
+// elements; everything else stays plain text.
+function richText(node, text) {
+  node.replaceChildren();
+  text = text.replace(/^[a-z](?=[a-z]* )/, (c) => c.toUpperCase());
+  let last = 0;
+  for (const m of text.matchAll(/`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https:\/\/[^)\s]+)\)|\*(\w[^*`]*\w|\w)\*/g)) {
+    node.append(text.slice(last, m.index));
+    if (m[1] !== undefined) node.append(el("code", null, m[1]));
+    else if (m[2] !== undefined) node.append(el("strong", null, m[2]));
+    else if (m[5] !== undefined) node.append(el("em", null, m[5]));
+    else {
+      const link = el("a", null, m[3]);
+      link.href = m[4];
+      node.append(link);
+    }
+    last = m.index + m[0].length;
+  }
+  node.append(text.slice(last));
+}
+
+// Cards number their points inline: "(1) … (2) …" or "(a) … (b) …".
+function points(text) {
+  const parts = [];
+  let rest = text;
+  const labels = text.includes("(1) ") ? ["1", "2", "3", "4", "5", "6", "7", "8", "9"] : ["a", "b", "c", "d", "e", "f"];
+  for (const label of labels) {
+    const at = rest.indexOf(`(${label}) `);
+    if (at < 0) break;
+    parts.push(rest.slice(0, at));
+    rest = rest.slice(at + 4);
+  }
+  return [...parts, rest].map((part) => part.trim()).filter(Boolean);
+}
+
+function fillList(list, items) {
+  list.replaceChildren(...items.map((item) => {
+    const li = el("li");
+    richText(li, item);
+    return li;
+  }));
+}
+
 function matches(entry, query) {
   if (!query) return true;
   const q = query.toLowerCase();
-  return [entry.id, entry.title, entry.category, entry.status, entry.invariant, entry.features]
+  return [entry.id, entry.title, entry.category, entry.status, entry.invariant, entry.features, entry.privacy, entry.traps]
     .join(" ")
     .toLowerCase()
     .includes(q);
@@ -42,19 +103,31 @@ function visibleEntries() {
   const category = categoryBox.value;
   return entries.filter(
     (entry) =>
-      (category === "all" || entry.id.toUpperCase().startsWith(category)) &&
+      (category === "all" || categoryOf(entry) === category) &&
       matches(entry, searchBox.value.trim()),
   );
 }
 
 function showDetail(entry) {
   titleBox.textContent = `${entry.id} — ${entry.title}`;
-  metaBox.textContent = `${entry.category} · status: ${entry.status} · card: ${entry.cardPath}`;
-  invariantBox.textContent = entry.invariant;
-  featuresBox.textContent = entry.features;
+  metaBox.textContent = `${entry.category} · status: ${entry.status} · `;
+  const card = el("a", null, "full notes and sources");
+  card.href = REPO + entry.cardPath;
+  metaBox.append(card);
+  richText(invariantBox, entry.invariant);
+  fillList(privacyBox, entry.privacy.split(" · "));
+  fillList(trapsBox, points(entry.traps));
+  richText(featuresBox, entry.features);
+  copyStatus.textContent = "";
+  actionsBox.hidden = entry.source === null;
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+  downloadUrl = null;
   if (entry.source !== null) {
     sourceBox.textContent = entry.source;
-    noteBox.textContent = "Pattern core extracted byte-for-byte from its card and compile-gated with compactc 0.36.1 (language 0.28.0, --skip-zk). A starting point — not a deployed or audited contract.";
+    downloadUrl = URL.createObjectURL(new Blob([entry.source], { type: "text/plain" }));
+    downloadLink.href = downloadUrl;
+    downloadLink.download = `${entry.slug}.compact`;
+    noteBox.textContent = "Compiles with compactc 0.36.1 and 0.37.0 (checked without building proving keys). A starting point — not a deployed or audited contract.";
   } else {
     sourceBox.textContent = "";
     noteBox.textContent = "Reference-only card: it catalogues the pattern in prose and carries no compilable snippet.";
@@ -79,11 +152,19 @@ function render() {
   if (visible.length > 0) showDetail(visible[0]);
 }
 
-for (const letter of ["A", "B", "C", "D"]) {
-  const option = el("option", null, `Category ${letter}`);
-  option.value = letter;
+for (const [id, name] of CATEGORIES) {
+  const option = el("option", null, `${id} · ${name}`);
+  option.value = id;
   categoryBox.append(option);
 }
+copyButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(sourceBox.textContent);
+    copyStatus.textContent = "Copied.";
+  } catch {
+    copyStatus.textContent = "Your browser blocked copying. Use Download file instead.";
+  }
+});
 searchBox.addEventListener("input", render);
 categoryBox.addEventListener("change", render);
 render();

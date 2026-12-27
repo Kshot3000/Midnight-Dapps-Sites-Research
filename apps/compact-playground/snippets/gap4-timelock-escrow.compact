@@ -6,7 +6,7 @@ import CompactStandardLibrary;
 // variant — the timelock/dispute/partial-refund MACHINERY is the pattern
 // (E9 deadline gating + A3 state machine + C2 unshielded sends); a shielded-
 // coin variant (C13-style commit escrow) is the natural upgrade path.
-// COMPILE-GATED ONLY — no runtime test in wave 1.
+// Run in a local simulator only; never deployed.
 export enum Phase {
     LOCKED,
     DISPUTED,
@@ -16,12 +16,26 @@ export enum Phase {
 
 export sealed ledger sender: UserAddress;
 export sealed ledger recipient: UserAddress;
+// Hash keys of the two people who may act (B7). An address cannot be used for
+// this: the contract cannot see who sent a transaction (B8).
+export sealed ledger senderKey: Bytes<32>;
+export sealed ledger arbiterKey: Bytes<32>;
 export ledger phase: Phase;
 export ledger deposit: Uint<128>;
 export ledger releaseAt: Uint<64>;
 export ledger disputeEnds: Uint<64>;
 
-constructor(sender_: UserAddress, recipient_: UserAddress) {
+witness partySecret(): Bytes<32>;
+
+// Each party computes this off-chain and shares only the result.
+export pure circuit partyKey(sk: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<2, Bytes<32>>>([pad(32, "gap4:party:"), sk]);
+}
+
+constructor(sender_: UserAddress, recipient_: UserAddress, senderKey_: Bytes<32>, arbiterKey_: Bytes<32>) {
+    assert(senderKey_ != arbiterKey_, "The sender cannot be the arbiter");
+    senderKey = disclose(senderKey_);
+    arbiterKey = disclose(arbiterKey_);
     sender = disclose(sender_);
     recipient = disclose(recipient_);
 }
@@ -31,6 +45,7 @@ constructor(sender_: UserAddress, recipient_: UserAddress) {
 // While locked, the sender can still open a dispute up to releaseAt; the
 // dispute stays open for `disputeWindow` seconds after releaseAt.
 export circuit depositFunds(amount: Uint<128>, releaseAt_: Uint<64>, disputeWindow: Uint<64>): [] {
+    assert(partyKey(partySecret()) == senderKey, "Only the sender can deposit");
     assert(deposit == 0, "Already deposited");
     // B1/E9: disclose the caller-supplied args once, up front, before any
     // effect — including blockTimeLt, whose stdlib circuit may disclose the
@@ -62,6 +77,7 @@ export circuit release(): [] {
 // recipient can no longer call release().
 export circuit openDispute(): [] {
     assert(phase == Phase.LOCKED, "Not in LOCKED phase");
+    assert(partyKey(partySecret()) == senderKey, "Only the sender can dispute");
     assert(blockTimeLt(releaseAt), "Too late to dispute — release is already available");
     phase = Phase.DISPUTED;
 }
@@ -69,10 +85,11 @@ export circuit openDispute(): [] {
 // After the dispute window elapses: partial refund. Compact has no integer
 // division operator (absent from the parser and unused across all 13
 // midnight-examples), so the split cannot be computed from a percentage: the
-// resolver passes the amount the SENDER keeps, and the contract bounds it.
+// arbiter passes the amount the SENDER keeps, and the contract bounds it.
 // The rest goes to the recipient; either side may receive zero.
 export circuit resolveDispute(toSender: Uint<128>): [] {
     assert(phase == Phase.DISPUTED, "Not in DISPUTED phase");
+    assert(partyKey(partySecret()) == arbiterKey, "Only the arbiter can resolve");
     assert(blockTimeGte(disputeEnds), "Dispute window not elapsed");
     const amountToSender = disclose(toSender);
     assert(amountToSender <= deposit, "Refund exceeds the deposit");

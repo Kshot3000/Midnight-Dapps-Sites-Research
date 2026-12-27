@@ -4,15 +4,21 @@ import CompactStandardLibrary;
 // D3 pattern core: Merkle membership proof.
 // Trimmed from midnight-examples voting @ 953f864 (voting.compact:10-11,
 // 26, 84-93, 129-131): the admin enrols voter keys into a fixed-depth
-// MerkleTree; a voter proves membership with a MerkleTreePath witness —
-// the leaf is disclosed (that is the voter's public pseudonym), the tree
-// root check happens against ledger state, and the path itself never
-// reveals who else is on the list.
+// MerkleTree; a voter proves membership with a MerkleTreePath witness. The
+// leaf is derived from the voter's secret inside the proof, so knowing a
+// voter's public key is not enough to pass, and neither the key nor its
+// position on the list is disclosed.
 export ledger voters: MerkleTree<10, Bytes<32>>;
 export ledger voterKeys: Set<Bytes<32>>;
 export ledger enrolled: Counter;
 
 witness voterPath(): MerkleTreePath<10, Bytes<32>>;
+witness voterSecret(): Bytes<32>;
+
+// The voter computes this off-chain and gives only the result to `enrol`.
+export pure circuit voterKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "d3:voter:"), sk]);
+}
 
 export circuit enrol(pk: Bytes<32>): [] {
   const k = disclose(pk);
@@ -23,8 +29,8 @@ export circuit enrol(pk: Bytes<32>): [] {
   enrolled.increment(1);
 }
 
-export circuit proveMembership(pk: Bytes<32>): [] {
+export circuit proveMembership(): [] {
   const path = voterPath();
-  assert(disclose(path.leaf == pk), "Path is not for this voter");
+  assert(path.leaf == voterKey(voterSecret()), "Path is not for this voter");
   assert(voters.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Not an enrolled voter");
 }

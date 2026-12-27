@@ -22,6 +22,11 @@ import CompactStandardLibrary;
 export ledger adminKey: JubjubPoint;
 export ledger approved: Boolean;
 
+// The signer's key is fixed at deploy; without it no signature can verify.
+constructor(pk: JubjubPoint) {
+  adminKey = disclose(pk);
+}
+
 export circuit attest(userHash: Field, signature: JubjubSchnorrSignature): [] {
   const msg: Vector<1, Field> = [userHash];
   assert(jubjubSchnorrVerify<1>(msg, signature, adminKey), "Invalid attestation signature");
@@ -49,6 +54,8 @@ Privacy contract: verification is public mechanics — the public key, message h
 Documented leaks/traps: **Route choice is a real decision, and upstream has not documented a preference** (outline Q3 — flagged for the Midnight team): the stdlib builtin is listed, but the only CI-verified ledger-9 example uses the module polyfill, whose header itself calls it "Temporary… to be replaced by a standard-library Schnorr verifier once one ships". Until then: follow the example-proven route (B) for attestation-grade checks, or verify route A against the runtime before trusting it in production. Route B traps, from the source: `JubjubPoint` is opaque — compare coordinates via `jubjubPointX/Y`, because "==' on the opaque JubjubPoint compiles to JS reference equality" (schnorr.compact:103–104); `response` must stay a `JubjubScalar` — "casting a Field here would reduce it mod the order and let s + order verify too" (99–100); the challenge must commit to the public key *and* announcement, "not just the message" (40–41). `jubjubSchnorrVerify` rejects the identity public key by construction (exports.md:774) — a deployed identity key makes every signature "valid".
 
 Verified: route A core compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T08:02:22Z (offline, `--skip-zk`): exit 0 (first attempt failed on generic inference for `jubjubSchnorrVerify` — the explicit `<1>` argument fixed it). Route B module: not re-gated here; its canonical home is the CI-verified zk-loan example.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the core never set `adminKey`, so no signature could ever verify; it is now a constructor argument. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

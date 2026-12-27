@@ -10,10 +10,12 @@
     "compile:all": "node tools/compile-all.mjs",
     "test": "node --test tests/*.test.mjs",
     "build:browser": "node tools/build-browser-data.mjs",
-    "test:browser": "node --test tests/playground.browser.mjs"
+    "test:browser": "node --test tests/playground.browser.mjs",
+    "test:snippets": "node --test tests/snippets.runtime.mjs"
   },
   "type": "module",
   "devDependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.21.0",
     "playwright": "1.62.1"
   }
 }

@@ -2,7 +2,7 @@
 
 Category: B · Status: demonstrated
 
-One-line invariant: `transientHash` is the per-proof, ephemeral hash (BLS12-381 scalar field) — the canonical way to bind a signature to exactly ONE identity inside the circuit, so an attestation issued to someone else fails verification (anti-replay).
+One-line invariant: `transientHash` is the cheap in-circuit hash (BLS12-381 scalar field), whose output may change between network upgrades, so it is not for stored state — the canonical way to bind a signature to exactly ONE identity inside the circuit, so an attestation issued to someone else fails verification (anti-replay).
 
 Compact features: `transientHash<T>` vs `persistentHash` (stdlib — [exports](https://docs.midnight.network/compact/standard-library/exports.md)), `jubjubSchnorrVerify<n>`, witness tuples.
 
@@ -27,6 +27,11 @@ export pure circuit userPkOf(sk: Bytes<32>): Bytes<32> {
     return persistentHash<Vector<2, Bytes<32>>>([pad(32, "b5:user:pk:"), sk]);
 }
 
+// The provider key is fixed at deploy; without it no signature can verify.
+constructor(pk: JubjubPoint) {
+    providerPk = disclose(pk);
+}
+
 export circuit submitClaim(): Uint<16> {
     const pubKey = userPkOf(getUserSecretKey());
     // The derived key is derived from witness data and leaves the circuit,
@@ -47,9 +52,11 @@ export circuit submitClaim(): Uint<16> {
 
 Privacy contract: private: the user's secret key (witness-only; only its `persistentHash` image is disclosed) and the claim value before the final `disclose` · proven publicly: that a registered `providerPk` signed exactly `[claim, transientHash(identity)]` · on the public ledger: the disclosed identity hash and the claim — never the secret, never the claim's origin beyond its content.
 
-Documented leaks/traps: (1) **transient vs persistent**: a `transientHash` value is not guaranteed to persist between contract upgrades — use it for in-proof consistency checks only (the stdlib's own phrasing, quoted at zk-loan:137's source); the canonical keeps the *persisted* identity key on `persistentHash` (zk-loan:105–112) and the ephemeral binding on `transientHash` (zk-loan:137). Storing a transient value as cross-transaction state is the bug this split exists to prevent. (2) The binding works only if the signed message contains the hash element-for-element (zk-loan:179–186: "Must match, element for element, what the provider signed off-chain") — sign the key instead of its transient hash and the anti-replay protection is void. (3) The hash lands in the BLS12-381 scalar field (~2^255), not 256 bits (schnorr.compact:75) — comparisons and `Vector<_, Field>` packing must go through the `Field` conversion, as in the core's `claim as Field`. (4) This core verifies with the stdlib builtin `jubjubSchnorrVerify`; the canonical uses the co-located `schnorr.compact` module (route B, zk-loan:38, 190) — see D1 for the two-route note.
+Documented leaks/traps: (1) **transient vs persistent**: a `transientHash` value is not guaranteed to persist between contract upgrades — use it for in-proof consistency checks only (the stdlib's own phrasing, quoted at zk-loan:137's source); the canonical keeps the *persisted* identity key on `persistentHash` (zk-loan:105–112) and the ephemeral binding on `transientHash` (zk-loan:137). Storing a transient value as cross-transaction state is the bug this split exists to prevent. (2) The binding works only if the signed message contains the hash element-for-element (zk-loan:179–186: "Must match, element for element, what the provider signed off-chain") — sign the key instead of its transient hash and the anti-replay protection is void. (3) The hash lands in the BLS12-381 scalar field (~2^255), not 256 bits (schnorr.compact:75) — comparisons and `Vector<_, Field>` packing must go through the `Field` conversion, as in the core's `claim as Field`. (4) This core verifies with the stdlib builtin `jubjubSchnorrVerify`; the canonical uses the co-located `schnorr.compact` module (route B, zk-loan:38, 190) — see D1 for the two-route note. (5) `transientHash` is deterministic: the same input always gives the same output, so publishing it links every use, and a guessable input can be found by trying values.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T23:17:49Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the core never set `providerPk`, so no signature could ever verify; it is now a constructor argument. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

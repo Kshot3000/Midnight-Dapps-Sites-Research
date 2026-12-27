@@ -35,6 +35,12 @@ export pure circuit userPkOf(sk: Bytes<32>): Bytes<32> {
 
 // Entry point: derives identity, runs the private evaluation, and discloses
 // ONLY the outcome (zk-loan:126-143).
+// Registers the first provider at deploy; without one no attestation can
+// verify. Adding more later needs an admin-gated circuit (B7).
+constructor(providerId: Uint<16>, providerPk: JubjubPoint) {
+    providers.insert(disclose(providerId), disclose(providerPk));
+}
+
 export circuit requestLoan(): [] {
     const pubKey = userPkOf(getUserSecretKey());
     const disclosedPubKey = disclose(pubKey);

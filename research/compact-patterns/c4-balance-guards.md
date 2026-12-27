@@ -20,6 +20,13 @@ import CompactStandardLibrary;
 // The outline's C4 row names token-transfers, which carries no guard —
 // the guard itself is the stdlib function, used in private-party.
 export ledger collected: Uint<64>;
+export sealed ledger organizer: UserAddress;
+
+// The payout address is fixed at deploy. If the caller could name it, anyone
+// could sweep the balance to themselves: the guard checks the amount only.
+constructor(organizer_: UserAddress) {
+  organizer = disclose(organizer_);
+}
 
 export circuit addEntry(fee: Uint<64>): [] {
   const f = disclose(fee);
@@ -27,13 +34,14 @@ export circuit addEntry(fee: Uint<64>): [] {
   collected = (collected + f) as Uint<64>;
 }
 
-export circuit sweepToOrganizer(user_addr: UserAddress): [] {
+export circuit sweepToOrganizer(): [] {
   assert(unshieldedBalanceGte(nativeToken(), collected), "Contract balance wrong");
   sendUnshielded(
       nativeToken(),
       collected as Uint<128>,
-      right<ContractAddress, UserAddress>(disclose(user_addr))
+      right<ContractAddress, UserAddress>(organizer)
   );
+  collected = 0;
 }
 ```
 
@@ -42,6 +50,8 @@ Privacy contract: private: nothing (public balances) · proven publicly: that th
 Documented leaks/traps: the guard compares against *your ledger-tracked expectation* (`collected`), not against some off-chain number — keep the accounting in-circuit or the guard guards nothing. Arithmetic on fixed-width uints widens: `collected + f` is a general uint and must be cast back (`as Uint<64>`) before assignment — the compiler enforces this (observed: `expected right-hand side of = to have type Uint<64>`).
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T06:22:16Z (offline, `--skip-zk`): exit 0 (second attempt; first attempt failed on the uncast sum).
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the core let any caller sweep the balance to an address of their choice, and could be swept only once. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

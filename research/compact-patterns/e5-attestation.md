@@ -48,6 +48,12 @@ export pure circuit userPkOf(sk: Bytes<32>): Bytes<32> {
 
 // Entry point: derives identity, runs the private evaluation, and discloses
 // ONLY the outcome (zk-loan:126-143).
+// Registers the first provider at deploy; without one no attestation can
+// verify. Adding more later needs an admin-gated circuit (B7).
+constructor(providerId: Uint<16>, providerPk: JubjubPoint) {
+    providers.insert(disclose(providerId), disclose(providerPk));
+}
+
 export circuit requestLoan(): [] {
     const pubKey = userPkOf(getUserSecretKey());
     const disclosedPubKey = disclose(pubKey);
@@ -104,6 +110,8 @@ Privacy contract: private: the whole profile (score, income, tenure) and the use
 Documented leaks/traps: (1) **Two verify routes** (see D1): the canonical uses the co-located `schnorr.compact` module (`Schnorr_schnorrVerify<4>`, zk-loan:190 — route B); this core uses the stdlib builtin (route A) to stay single-file. Neither route is labelled endorsed — upstream has not documented a preference (HERMES-4 Q3, Muse-answered). (2) Branching on witness values is legal here ONLY because the sub-circuit returns a value the caller discloses explicitly — a branch on a witness comparison that writes the ledger directly is rejected by the enforcer (tested this session: e5 gate attempt 1 failed on exactly that). (3) Disclosing the `providerId` reveals WHICH provider attested, but nothing about the profile (zk-loan:174–175) — intended metadata, the only thing that leaves. (4) The tier thresholds are compile-time constants inside the circuit — a policy change is a contract upgrade, not a parameter update.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T23:17:52Z (offline, `--skip-zk`): exit 0. Same-day record from the earlier gate run: a variant whose witness-branch wrote the ledger directly was rejected by the enforcer (see trap 2) — the recorded form is the one that passes.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): the core never registered a provider, so every request failed; the first one is now registered at deploy. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 

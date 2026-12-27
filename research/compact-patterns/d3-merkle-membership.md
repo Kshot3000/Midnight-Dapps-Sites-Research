@@ -2,7 +2,7 @@
 
 Category: D · Status: demonstrated
 
-One-line invariant: a participant proves "I am on the list" without revealing who else is — a fixed-depth Merkle tree in ledger state, a `MerkleTreePath` witness, and a root check against the ledger root.
+One-line invariant: a participant proves "I hold a key on the list" without revealing which one — a fixed-depth Merkle tree in ledger state, a `MerkleTreePath` witness, and a root check against the ledger root.
 
 Compact features: `MerkleTree<N, T>`, `MerkleTreePath<N, T>`, `merkleTreePathRoot<N, T>` from `CompactStandardLibrary` — [standard-library exports](https://docs.midnight.network/compact/standard-library/exports.md).
 
@@ -17,15 +17,21 @@ import CompactStandardLibrary;
 // D3 pattern core: Merkle membership proof.
 // Trimmed from midnight-examples voting @ 953f864 (voting.compact:10-11,
 // 26, 84-93, 129-131): the admin enrols voter keys into a fixed-depth
-// MerkleTree; a voter proves membership with a MerkleTreePath witness —
-// the leaf is disclosed (that is the voter's public pseudonym), the tree
-// root check happens against ledger state, and the path itself never
-// reveals who else is on the list.
+// MerkleTree; a voter proves membership with a MerkleTreePath witness. The
+// leaf is derived from the voter's secret inside the proof, so knowing a
+// voter's public key is not enough to pass, and neither the key nor its
+// position on the list is disclosed.
 export ledger voters: MerkleTree<10, Bytes<32>>;
 export ledger voterKeys: Set<Bytes<32>>;
 export ledger enrolled: Counter;
 
 witness voterPath(): MerkleTreePath<10, Bytes<32>>;
+witness voterSecret(): Bytes<32>;
+
+// The voter computes this off-chain and gives only the result to `enrol`.
+export pure circuit voterKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "d3:voter:"), sk]);
+}
 
 export circuit enrol(pk: Bytes<32>): [] {
   const k = disclose(pk);
@@ -36,18 +42,20 @@ export circuit enrol(pk: Bytes<32>): [] {
   enrolled.increment(1);
 }
 
-export circuit proveMembership(pk: Bytes<32>): [] {
+export circuit proveMembership(): [] {
   const path = voterPath();
-  assert(disclose(path.leaf == pk), "Path is not for this voter");
+  assert(path.leaf == voterKey(voterSecret()), "Path is not for this voter");
   assert(voters.checkRoot(disclose(merkleTreePathRoot<10, Bytes<32>>(path))), "Not an enrolled voter");
 }
 ```
 
-Privacy contract: private: the membership *witness* (the path) and everyone else's leaves · proven publicly: that this leaf is in the tree (root check against ledger state) · on the public ledger: the root, the enrolled keys (as a public `Set` in the canonical example), and the counter.
+Privacy contract: private: the voter's secret, and which leaf is theirs · proven publicly: that the caller holds the secret behind some leaf in the tree (root check against ledger state) · on the public ledger: the root, the enrolled keys (as a public `Set` in the canonical example), and the counter.
 
-Documented leaks/traps: (1) The tree is **fixed depth**: `MerkleTree<10>` holds at most 2^10 = 1024 leaves — size the depth for the real cohort (A9's bounded-execution theme). (2) In the canonical voting example the allowlist is *also* kept in a public `Set` (`voterKeys`) — roster membership is observable by design (an allowlist of pseudonyms). If leaves must be private to a verifier who holds the list, the tree is the whole mechanism and the `Set` goes away. (3) The leaf that is disclosed is the participant's public pseudonym — pair with B3 for cross-DApp unlinkability.
+Documented leaks/traps: (1) The tree is **fixed depth**: `MerkleTree<10>` holds at most 2^10 = 1024 leaves — size the depth for the real cohort (A9's bounded-execution theme). (2) In the canonical voting example the allowlist is *also* kept in a public `Set` (`voterKeys`) — roster membership is observable by design (an allowlist of pseudonyms). If leaves must be private to a verifier who holds the list, the tree is the whole mechanism and the `Set` goes away. (3) The proof does not say who acted, so one voter can act many times: add a nullifier (B6) for one-time actions. (4) Anyone can call `enrol` in this core; E2 shows the admin check.
 
 Verified: compiled with compactc 0.36.1 (7fa3a117c, language 0.28.0) on 2026-11-28T04:46:51Z (offline, `--skip-zk`): exit 0.
+
+Corrected 2026-12-26 (CLAUDE-PLAY-3): `proveMembership` took the voter's public key as an argument, so anyone could pass as any voter. It now needs the voter's secret, and no longer has a caller-named identity. The corrected core compiles with compactc 0.36.1 and, with the pragma raised to 0.29, with 0.37.0 (`--skip-zk`).
 
 ---
 
