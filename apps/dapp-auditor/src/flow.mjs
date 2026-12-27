@@ -257,7 +257,7 @@ export class Parser {
         this.expect("]");
         node = index.kind === "number"
           ? { kind: "member", object: node, name: index.text }
-          : { kind: "carry", items: [node, index] };
+          : { kind: "carry", items: [node, index], element: true };
       } else return node;
       this.span(node, start);
     }
@@ -351,11 +351,21 @@ function canBeRandom(type, named, depth = 0) {
 //            hash, so trying every likely value finds the real one
 //   random — whether it carries something private that could be random
 //   parts  — the same per tuple position or struct field, when known
-const NOTHING = { raw: new Set(), unsure: new Set(), deps: new Set(), guess: new Set(), random: false, parts: null };
+// The next four say which hashes stop protecting anything once their salt is
+// public. They hold "leaves": one field of a private value, as made by leafOf.
+//   leaves — the leaves it carries unprotected
+//   thin   — guessable leaves it carries only in a hash with nothing random
+//   salts  — every random leaf that went into it, through hashes as well
+//   masks  — guessable leaves in a hash, each with the salts that cover it
+const TRACKED = ["raw", "unsure", "deps", "guess", "leaves", "thin", "salts", "masks"];
+const NOTHING = { ...Object.fromEntries(TRACKED.map((key) => [key, new Set()])), random: false, parts: null };
 function join(values, parts = null) {
-  const merge = (key) => new Set(values.flatMap((v) => [...v[key]]));
-  return { raw: merge("raw"), unsure: merge("unsure"), deps: merge("deps"), guess: merge("guess"), random: values.some((v) => v.random), parts };
+  const merged = TRACKED.map((key) => [key, new Set(values.flatMap((v) => [...v[key]]))]);
+  return { ...Object.fromEntries(merged), random: values.some((v) => v.random), parts };
 }
+// Stands for whatever unseen code may have mixed in. It never becomes public.
+const UNKNOWN_SALT = { source: null, path: "", random: true };
+const maskWith = (hidden, salts) => (salts.size > 0 ? [...hidden].map((leaf) => ({ leaf, salts })) : []);
 const conceal = (value) => ({ ...NOTHING, deps: value.deps });
 // Unseen code may or may not cover a guessable hash with the random value
 // that came along, so that is unsure as well.
@@ -364,24 +374,58 @@ const obscure = (value) => ({
   raw: new Set(),
   unsure: new Set([...value.raw, ...value.unsure, ...(value.random ? value.guess : [])]),
   guess: value.random ? new Set() : value.guess,
+  leaves: new Set(),
+  thin: value.random ? new Set() : value.thin,
+  salts: new Set([...value.salts, UNKNOWN_SALT]),
+  masks: new Set(),
   parts: null,
 });
 // A hash protects what goes in only if part of it cannot be guessed.
-const hash = (value) => (value.random || value.unsure.size > 0
-  ? { ...conceal(value), random: true }
-  : { ...conceal(value), guess: new Set([...value.raw, ...value.guess]) });
+// Finding a covered value by trying takes every salt in the outer hash too.
+const hash = (value) => {
+  const weak = new Set([...value.leaves].filter((leaf) => !leaf.random).concat([...value.thin]));
+  if (!value.random && value.unsure.size === 0) {
+    return { ...conceal(value), guess: new Set([...value.raw, ...value.guess]), thin: weak };
+  }
+  const inner = [...value.masks].map(({ leaf, salts }) => ({ leaf, salts: new Set([...salts, ...value.salts]) }));
+  return { ...conceal(value), random: true, salts: value.salts, masks: new Set([...inner, ...maskWith(weak, value.salts)]) };
+};
 // Adding a private random value to a hash covers it, as in an encrypted amount.
-const blend = (values) => join(values.map((v, i) => (
-  values.some((other, j) => j !== i && other.random) ? { ...v, guess: new Set() } : v)));
+const blend = (values) => join(values.map((v, i) => {
+  const others = values.filter((other, j) => j !== i && other.random);
+  if (others.length === 0) return v;
+  return {
+    ...v,
+    guess: new Set(),
+    thin: new Set(),
+    masks: new Set([...v.masks, ...maskWith(v.thin, join(others).salts)]),
+    // Two random values added together do not give either one away.
+    leaves: new Set([...v.leaves].filter((leaf) => !leaf.random)),
+  };
+}));
+
+// The one object that stands for a field of a private value, so that a salt
+// is recognised wherever it is used. `known` holds the ones made so far.
+function leafOf(known, source, path, random) {
+  if (!known.has(source)) known.set(source, new Map());
+  const paths = known.get(source);
+  if (!paths.has(path)) paths.set(path, { source, path, random });
+  return paths.get(path);
+}
 
 // A private value of a known type, with its struct fields or tuple positions.
-function privateValue(source, type, named, depth = 0) {
+function privateValue(source, type, named, leaves, path = "", depth = 0) {
   const known = named.get(type?.name) ?? type;
   const entries = depth > 2 ? null : known?.fields ?? known?.items?.map((t, i) => [String(i), t]);
+  const random = canBeRandom(type, named);
+  const parts = entries && new Map(entries.map(([key, t]) => (
+    [key, privateValue(source, t, named, leaves, path ? `${path}.${key}` : key, depth + 1)])));
+  const own = parts?.size > 0 ? join([...parts.values()]).leaves : new Set([leafOf(leaves, source, path, random)]);
   return {
-    raw: new Set([source]), unsure: new Set(), deps: new Set([source]), guess: new Set(),
-    random: canBeRandom(type, named),
-    parts: entries ? new Map(entries.map(([key, t]) => [key, privateValue(source, t, named, depth + 1)])) : null,
+    ...NOTHING,
+    raw: new Set([source]), deps: new Set([source]), random, parts,
+    leaves: own,
+    salts: new Set([...own].filter((leaf) => leaf.random)),
   };
 }
 
@@ -404,10 +448,15 @@ function boundNames(pattern, named, type = pattern.type) {
 // gets (circuit, private values). The result lists the inputs that were followed:
 // what callers hand to an exported circuit, or the deployer to the
 // constructor. The compiler treats those as private until disclosed. Pure
-// circuits are left out, because they cannot touch the ledger.
+// circuits are left out, because they cannot touch the ledger. `saltless`
+// lists the guessable values whose public hash has only salts that become
+// public as well, here or in another circuit: { leaf, salts, circuit }.
 export function followWitnesses({ program, onSink, onAssert }) {
   const { circuits, types, resolve } = program;
   const stack = [];
+  const leaves = new Map();
+  const published = new Set();
+  const publicMasks = new Map();
   let steps = 0;
 
   const sink = (kind, value, node, field) => {
@@ -415,7 +464,21 @@ export function followWitnesses({ program, onSink, onAssert }) {
     for (const witness of value.raw) onSink({ ...at, witness, sure: true });
     for (const witness of value.unsure) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: false });
     for (const witness of value.guess) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: true, guess: true });
+    if (kind === "unseen") return;
+    // An input handed back to the caller who supplied it is not public.
+    const isPublic = (leaf) => kind !== "return" || typeof leaf.source === "string";
+    for (const leaf of value.leaves) if (isPublic(leaf)) published.add(leaf);
+    for (const mask of value.masks) if (isPublic(mask.leaf) && !publicMasks.has(mask)) publicMasks.set(mask, at.circuit);
   };
+
+  // One element or field of a value whose parts are not known one by one.
+  const narrow = (value, key) => {
+    const smaller = (set) => new Set([...set].map((leaf) => (
+      value.leaves.has(leaf) ? leafOf(leaves, leaf.source, leaf.path ? `${leaf.path}.${key}` : key, leaf.random) : leaf)));
+    return { ...value, leaves: smaller(value.leaves), salts: smaller(value.salts), parts: null };
+  };
+  const isPublished = ({ source, path }) => [...published].some((leaf) => leaf.source === source
+    && (leaf.path === "" || leaf.path === path || path.startsWith(`${leaf.path}.`)));
 
   const ledgerRoot = (node, env) => {
     let at = node;
@@ -490,7 +553,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
     const witness = decls.find((d) => d.kind === "witness");
     if (witness) {
       node.witness = witness.id;
-      return privateValue(witness.id, types.witnesses.get(witness.id), types.named);
+      return privateValue(witness.id, types.witnesses.get(witness.id), types.named, leaves);
     }
     if (candidates.length > 0) {
       const fitting = candidates.filter((c) => c.params?.length === values.length);
@@ -509,7 +572,11 @@ export function followWitnesses({ program, onSink, onAssert }) {
     switch (node.kind) {
       case "name": return env.get(node.name) ?? NOTHING;
       case "call": return call(node, env);
-      case "carry": return join(node.items.map((n) => evaluate(n, env)));
+      case "carry": {
+        const items = node.items.map((n) => evaluate(n, env));
+        if (node.element) items[0] = narrow(items[0], "*");
+        return join(items);
+      }
       case "sequence": return node.items.map((n) => evaluate(n, env)).at(-1);
       case "parts": {
         const items = node.items.map(({ key, value }) => [key, evaluate(value, env)]);
@@ -519,7 +586,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
       case "member": {
         if (ledgerRoot(node, env)) return evaluate(node.object, env);
         const object = evaluate(node.object, env);
-        return object.parts?.get(node.name) ?? { ...object, parts: null };
+        return object.parts?.get(node.name) ?? narrow(object, node.name);
       }
       case "method": {
         const values = node.args.map((a) => evaluate(a, env));
@@ -589,7 +656,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
       if (!callable) { env.set(name, NOTHING); continue; }
       const input = { circuit, name };
       inputs.push(input);
-      env.set(name, privateValue(input, type, types.named));
+      env.set(name, privateValue(input, type, types.named, leaves));
     }
     stack.length = 0;
     stack.push(circuit);
@@ -600,5 +667,8 @@ export function followWitnesses({ program, onSink, onAssert }) {
       unread.push(circuit);
     }
   }
-  return { unread, inputs };
+  const saltless = [...publicMasks]
+    .filter(([{ leaf, salts }]) => !isPublished(leaf) && [...salts].every(isPublished))
+    .map(([mask, circuit]) => ({ ...mask, circuit }));
+  return { unread, inputs, saltless };
 }

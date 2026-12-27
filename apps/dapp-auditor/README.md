@@ -35,6 +35,12 @@ commitment or comparison on the way:
   as warnings too. A `Uint<128>` or smaller counts as guessable, so a
   random salt of that type gives a false alarm: use `Bytes<32>` or
   `Field`, as `persistentCommit` and `transientCommit` do.
+- `published-salt` — a hash or commitment of a guessable value is public
+  and was mixed with a random salt, but the contract publishes every salt
+  in it too, in the same circuit or, for witnesses, in any other. The value
+  can then be found as if there were no salt. A witness counts as one value
+  wherever it is called, so one that returns fresh randomness each time can
+  give a false alarm. A value that is itself public is not reported again.
 - `not-followed` — it goes through code the auditor cannot see (such as
   an imported file you have not added) or cannot read. Those witnesses are
   never listed as private.
@@ -68,7 +74,9 @@ any circuit, and does not prove the absence of leaks: off-chain witness
 implementations, side channels, timing and metadata are all outside
 what a source-text read can see. The guessing check goes by type only: it
 cannot tell that a `Bytes<32>` holds a name or a short password, and it
-does not notice a salt that is published separately or used twice. A clean report means exactly "none of the checked leak
+does not notice a salt that is used twice, that your app hands out, that
+another contract publishes, or that a circuit takes as an input and a
+different circuit publishes. A clean report means exactly "none of the checked leak
 shapes was found in this source" — never "this dApp is safe". Reports
 are labelled with the name you type; no live chain, wallet or network is
 involved in any way.
@@ -82,7 +90,7 @@ it imports and works out what each name means (AUDIT-FILES-1).
 `src/flow.mjs` parses the circuits and
 follows each witness value (AUDIT-FLOW-1) and circuit input
 (AUDIT-INPUTS-1) through them, and which hashes can be guessed
-(AUDIT-GUESS-1).
+(AUDIT-GUESS-1), and which salts are published (AUDIT-SALT-1).
 `tests/auditor.test.mjs` covers the classification rules on synthetic
 fixtures and runs the auditor against ten of this repo's own contracts,
 with the exact warnings expected for each.
@@ -93,9 +101,10 @@ imports the same `src/auditor.mjs` the node tests exercise, so the page
 and the tests can never drift apart. Three built-in samples
 (`src/samples.mjs`) load with one click: a credential contract that
 keeps its secrets private and compiles with Compact 0.36.1, a leaky
-draft that gives secrets away four ways (the compiler refuses one of
-them and accepts the other three, among them a password passed in as a
-circuit input and an age hashed with no salt), and a contract that
+draft that gives secrets away five ways (the compiler refuses one of
+them and accepts the other four, among them a password passed in as a
+circuit input, an age hashed with no salt and a vote sealed with a salt that
+is published), and a contract that
 compiles but leaks through a file it imports.
 Everything runs locally in the browser — the page makes no network
 requests beyond its own static files, and report items are rendered

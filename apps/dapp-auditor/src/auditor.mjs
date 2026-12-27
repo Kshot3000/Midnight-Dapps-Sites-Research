@@ -16,13 +16,15 @@
 //
 // A hash or commitment counts as protection only if something in it could be
 // a random secret. A number or a yes/no hashed on its own is a warning,
-// because anyone can hash every likely value and compare.
+// because anyone can hash every likely value and compare. So is one whose
+// salts are all published by the same contract.
 //
 // This is a STATIC, HEURISTIC read of the source text — it does not
 // compile the contract, does not run circuits, and does not prove the
 // absence of leaks through channels it cannot see (off-chain witness
 // implementations, side channels, metadata, a hashed value of a large type
-// that is easy to guess anyway, a salt that is published or used twice).
+// that is easy to guess anyway, a salt that is used twice or that others can
+// work out some other way).
 // Code it cannot follow is a warning, and the witnesses in it are not
 // listed as private. Treat a clean report as "no leak of the checked
 // shapes was found in the source", never as a security proof.
@@ -74,6 +76,22 @@ function describe(leak, clean) {
   return `Circuit ${circuit.name} returns witness ${witness}() to its caller with no hash/commitment step — a returned value is public.`;
 }
 
+// How a warning names one field of a private value.
+function describeLeaf({ source, path }) {
+  const whole = typeof source === "string" ? `witness ${source}()` : `input ${source.name} of circuit ${source.circuit.name}`;
+  const field = path.split(".").filter((part) => part !== "*").join(".");
+  return field ? `${field} in ${whole}` : whole;
+}
+function describeSaltless({ leaf, salts, circuit }) {
+  const names = unique([...salts].map(describeLeaf));
+  const many = names.length > 1;
+  // An input has one value per call; a witness may answer differently each time.
+  const fresh = [...salts].some((salt) => typeof salt.source === "string")
+    ? " If your code supplies a fresh random value each time and the published one is not the one in this hash, this is a false alarm."
+    : "";
+  return `Circuit ${circuit.name} makes a hash of ${describeLeaf(leaf)} public. It is mixed with ${names.join(" and ")}, but this contract makes ${many ? "those" : "that"} public too. What goes in is a number, a yes/no or another small value, so anyone can then hash every likely one with the published salt${many ? "s" : ""} and see which matches. Keep the salt off the ledger.${fresh}`;
+}
+
 const KINDS = {
   disclose: "witness-disclosed",
   ledger: "possible-raw-witness-to-ledger",
@@ -103,7 +121,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
   const publicInputs = new Set();
   const unclearInputs = new Set();
   const guessableInputs = new Set();
-  const { unread, inputs: followed } = followWitnesses({
+  const { unread, inputs: followed, saltless } = followWitnesses({
     program,
     onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
     onSink: (leak) => {
@@ -124,6 +142,12 @@ export function auditContract(source, name = "contract", { files = [], path = ""
       }
     },
   });
+  const saltlessInputs = new Map();
+  for (const found of saltless) {
+    const { source } = found.leaf;
+    if (typeof source === "string") warn("published-salt", found.circuit.name, source, describeSaltless(found));
+    else if (!saltlessInputs.has(source)) saltlessInputs.set(source, describeSaltless(found));
+  }
   const mentions = (circuit, w) => circuit.uses.has(w);
   for (const circuit of unread) {
     for (const w of witnesses.filter((x) => mentions(circuit, x))) {
@@ -136,8 +160,9 @@ export function auditContract(source, name = "contract", { files = [], path = ""
     let status = "private";
     if (publicInputs.has(input)) status = "public";
     else if (unclearInputs.has(input) || unread.includes(input.circuit)) status = "not-followed";
-    else if (guessableInputs.has(input)) status = "guessable";
-    return { circuit: input.circuit.name, name: input.name, status };
+    else if (guessableInputs.has(input) || saltlessInputs.has(input)) status = "guessable";
+    const publishedSalt = guessableInputs.has(input) ? undefined : saltlessInputs.get(input);
+    return { circuit: input.circuit.name, name: input.name, status, ...(publishedSalt && { publishedSalt }) };
   });
 
   const flagged = new Set(warnings.map((w) => w.witness));
@@ -169,8 +194,10 @@ export function auditContract(source, name = "contract", { files = [], path = ""
 
 // One line that says how to take the report, for the top of it.
 export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
-  const guesses = unique(warnings.filter((w) => w.kind === "guessable-hash").map((w) => w.witness)).length + inputs.filter((i) => i.status === "guessable").length;
-  const leaks = warnings.filter((w) => !["not-followed", "guessable-hash"].includes(w.kind)).length;
+  const guessKinds = ["guessable-hash", "published-salt"];
+  const guesses = unique(warnings.filter((w) => guessKinds.includes(w.kind)).map((w) => w.witness)).length
+    + inputs.filter((i) => i.status === "guessable" || i.publishedSalt).length;
+  const leaks = warnings.filter((w) => !["not-followed", ...guessKinds].includes(w.kind)).length;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const shared = inputs.filter((i) => i.status === "public").length;
   const inputNote = shared > 0 ? ` ${plural(shared, "circuit input becomes", "circuit inputs become")} public. Check that ${shared === 1 ? "it is not" : "none of them is"} a secret.` : "";
@@ -207,7 +234,8 @@ export function reportLines(report) {
         : "No witnesses found in this source."),
     warnings: orElse([
       ...warnings.map((w) => `[${w.kind}] ${w.detail}`),
-      ...inputsThat("guessable").map((i) => `[guessable-hash] ${inputLabel(i)}: only a hash of it becomes public, but nothing in the hash is both secret and random. What goes in is a number, a yes/no or another small value, so anyone can hash every likely one and see which matches. If it should stay private, mix in a secret random salt, for example with persistentCommit().`),
+      ...inputs.filter((i) => i.publishedSalt).map((i) => `[published-salt] ${i.publishedSalt}`),
+      ...inputsThat("guessable").filter((i) => !i.publishedSalt).map((i) => `[guessable-hash] ${inputLabel(i)}: only a hash of it becomes public, but nothing in the hash is both secret and random. What goes in is a number, a yes/no or another small value, so anyone can hash every likely one and see which matches. If it should stay private, mix in a secret random salt, for example with persistentCommit().`),
       ...unreadCircuits.filter((c) => !warnings.some((w) => w.kind === "not-followed" && w.circuit === c))
         .map((c) => `[not-followed] Circuit ${c} could not be read in full — check it by hand.`),
       ...inputsThat("not-followed").filter((i) => !unreadCircuits.includes(i.circuit))

@@ -380,3 +380,52 @@ test("files that can be audited by themselves are told from files made to be imp
   const contract = { path: "main.compact", source: `${PRAGMA}export circuit c(): [] { }` };
   assert.deepEqual(findContracts([file("Keys.compact", PUBLISHES), contract, { path: "empty.compact", source: "" }]), [contract]);
 });
+
+const SALT_HEADER = `import CompactStandardLibrary;
+export ledger pub: Bytes<32>; export ledger pub2: Bytes<32>; export ledger seen: Set<Bytes<32>>;
+struct Opening { age: Uint<8>, salt: Bytes<32> }
+witness age(): Uint<8>; witness salt(): Bytes<32>; witness key(): Bytes<32>;
+witness salts(): Vector<2, Bytes<32>>; witness opening(): Opening;
+`;
+const salted = (circuits) => auditContract(SALT_HEADER + circuits);
+const saltAlarms = (r) => [
+  ...r.warnings.filter((w) => w.kind === "published-salt").map((w) => `${w.witness}:${w.circuit}`),
+  ...r.inputs.filter((i) => i.publishedSalt).map((i) => `${i.circuit}.${i.name}`),
+];
+const COMMIT = "pub = persistentCommit<Uint<8>>(age(), salt());";
+
+for (const [what, circuits, expected] of [
+  ["in the same circuit", `export circuit c(): [] { ${COMMIT} pub2 = disclose(salt()); }`, ["age:c"]],
+  ["in another circuit", `export circuit c(): [] { ${COMMIT} } export circuit d(): [] { seen.insert(disclose(salt())); }`, ["age:c"]],
+  ["before the commitment is made", `export circuit d(): [] { pub2 = disclose(salt()); } export circuit c(): [] { ${COMMIT} }`, ["age:c"]],
+  ["through a helper circuit", "circuit h(v: Uint<8>, s: Bytes<32>): Bytes<32> { return persistentCommit<Uint<8>>(v, s); } export circuit c(): [] { const s = salt(); pub = h(age(), s); pub2 = disclose(s); }", ["age:c"]],
+  ["as circuit inputs", "export circuit c(pin: Uint<16>, r: Bytes<32>): [] { pub = disclose(persistentCommit<Uint<16>>(pin, r)); pub2 = disclose(r); }", ["c.pin"]],
+  ["as fields of one struct input", "export circuit c(o: Opening): [] { pub = disclose(persistentCommit<Uint<8>>(o.age, o.salt)); pub2 = disclose(o.salt); }", ["c.o"]],
+  ["with both salts of a nested hash", "export circuit c(): [] { pub = persistentHash<Vector<2, Bytes<32>>>([persistentCommit<Uint<8>>(age(), salt()), key()]); pub2 = disclose(salt()); seen.insert(disclose(key())); }", ["age:c"]],
+]) {
+  test(`a salt that is published is caught: ${what}`, () => assert.deepEqual(saltAlarms(salted(circuits)), expected));
+}
+
+for (const [what, circuits] of [
+  ["the salt stays private", `export circuit c(): [] { ${COMMIT} }`],
+  ["only a hash of the salt is public", `export circuit c(): [] { ${COMMIT} pub2 = persistentHash<Bytes<32>>(salt()); }`],
+  ["another secret still covers it", "export circuit c(): [] { pub = persistentHash<[Uint<8>, Bytes<32>, Bytes<32>]>([age(), salt(), key()]); pub2 = disclose(salt()); }"],
+  ["a different element of the vector is published", "export circuit c(): [] { const s = salts(); pub = persistentCommit<Uint<8>>(age(), s[0]); pub2 = disclose(s[1]); }"],
+  ["the commitment never becomes public", "export circuit c(): [] { const x = persistentCommit<Uint<8>>(age(), salt()); pub2 = disclose(salt()); }"],
+  ["the value is opened on purpose", `export circuit c(): [] { ${COMMIT} } export circuit open(): [] { seen.insert(disclose(salt())); pub2 = disclose(age() as Field as Bytes<32>); }`],
+  ["an input salt is only handed back to its caller", "export circuit c(pin: Uint<16>, r: Bytes<32>): Bytes<32> { pub = disclose(persistentCommit<Uint<16>>(pin, r)); return r; }"],
+]) {
+  test(`no published-salt alarm when ${what}`, () => assert.deepEqual(saltAlarms(salted(circuits)), []));
+}
+
+test("a value covered only by a published salt is not called private", () => {
+  const r = salted(`export circuit c(): [] { ${COMMIT} pub2 = disclose(salt()); }`);
+  assert.ok(!r.keepPrivate.includes("age"));
+  assert.equal(headline(r), "1 place where a private value can become public. Check that each one is meant to. 1 private value can be guessed from a public hash.");
+  assert.match(formatReport(r), /\[published-salt\] Circuit c makes a hash of witness age\(\) public\. It is mixed with witness salt\(\), but this contract makes that public too/);
+});
+
+test("a struct's published salt is reported even though the struct is already listed as public", () => {
+  const md = formatReport(salted("export circuit c(o: Opening): [] { pub = disclose(persistentCommit<Uint<8>>(o.age, o.salt)); pub2 = disclose(o.salt); }"));
+  assert.match(md, /\[published-salt\] Circuit c makes a hash of age in input o of circuit c public\. It is mixed with salt in input o/);
+});
