@@ -38,7 +38,8 @@
 //   ln -s <abs path to live/node_modules/@midnight-ntwrk/compact-runtime> compact-runtime
 //
 // NOT YET RUN in this form: the recorded 2026-11-29 run used the earlier
-// contract, before each answer was bound to the asker's question. It does not
+// contract, before each answer was bound to the asker's question and before
+// the commitment was made from the donor's key. It does not
 // exercise the donor's own `withdraw` circuit, added later.
 //
 // Runbook: ../RUNBOOK-LIVE-PREVIEW.md
@@ -80,6 +81,7 @@ import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config
 import { FluentWalletBuilder, MidnightWalletProvider, logger as testkitLogger } from '@midnight-ntwrk/testkit-js';
 import { Contract, ledger, pureCircuits } from '../managed/nightward/contract/index.js';
 import { createRequest, isAnswered, requestKeyOf } from '../src/asker-request.mjs';
+import { consentFor } from '../src/donor-credential.mjs';
 
 testkitLogger.level = 'warn';
 
@@ -246,7 +248,7 @@ async function main() {
   results.expiresAtEpoch = String(EXPIRY_EPOCH);
   results.demoPayment = String(PAYMENT);
   const issuerDigest = pureCircuits.issuerKey(issuerSecret);
-  const commitment = pureCircuits.consentCommitment(holderSecret, PURPOSE, CRITERIA_CLASS);
+  const commitment = consentFor(pureCircuits.donorKey(holderSecret), SCOPE);
   results.consentCommitment = hex(commitment);
 
   const initialPrivateState = {

@@ -6,6 +6,8 @@
 
 This brief contains **no real health records, no real research datasets, and no named patients, donors, clinics or providers.** Roles are generic: issuer (the data controller), donor (the holder), buyer, auditor.
 
+**Update 2026-12-27:** the commitment is now made from a key the donor derives from their own secret, so the issuer never receives the secret.
+
 **Update 2026-12-26:** a donor can now end their own consent without the issuer (`withdraw`), which this brief lists as not expressed.
 
 **Update 2026-12-25:** the contract has since changed: each answer is bound to the asker, the scope and the kind of answer, and licences are stored under that request key with their purpose. This brief, including its line numbers, describes the contract as checked on 2026-11-29; see [`apps/nightward/README.md`](../apps/nightward/README.md) for the current one.

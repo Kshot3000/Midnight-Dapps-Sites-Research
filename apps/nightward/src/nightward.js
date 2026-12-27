@@ -42,6 +42,8 @@ async function start() {
     byId("epoch").textContent = String(snap.epoch);
     byId("alice-status").textContent = snap.alice;
     byId("bob-status").textContent = snap.bob;
+    byId("alice-key").textContent = snap.aliceKey;
+    byId("bob-key").textContent = snap.bobKey;
     const { request } = snap;
     byId("request").textContent = request ? request.key : "None";
     byId("answer").textContent = !request ? "No request yet" : request.answered ? "Yes, consent covers it" : "Not answered";
@@ -77,6 +79,8 @@ async function start() {
   }, "Bob's consent granted in the simulated ledger. His commitment, its last epoch and its status are public. What he agreed to is not."));
   byId("revoke-alice").addEventListener("click", run("issuer", () => simulator.revoke("alice"),
     "Alice's consent revoked in the simulated ledger. Her presentations and new licences will now fail."));
+  byId("impersonate-alice").addEventListener("click", run("issuer", () => simulator.answerAsAliceFromIssuer(),
+    "Refused by the contract. The issuer used Alice's donor key, her scope and her place in the tree, but only the secret on her own device can answer for her."));
   byId("advance-epoch").addEventListener("click", run("issuer", () => simulator.advanceEpoch(),
     "Epoch advanced. Consent is valid through epoch " + simulator.windowEnd + "."));
 

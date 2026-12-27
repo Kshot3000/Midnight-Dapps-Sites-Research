@@ -6,7 +6,7 @@
   <meta name="description" content="Try the NightWard consent flow with the local Compact contract simulator.">
   <meta name="theme-color" content="#0b0b0c">
   <title>NightWard · Consent-gated data marketplace</title>
-  <script type="module" crossorigin src="./assets/index-0duYNM4S.js"></script>
+  <script type="module" crossorigin src="./assets/index-DK-tb4Zf.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-QCI-XqfY.css">
 </head>
 <body>
@@ -44,13 +44,18 @@
 
         <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
           <h2 id="issuer-title">Grant a scoped consent</h2>
-          <p class="role-intro">The issuer — the data controller — grants a scoped consent credential once: Alice consented to purpose 1 (“AI training”) / class 1 (“cohort A”) and Bob to purpose 2 (“clinical research”) / class 2 (“cohort B”) in this simulated session. The commitment, its last epoch and its status land on the ledger; the records and the consented scope never do. Consent is valid through epoch 3 and fails from epoch 4. Revoking Alice removes her leaf from the active tree.</p>
+          <p class="role-intro">The issuer — the data controller — grants a scoped consent credential once: Alice consented to purpose 1 (“AI training”) / class 1 (“cohort A”) and Bob to purpose 2 (“clinical research”) / class 2 (“cohort B”) in this simulated session. Each donor makes their own secret and sends the issuer only a donor key made from it, so the issuer can grant consent but cannot answer for the donor. The commitment, its last epoch and its status land on the ledger; the records and the consented scope never do. Consent is valid through epoch 3 and fails from epoch 4. Revoking Alice removes her leaf from the active tree.</p>
           <fieldset id="issuer-controls" disabled>
             <div class="actions">
               <button id="grant-alice" class="button primary" type="button">Grant Alice's consent</button>
               <button id="grant-bob" class="button" type="button">Grant Bob's consent</button>
               <button id="revoke-alice" class="button" type="button">Revoke Alice's consent</button>
               <button id="advance-epoch" class="button" type="button">Advance epoch</button>
+            </div>
+            <h3>Can the issuer pose as a donor?</h3>
+            <p class="hint">Grant Alice's consent and make a request for AI training with cohort A in the Buyer–Auditor panel. Then let the issuer try to answer it with everything it holds about Alice.</p>
+            <div class="actions">
+              <button id="impersonate-alice" class="button" type="button">Try to answer as Alice</button>
             </div>
           </fieldset>
           <p id="issuer-status" class="feedback" role="status"></p>
@@ -117,6 +122,14 @@
             <div><dt>Bob's consent</dt><dd id="bob-status">—</dd></div>
           </dl>
         </section>
+        <section class="context-card" aria-labelledby="issuer-view-title">
+          <h2 id="issuer-view-title">What the issuer holds</h2>
+          <dl class="ledger">
+            <div><dt>Alice's donor key</dt><dd id="alice-key">—</dd></div>
+            <div><dt>Bob's donor key</dt><dd id="bob-key">—</dd></div>
+            <div><dt>Donors' secrets</dt><dd>Never sent</dd></div>
+          </dl>
+        </section>
         <section class="context-card" aria-labelledby="asker-view-title">
           <h2 id="asker-view-title">What the asker sees</h2>
           <dl class="ledger">
@@ -128,7 +141,7 @@
           <h2 id="privacy-title">What the circuit reveals</h2>
           <dl>
             <dt>Private throughout</dt>
-            <dd>Each donor's secret and consented scope witnesses, and the issuer's secret. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
+            <dd>Each donor's secret, which not even the issuer receives, and the issuer's secret. The consented scope and the donor key are known only to that donor and the issuer. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
             <dt>Public on a deployed contract</dt>
             <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, whether it was a check, a licence or an audit, and whether the donor or the issuer ended a consent. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
             <dt>Honest limits</dt>

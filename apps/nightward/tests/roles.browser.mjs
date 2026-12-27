@@ -174,6 +174,32 @@ test("Alice takes back her own consent and can no longer answer, while Bob still
   }
 });
 
+test("the issuer cannot answer as Alice with what it holds, but Alice can", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(url);
+    await click(page, "Try to answer as Alice");
+    await message(page, "Nobody has asked yet.");
+    assert.match(await page.locator("#alice-key").textContent(), /^[0-9a-f]{16}…$/);
+    await newRequest(page);
+    await role(page, "Issuer");
+    await click(page, "Try to answer as Alice");
+    await message(page, "Alice has no active consent to misuse.");
+    await grantAlice(page);
+    await click(page, "Try to answer as Alice");
+    await message(page, "Refused by the contract.");
+    assert.equal(await page.locator("#presentations").textContent(), "0");
+    assert.equal(await page.locator("#answer").textContent(), "Not answered");
+    await screenshot(page, "07-simulated-issuer-refused.png");
+    await role(page, "Donor");
+    await click(page, "Answer as Alice");
+    await message(page, "Accepted in the simulated ledger.");
+    assert.equal(await page.locator("#answer").textContent(), "Yes, consent covers it");
+  } finally {
+    await page.close();
+  }
+});
+
 test("no requests leave the page origin and there are no page errors", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
   const errors = [];
@@ -199,6 +225,9 @@ test("no requests leave the page origin and there are no page errors", async () 
     ]);
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
+    await role(page, "Issuer");
+    await screenshot(page, "08-simulated-issuer-mobile.png");
+    await role(page, "Donor");
     await screenshot(page, "04-simulated-donor-mobile.png");
   } finally {
     await page.close();

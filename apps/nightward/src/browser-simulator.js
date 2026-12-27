@@ -5,6 +5,7 @@ import {
 } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/nightward/contract/index.js";
 import { createRequest, isAnswered, requestKeyOf } from "./asker-request.mjs";
+import { consentFor, createDonorCredential } from "./donor-credential.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
@@ -61,12 +62,16 @@ export async function openSimulator() {
   let request = null; // Kept by the buyer or auditor. The donor only receives a copy.
 
   const holders = {
-    alice: { secret: randomBytes(), purpose: 1n, criteriaClass: 1n },
-    bob: { secret: randomBytes(), purpose: 2n, criteriaClass: 2n },
+    alice: { ...createDonorCredential(), purpose: 1n, criteriaClass: 1n },
+    bob: { ...createDonorCredential(), purpose: 2n, criteriaClass: 2n },
   };
+  // All the issuer ever holds about a donor: their key and the agreed scope.
+  const issuerFile = Object.fromEntries(Object.entries(holders).map(
+    ([name, { donorKey, purpose, criteriaClass }]) => [name, { donorKey, purpose, criteriaClass }],
+  ));
   const commitments = {
-    alice: pureCircuits.consentCommitment(holders.alice.secret, holders.alice.purpose, holders.alice.criteriaClass),
-    bob: pureCircuits.consentCommitment(holders.bob.secret, holders.bob.purpose, holders.bob.criteriaClass),
+    alice: consentFor(issuerFile.alice.donorKey, issuerFile.alice),
+    bob: consentFor(issuerFile.bob.donorKey, issuerFile.bob),
   };
 
   async function apply(circuit, privateState, ...args) {
@@ -96,9 +101,9 @@ export async function openSimulator() {
 
   // A donor's own software decides what it submits, so it can swap the
   // scope. The asker's request does not change when it does.
-  function answer(name, { purpose, criteriaClass }) {
+  function answer(privateState, { purpose, criteriaClass }) {
     const payment = request.kind === "licence" ? [request.payment] : [];
-    return apply(CIRCUITS[request.kind], asHolder(holders[name]), request.askerId, purpose, criteriaClass, ...payment, request.nonce, WINDOW_END);
+    return apply(CIRCUITS[request.kind], privateState, request.askerId, purpose, criteriaClass, ...payment, request.nonce, WINDOW_END);
   }
 
   function requireRequest() {
@@ -114,6 +119,23 @@ export async function openSimulator() {
     revoke(name) {
       return apply("revoke", asIssuer(), commitments[name]);
     },
+    // The issuer tries to answer as Alice with everything it holds: her
+    // key in place of her secret, her scope, and her real place in the
+    // tree. The contract must refuse, so an accepted answer is an error.
+    async answerAsAliceFromIssuer() {
+      requireRequest();
+      const { donorKey, purpose, criteriaClass } = issuerFile.alice;
+      const path = ledger(state).activeConsents.findPathForLeaf(pureCircuits.consentLeaf(commitments.alice, WINDOW_END));
+      if (!path) throw new Error("Alice has no active consent to misuse. Grant it first.");
+      if (request.purpose !== purpose) throw new Error("This request is not about Alice's scope. Make one for AI training with cohort A.");
+      try {
+        await answer({ ...asHolder({ secret: donorKey, purpose, criteriaClass }), path }, request);
+      } catch (error) {
+        if (error.message.includes("Path does not match the consent")) return;
+        throw error;
+      }
+      throw new Error("The contract accepted an answer made without Alice's secret.");
+    },
     advanceEpoch() {
       return apply("advanceEpoch", asIssuer());
     },
@@ -122,14 +144,14 @@ export async function openSimulator() {
     },
     async present(name) {
       requireRequest();
-      await answer(name, request);
+      await answer(asHolder(holders[name]), request);
     },
     // The donor whose consent does not cover the request answers about
     // the scope their own consent does cover. Returns who tried it.
     async presentOwnScope() {
       requireRequest();
       const name = holders.alice.purpose === request.purpose ? "bob" : "alice";
-      await answer(name, holders[name]);
+      await answer(asHolder(holders[name]), holders[name]);
       return name;
     },
     // Only the donor's own secrets are used here, never the issuer's.
@@ -151,6 +173,8 @@ export async function openSimulator() {
         audits: Number(publicState.auditCount),
         licences: Number(publicState.licenceCount),
         epoch: Number(publicState.epoch),
+        aliceKey: shortHex(issuerFile.alice.donorKey),
+        bobKey: shortHex(issuerFile.bob.donorKey),
         alice: status("alice"),
         bob: status("bob"),
         request: request && {
