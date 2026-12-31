@@ -225,7 +225,7 @@ function render() {
   shown = key;
   for (const button of $("step").querySelectorAll("button.primary")) button.disabled = busy;
   $("answer").hidden = now !== "answer";
-  if (now === "answer") answer();
+  if (now === "answer") { say("outcome"); answer(); }
   return now;
 }
 
@@ -256,7 +256,7 @@ async function act(label, work) {
   if (mine !== room) return;
   say("outcome", result, bad);
   const now = render();
-  if (now === "answer" && before !== "answer") { say("outcome"); show("answer"); }
+  if (now === "answer" && before !== "answer") show("answer");
 }
 
 async function speak(percent) {

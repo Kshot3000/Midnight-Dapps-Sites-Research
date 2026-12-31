@@ -95,6 +95,19 @@ test("a real group needs a wallet, and says so", async (t) => {
   await page.getByText("The highest pay has to be above the lowest").waitFor();
 });
 
+// Reading a released wallet's address failed without this. The stand-in wallet
+// of live/page.mjs doesn't show it, because its addresses come ready to use.
+test("the wallet code brings the Buffer that browsers lack", async (t) => {
+  const { page } = await open(t);
+  assert.equal(await page.evaluate(() => typeof globalThis.Buffer), "undefined");
+  await page.evaluate(() => {
+    const api = { getConfiguration: async () => ({ networkId: "preview" }), getProvingProvider: async () => ({}), getShieldedAddresses: async () => { throw new Error("stop here"); } };
+    globalThis.midnight = { test: { name: "Test wallet", apiVersion: "4.1.0", connect: async () => api } };
+  });
+  await press(page, "Start the group");
+  await page.waitForFunction(() => typeof globalThis.Buffer === "function");
+});
+
 test("an invite link opens the group with the same names everyone else sees", async (t) => {
   const world = await start([58_000, 71_500, 64_000, 90_000], { close: false });
   const mine = { ...world.people[1].seat };

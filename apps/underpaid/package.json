@@ -26,7 +26,8 @@
     "@midnightntwrk/midnight-js-indexer-public-data-provider": "6.0.0",
     "@midnightntwrk/midnight-js-protocol": "6.0.0",
     "@midnightntwrk/midnight-js-utils": "6.0.0",
-    "@noble/curves": "2.5.2"
+    "@noble/curves": "2.5.2",
+    "buffer": "6.0.3"
   },
   "devDependencies": {
     "playwright": "1.62.1",

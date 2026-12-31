@@ -1,5 +1,6 @@
 // Real groups on the Preview testnet. The person's own wallet makes the proofs,
 // pays the fee and sends. This file is loaded only when somebody connects one.
+import { Buffer } from "buffer/";
 import { findDeployedContract } from "@midnightntwrk/midnight-js-contracts";
 import { dappConnectorProofProvider, dappConnectorWalletProviders } from "@midnightntwrk/midnight-js-dapp-connector-proof-provider";
 import { FetchZkConfigProvider } from "@midnightntwrk/midnight-js-fetch-zk-config-provider";
@@ -9,6 +10,9 @@ import { CostModel } from "@midnightntwrk/midnight-js-protocol/v9";
 import { createMidnightProviders } from "@midnightntwrk/midnight-js-utils";
 import { Contract } from "../managed/underpaid/contract/index.js";
 import { witnesses } from "./contract.mjs";
+
+// Reading a wallet's address needs Node's Buffer, which browsers don't have.
+globalThis.Buffer ??= Buffer;
 
 export const NETWORK = "preview";
 
