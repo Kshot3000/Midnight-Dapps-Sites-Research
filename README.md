@@ -22,6 +22,8 @@ The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to
 
 [VeilVote for Cardano](apps/veil-vote-cardano/) is a secret ballot that counts ADA. The contract checks a Cardano wallet's signature and stake, adds up votes while they are still encrypted, and only the totals are ever opened. Test networks only.
 
+[Signed, Nobody](apps/signed-nobody/) lets somebody report from inside a company without saying who they are. The contract checks the company's own signature on an email they sent, and nothing about that email is published. Made-up companies and test networks only.
+
 [Underpaid](apps/underpaid/) lets coworkers compare pay. Everyone sees the average, nobody sees a salary, and people paid less can prove it without giving their name. Test networks only.
 
 [SamePrice](apps/same-price/) tells you whether you paid more than other people for the same thing. The contract checks the shop's own signature on your email receipt, and nobody sees the receipt. Made-up shops and test networks only.

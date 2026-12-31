@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2136c9">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Prove a report comes from inside a company without saying who wrote it.">
+  <title>Signed, Nobody · Midnight Dapps</title>
+  <link rel="canonical" href="https://midnight.kshot.tech/tools/signed-nobody/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://midnight.kshot.tech/tools/signed-nobody/">
+  <meta property="og:site_name" content="Midnight Dapps">
+  <meta property="og:title" content="Signed, Nobody: speak up from the inside">
+  <meta property="og:description" content="Prove you work there. Never say who you are. A Midnight testnet demo with made-up companies.">
+  <meta property="og:image" content="https://midnight.kshot.tech/tools/signed-nobody/share-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A typed letter whose signature is blacked out, next to the words: Speak up from the inside. Stay nobody.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232136c9'/%3E%3Cpath d='M6 9h13' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='16' width='20' height='8' fill='%230b0d14'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/page.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="hero">
+    <header class="top wrap">
+      <a class="brand" href="./">Signed, <i aria-hidden="true"></i><span class="visually-hidden">Nobody</span></a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/signed-nobody">Source</a></nav>
+    </header>
+    <section class="wrap opening" aria-labelledby="title">
+      <div class="words">
+        <h1 id="title">Speak up from the inside. Stay&nbsp;nobody.</h1>
+        <p class="lead">Signed, Nobody proves that a report comes from somebody at the company it is about. It never shows who.</p>
+        <a class="primary light" href="#try">Send a practice report</a>
+      </div>
+      <div class="letter" role="img" aria-label="A typed letter to The Evening Ledger about a cold room at Harbor Foods. The writer’s name is blacked out wherever it appears.">
+        <p>To: The Evening Ledger<br>From: <b style="width:5ch"></b> <b style="width:7ch"></b>, Harbor Foods</p>
+        <p>The cold room at the harbor plant has been above 45°F since May. The log is filled in by hand every Friday, for the whole week.</p>
+        <div class="signature"><p>Signed,</p><p class="stamp">Sent from inside<br>harborfoods.example</p><b></b></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section class="wrap" id="try" aria-labelledby="try-title" tabindex="-1">
+      <h2 id="try-title">Send a practice report</h2>
+      <p class="note">You play both sides here. The company, the newspaper and the people are made up. The real contract runs in your browser and nothing is sent anywhere.</p>
+      <div class="desks">
+        <section class="desk" aria-labelledby="you-title">
+          <h3 id="you-title">You, at Harbor Foods</h3>
+          <div class="mail" aria-label="An email you sent yourself">
+            <dl>
+              <div><dt>From</dt><dd id="mail-from"></dd></div>
+              <div><dt>To</dt><dd id="mail-to"></dd></div>
+              <div><dt>Subject</dt><dd id="mail-subject">Loading…</dd></div>
+            </dl>
+          </div>
+          <p class="note small">Some weeks ago you emailed yourself from work. Your company’s mail server signed that email, as many do. The number looks like a parcel number, but it is made from a secret only you have.</p>
+          <form id="report-form">
+            <label for="text">Your report</label>
+            <textarea id="text" rows="5" maxlength="1500" required>The cold room at the harbor plant has been above 45°F since May. The log is filled in by hand every Friday, for the whole week.</textarea>
+            <label class="check"><input type="checkbox" id="may-publish" checked> The Evening Ledger may publish this</label>
+            <button class="primary" id="send" disabled>Send, signed by nobody</button>
+          </form>
+          <p class="outcome" id="send-outcome" role="status"></p>
+          <div id="your-letters" class="letters" hidden></div>
+          <form id="add-form" class="write" hidden>
+            <label for="add-text">Add something</label>
+            <textarea id="add-text" rows="2" maxlength="1500" required></textarea>
+            <button class="button">Send</button>
+          </form>
+        </section>
+
+        <section class="desk" aria-labelledby="reader-title">
+          <h3 id="reader-title">The Evening Ledger</h3>
+          <p class="note small" id="reader-empty">No reports yet. When you send yours, it opens here.</p>
+          <div id="reader-open" hidden>
+            <p class="stamp" id="reader-stamp">Sent from inside<br>harborfoods.example</p>
+            <div id="reader-letters" class="letters"></div>
+            <form id="answer-form" class="write">
+              <label for="answer-text">Answer, without knowing who it is</label>
+              <textarea id="answer-text" rows="2" maxlength="1500" required>Thank you. Is there a photo of the log?</textarea>
+              <button class="button">Answer</button>
+            </form>
+            <button type="button" class="button" id="publish">Publish the first letter</button>
+            <p class="outcome" id="reader-outcome" role="status"></p>
+          </div>
+        </section>
+      </div>
+
+      <div class="public" aria-labelledby="public-title">
+        <h3 id="public-title">What everyone can see</h3>
+        <dl id="public-record"></dl>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="cheat-title">
+      <h2 id="cheat-title">Try to get in without working there</h2>
+      <p class="note">Each of these people has a real signed email. The contract checks it and decides.</p>
+      <ul class="cheats" id="cheats">
+        <li><div><h3>A customer</h3><p>Uses an order confirmation that Harbor Foods sent them.</p></div><button type="button" class="button" data-cheat="customer">Try it</button><p class="outcome" role="status"></p></li>
+        <li><div><h3>An outsider with an answer</h3><p>Emails Harbor Foods with their own number in the subject, and uses the reply.</p></div><button type="button" class="button" data-cheat="answered">Try it</button><p class="outcome" role="status"></p></li>
+        <li><div><h3>A forger</h3><p>Gets hold of your email and types their own number over yours.</p></div><button type="button" class="button" data-cheat="edited">Try it</button><p class="outcome" role="status"></p></li>
+        <li><div><h3>Somebody at another firm</h3><p>Does everything right, from the wrong company.</p></div><button type="button" class="button" data-cheat="rival">Try it</button><p class="outcome" role="status"></p></li>
+      </ul>
+    </section>
+
+    <section class="risks" aria-labelledby="risks-title">
+      <div class="wrap">
+        <h2 id="risks-title">What could still give you away</h2>
+        <ul>
+          <li><h3>The email itself</h3><p>Your company can see that you emailed yourself. The report holds nothing that matches it to that email, but a week in between is better than an hour.</p></li>
+          <li><h3>What you write</h3><p>If only three people know something, the company has three names.</p></li>
+          <li><h3>A small company</h3><p>“Somebody who works there” hides you among everybody who works there. At a company of five, that isn’t much.</p></li>
+          <li><h3>Your connection</h3><p>Sending from work, or over the company’s network or phone, leaves traces no proof can remove.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap" id="testnet" aria-labelledby="net-title">
+      <h2 id="net-title">On Midnight’s test network</h2>
+      <p class="lead" id="net-status" role="status">Reading the contract…</p>
+      <div class="published" id="net-reports"></div>
+      <p class="note small" id="net-address" hidden></p>
+    </section>
+
+    <section class="wrap" aria-labelledby="own-title">
+      <h2 id="own-title">Would your company’s email work?</h2>
+      <p class="note">Save an email you sent from work to a private address as an .eml file and open it here. It is read in your browser and goes nowhere. Do it on your own computer, not the company’s.</p>
+      <label class="button">Check an email<input type="file" id="own" accept=".eml,message/rfc822"></label>
+      <p class="outcome" id="own-outcome" role="status"></p>
+    </section>
+
+    <section class="wrap last" aria-labelledby="limits-title">
+      <h2 id="limits-title">Not ready for a real report</h2>
+      <ul class="limits">
+        <li><h3>Only made-up companies are listed</h3><p>The signature check is the one real mail servers use, but it hasn’t been tried with a real company’s email yet.</p></li>
+        <li><h3>You can’t send for real from this page</h3><p>The proof needs a 362 MB file and a program on your own computer. It must never run on somebody else’s, because it reads your email.</p></li>
+        <li><h3>It proves an address, not a person</h3><p>Anybody who can send email from the company counts, contractors included. Ten reports can come from one person. An outsider could trick somebody inside into sending the email for them. The company runs its own mail server, so it could write a false report itself.</p></li>
+        <li><h3>One organiser keeps the lists</h3><p>They decide which companies and readers are on them. A dishonest one could list a fake reader.</p></li>
+        <li><h3>Nobody outside has checked the code</h3><p>It has had no security audit and runs on a test network only.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer id="support">
+    <div class="wrap">
+      <h2>Support this work</h2>
+      <p>If Signed, Nobody is useful to you, tips are welcome.</p>
+      <details><summary>Show tip addresses</summary>
+      <dl class="tips">
+        <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
+        <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
+        <div><dt>USDC (Base)</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
+      </dl>
+      </details>
+      <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+  <p id="copied" class="visually-hidden" role="status"></p>
+</body>
+</html>

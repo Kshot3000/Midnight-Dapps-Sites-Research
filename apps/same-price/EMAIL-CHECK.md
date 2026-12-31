@@ -38,6 +38,10 @@ About nine tenths of the first one is RSA. Its proving key is 181 MB. The proof 
 
 The smallest change would be for Compact to offer SHA-256's inner step (its compression function), or a hash of a varying number of bytes. With the inner step, most of a long body can be hashed outside the proof and only the part with the price inside it, which is how [zk-email](https://docs.zk.email/zk-email-verifier/packages/zk-email-circuits) handles long emails on other systems. SHA-256 could also be written out in Compact bit by bit. That was not tried, and would cost far more rows than the built-in one.
 
+## Update, 2026-12-31
+
+[Signed, Nobody](../signed-nobody/) got around the length for emails that a person sends themselves. Its contract hashes six sizes in one proof and the sender makes the subject a little longer to reach one of them. It also reads a line from a place that isn't fixed. That helps for the subject line, not for a price in the body of a shop's email.
+
 ## Support
 
 Cardano (ADA): `addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v`
