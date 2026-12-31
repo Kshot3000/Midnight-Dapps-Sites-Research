@@ -87,10 +87,16 @@ $("step-apply").addEventListener("submit", (event) => {
     }
     const renter = app.makeRenter(keep);
     const marker = app.markerFor(keep.pass, home.id);
+    // Kept before it is sent: if the network is slow to answer, the pass must not be lost.
+    if (mode === "testnet") remember(keep);
     try {
       await call("apply", app.stateOf(renter), [home.id, BigInt(shares[0])], (ledger) => ledger.applications.member(marker), say);
     } catch (error) {
-      if (/^failed assert/.test(error?.message)) error.refused = `Refused. ${plain(error)} Nothing was sent, so the landlord can’t tell that you tried.`;
+      if (/^failed assert/.test(error?.message)) {
+        error.refused = `Refused. ${plain(error)} Nothing was sent, so the landlord can’t tell that you tried.`;
+        me = undefined;
+        if (mode === "testnet") save(home.key, { renter: undefined });
+      }
       throw error;
     }
     remember(keep);
