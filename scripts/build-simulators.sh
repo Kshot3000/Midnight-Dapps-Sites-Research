@@ -18,7 +18,9 @@ npm run build --prefix apps/upgrade-check
 npm ci --prefix apps/keyholders
 npm run build --prefix apps/keyholders
 
-# SamePrice needs the newer compiler that Midnight.js 6 works with.
-npm ci --prefix apps/same-price
-"${COMPACTC_037:-compactc}" --skip-zk apps/same-price/contract/same-price.compact apps/same-price/managed/same-price
-npm run build --prefix apps/same-price
+# These need the newer compiler that Midnight.js 6 works with.
+for app in same-price veil-vote-cardano; do
+  npm ci --prefix "apps/$app"
+  "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+  npm run build --prefix "apps/$app"
+done

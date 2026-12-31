@@ -1,0 +1,93 @@
+// Run `npm run build` first. Set VEILVOTE_SCREENSHOTS to keep pictures.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { MAINNET, TESTNET } from "../src/cardano.mjs";
+import { practiceWallet } from "../src/practice.mjs";
+import { walletSign } from "./helpers.mjs";
+
+const shots = process.env.VEILVOTE_SCREENSHOTS;
+let server, browser, url;
+before(async () => {
+  server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  if (shots) await mkdir(shots, { recursive: true });
+});
+after(async () => { await browser?.close(); await server?.close(); });
+
+async function open(t, { wallet, ...options } = {}) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce", ...options });
+  const errors = [], sent = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => { if (!/^(data|blob):/.test(request.url()) && !request.url().startsWith(url)) sent.push(request.url()); });
+  t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+  await page.route("https://indexer.preview.midnight.network/**", (route) => route.fulfill({ json: { data: { contract: null } }, headers: { "access-control-allow-origin": "*" } }));
+  if (wallet) {
+    // A stand-in with the standard wallet interface. It signs with Emurgo's library.
+    const address = Buffer.from([wallet.tag, ...wallet.hash]);
+    await page.exposeFunction("signForTest", (hex) => wallet.refuses ? null : walletSign(wallet.secretKey, address, Buffer.from(hex, "hex").toString()));
+    await page.addInitScript((reward) => {
+      globalThis.cardano = { test: { name: "Test Wallet", enable: async () => ({
+        getRewardAddresses: async () => [reward],
+        signData: async (_, payload) => { const answer = await globalThis.signForTest(payload); if (!answer) throw { code: 3, info: "User declined" }; return answer; },
+      }) } };
+    }, address.toString("hex"));
+  }
+  await page.goto(url);
+  return { page, sent };
+}
+const press = (page, name) => page.getByRole("button", { name, exact: true }).click();
+const shoot = (page, name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
+
+test("a practice wallet signs in, votes once and sees only totals", async (t) => {
+  const { page, sent } = await open(t);
+  await press(page, "Use a practice wallet");
+  await press(page, "Seal my vote");
+  await page.getByText("Mark one box first.").waitFor();
+  await page.getByText("Yes", { exact: true }).click();
+  await press(page, "Seal my vote");
+  await page.getByText("one of those seven ballots is yours").waitFor();
+  assert.equal(await page.locator(".redacted").count(), 7);
+  await shoot(page, "sealed");
+  await press(page, "Try to vote twice");
+  await page.getByText("This ticket has already voted").waitFor();
+  await press(page, "Close voting and count");
+  await page.locator("#bars").getByText("94,960 ADA, 42.2%").waitFor();
+  await shoot(page, "counted");
+  await press(page, "Start over");
+  await page.getByText("Nothing yet.").waitFor();
+  assert.ok(sent.every((address) => address.startsWith("https://indexer.preview.midnight.network/")), sent.join());
+});
+
+for (const tag of [TESTNET, MAINNET]) {
+  test(`a Cardano wallet signs in (${tag === MAINNET ? "mainnet" : "testnet"})`, async (t) => {
+    const { page } = await open(t, { wallet: practiceWallet(1000n, tag) });
+    await press(page, "Use Test Wallet");
+    await page.getByText("Your signature is real. The ADA is pretend: 1,000 for practice.").waitFor();
+    await page.getByText("No", { exact: true }).click();
+    await press(page, "Seal my vote");
+    await press(page, "Close voting and count");
+    await page.locator("#bars").getByText("55,800 ADA").waitFor();
+  });
+}
+
+test("saying no in the wallet changes nothing", async (t) => {
+  const { page } = await open(t, { wallet: { ...practiceWallet(1000n), refuses: true } });
+  await press(page, "Use Test Wallet");
+  await page.getByText("You said no in the wallet, so nothing happened.").waitFor();
+  assert.ok(await page.getByRole("button", { name: "Use a practice wallet" }).isEnabled());
+});
+
+test("fits a phone", async (t) => {
+  const { page } = await open(t, { viewport: { width: 360, height: 780 } });
+  await press(page, "Use a practice wallet");
+  await page.getByText("Abstain", { exact: true }).click();
+  await press(page, "Seal my vote");
+  await page.getByText("one of those seven ballots is yours").waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  await shoot(page, "phone");
+});

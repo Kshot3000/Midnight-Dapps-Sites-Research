@@ -1,0 +1,426 @@
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+// VeilVote for Cardano: a secret ballot that counts ADA.
+//
+//   1. proveKey     shows which stake address a public key belongs to. Cardano
+//                   addresses hold a BLAKE2b hash of the key, and Compact has no
+//                   BLAKE2b, so it is written out below.
+//   2. signIn       checks the wallet's Ed25519 signature and the address's line
+//                   in the stake snapshot, then puts a sealed ticket on the roll.
+//                   Public: the stake address, its ADA and the ticket.
+//   3. vote         proves "one of the tickets is mine" and adds an encrypted
+//                   ballot. Public: a one-time marker and the encrypted ballot.
+//   4. addBallots   adds the encrypted ballots together without opening any.
+//   5. openTotal    a keeper unlocks their part of the three totals. Two of the
+//                   three keepers are needed.
+//   6. publish      checks the totals against the keepers' parts and records them.
+//
+// Steps 1 and 2 hold nothing secret, so any computer can do that heavy work.
+// Step 3 is small and is the only one that sees how somebody votes.
+
+// ---- Types -------------------------------------------------------------------
+
+// One line of the stake snapshot is hashed into a tree of 2^20 lines.
+struct SnapshotPath { siblings: Vector<20, Field>, right: Vector<20, Boolean> }
+
+// ElGamal on Jubjub for one answer. The same amount is locked three times, once
+// for each pair of keepers, so any two of the three can open a total.
+struct Locked { hint: JubjubPoint, byPair: Vector<3, JubjubPoint> }
+
+// Yes, no, abstain.
+struct Ballot { answers: Vector<3, Locked> }
+
+export struct Totals { yes: Uint<64>, no: Uint<64>, abstain: Uint<64> }
+
+export enum Choice { YES, NO, ABSTAIN }
+
+// ---- Public state --------------------------------------------------------------
+
+export sealed ledger question: Bytes<32>;
+export sealed ledger snapshotRoot: Field;
+// The first byte of a stake address: 0xe0 on Cardano's test networks, 0xe1 on mainnet.
+export sealed ledger addressTag: Uint<8>;
+export sealed ledger votingEnds: Uint<64>;
+export sealed ledger keepers: Vector<3, JubjubPoint>;
+
+export ledger keepersReady: Set<Uint<8>>;
+export ledger stakeKeys: Map<Bytes<28>, Curve25519Point>;
+export ledger signedIn: Map<Bytes<28>, Uint<64>>;
+export ledger roll: HistoricMerkleTree<20, Field>;
+export ledger ballots: Map<Field, Ballot>;
+export ledger added: Set<Field>;
+export ledger sum: Ballot;
+export ledger opened: Map<Uint<8>, Vector<3, JubjubPoint>>;
+export ledger result: Maybe<Totals>;
+
+// ---- Private inputs --------------------------------------------------------------
+
+witness wordBits(packed: Field): Vector<64, Boolean>;
+witness wordCarry(packed: Field): Uint<2>;
+witness halfOf(byte: Uint<8>): Uint<7>;
+witness highDigit(byte: Uint<8>): Uint<4>;
+witness walletSignature(): Ed25519Signature;
+witness snapshotPath(): SnapshotPath;
+witness ticketSecret(): Bytes<32>;
+witness ticketAda(): Uint<64>;
+witness ticketPath(entry: Field): MerkleTreePath<20, Field>;
+witness choice(): Choice;
+witness locks(): Vector<3, JubjubScalar>;
+witness keeperSecret(): JubjubScalar;
+
+constructor(asked: Bytes<32>, root: Field, tag: Uint<8>, ends: Uint<64>, keeperKeys: Vector<3, JubjubPoint>) {
+  assert(disclose(tag == 0xe0 || tag == 0xe1), "Not a stake address type");
+  question = disclose(asked);
+  snapshotRoot = disclose(root);
+  addressTag = disclose(tag);
+  votingEnds = disclose(ends);
+  keepers = disclose(keeperKeys);
+  const zero = ecMulGenerator(0 as JubjubScalar);
+  const empty = Locked { hint: zero, byPair: [zero, zero, zero] };
+  sum = Ballot { answers: [empty, empty, empty] };
+}
+
+// ---- BLAKE2b-224 of a 32-byte key --------------------------------------------------
+
+// A 64-bit word as signs, lowest bit first: 1 for a zero bit, -1 for a one bit.
+// XOR is then one multiplication per bit. "packed" is the sum of sign * 2^i, so
+// the word's value is (2^64 - 1 - packed) / 2.
+struct Word { signs: Vector<64, Field>, packed: Field }
+
+pure circuit pack(s: Vector<64, Field>): Field {
+  return fold((total, x): Field => total + total + x, 0 as Field, [
+    s[63], s[62], s[61], s[60], s[59], s[58], s[57], s[56], s[55], s[54], s[53], s[52], s[51], s[50], s[49], s[48],
+    s[47], s[46], s[45], s[44], s[43], s[42], s[41], s[40], s[39], s[38], s[37], s[36], s[35], s[34], s[33], s[32],
+    s[31], s[30], s[29], s[28], s[27], s[26], s[25], s[24], s[23], s[22], s[21], s[20], s[19], s[18], s[17], s[16],
+    s[15], s[14], s[13], s[12], s[11], s[10], s[9], s[8], s[7], s[6], s[5], s[4], s[3], s[2], s[1], s[0]
+  ]);
+}
+
+// The prover supplies the bits of a sum and its carry. This checks that they add up.
+circuit settle(total: Field): Word {
+  const minus = (0 as Field) - (1 as Field);
+  const signs = map((bit): Field => bit ? minus : (1 as Field), wordBits(total));
+  const packed = pack(signs);
+  assert(packed == total + (wordCarry(total) as Field) * (36893488147419103232 as Field), "The sum is wrong");
+  return Word { signs: signs, packed: packed };
+}
+
+circuit known(value: Uint<64>): Word {
+  const v = value as Field;
+  return settle((18446744073709551615 as Field) - v - v);
+}
+
+circuit xorRotate<#RIGHT, #LEFT>(x: Word, y: Word): Word {
+  const z = map((p, q): Field => p * q, x.signs, y.signs);
+  const signs = [...slice<LEFT>(z, RIGHT), ...slice<RIGHT>(z, 0)];
+  return Word { signs: signs, packed: pack(signs) };
+}
+
+// BLAKE2b's G. Each message word comes in as 2^64 - 1 + 2 * word.
+circuit mix(v: Vector<4, Word>, first: Field, second: Field): Vector<4, Word> {
+  const none = 18446744073709551615 as Field;
+  const a1 = settle(v[0].packed + v[1].packed - first);
+  const d1 = xorRotate<32, 32>(v[3], a1);
+  const c1 = settle(v[2].packed + d1.packed - none);
+  const b1 = xorRotate<24, 40>(v[1], c1);
+  const a2 = settle(a1.packed + b1.packed - second);
+  const d2 = xorRotate<16, 48>(d1, a2);
+  const c2 = settle(c1.packed + d2.packed - none);
+  const b2 = xorRotate<63, 1>(b1, c2);
+  return [a2, b2, c2, d2];
+}
+
+// Eight bytes, lowest first, in the form G wants its message words.
+pure circuit messageWord(b: Bytes<8>): Field {
+  const value = b as Field;
+  return (18446744073709551615 as Field) + value + value;
+}
+
+circuit round(v: Vector<16, Word>, m: Vector<16, Field>): Vector<16, Word> {
+  const a = mix([v[0], v[4], v[8], v[12]], m[0], m[1]);
+  const b = mix([v[1], v[5], v[9], v[13]], m[2], m[3]);
+  const c = mix([v[2], v[6], v[10], v[14]], m[4], m[5]);
+  const d = mix([v[3], v[7], v[11], v[15]], m[6], m[7]);
+  const e = mix([a[0], b[1], c[2], d[3]], m[8], m[9]);
+  const f = mix([b[0], c[1], d[2], a[3]], m[10], m[11]);
+  const g = mix([c[0], d[1], a[2], b[3]], m[12], m[13]);
+  const h = mix([d[0], a[1], b[2], c[3]], m[14], m[15]);
+  return [e[0], f[0], g[0], h[0], h[1], e[1], f[1], g[1], g[2], h[2], e[2], f[2], f[3], g[3], h[3], e[3]];
+}
+
+// The hash's words are the first half of the state XOR the second half XOR a constant.
+circuit lastWord(x: Word, y: Word, start: Word): Vector<64, Field> {
+  return map((p, q, r): Field => p * q * r, x.signs, y.signs, start.signs);
+}
+
+// Checks hash == BLAKE2b-224(key), the way Cardano turns a key into an address.
+circuit checkKeyHash(key: Bytes<32>, hash: Bytes<28>): [] {
+  const a = messageWord(slice<8>(key, 0));
+  const b = messageWord(slice<8>(key, 8));
+  const c = messageWord(slice<8>(key, 16));
+  const d = messageWord(slice<8>(key, 24));
+  const o = 18446744073709551615 as Field;
+  const start = [
+    known(7640891576939301140), known(13503953896175478587), known(4354685564936845355), known(11912009170470909681),
+    known(5840696475078001361), known(11170449401992604703), known(2270897969802886507), known(6620516959819538809),
+    known(7640891576956012808), known(13503953896175478587), known(4354685564936845355), known(11912009170470909681),
+    known(5840696475078001393), known(11170449401992604703), known(16175846103906665108), known(6620516959819538809)
+  ];
+  const v = fold((state, m): Vector<16, Word> => round(state, m), start, [
+    [a, b, c, d, o, o, o, o, o, o, o, o, o, o, o, o],
+    [o, o, o, o, o, o, o, o, b, o, a, c, o, o, o, d],
+    [o, o, o, a, o, c, o, o, o, o, d, o, o, b, o, o],
+    [o, o, d, b, o, o, o, o, c, o, o, o, o, a, o, o],
+    [o, a, o, o, c, o, o, o, o, b, o, o, o, o, d, o],
+    [c, o, o, o, a, o, o, d, o, o, o, o, o, o, b, o],
+    [o, o, b, o, o, o, o, o, a, o, o, d, o, c, o, o],
+    [o, o, o, o, o, b, d, o, o, a, o, o, o, o, c, o],
+    [o, o, o, o, o, d, a, o, o, c, o, o, b, o, o, o],
+    [o, c, o, o, o, o, b, o, o, o, o, o, d, o, o, a],
+    [a, b, c, d, o, o, o, o, o, o, o, o, o, o, o, o],
+    [o, o, o, o, o, o, o, o, b, o, a, c, o, o, o, d]
+  ]);
+  const none = 18446744073709551615 as Field;
+  const whole = none + none;
+  assert(messageWord(slice<8>(hash, 0)) + pack(lastWord(v[0], v[8], start[0])) == whole, "That key does not belong to this address");
+  assert(messageWord(slice<8>(hash, 8)) + pack(lastWord(v[1], v[9], start[1])) == whole, "That key does not belong to this address");
+  assert(messageWord(slice<8>(hash, 16)) + pack(lastWord(v[2], v[10], start[2])) == whole, "That key does not belong to this address");
+  // Only the lower half of the fourth word is part of a 28-byte hash.
+  const tail = lastWord(v[3], v[11], start[3]);
+  const low = fold((total, x): Field => total + total + x, 0 as Field, [
+    tail[31], tail[30], tail[29], tail[28], tail[27], tail[26], tail[25], tail[24], tail[23], tail[22], tail[21], tail[20], tail[19], tail[18], tail[17], tail[16],
+    tail[15], tail[14], tail[13], tail[12], tail[11], tail[10], tail[9], tail[8], tail[7], tail[6], tail[5], tail[4], tail[3], tail[2], tail[1], tail[0]
+  ]);
+  const last = slice<4>(hash, 24) as Field;
+  assert(none + last + last + low == none + (4294967295 as Field), "That key does not belong to this address");
+}
+
+// An Ed25519 key as its 32 public bytes: y, lowest byte first, with the lowest
+// bit of x in the top bit.
+circuit keyBytes(key: Curve25519Point): Bytes<32> {
+  const x = curve25519PointX(key) as Bytes<32>;
+  const y = curve25519PointY(key) as Bytes<32>;
+  const half = halfOf(x[0]);
+  const odd = x[0] - 2 * half;
+  assert(odd == 0 || odd == 1, "x");
+  return Bytes[...slice<31>(y, 0), (y[31] + 128 * odd) as Uint<8>];
+}
+
+// ---- Hashes -------------------------------------------------------------------
+
+export pure circuit snapshotLine(hash: Bytes<28>, ada: Uint<64>): Field {
+  return transientHash<Vector<3, Field>>([pad(28, "veilvote:stake:v1") as Field, hash as Field, ada as Field]);
+}
+
+export pure circuit snapshotNode(left: Field, right: Field): Field {
+  return transientHash<Vector<2, Field>>([left, right]);
+}
+
+export pure circuit ticketFor(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "veilvote:ticket:v1"), secret]);
+}
+
+export pure circuit rollEntry(ticket: Bytes<32>, ada: Uint<64>): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Uint<64>]>([pad(32, "veilvote:roll:v1"), ticket, ada]);
+}
+
+// One ticket gives one marker, so it can vote once. Without the secret nobody can
+// tell which ticket a marker came from.
+export pure circuit ballotMarker(secret: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "veilvote:marker:v1"), secret]);
+}
+
+// ---- What the wallet signs --------------------------------------------------------
+
+pure circuit hexDigit(n: Uint<8>): Uint<8> {
+  return n < 10 ? (n + 48) as Uint<8> : (n + 87) as Uint<8>;
+}
+
+circuit hex(bytes: Bytes<32>): Bytes<64> {
+  const pairs = map((b): Vector<2, Uint<8>> => {
+    const high = highDigit(b);
+    const low = b - 16 * (high as Uint<8>);
+    assert(low < 16, "Not a hex digit");
+    return [hexDigit(high as Uint<8>), hexDigit(low as Uint<8>)];
+  }, bytes);
+  return Bytes[pairs[0][0], pairs[0][1], pairs[1][0], pairs[1][1], pairs[2][0], pairs[2][1], pairs[3][0], pairs[3][1], pairs[4][0], pairs[4][1], pairs[5][0], pairs[5][1], pairs[6][0], pairs[6][1], pairs[7][0], pairs[7][1], pairs[8][0], pairs[8][1], pairs[9][0], pairs[9][1], pairs[10][0], pairs[10][1], pairs[11][0], pairs[11][1], pairs[12][0], pairs[12][1], pairs[13][0], pairs[13][1], pairs[14][0], pairs[14][1], pairs[15][0], pairs[15][1], pairs[16][0], pairs[16][1], pairs[17][0], pairs[17][1], pairs[18][0], pairs[18][1], pairs[19][0], pairs[19][1], pairs[20][0], pairs[20][1], pairs[21][0], pairs[21][1], pairs[22][0], pairs[22][1], pairs[23][0], pairs[23][1], pairs[24][0], pairs[24][1], pairs[25][0], pairs[25][1], pairs[26][0], pairs[26][1], pairs[27][0], pairs[27][1], pairs[28][0], pairs[28][1], pairs[29][0], pairs[29][1], pairs[30][0], pairs[30][1], pairs[31][0], pairs[31][1]];
+}
+
+// The text the wallet shows and signs. It names this ballot and the ticket, so a
+// signature is useless anywhere else.
+circuit signInText(ticket: Bytes<32>): Bytes<160> {
+  return Bytes[
+    86, 101, 105, 108, 86, 111, 116, 101, 32, 115, 105, 103, 110, 45, 105, 110, 10, 66, 97, 108, 108, 111, 116, 32, ...hex(kernel.self().bytes),
+    10, 84, 105, 99, 107, 101, 116, 32, ...hex(ticket)
+  ];
+}
+
+// Wallets wrap the text in an envelope (CIP-8 and CIP-30): the word "Signature1",
+// some headers and the text. The headers name the stake address. Most wallets
+// name it once. Lace names it twice, the first time as the key's id.
+circuit plainEnvelope(hash: Bytes<28>, ticket: Bytes<32>): Bytes<219> {
+  return Bytes[
+    0x84, 0x6a, 83, 105, 103, 110, 97, 116, 117, 114, 101, 49,
+    0x58, 0x2a, 0xa2, 0x01, 0x27, 0x67, 97, 100, 100, 114, 101, 115, 115, 0x58, 0x1d, addressTag, ...hash,
+    0x40, 0x58, 0xa0, ...signInText(ticket)
+  ];
+}
+
+circuit laceEnvelope(hash: Bytes<28>, ticket: Bytes<32>): Bytes<251> {
+  return Bytes[
+    0x84, 0x6a, 83, 105, 103, 110, 97, 116, 117, 114, 101, 49,
+    0x58, 0x4a, 0xa3, 0x01, 0x27, 0x04, 0x58, 0x1d, addressTag, ...hash,
+    0x67, 97, 100, 100, 114, 101, 115, 115, 0x58, 0x1d, addressTag, ...hash,
+    0x40, 0x58, 0xa0, ...signInText(ticket)
+  ];
+}
+
+// ---- Keepers -----------------------------------------------------------------------
+
+// Each keeper shows they hold their key before voting starts. Otherwise the last
+// keeper could pick a key that cancels out the others.
+export circuit keeperReady(slot: Uint<8>): [] {
+  const mine = disclose(slot);
+  requireKeeper(mine);
+  keepersReady.insert(mine);
+}
+
+circuit keeperKey(slot: Uint<8>): JubjubPoint {
+  assert(slot < 3, "There are three keepers");
+  return slot == 0 ? keepers[0] : slot == 1 ? keepers[1] : keepers[2];
+}
+
+circuit requireKeeper(slot: Uint<8>): JubjubScalar {
+  const secret = keeperSecret();
+  assert(disclose(ecMulGenerator(secret) == keeperKey(slot)), "That is not this keeper's key");
+  return secret;
+}
+
+circuit requireVoting(): [] {
+  assert(keepersReady.size() == 3, "The keepers are not ready yet");
+  assert(blockTimeLt(votingEnds), "Voting has ended");
+}
+
+// ---- Steps 1 and 2: sign in with a Cardano wallet -------------------------------------
+
+export circuit proveKey(key: Curve25519Point, hash: Bytes<28>): [] {
+  const owner = disclose(hash);
+  checkKeyHash(keyBytes(disclose(key)), owner);
+  stakeKeys.insert(owner, disclose(key));
+}
+
+export circuit signIn(hash: Bytes<28>, ada: Uint<64>, ticket: Bytes<32>): [] {
+  const owner = disclose(hash);
+  const sheet = disclose(ticket);
+  register(owner, disclose(ada), sheet);
+  assert(disclose(ed25519Verify<219>(plainEnvelope(owner, sheet), walletSignature(), stakeKeys.lookup(owner))),
+    "The wallet did not sign this");
+}
+
+// The same for wallets that wrap the text the way Lace does.
+export circuit signInLace(hash: Bytes<28>, ada: Uint<64>, ticket: Bytes<32>): [] {
+  const owner = disclose(hash);
+  const sheet = disclose(ticket);
+  register(owner, disclose(ada), sheet);
+  assert(disclose(ed25519Verify<251>(laceEnvelope(owner, sheet), walletSignature(), stakeKeys.lookup(owner))),
+    "The wallet did not sign this");
+}
+
+// Finds the address and its ADA in the snapshot and puts the ticket on the roll.
+circuit register(owner: Bytes<28>, ada: Uint<64>, ticket: Bytes<32>): [] {
+  requireVoting();
+  assert(stakeKeys.member(owner), "Prove this address's key first");
+  assert(!signedIn.member(owner), "This address has already signed in");
+  const path = snapshotPath();
+  const root = fold((node, sibling, right): Field =>
+    snapshotNode(right ? sibling : node, right ? node : sibling),
+    snapshotLine(owner, ada), path.siblings, path.right);
+  assert(disclose(root) == snapshotRoot, "This address and amount are not in the snapshot");
+  signedIn.insert(owner, ada);
+  roll.insert(rollEntry(ticket, ada));
+}
+
+// ---- Step 3: vote --------------------------------------------------------------------
+
+export circuit vote(): [] {
+  requireVoting();
+  const secret = ticketSecret();
+  const ada = ticketAda();
+  const entry = rollEntry(ticketFor(secret), ada);
+  const path = ticketPath(entry);
+  assert(path.leaf == entry, "That is not your ticket");
+  assert(roll.checkRoot(disclose(merkleTreePathRoot<20, Field>(path))), "Your ticket is not on the roll");
+  const marker = disclose(ballotMarker(secret));
+  assert(!ballots.member(marker), "This ticket has already voted");
+
+  const picked = choice();
+  const r = locks();
+  ballots.insert(marker, Ballot { answers: [
+    disclose(lock(picked == Choice.YES ? ada : 0, r[0])),
+    disclose(lock(picked == Choice.NO ? ada : 0, r[1])),
+    disclose(lock(picked == Choice.ABSTAIN ? ada : 0, r[2]))
+  ] });
+}
+
+circuit lock(ada: Uint<64>, r: JubjubScalar): Locked {
+  const amount = ecMulGenerator(ada as JubjubScalar);
+  const a = ecMul(keepers[0], r);
+  const b = ecMul(keepers[1], r);
+  const c = ecMul(keepers[2], r);
+  return Locked {
+    hint: ecMulGenerator(r),
+    byPair: [ecAdd(amount, ecAdd(a, b)), ecAdd(amount, ecAdd(a, c)), ecAdd(amount, ecAdd(b, c))]
+  };
+}
+
+// ---- Steps 4 to 6: count without opening a ballot ---------------------------------------
+
+pure circuit addLocked(x: Locked, y: Locked): Locked {
+  return Locked {
+    hint: ecAdd(x.hint, y.hint),
+    byPair: map((p, q): JubjubPoint => ecAdd(p, q), x.byPair, y.byPair)
+  };
+}
+
+// Anyone can do this. Every ballot has to be in before a total can be opened.
+export circuit addBallot(marker: Field): [] {
+  assert(blockTimeGte(votingEnds), "Voting is still open");
+  const id = disclose(marker);
+  assert(ballots.member(id), "There is no such ballot");
+  assert(!added.member(id), "This ballot has already been added");
+  added.insert(id);
+  sum = Ballot { answers: map((x, y): Locked => addLocked(x, y), sum.answers, ballots.lookup(id).answers) };
+}
+
+export circuit openTotal(slot: Uint<8>): [] {
+  assert(blockTimeGte(votingEnds), "Voting is still open");
+  assert(added.size() == ballots.size(), "Some ballots have not been added yet");
+  const mine = disclose(slot);
+  const secret = requireKeeper(mine);
+  assert(ballots.size() > 0, "Nobody has voted");
+  const answers = sum.answers;
+  opened.insert(mine, disclose(map((locked): JubjubPoint => ecMul(locked.hint, secret), answers)));
+}
+
+// Anyone can work out the totals from two keepers' parts. The contract accepts
+// only the right ones.
+export circuit publish(totals: Totals, firstKeeper: Uint<8>, secondKeeper: Uint<8>): [] {
+  const i = disclose(firstKeeper);
+  const j = disclose(secondKeeper);
+  const claimed = disclose(totals);
+  assert(!result.is_some, "The result is already published");
+  assert(i < j && j < 3, "Name two keepers, lowest first");
+  assert(opened.member(i) && opened.member(j), "Two keepers have to open the totals first");
+  const first = opened.lookup(i);
+  const second = opened.lookup(j);
+  const answers = sum.answers;
+  const values = [claimed.yes, claimed.no, claimed.abstain];
+  for (const k of 0 .. 3) {
+    const pairs = answers[k].byPair;
+    const locked = i == 1 ? pairs[2] : j == 1 ? pairs[0] : pairs[1];
+    assert(ecAdd(ecMulGenerator(values[k] as JubjubScalar), ecAdd(first[k], second[k])) == locked, "Those are not the totals");
+  }
+  result = some<Totals>(claimed);
+}
