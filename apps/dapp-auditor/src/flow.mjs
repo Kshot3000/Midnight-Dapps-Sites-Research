@@ -316,7 +316,7 @@ export class Parser {
     if (!isName(text)) throw new Error(`cannot read ${text}`);
     if (text === "default" && this.peek() === "<") {
       this.typeArguments();
-      return this.span({ kind: "literal" }, start);
+      return this.span({ kind: "literal", empty: true }, start);
     }
     this.skipGenericUse();
     if (this.peek() === "(") return this.span({ kind: "call", name: text, args: this.callArguments() }, start);
@@ -357,7 +357,11 @@ function canBeRandom(type, named, depth = 0) {
 //   thin   — guessable leaves it carries only in a hash with nothing random
 //   salts  — every random leaf that went into it, through hashes as well
 //   masks  — guessable leaves in a hash, each with the salts that cover it
-const TRACKED = ["raw", "unsure", "deps", "guess", "leaves", "thin", "salts", "masks"];
+//   callers — traces of ownPublicKey(), kept through hashes, comparisons and
+//             disclose(), because a check on any of them can be faked:
+//             { salts, looked } holds the random leaves hashed along with it
+//             and whether it was only used to look something up on the ledger
+const TRACKED = ["raw", "unsure", "deps", "guess", "leaves", "thin", "salts", "masks", "callers"];
 const NOTHING = { ...Object.fromEntries(TRACKED.map((key) => [key, new Set()])), random: false, parts: null };
 function join(values, parts = null) {
   const merged = TRACKED.map((key) => [key, new Set(values.flatMap((v) => [...v[key]]))]);
@@ -366,7 +370,10 @@ function join(values, parts = null) {
 // Stands for whatever unseen code may have mixed in. It never becomes public.
 const UNKNOWN_SALT = { source: null, path: "", random: true };
 const maskWith = (hidden, salts) => (salts.size > 0 ? [...hidden].map((leaf) => ({ leaf, salts })) : []);
-const conceal = (value) => ({ ...NOTHING, deps: value.deps });
+const conceal = (value) => ({ ...NOTHING, deps: value.deps, callers: value.callers });
+const CALLER = { ...NOTHING, callers: new Set([{ salts: new Set(), looked: false }]) };
+const unnamed = (value) => ({ ...value, callers: new Set() });
+const lookedUp = (value) => ({ ...value, callers: new Set([...value.callers].map((c) => ({ ...c, looked: true }))) });
 // Unseen code may or may not cover a guessable hash with the random value
 // that came along, so that is unsure as well.
 const obscure = (value) => ({
@@ -388,7 +395,9 @@ const hash = (value) => {
     return { ...conceal(value), guess: new Set([...value.raw, ...value.guess]), thin: weak };
   }
   const inner = [...value.masks].map(({ leaf, salts }) => ({ leaf, salts: new Set([...salts, ...value.salts]) }));
-  return { ...conceal(value), random: true, salts: value.salts, masks: new Set([...inner, ...maskWith(weak, value.salts)]) };
+  // Whoever makes this hash match has to know the random values in it.
+  const callers = new Set([...value.callers].map((c) => ({ ...c, salts: new Set([...c.salts, ...value.salts]) })));
+  return { ...conceal(value), callers, random: true, salts: value.salts, masks: new Set([...inner, ...maskWith(weak, value.salts)]) };
 };
 // Adding a private random value to a hash covers it, as in an encrypted amount.
 const blend = (values) => join(values.map((v, i) => {
@@ -451,13 +460,27 @@ function boundNames(pattern, named, type = pattern.type) {
 // circuits are left out, because they cannot touch the ledger. `saltless`
 // lists the guessable values whose public hash has only salts that become
 // public as well, here or in another circuit: { leaf, salts, circuit }.
+// `callerChecks` lists each circuit that decides something by ownPublicKey(),
+// with its first such check and the exported circuits that run it:
+// { circuit, node, callers }.
 export function followWitnesses({ program, onSink, onAssert }) {
   const { circuits, types, resolve } = program;
   const stack = [];
   const leaves = new Map();
   const published = new Set();
   const publicMasks = new Map();
+  const decisions = [];
   let steps = 0;
+
+  // The caller picks what ownPublicKey() answers, so nothing may depend on it.
+  // Choosing by a ledger entry kept under that key is ordinary bookkeeping.
+  // The deployer decides everything in a constructor anyway.
+  const decide = (value, node, isAssert) => {
+    if (stack[0].name === "constructor") return;
+    for (const { salts, looked } of value.callers) {
+      if (isAssert || !looked) decisions.push({ salts, node, circuit: stack.at(-1), root: stack[0] });
+    }
+  };
 
   const sink = (kind, value, node, field) => {
     const at = { kind, node, field, circuit: stack.at(-1), root: stack[0] };
@@ -548,6 +571,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
     }
     if (name === "assert") {
       for (const circuit of new Set(stack)) onAssert(circuit, values[0]?.deps ?? new Set());
+      if (values[0]) decide(values[0], node, true);
       return NOTHING;
     }
     const witness = decls.find((d) => d.kind === "witness");
@@ -560,11 +584,12 @@ export function followWitnesses({ program, onSink, onAssert }) {
       const results = (fitting.length > 0 ? fitting : candidates).map((c) => apply(c, values));
       return results.length === 1 ? results[0] : join(results);
     }
+    if (name === "ownPublicKey" && !unseen) return CALLER;
     if (HIDING.has(name)) return hash(all);
     if (BLENDING.has(name)) return obscure(blend(values));
     if (CARRYING.has(name)) return all;
     if (unseen) sinkUnseen(all, node);
-    return obscure(all);
+    return unnamed(obscure(all));
   }
 
   function evaluate(node, env) {
@@ -586,6 +611,8 @@ export function followWitnesses({ program, onSink, onAssert }) {
       case "member": {
         if (ledgerRoot(node, env)) return evaluate(node.object, env);
         const object = evaluate(node.object, env);
+        // Says which kind of value it is, not whose.
+        if (["is_left", "is_some"].includes(node.name)) return unnamed(object.parts?.get(node.name) ?? narrow(object, node.name));
         return object.parts?.get(node.name) ?? narrow(object, node.name);
       }
       case "method": {
@@ -597,7 +624,8 @@ export function followWitnesses({ program, onSink, onAssert }) {
           return obscure(join([object, ...values]));
         }
         for (const value of values) sink("ledger", value, node, field);
-        return conceal(join([object, ...values]));
+        const answer = conceal(join([object, ...values]));
+        return field === "kernel" ? unnamed(answer) : lookedUp(answer);
       }
       case "assign": {
         const value = evaluate(node.value, env);
@@ -606,6 +634,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
       }
       case "conditional": {
         const [test, yes, no] = [node.test, node.yes, node.no].map((n) => evaluate(n, env));
+        decide(test, node.test, false);
         return join([test, yes, no]);
       }
       case "binary": {
@@ -613,7 +642,9 @@ export function followWitnesses({ program, onSink, onAssert }) {
         // A comparison answers yes or no about a value without giving it.
         // Comparing with true or false gives a Boolean straight back.
         const gives = node.left.kind === "boolean" || node.right.kind === "boolean";
-        return COMPARISONS.has(node.op) && !gives ? conceal(both) : both;
+        if (!COMPARISONS.has(node.op) || gives) return both;
+        // Checking for an empty key does not check who is calling.
+        return node.left.empty || node.right.empty ? unnamed(conceal(both)) : conceal(both);
       }
       default: return NOTHING;
     }
@@ -630,7 +661,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
         for (const { pattern, value } of node.bindings) bind(env, pattern, evaluate(value, env));
         break;
       case "if":
-        evaluate(node.test, env);
+        decide(evaluate(node.test, env), node.test, false);
         for (const branch of node.branches) run(branch, env, returned);
         break;
       case "for": {
@@ -670,5 +701,11 @@ export function followWitnesses({ program, onSink, onAssert }) {
   const saltless = [...publicMasks]
     .filter(([{ leaf, salts }]) => !isPublished(leaf) && [...salts].every(isPublished))
     .map(([mask, circuit]) => ({ ...mask, circuit }));
-  return { unread, inputs, saltless };
+  const callerChecks = new Map();
+  for (const { salts, node, circuit, root } of decisions) {
+    if (![...salts].every(isPublished)) continue;
+    if (!callerChecks.has(circuit)) callerChecks.set(circuit, { circuit, node, callers: new Set() });
+    if (root.exported) callerChecks.get(circuit).callers.add(root);
+  }
+  return { unread, inputs, saltless, callerChecks: [...callerChecks.values()] };
 }

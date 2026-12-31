@@ -4,7 +4,8 @@
 // one is a broken draft on purpose. Its reveal circuit is refused by the
 // compiler, while revealThroughCopy, unlock, recordAge and sealVote compile and
 // still give a secret away. Neither is a shipped contract. The two-file one is not
-// either: it compiles, and its leak is in the file it imports.
+// either: it compiles, and its leak is in the file it imports. The fake-owner
+// one compiles and leaks nothing, but anyone can pass its owner check.
 
 export const CLEAN_SAMPLE = {
   name: "sample-credential.compact",
@@ -122,4 +123,32 @@ export circuit leave(): [] {
   }],
 };
 
-export const SAMPLES = [CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE];
+export const FAKE_OWNER_SAMPLE = {
+  name: "sample-fake-owner.compact",
+  source: `pragma language_version 0.28;
+import CompactStandardLibrary;
+
+export ledger owner: ZswapCoinPublicKey;
+export ledger paused: Boolean;
+
+constructor() {
+  owner = disclose(ownPublicKey());
+}
+
+circuit onlyOwner(): [] {
+  assert(ownPublicKey() == owner, "not the owner");
+}
+
+export circuit pause(): [] {
+  onlyOwner();
+  paused = true;
+}
+
+export circuit handOver(newOwner: ZswapCoinPublicKey): [] {
+  onlyOwner();
+  owner = disclose(newOwner);
+}
+`,
+};
+
+export const SAMPLES = [CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE, FAKE_OWNER_SAMPLE];

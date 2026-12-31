@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { auditContract } from "../src/auditor.mjs";
-import { CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE } from "../src/samples.mjs";
+import { CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE, FAKE_OWNER_SAMPLE } from "../src/samples.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -39,6 +39,12 @@ test("the two-file sample leaks only through the file it imports", () => {
   assert.deepEqual(r.unseenImports, []);
 });
 
+test("the fake-owner sample leaks nothing but has an owner check anyone can pass", () => {
+  const r = auditContract(FAKE_OWNER_SAMPLE.source, FAKE_OWNER_SAMPLE.name);
+  assert.deepEqual(r.warnings.map((w) => `${w.kind}:${w.circuit}`), ["caller-can-be-faked:onlyOwner"]);
+  assert.match(r.warnings[0].detail, /Circuits pause, handOver rely on it/);
+});
+
 test("the page carries the exact attribution footer", async () => {
   const html = await read("../index.html");
   assert.ok(html.includes(ADA), "ADA address must be byte-exact");
@@ -66,6 +72,6 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=6"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=6"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=7"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=7"/);
 });

@@ -19,6 +19,9 @@
 // because anyone can hash every likely value and compare. So is one whose
 // salts are all published by the same contract.
 //
+// It also warns about one hole that leaks nothing but lets anyone act as
+// someone else: a check on ownPublicKey(), whose answer the caller chooses.
+//
 // This is a STATIC, HEURISTIC read of the source text — it does not
 // compile the contract, does not run circuits, and does not prove the
 // absence of leaks through channels it cannot see (off-chain witness
@@ -92,6 +95,13 @@ function describeSaltless({ leaf, salts, circuit }) {
   return `Circuit ${circuit.name} makes a hash of ${describeLeaf(leaf)} public. It is mixed with ${names.join(" and ")}, but this contract makes ${many ? "those" : "that"} public too. What goes in is a number, a yes/no or another small value, so anyone can then hash every likely one with the published salt${many ? "s" : ""} and see which matches. Keep the salt off the ledger.${fresh}`;
 }
 
+function describeCallerCheck({ circuit, node, callers }, clean) {
+  const others = [...callers].filter((c) => c !== circuit).map((c) => c.name);
+  const reach = others.length > 0 ? ` ${others.length === 1 ? "Circuit" : "Circuits"} ${others.join(", ")} ${others.length === 1 ? "relies" : "rely"} on it.` : "";
+  return `Circuit ${circuit.name} decides something by ownPublicKey(): ${shorten(oneLine(clean.slice(node.start, node.end)))}. Whoever calls the circuit chooses what ownPublicKey() answers, and Midnight does not compare it with their wallet, so anyone can pass as someone whose public key they know.${reach} To check who is calling, have them prove they know a secret: hash a witness and compare it with a stored hash. ownPublicKey() is fine for saying where to send tokens.`;
+}
+
+const CALLER_CHECK = "caller-can-be-faked";
 const KINDS = {
   disclose: "witness-disclosed",
   ledger: "possible-raw-witness-to-ledger",
@@ -121,7 +131,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
   const publicInputs = new Set();
   const unclearInputs = new Set();
   const guessableInputs = new Set();
-  const { unread, inputs: followed, saltless } = followWitnesses({
+  const { unread, inputs: followed, saltless, callerChecks } = followWitnesses({
     program,
     onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
     onSink: (leak) => {
@@ -148,6 +158,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
     if (typeof source === "string") warn("published-salt", found.circuit.name, source, describeSaltless(found));
     else if (!saltlessInputs.has(source)) saltlessInputs.set(source, describeSaltless(found));
   }
+  for (const check of callerChecks) warn(CALLER_CHECK, check.circuit.name, null, describeCallerCheck(check, clean));
   const mentions = (circuit, w) => circuit.uses.has(w);
   for (const circuit of unread) {
     for (const w of witnesses.filter((x) => mentions(circuit, x))) {
@@ -194,21 +205,23 @@ export function auditContract(source, name = "contract", { files = [], path = ""
 
 // One line that says how to take the report, for the top of it.
 export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const guessKinds = ["guessable-hash", "published-salt"];
   const guesses = unique(warnings.filter((w) => guessKinds.includes(w.kind)).map((w) => w.witness)).length
     + inputs.filter((i) => i.status === "guessable" || i.publishedSalt).length;
-  const leaks = warnings.filter((w) => !["not-followed", ...guessKinds].includes(w.kind)).length;
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const fakes = warnings.filter((w) => w.kind === CALLER_CHECK).length;
+  const fakeNote = fakes > 0 ? `${plural(fakes, "circuit checks", "circuits check")} who is calling in a way anyone can fake. ` : "";
+  const leaks = warnings.filter((w) => !["not-followed", CALLER_CHECK, ...guessKinds].includes(w.kind)).length;
   const shared = inputs.filter((i) => i.status === "public").length;
   const inputNote = shared > 0 ? ` ${plural(shared, "circuit input becomes", "circuit inputs become")} public. Check that ${shared === 1 ? "it is not" : "none of them is"} a secret.` : "";
   const guessNote = guesses > 0 ? `${plural(guesses, "private value", "private values")} can be guessed from a public hash.` : "";
-  if (leaks > 0) return `${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.${guessNote && ` ${guessNote}`}${inputNote}`;
-  if (guesses > 0) return `${guessNote} See the warnings.${inputNote}`;
-  if (warnings.length > 0 || unreadCircuits.length > 0 || unseenImports.length > 0 || inputs.some((i) => i.status === "not-followed")) {
-    return `No ${shared > 0 ? "witness " : ""}leak found in the parts this read could follow, but some parts need a check by hand.${inputNote}`;
+  if (leaks > 0) return `${fakeNote}${plural(leaks, "place", "places")} where a private value can become public. Check that each one is meant to.${guessNote && ` ${guessNote}`}${inputNote}`;
+  if (guesses > 0) return `${fakeNote}${guessNote} See the warnings.${inputNote}`;
+  if (warnings.length > fakes || unreadCircuits.length > 0 || unseenImports.length > 0 || inputs.some((i) => i.status === "not-followed")) {
+    return `${fakeNote}No ${shared > 0 ? "witness " : ""}leak found in the parts this read could follow, but some parts need a check by hand.${inputNote}`;
   }
-  if (shared > 0) return `No witness leak found.${inputNote} This is not a security proof.`;
-  return "No checked leak shape found. This is not a security proof.";
+  if (shared > 0) return `${fakeNote}No witness leak found.${inputNote} This is not a security proof.`;
+  return `${fakeNote}No ${fakes > 0 ? "private value was seen leaking" : "checked leak shape found"}. This is not a security proof.`;
 }
 
 const inputLabel = ({ circuit, name }) => (circuit === "constructor" ? `Input ${name}, set when the contract is deployed` : `Input ${name} of circuit ${circuit}`);
@@ -229,7 +242,7 @@ export function reportLines(report) {
     keepPrivate: orElse([
       ...keepPrivate.map((w) => `Witness: ${w}()`),
       ...inputsThat("private").map(inputLabel),
-    ], warnings.length > 0
+    ], warnings.some((w) => w.kind !== CALLER_CHECK)
         ? "No witness stays fully private under this heuristic — see warnings."
         : "No witnesses found in this source."),
     warnings: orElse([

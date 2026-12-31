@@ -7,7 +7,7 @@
 
 import { auditContract, headline, reportLines } from "./src/auditor.mjs";
 import { findContracts } from "./src/program.mjs";
-import { CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE } from "./src/samples.mjs";
+import { CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE, FAKE_OWNER_SAMPLE } from "./src/samples.mjs";
 
 const form = document.querySelector("#auditor-form");
 const nameInput = document.querySelector("#contract-name");
@@ -96,6 +96,7 @@ function loadSample(sample) {
 document.querySelector("#load-clean").addEventListener("click", () => loadSample(CLEAN_SAMPLE));
 document.querySelector("#load-leaky").addEventListener("click", () => loadSample(LEAKY_SAMPLE));
 document.querySelector("#load-two-file").addEventListener("click", () => loadSample(TWO_FILE_SAMPLE));
+document.querySelector("#load-fake-owner").addEventListener("click", () => loadSample(FAKE_OWNER_SAMPLE));
 document.querySelector("#add-files").addEventListener("click", () => fileInput.click());
 document.querySelector("#add-folder").addEventListener("click", () => folderInput.click());
 for (const input of [fileInput, folderInput]) input.addEventListener("change", () => addFiles(input));
