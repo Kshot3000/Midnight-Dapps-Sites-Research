@@ -25,8 +25,11 @@ for app in same-price veil-vote-cardano; do
   npm run build --prefix "apps/$app"
 done
 
-# This page also proves for real, through the visitor's wallet, so it ships the
-# circuits' proving files and needs the full compile.
-npm ci --prefix apps/underpaid
-"${COMPACTC_037:-compactc}" apps/underpaid/contract/underpaid.compact apps/underpaid/managed/underpaid
-npm run build --prefix apps/underpaid
+# These pages also prove for real, through the visitor's wallet, so they ship the
+# circuits' proving files and need the full compile.
+for app in underpaid renters-pass; do
+  npm ci --prefix "apps/$app"
+  "${COMPACTC_037:-compactc}" "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+  npm run keys --if-present --prefix "apps/$app"
+  npm run build --prefix "apps/$app"
+done

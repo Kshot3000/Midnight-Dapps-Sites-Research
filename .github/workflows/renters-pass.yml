@@ -1,0 +1,47 @@
+name: Renter's Pass checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/renters-pass/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/renters-pass.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/renters-pass/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/renters-pass.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/renters-pass
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: bash ../../scripts/setup-compact-ci.sh 0.37.0
+      - run: npm ci
+      # The full compile: the page makes proofs in the browser, so it ships the proving keys.
+      - run: $COMPACTC_037 contract/renters-pass.compact managed/renters-pass
+      - run: npm run keys
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          RENTERSPASS_SCREENSHOTS: ${{ runner.temp }}/renters-pass-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renters-pass-previews
+          path: ${{ runner.temp }}/renters-pass-previews
+          if-no-files-found: error

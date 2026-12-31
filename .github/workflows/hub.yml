@@ -29,6 +29,7 @@ on:
       - 'apps/same-price/**'
       - 'apps/underpaid/**'
       - 'apps/veil-vote-cardano/**'
+      - 'apps/renters-pass/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'

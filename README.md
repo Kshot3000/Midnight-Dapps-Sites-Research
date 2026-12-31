@@ -18,6 +18,8 @@ The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to
 
 [Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. It also shows who can change a contract you are about to use, and later whether they did. It reads builds and public contract state. It does not sign or submit anything.
 
+[Renter's Pass](apps/renters-pass/) lets you show a landlord that you earn enough and have no recent evictions, without showing your pay, your employer or your name. You introduce yourself only after they invite you. Made-up payslips and test networks only.
+
 [VeilVote for Cardano](apps/veil-vote-cardano/) is a secret ballot that counts ADA. The contract checks a Cardano wallet's signature and stake, adds up votes while they are still encrypted, and only the totals are ever opened. Test networks only.
 
 [Underpaid](apps/underpaid/) lets coworkers compare pay. Everyone sees the average, nobody sees a salary, and people paid less can prove it without giving their name. Test networks only.
