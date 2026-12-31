@@ -1,0 +1,144 @@
+// Drives the built page in a real browser. Run `npm run build` first. The proof
+// test also needs a full compile and `npm run keys` before that build.
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { onChain, start } from "./helpers.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const shots = process.env.RENTERSPASS_SCREENSHOTS;
+let server, browser, url;
+
+before(async () => {
+  if (shots) await mkdir(shots, { recursive: true });
+  server = await preview({ root, preview: { host: "127.0.0.1", port: 0 } });
+  url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+});
+after(async () => { await browser?.close(); await server?.close(); });
+
+/** chain: what the test network's indexer should answer, or nothing for "offline". */
+async function open(t, { chain, hash = "", viewport = { width: 1280, height: 900 }, init } = {}) {
+  const context = await browser.newContext({ viewport, reducedMotion: "reduce", deviceScaleFactor: 2 });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const problems = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error" && !/ERR_FAILED/.test(message.text())) problems.push(message.text()); });
+  await page.route("https://indexer.preview.midnight.network/**", (route) => (chain ? route.fulfill({ json: chain(), headers: { "access-control-allow-origin": "*" } }) : route.abort()));
+  if (init) await page.addInitScript(init);
+  await page.goto(`${url}${hash}`);
+  return { page, problems };
+}
+const shoot = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+
+test("somebody applies, is invited and introduces themselves", async (t) => {
+  const { page, problems } = await open(t);
+  await page.waitForSelector("#apply:enabled");
+  assert.match(await page.textContent("#rules"), /\$5,550 a month/);
+  await page.selectOption("#eviction", "7");
+  await page.click("#apply");
+  await page.waitForSelector("#step-wait:visible");
+  // The landlord's side shows a household and nothing about the person in it.
+  const seen = await page.textContent("#building");
+  for (const secret of ["Jordan", "5,900", "Harbor", "1991"]) assert.ok(!seen.includes(secret), secret);
+  assert.equal(await page.textContent("#my-plate"), await page.textContent(".own .plate"));
+  await page.click(".own button");
+  await page.waitForSelector("#step-introduce:visible");
+  await page.click("#introduce");
+  await page.waitForSelector("#step-done:visible");
+  assert.match(await page.textContent(".own .met"), /Jordan Ellis 555-0142/);
+  assert.match(await page.textContent("#never"), /\$5,900 a month from Harbor Clinic.*eviction filed in \d{4}/s);
+  await shoot(page, "desktop");
+  await page.click("#restart");
+  await page.waitForSelector("#step-apply:visible");
+  assert.deepEqual(problems, []);
+});
+
+test("the contract refuses low pay and a recent eviction, and nothing is recorded", async (t) => {
+  const { page, problems } = await open(t);
+  await page.waitForSelector("#apply:enabled");
+  const households = await page.locator(".flat:not(.empty)").count();
+  await page.fill("#pay", "5549");
+  await page.click("#apply");
+  await page.waitForSelector("#status.bad:visible");
+  assert.match(await page.textContent("#status"), /Your income is below what this home asks for\. Nothing was sent/);
+  await page.fill("#pay-two", "1");
+  await page.selectOption("#eviction", "1");
+  await page.click("#apply");
+  await page.waitForFunction(() => /shows an eviction/.test(document.querySelector("#status").textContent));
+  assert.equal(await page.locator(".flat:not(.empty)").count(), households);
+  await page.selectOption("#eviction", "");
+  await page.click("#apply");
+  await page.waitForSelector("#step-wait:visible");
+  await page.click("#withdraw");
+  await page.waitForSelector("#step-apply:visible");
+  assert.equal(await page.locator(".flat:not(.empty)").count(), households);
+  assert.deepEqual(problems, []);
+});
+
+test("three roommates cover the rent together, on a phone", async (t) => {
+  const { page, problems } = await open(t, { viewport: { width: 390, height: 844 } });
+  await page.waitForSelector("#apply:enabled");
+  await page.click("text=Three-bedroom on Mill Lane");
+  await page.waitForFunction(() => /\$9,900/.test(document.querySelector("#rules").textContent));
+  await page.selectOption("#people", "3");
+  await page.fill("#pay", "3300");
+  await page.click("#apply");
+  await page.waitForSelector("#step-wait:visible");
+  assert.match(await page.textContent(".own"), /3 people, covers the rent/);
+  await page.click(".own button");
+  await page.click("#introduce");
+  await page.waitForSelector("#step-done:visible");
+  assert.equal(await page.locator(".own .met li").count(), 3);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await shoot(page, "phone");
+  assert.deepEqual(problems, []);
+});
+
+test("a link opens its home, and a changed advert is refused", async (t) => {
+  const home = await start({ now: Math.floor(Date.now() / 1000) });
+  const chain = () => onChain(home.chain);
+  const hash = (advert) => `#${new URLSearchParams({ home: home.id.toString(16), advert })}`;
+  const { page, problems } = await open(t, { chain, hash: hash("2B Alder Street") });
+  await page.waitForSelector("#picked:visible");
+  await page.waitForFunction(() => /2B Alder Street, \$1,850/.test(document.querySelector("#picked").textContent));
+  assert.match(await page.textContent("#net-status"), /1 practice homes? posted|Reading/);
+  await page.click("#apply");
+  await page.waitForSelector("#status.bad:visible");
+  assert.match(await page.textContent("#status"), /Connect your wallet first/);
+  assert.deepEqual(problems, []);
+  const changed = await open(t, { chain, hash: hash("A palace") });
+  await changed.page.waitForSelector("#status.bad:visible");
+  assert.match(await changed.page.textContent("#status"), /doesn’t match the home/);
+  assert.ok(await changed.page.isDisabled("#apply"));
+});
+
+test("a wallet gets a finished transaction, proved in the page", { skip: !existsSync(`${root}dist/keys/list.prover`) && "needs the proving keys" }, async (t) => {
+  const home = await start({ now: Math.floor(Date.now() / 1000) });
+  const { page, problems } = await open(t, {
+    chain: () => onChain(home.chain),
+    init: () => {
+      window.sent = [];
+      window.midnight = { test: { name: "test wallet", connect: async () => ({
+        getConfiguration: async () => ({ networkId: "preview" }),
+        balanceUnsealedTransaction: async (tx) => { window.sent.push(tx); return { tx }; },
+        submitTransaction: async () => { throw new Error("The wallet said no"); },
+      }) } };
+    },
+  });
+  await page.waitForSelector("#apply:enabled");
+  await page.click("text=Midnight test network");
+  await page.click("text=Connect Test wallet");
+  await page.waitForSelector("#post:enabled");
+  await page.click("#post");
+  await page.waitForSelector("#post-status.bad:visible", { timeout: 120_000 });
+  assert.match(await page.textContent("#post-status"), /The wallet said no/);
+  const [tx] = await page.evaluate(() => window.sent);
+  assert.ok(tx.length > 5000 && Buffer.from(tx, "hex").includes("midnight:transaction"));
+  assert.deepEqual(problems, []);
+});

@@ -1,0 +1,97 @@
+{
+  "network": "preview",
+  "date": "2026-12-31T23:09:54.004Z",
+  "address": "0d279b6eef2ccf058541374f7d0d57b35405c327450466a4b1fe0a41d4b0a1dd",
+  "steps": [
+    {
+      "step": "contract made, with nobody able to change its rules",
+      "seconds": 166,
+      "tx": "2ccb5d6ab7ee53e643a1766cde9ee0246819a429a410f00b84001a89afe0839b"
+    },
+    {
+      "step": "posted: One-bedroom on Quay Road, $1850 a month",
+      "seconds": 65,
+      "tx": "ad81a768ad51d847f1fc4dcd48f8cb9cc82f60ef01db86054d432bb351fa767b"
+    },
+    {
+      "step": "posted: Three-bedroom on Mill Lane, $3300 a month",
+      "seconds": 65,
+      "tx": "fa4f9323b8d705810d6cf8a7765563efef6279b4e960d5512ece953f3c04ba6b"
+    },
+    {
+      "step": "refused: earns $1 too little"
+    },
+    {
+      "step": "refused: evicted last year"
+    },
+    {
+      "step": "refused: a payslip changed after it was signed"
+    },
+    {
+      "step": "a renter with two jobs and an eviction from 7 years ago qualified",
+      "seconds": 47,
+      "tx": "936964d951d564e806e68b7e3bd27d1bae01d6549ed2a65d61f7176bc08a65c9"
+    },
+    {
+      "step": "refused: applying twice"
+    },
+    {
+      "step": "refused: introducing yourself before an invitation"
+    },
+    {
+      "step": "a second renter qualified",
+      "seconds": 42,
+      "tx": "0a10977c7b0fa3e36b1027fe56612d1733019e07e1834cfe6ef4a6a05b11b923"
+    },
+    {
+      "step": "the second renter took the application back",
+      "seconds": 84,
+      "tx": "c2eb1af080620ed6915e13a0565640973aab9d7c5b29efc9da9ca0eb275e9a48"
+    },
+    {
+      "step": "the landlord invited the household",
+      "seconds": 22,
+      "tx": "67afcdd111097bc358311ecb1ac2f68b824a5a1397283aecf6aa2784d9834bab"
+    },
+    {
+      "step": "the renter sent a name only this landlord can read",
+      "seconds": 37,
+      "tx": "feeecc11279aa385780282f8b12b8593dab560f8d3327e8950b3ee15f9a86df2"
+    },
+    {
+      "step": "roommate 1 of 3 covered $1,100 of the rent",
+      "seconds": 107,
+      "tx": "1f6825c5c031484fcfe4849cc720240e5d17cb43370e745045dba3527d882cfd"
+    },
+    {
+      "step": "roommate 2 of 3 covered $1,100 of the rent",
+      "seconds": 43,
+      "tx": "8b0e10a10c7f392abe2456865541de208599daa7e591e1ab819af26c422eb9f5"
+    },
+    {
+      "step": "roommate 3 of 3 covered $1,100 of the rent",
+      "seconds": 41,
+      "tx": "939aff15abe059e26539313fa1f9be06861fb890d285be309a25e58f0a493718"
+    },
+    {
+      "step": "the landlord invited the three roommates",
+      "seconds": 24,
+      "tx": "e9216050f495c4dc8d8f89cb8516d35e510ebebd2fa50b2b177757e781e70470"
+    },
+    {
+      "step": "roommate 1 introduced themselves",
+      "seconds": 31,
+      "tx": "95fa6824e85c892a157fa2c9634f296fb4591456fd36b3d96544c9627b9a18bf"
+    },
+    {
+      "step": "roommate 2 introduced themselves",
+      "seconds": 29,
+      "tx": "e5f94fc6846e6108f9aad3c6c4264d91b6ee94626ed2a74d746ed2c10afd9f51"
+    },
+    {
+      "step": "roommate 3 introduced themselves",
+      "seconds": 31,
+      "tx": "b274854663644a19a92b375cb60e060ea66c284ed1f7712367c1d96d8f3f4524"
+    }
+  ]
+}

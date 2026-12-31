@@ -108,8 +108,8 @@ test("the hub lists every app, tool and idea with the right status", () => {
   const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
   const contracts = live.toSpliced(2, 0, "veilvote");
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
-  assert.deepEqual(slugs("try"), ["veil-vote-cardano", "signed-nobody", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
-  assert.deepEqual(slugs("testnet"), ["veil-vote-cardano", "signed-nobody", "same-price", ...live, "keyholders", "umbra"]);
+  assert.deepEqual(slugs("try"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
+  assert.deepEqual(slugs("testnet"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...live, "keyholders", "umbra"]);
   const run = JSON.parse(read("apps/keyholders/live/last-run-preview.json"));
   assert.equal(run.network, "preview");
   assert.equal(run.steps.length, 8);
@@ -117,6 +117,10 @@ test("the hub lists every app, tool and idea with the right status", () => {
   assert.equal(prices.network, "preview");
   assert.match(prices.address, /^(?!0{64})[0-9a-f]{64}$/);
   assert.ok(prices.steps.filter(({ tx }) => tx).length >= 20);
+  const pay = JSON.parse(read("apps/underpaid/live/last-run-preview.json"));
+  assert.equal(pay.network, "preview");
+  assert.match(pay.address, /^(?!0{64})[0-9a-f]{64}$/);
+  assert.ok(pay.steps.filter(({ tx }) => tx).length >= 15);
   const ballot = JSON.parse(read("apps/veil-vote-cardano/live/last-run-preview.json"));
   assert.equal(ballot.network, "preview");
   assert.match(ballot.address, /^(?!0{64})[0-9a-f]{64}$/);
@@ -125,6 +129,10 @@ test("the hub lists every app, tool and idea with the right status", () => {
   assert.equal(reports.network, "preview");
   assert.match(reports.address, /^(?!0{64})[0-9a-f]{64}$/);
   assert.match(reports.steps.at(-1).step, /four reports, two of them published/);
+  const homes = JSON.parse(read("apps/renters-pass/live/last-run-preview.json"));
+  assert.equal(homes.network, "preview");
+  assert.match(homes.address, /^(?!0{64})[0-9a-f]{64}$/);
+  assert.match(homes.steps.at(-1).step, /^roommate 3 introduced/);
   assert.deepEqual(slugs("idea"), ["eclipse", "moonmanifest"]);
   for (const { slug, kinds, html } of entries) {
     for (const kind of kinds) assert.ok(hub.includes('data-filter="' + kind + '"'), slug + " needs a " + kind + " filter");

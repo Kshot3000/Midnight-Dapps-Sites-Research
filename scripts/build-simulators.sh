@@ -24,3 +24,12 @@ for app in same-price veil-vote-cardano signed-nobody; do
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
   npm run build --prefix "apps/$app"
 done
+
+# These pages also prove for real, through the visitor's wallet, so they ship the
+# circuits' proving files and need the full compile.
+for app in underpaid renters-pass; do
+  npm ci --prefix "apps/$app"
+  "${COMPACTC_037:-compactc}" "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+  npm run keys --if-present --prefix "apps/$app"
+  npm run build --prefix "apps/$app"
+done

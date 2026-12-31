@@ -1,0 +1,33 @@
+{
+  "name": "renters-pass",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Prove to a landlord that you qualify, without showing your pay, your employer or your Social Security number.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "compile": "compactc contract/renters-pass.compact managed/renters-pass",
+    "compile:quick": "compactc --skip-zk contract/renters-pass.compact managed/renters-pass",
+    "keys": "node scripts/copy-keys.mjs",
+    "share-card": "node scripts/make-share-card.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node --test tests/page.browser.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.1",
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/zkir-v3": "3.2.1",
+    "@noble/hashes": "^2.2.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "vite": "8.4.0",
+    "vite-plugin-wasm": "3.6.0"
+  }
+}

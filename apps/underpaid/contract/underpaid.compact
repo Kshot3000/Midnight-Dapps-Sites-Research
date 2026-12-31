@@ -1,0 +1,215 @@
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+// Underpaid: coworkers learn their average pay without anyone seeing a salary.
+//
+// A group goes through four steps:
+//   1. join        each person takes a seat with a new public key, and seals
+//                  their pay in a commitment they cannot change later.
+//   2. closeSeats  whoever opened the group closes it. The list of seats is
+//                  final, so everyone can check it before going on.
+//   3. addPay      each person adds their locked pay to a running sum.
+//   4. openTotal   once everyone has added theirs, and not before, the locks
+//                  cancel out and the sum of all pay can be read.
+//
+// Nobody holds a key that opens one person's pay. Each lock is made from the
+// other seats' public keys, and only the sum of all of them is zero (Hao, Ryan
+// and Zielinski, "Anonymous voting by two-round public discussion", 2010).
+//
+// Afterwards anyone can prove "I was in this group, and I am paid this far
+// below its average" with speakUp, without saying which seat is theirs.
+//
+// What this cannot do: check that people told the truth about their pay, or
+// hide one person's pay from everybody else in the group working together.
+
+enum Stage { SEATING, ADDING, DONE }
+
+struct Group {
+  opener: Field,
+  invite: Field,
+  lowest: Uint<32>,
+  highest: Uint<32>,
+  stage: Stage,
+  seats: Uint<8>,
+  added: Uint<8>,
+  keySum: JubjubPoint,
+  lockedSum: JubjubPoint,
+  total: Uint<40>
+}
+
+struct SeatId { group: Bytes<32>, number: Uint<8> }
+
+// keysBefore is the sum of the keys in lower-numbered seats.
+struct Seat {
+  key: JubjubPoint,
+  keysBefore: JubjubPoint,
+  sealedPay: Field,
+  added: Boolean
+}
+
+struct Claim { group: Bytes<32>, percentBelow: Uint<8> }
+
+export ledger groups: Map<Bytes<32>, Group>;
+export ledger seats: Map<SeatId, Seat>;
+export ledger members: HistoricMerkleTree<16, Bytes<32>>;
+export ledger claims: Map<Claim, Counter>;
+export ledger usedMarks: Set<Field>;
+
+// ---- Private inputs ------------------------------------------------------------
+
+witness openerSecret(): Bytes<32>;
+witness inviteCode(): Bytes<32>;
+witness seatSecret(): Bytes<32>;
+witness seatScalar(): JubjubScalar;
+witness yearlyPay(): Uint<32>;
+witness memberPath(entry: Bytes<32>): MerkleTreePath<16, Bytes<32>>;
+
+// ---- Hashes ----------------------------------------------------------------------
+
+export pure circuit openerKey(secret: Bytes<32>): Field {
+  return transientHash<[Bytes<32>, Bytes<32>]>([pad(32, "underpaid:opener:v1"), secret]);
+}
+
+export pure circuit inviteKey(code: Bytes<32>): Field {
+  return transientHash<[Bytes<32>, Bytes<32>]>([pad(32, "underpaid:invite:v1"), code]);
+}
+
+// The secret keeps anyone from guessing the pay behind the seal.
+export pure circuit sealPay(group: Bytes<32>, secret: Bytes<32>, pay: Uint<32>): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Bytes<32>, Uint<32>]>([pad(32, "underpaid:pay:v1"), group, secret, pay]);
+}
+
+// One mark for each person and claim. Marks cannot be traced to a seat or to
+// each other, because the secret is inside the hash.
+export pure circuit speakingMark(secret: Bytes<32>, group: Bytes<32>, percentBelow: Uint<8>): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Bytes<32>, Uint<8>]>([pad(32, "underpaid:speak:v1"), secret, group, percentBelow]);
+}
+
+// ---- 1. Open a group and take a seat -----------------------------------------------
+
+// The lowest and highest believable yearly pay keep a typing mistake or a joke
+// from ruining the average.
+export circuit openGroup(id: Bytes<32>, invite: Field, lowest: Uint<32>, highest: Uint<32>): [] {
+  const group = disclose(id);
+  const least = disclose(lowest);
+  const most = disclose(highest);
+  assert(!groups.member(group), "This group is already open");
+  assert(least < most, "The highest pay must be above the lowest");
+  const zero = ecMulGenerator(0 as JubjubScalar);
+  groups.insert(group, Group {
+    opener: disclose(openerKey(openerSecret())),
+    invite: disclose(invite),
+    lowest: least,
+    highest: most,
+    stage: Stage.SEATING,
+    seats: 0,
+    added: 0,
+    keySum: zero,
+    lockedSum: zero,
+    total: 0
+  });
+}
+
+export circuit join(id: Bytes<32>): [] {
+  const group = disclose(id);
+  assert(groups.member(group), "There is no such group");
+  const g = groups.lookup(group);
+  assert(g.stage == Stage.SEATING, "This group is closed to new people");
+  assert(disclose(inviteKey(inviteCode()) == g.invite), "That invite is not for this group");
+  assert(g.seats < 100, "This group is full");
+
+  const pay = yearlyPay();
+  assert(disclose(pay >= g.lowest && pay <= g.highest), "Your pay is outside the range this group accepts");
+  const key = disclose(ecMulGenerator(seatScalar()));
+  seats.insert(SeatId { group: group, number: g.seats }, Seat {
+    key: key,
+    keysBefore: g.keySum,
+    sealedPay: disclose(sealPay(group, seatSecret(), pay)),
+    added: false
+  });
+  groups.insert(group, Group { ...g, seats: (g.seats + 1) as Uint<8>, keySum: ecAdd(g.keySum, key) });
+}
+
+// ---- 2. Close the list ---------------------------------------------------------------
+
+export circuit closeSeats(id: Bytes<32>): [] {
+  const group = disclose(id);
+  assert(groups.member(group), "There is no such group");
+  const g = groups.lookup(group);
+  assert(disclose(openerKey(openerSecret()) == g.opener), "Only the person who opened the group can close it");
+  assert(g.stage == Stage.SEATING, "This group is already closed");
+  assert(g.seats >= 3, "A group needs at least three people");
+  groups.insert(group, Group { ...g, stage: Stage.ADDING });
+}
+
+// ---- 3. Add your pay -------------------------------------------------------------------
+
+export circuit addPay(id: Bytes<32>, seatNumber: Uint<8>): [] {
+  const group = disclose(id);
+  assert(groups.member(group), "There is no such group");
+  const g = groups.lookup(group);
+  assert(g.stage == Stage.ADDING, "This group is not adding pay now");
+  const at = SeatId { group: group, number: disclose(seatNumber) };
+  assert(seats.member(at), "There is no such seat");
+  const seat = seats.lookup(at);
+  assert(!seat.added, "This seat has already added its pay");
+
+  const scalar = seatScalar();
+  assert(disclose(ecMulGenerator(scalar) == seat.key), "This is not your seat");
+  const pay = yearlyPay();
+  assert(disclose(sealPay(group, seatSecret(), pay) == seat.sealedPay), "This is not the pay you sealed");
+
+  // Keys before this seat, minus keys after it.
+  const keysAfter = ecAdd(g.keySum, ecNeg(ecAdd(seat.keysBefore, seat.key)));
+  const base = ecAdd(seat.keysBefore, ecNeg(keysAfter));
+  const locked = disclose(ecAdd(ecMulGenerator(pay as JubjubScalar), ecMul(base, scalar)));
+
+  seats.insert(at, Seat { ...seat, added: true });
+  members.insertHash(upgradeFromTransient(seat.sealedPay));
+  groups.insert(group, Group { ...g, added: (g.added + 1) as Uint<8>, lockedSum: ecAdd(g.lockedSum, locked) });
+}
+
+// ---- 4. Open the total --------------------------------------------------------------------
+
+// Anyone can work the total out once everyone has added their pay. The contract
+// accepts only the right one.
+export circuit openTotal(id: Bytes<32>, total: Uint<40>): [] {
+  const group = disclose(id);
+  assert(groups.member(group), "There is no such group");
+  const g = groups.lookup(group);
+  assert(g.stage == Stage.ADDING, "There is no total to open now");
+  assert(g.added == g.seats, "Not everyone has added their pay yet");
+  const sum = disclose(total);
+  assert(ecMulGenerator(sum as JubjubScalar) == g.lockedSum, "That is not the total");
+  groups.insert(group, Group { ...g, stage: Stage.DONE, total: sum });
+}
+
+// ---- Speak up together ----------------------------------------------------------------------
+
+// Shows that the caller took part in this group and is paid at least this far
+// below its average. Only three questions, so nobody narrows down their own pay.
+export circuit speakUp(id: Bytes<32>, percentBelow: Uint<8>): [] {
+  const claim = Claim { group: disclose(id), percentBelow: disclose(percentBelow) };
+  assert(groups.member(claim.group), "There is no such group");
+  const g = groups.lookup(claim.group);
+  assert(g.stage == Stage.DONE, "This group has no average yet");
+  assert(claim.percentBelow == 0 || claim.percentBelow == 10 || claim.percentBelow == 20, "Choose 0, 10 or 20 percent");
+
+  const secret = seatSecret();
+  const pay = yearlyPay();
+  const entry = upgradeFromTransient(sealPay(claim.group, secret, pay));
+  const path = memberPath(entry);
+  assert(disclose(path.leaf == entry), "That is not your seat");
+  assert(members.checkRoot(disclose(merkleTreePathRootNoLeafHash<16>(path))), "You did not add your pay to this group");
+  const kept = (100 - claim.percentBelow) as Uint<8>;
+  assert(disclose(pay * g.seats * 100 < g.total * kept), "Your pay is not that far below the average");
+
+  const mark = disclose(speakingMark(secret, claim.group, claim.percentBelow));
+  assert(!usedMarks.member(mark), "You have already spoken up here");
+  usedMarks.insert(mark);
+  if (!claims.member(claim)) {
+    claims.insertDefault(claim);
+  }
+  claims.lookup(claim).increment(1);
+}
