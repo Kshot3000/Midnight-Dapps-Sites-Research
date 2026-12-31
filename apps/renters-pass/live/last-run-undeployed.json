@@ -1,0 +1,47 @@
+{
+  "network": "undeployed",
+  "date": "2026-12-31T22:37:16.486Z",
+  "address": "a01cbed67f640d4cb869c4673e8e0bce19b7b6eba05e67446b277f35cb4697da",
+  "steps": [
+    {
+      "step": "contract made, with nobody able to change its rules",
+      "seconds": 19,
+      "tx": "ec04cd514bf8b766dea2ef85ba5b3f9edbddcbe8fd22e546d0dd8f7358d3d241"
+    },
+    {
+      "step": "posted: One-bedroom on Quay Road, $1850 a month",
+      "seconds": 23,
+      "tx": "a28c628dba30dd1d8b20676d6978e27ca311bfc8a956e451b70d185f69825d0d"
+    },
+    {
+      "step": "posted: Three-bedroom on Mill Lane, $3300 a month",
+      "seconds": 24,
+      "tx": "6e2e2585e714d36d48c89da6c90370154416a67e474c416c9c1c093eec575d0f"
+    },
+    {
+      "step": "refused: earns $1 too little"
+    },
+    {
+      "step": "refused: evicted last year"
+    },
+    {
+      "step": "refused: a payslip changed after it was signed"
+    },
+    {
+      "step": "a renter with two jobs and an eviction from 7 years ago qualified",
+      "seconds": 48,
+      "tx": "474aac09b6fad6f774748400d67d91d7ab74519c842fd5d0fcd0e47eb14f399a"
+    },
+    {
+      "step": "refused: applying twice"
+    },
+    {
+      "step": "refused: introducing yourself before an invitation"
+    },
+    {
+      "step": "a second renter qualified",
+      "seconds": 43,
+      "tx": "c1d6395f36d4c4dada593c32d763f8f231397dbdfbefb2f07f168ad4ef183bc8"
+    }
+  ]
+}

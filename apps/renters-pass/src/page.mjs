@@ -1,0 +1,337 @@
+import run from "../live/last-run-preview.json";
+
+const $ = (id) => document.getElementById(id);
+const dollars = (value) => `$${Number(value).toLocaleString("en-US")}`;
+const plate = (id) => id.toString(16).padStart(64, "0").slice(0, 4).toUpperCase();
+const make = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+const fromHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+
+// The contract's code is large, so it loads after the page is on screen.
+const loading = Promise.all([import("./practice.mjs"), import("./contract.mjs"), import("./homes.mjs"), import("./records.mjs"), import("./words.mjs"), import("./chain.mjs")])
+  .then((modules) => Object.assign({}, ...modules));
+let app;
+
+// ---- Where it runs ----------------------------------------------------------------
+
+// What is on screen: one home, and this visitor's own part in it.
+// home: { id, landlord?, advert }. me: the renter's records, once they applied.
+let mode = "practice", practice, home, me, wallet, prover, working = false;
+
+const STORE = "renters-pass:v1";
+const saved = () => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; } };
+const save = (id, part) => {
+  const all = saved();
+  all[id] = { ...all[id], ...part };
+  try { localStorage.setItem(STORE, JSON.stringify(all)); } catch { /* Private windows can refuse. The page still works until it closes. */ }
+};
+
+const plain = (error) => String(error?.message ?? error).replace(/^failed assert: /, "").replace(/([^.!?])$/, "$1.");
+
+/** Runs one circuit, in memory or on the test network, and shows how it is going. */
+async function call(circuit, privateState, args, happened, say) {
+  if (mode === "practice") { await practice.chain.call(circuit, privateState, ...args); return show(practice.chain.ledger()); }
+  if (!wallet) throw new Error("Connect your wallet first.");
+  const [testnet, { openProver }] = await Promise.all([import("./testnet.mjs"), import("./prover.mjs")]);
+  prover ??= openProver();
+  say("Checking the rules…");
+  await testnet.call({
+    api: wallet, network: "preview", address: run.address, circuit, privateState, args, prover,
+    onStep: (step) => say(step === "proving" ? "Making the proof in your browser. This can take a minute." : "Proof made. Approve it in your wallet."),
+  });
+  say("Sent. Waiting for the network…");
+  show(await app.waitFor("preview", run.address, happened));
+}
+
+async function busy(status, text, work) {
+  if (working) return;
+  working = true;
+  const say = (line, bad = false) => { status.textContent = line; status.classList.toggle("bad", bad); };
+  document.body.classList.add("busy");
+  $("homes").disabled = true;
+  say(text);
+  try { say((await work(say)) ?? ""); } catch (error) { say(error.refused ?? plain(error), true); } finally { working = false; $("homes").disabled = false; document.body.classList.remove("busy"); }
+}
+
+// ---- The renter --------------------------------------------------------------------
+
+const steps = ["apply", "wait", "introduce", "done"];
+const step = (name) => steps.forEach((each) => { $(`step-${each}`).hidden = each !== name; });
+const yearsAgo = (years) => { const day = new Date(); day.setUTCFullYear(day.getUTCFullYear() - years); return day.toISOString().slice(0, 10); };
+const JOBS = ["Harbor Clinic", "Night Owl Café"];
+
+function readForm() {
+  const pays = [$("pay"), $("pay-two")].map((input) => Number(input.value || 0));
+  if (pays.some((pay) => !Number.isInteger(pay) || pay < 0 || pay > 999_999)) throw new Error("Type your pay in whole dollars.");
+  const jobs = pays.map((monthly, i) => ({ employer: JOBS[i], monthly })).filter(({ monthly }) => monthly > 0);
+  return { name: app.tidy($("name").value), jobs, lastFiled: $("eviction").value ? yearsAgo(Number($("eviction").value)) : undefined };
+}
+
+$("step-apply").addEventListener("submit", (event) => {
+  event.preventDefault();
+  busy($("status"), "Applying…", async (say) => {
+    const form = readForm();
+    const rent = Number(home.rules.rent);
+    const together = mode === "practice" ? Number($("people").value) : 1;
+    const shares = mode === "practice" ? app.splitRent(rent, together) : [Number($("share").value)];
+    const keep = { ...form, share: shares[0], pass: app.randomBytes(), household: app.randomBytes() };
+    if (mode === "testnet") {
+      if (!Number.isInteger(shares[0]) || shares[0] < 1) throw new Error("Type your share of the rent in whole dollars.");
+      const code = $("code").value.trim();
+      if (code && !/^[0-9a-f]{64}$/i.test(code)) throw new Error("That roommate’s code isn’t complete. It has 64 letters and numbers.");
+      if (code) keep.household = fromHex(code);
+    }
+    const renter = app.makeRenter(keep);
+    const marker = app.markerFor(keep.pass, home.id);
+    try {
+      await call("apply", app.stateOf(renter), [home.id, BigInt(shares[0])], (ledger) => ledger.applications.member(marker), say);
+    } catch (error) {
+      if (/^failed assert/.test(error?.message)) error.refused = `Refused. ${plain(error)} Nothing was sent, so the landlord can’t tell that you tried.`;
+      throw error;
+    }
+    remember(keep);
+    // Practice roommates apply with the same household code. You never see their pay.
+    if (together > 1) {
+      me.friends = [["Sam Okafor", 3.4], ["Priya Nair", 4.1]].map(([name, times], i) => app.makeRenter({ name, jobs: [{ employer: `${name}’s job`, monthly: Math.ceil(shares[i + 1] * times) }], contact: `555-01${77 + i}`, household: keep.household }));
+      for (const [i, friend] of me.friends.entries()) await call("apply", app.stateOf(friend), [home.id, BigInt(shares[i + 1])]);
+    }
+    await refresh();
+    $("renter-title").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+});
+
+/** keep: what the form held, the pass and the household code. */
+function remember(keep) {
+  me = { ...keep, marker: app.markerFor(keep.pass, home.id) };
+  if (mode === "testnet") save(home.key, { renter: { ...keep, pass: toHex(keep.pass), household: toHex(keep.household) } });
+}
+
+$("step-introduce").addEventListener("submit", (event) => {
+  event.preventDefault();
+  busy($("status"), "Locking your name for this landlord…", async (say) => {
+    const contact = app.tidy($("contact").value);
+    for (const friend of me.friends ?? []) if (!practice.chain.ledger().introductions.member(app.markerFor(friend.pass, home.id))) await call("introduce", app.stateOf(friend), [home.id]);
+    await call("introduce", app.stateOf(app.makeRenter({ ...me, contact })), [home.id], (ledger) => ledger.introductions.member(me.marker), say);
+  });
+});
+
+$("withdraw").addEventListener("click", () => busy($("status"), "Taking it back…", async (say) => {
+  for (const friend of me.friends ?? []) await call("withdraw", { pass: friend.pass }, [home.id]);
+  await call("withdraw", { pass: me.pass }, [home.id], (ledger) => !ledger.applications.member(me.marker), say);
+  if (mode === "testnet") save(home.key, { renter: undefined });
+  me = undefined;
+  await refresh();
+  return "Your application is gone from the landlord’s list.";
+}));
+
+function showRenter(view) {
+  const household = me && view.households.find(({ members }) => members.some(({ marker }) => marker === me.marker));
+  if (!household) return step("apply");
+  const mine = household.members.find(({ marker }) => marker === me.marker);
+  $("my-plate").textContent = plate(household.id);
+  $("roommate-code").hidden = mode === "practice" || household.whole;
+  $("my-code").textContent = toHex(me.household);
+  if (mine.introduction) {
+    const jobs = me.jobs.map(({ employer, monthly }) => `${dollars(monthly)} a month from ${employer}`);
+    $("knows").replaceChildren(...["Your name and how to reach you", `That you cover ${dollars(me.share)} of the ${dollars(view.rent)} rent, three times over`, "That you have no eviction it counts"].map((text) => make("li", { textContent: text })));
+    $("never").replaceChildren(...[...jobs, "Your birthday", ...(me.lastFiled ? [`The eviction filed in ${me.lastFiled.slice(0, 4)}`] : []), ...(me.friends ? ["What Sam and Priya earn. You didn’t either"] : [])].map((text) => make("li", { textContent: text })));
+    return step("done");
+  }
+  step(household.invited ? "introduce" : "wait");
+}
+
+// ---- The landlord --------------------------------------------------------------------
+
+const known = new Set();
+function showLandlord(view) {
+  $("sign").textContent = `${home.advert}, ${dollars(view.rent)}`;
+  const spare = Math.max(0, 6 - view.households.length);
+  $("windows").replaceChildren(...view.households.map((household) => {
+    const { id, people, covered, whole, invited, members } = household;
+    const own = members.some(({ marker }) => marker === me?.marker);
+    const met = home.landlord ? members.filter(({ introduction }) => introduction).map((member) => app.readIntroduction(member, home.landlord)) : [];
+    const glass = make("div", { className: "glass" },
+      make("div", { className: "people", ariaHidden: "true" }, ...Array.from({ length: Math.min(people, 4) }, () => make("i"))),
+      make("div", { className: "blind", ariaHidden: "true" }),
+      ...(met.length ? [make("ul", { className: "met" }, ...met.map(({ name, contact }) => make("li", {}, make("b", { textContent: name }), ` ${contact}`)))] : []));
+    const item = make("li", { className: `flat${met.length ? " open" : ""}${own ? " own" : ""}${known.has(id) ? "" : " new"}` }, glass,
+      make("p", { className: "about" }, make("b", { className: "plate", textContent: plate(id) }), own ? " (you)" : ""),
+      make("p", { className: "about", textContent: `${people === 1 ? "1 person" : `${people} people`}, ${whole ? "covers the rent" : `covers ${dollars(covered)}`}` }));
+    known.add(id);
+    if (home.landlord && whole && !invited) {
+      const button = make("button", { type: "button", textContent: "Invite", ariaLabel: `Invite household ${plate(id)}` });
+      button.addEventListener("click", () => invite(id, own));
+      item.append(button);
+    } else if (invited && !met.length) item.append(make("p", { className: "tag", textContent: "Invited" }));
+    return item;
+  }), ...Array.from({ length: spare }, () => make("li", { className: "flat empty", ariaHidden: "true" }, make("div", { className: "glass" }))));
+
+  const own = me && view.households.find(({ members }) => members.some(({ marker }) => marker === me.marker));
+  const facts = own ? [["Household", own.id.toString(16)], ["People", own.people], ["Rent covered", dollars(own.covered)], ["Invited", own.invited ? "Yes" : "No"],
+    ...own.members.flatMap(({ marker, share, introduction }, i) => [[`Person ${i + 1}`, `${marker.toString(16)}, covers ${dollars(share)}`], ...(introduction ? [[`Introduction ${i + 1}, locked`, introduction.words.map((word) => word.toString(16)).join(" ")]] : [])])] : [["Your household", "Not on the record yet"]];
+  $("raw").replaceChildren(...facts.map(([name, value]) => make("div", {}, make("dt", { textContent: name }), make("dd", { textContent: value }))));
+}
+
+const invite = (id, own) => busy($("landlord-status"), "Inviting…", async (say) => {
+  await call("invite", { landlord: home.landlord }, [id], (ledger) => ledger.households.member(id) && ledger.households.lookup(id).invited, say);
+  if (own) $("renter-title").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  else if (mode === "practice") return "Invited. They’re made up, so they won’t answer. Invite your own household too.";
+});
+
+$("post-home").addEventListener("submit", (event) => {
+  event.preventDefault();
+  busy($("post-status"), "Posting…", async (say) => {
+    const advert = app.tidy($("advert").value), rent = Number($("rent").value);
+    if (!advert) throw new Error("Describe the home in a few words.");
+    const landlord = app.randomScalar(), now = Math.floor(Date.now() / 1000);
+    const listing = app.makeListing({ advert, landlord: app.landlordKey(landlord), rent, companies: app.PRACTICE_COMPANIES.root, now, closes: now + 30 * 86_400 });
+    const id = app.listingId(listing);
+    await call("list", { landlord }, [listing], (ledger) => ledger.listings.member(id), say);
+    save(id.toString(16), { landlord: String(landlord) });
+    history.replaceState(null, "", `#${new URLSearchParams({ home: id.toString(16), advert })}`);
+    await openLink();
+  });
+});
+
+// ---- One home on screen ------------------------------------------------------------------
+
+function show(ledger) {
+  const view = home && app.readHome(ledger, home.id);
+  if (!view) return;
+  home.rules = view;
+  showRenter(view);
+  showLandlord(view);
+}
+const refresh = async () => show(mode === "practice" ? practice.chain.ledger() : (await app.readContract("preview", run.address)).ledger);
+
+function explain({ rent, times, clearAfter }) {
+  $("rules").textContent = `This home asks for ${dollars((Number(rent) * Number(times)) / 10)} a month (${Number(times) / 10} times the rent), records signed in the last 60 days, and no eviction since ${new Date(Number(clearAfter) * 86_400_000).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}.`;
+}
+
+async function pickHome(index) {
+  const picked = await practice.home(index);
+  home = { id: picked.id, landlord: picked.landlord, advert: app.HOMES[index].name, rules: picked.listing };
+  me = undefined;
+  known.clear();
+  explain(picked.listing);
+  $("building").hidden = false;
+  await refresh();
+}
+
+/** Opens the home named in the page's address, if there is one. */
+async function openLink() {
+  const link = new URLSearchParams(location.hash.slice(1));
+  const key = link.get("home") ?? "", advert = link.get("advert") ?? "";
+  home = me = undefined;
+  known.clear();
+  const found = /^[0-9a-f]{1,64}$/.test(key);
+  $("post-home").hidden = found;
+  $("building").hidden = $("picked").hidden = $("share-link").hidden = !found;
+  $("apply").disabled = !found;
+  $("rules").textContent = found ? "" : "Post a home first, or open a link to one.";
+  step("apply");
+  if (!found) return;
+  const { ledger } = await app.readContract("preview", run.address);
+  const id = BigInt(`0x${key}`);
+  const rules = app.readHome(ledger, id);
+  $("apply").disabled = true;
+  if (!rules) throw new Error("This home isn’t on the test network.");
+  if (toHex(rules.home) !== toHex(app.advertId(advert))) throw new Error("This link’s description doesn’t match the home on the network. Ask the landlord for a new link.");
+  // A list of one company would tell the landlord who signed for you.
+  if (rules.companies !== app.PRACTICE_COMPANIES.root) throw new Error("This landlord uses a list of companies this page doesn’t know.");
+  const { landlord, renter } = saved()[key] ?? {};
+  home = { id, key, advert, rules, landlord: landlord && BigInt(landlord) };
+  if (renter) me = { ...renter, pass: fromHex(renter.pass), household: fromHex(renter.household), marker: app.markerFor(fromHex(renter.pass), id) };
+  $("apply").disabled = false;
+  $("picked").textContent = `${advert}, ${dollars(rules.rent)} a month`;
+  $("share").value = String(rules.rent);
+  explain(rules);
+  show(ledger);
+}
+
+async function setMode(next) {
+  mode = next;
+  const live = mode === "testnet";
+  $("mode-note").textContent = live ? "Real transactions with test tokens. Use made-up names: the pass companies here are made up too." : "Everyone here is made up. Play both sides.";
+  $("homes").hidden = $("living").hidden = live;
+  $("share-field").hidden = $("code-field").hidden = $("wallets").hidden = !live;
+  $("picked").hidden = $("post-home").hidden = $("share-link").hidden = true;
+  $("status").textContent = $("landlord-status").textContent = "";
+  document.body.classList.toggle("live", live);
+  if (live) { listWallets(); await openLink(); } else { $("apply").disabled = false; await pickHome(Number(document.querySelector("[name=home]:checked").value)); }
+}
+
+// ---- Wallets --------------------------------------------------------------------------------
+
+async function listWallets() {
+  const { findWallets, connectWallet } = await import("./wallet.mjs");
+  if (wallet) return;
+  const found = findWallets();
+  $("wallets").replaceChildren(...(found.length ? found.map((each) => {
+    const button = make("button", { type: "button", className: "plain", textContent: `Connect ${each.name}` });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        wallet = await connectWallet(each);
+        $("wallets").replaceChildren(make("p", { textContent: `${each.name} connected on Preview.` }));
+        $("post").disabled = false;
+      } catch (error) { button.disabled = false; $("wallets").append(make("p", { className: "bad", textContent: plain(error) })); }
+    });
+    return button;
+  }) : [make("p", { textContent: "No Midnight wallet found. Add Lace or 1AM to this browser, switch it to Preview and reload." })]));
+}
+
+// ---- The test network ----------------------------------------------------------------------------
+
+async function showNetwork() {
+  $("net-note").hidden = false;
+  $("net-note").textContent = `Contract ${run.address}. Nobody can change its rules, not even the person who made it.`;
+  try {
+    const { ledger } = await app.readContract("preview", run.address);
+    const count = (map) => Number(map.size());
+    $("net-status").textContent = `${count(ledger.listings)} practice homes posted, ${count(ledger.applications)} people proved they qualify, and ${count(ledger.introductions)} introduced themselves. Not one payslip is on the record.`;
+  } catch { $("net-status").textContent = "The test network can’t be reached right now. Try again later."; }
+}
+
+// ---- Start -----------------------------------------------------------------------------------------
+
+const copy = async (button, text) => {
+  const before = button.textContent;
+  try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; $("copied").textContent = "Copied"; setTimeout(() => { button.textContent = before; }, 1600); } catch { button.textContent = "Select and copy"; }
+};
+$("copy-code").addEventListener("click", () => copy($("copy-code"), $("my-code").textContent));
+$("copy-link").addEventListener("click", () => copy($("copy-link"), location.href));
+$("another").addEventListener("click", () => { history.replaceState(null, "", location.pathname); openLink(); });
+$("restart").addEventListener("click", () => {
+  me = undefined;
+  if (mode === "testnet") { save(home.key, { renter: undefined }); step("apply"); return; }
+  busy($("status"), "", async () => { practice = await app.openPractice(); await pickHome(Number(document.querySelector("[name=home]:checked").value)); });
+});
+for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", () => copy(button, $(button.dataset.copy).textContent));
+for (const radio of document.querySelectorAll("[name=mode]")) radio.addEventListener("change", () => setMode(radio.value).catch((error) => { $("status").textContent = plain(error); $("status").classList.add("bad"); }));
+
+const HOMES = [["Studio on Alder Street", 1250], ["One-bedroom on Quay Road", 1850], ["Three-bedroom on Mill Lane", 3300]];
+$("homes").append(...HOMES.map(([name, rent], index) => {
+  const radio = make("input", { type: "radio", name: "home", value: String(index), checked: index === 1 });
+  radio.addEventListener("change", () => busy($("status"), "", () => pickHome(index)));
+  return make("label", {}, radio, make("span", {}, make("b", { textContent: name }), ` ${dollars(rent)}`));
+}));
+
+try {
+  app = await loading;
+  practice = await app.openPractice();
+  const linked = location.hash.includes("home=");
+  if (linked) document.querySelector("[name=mode][value=testnet]").checked = true;
+  await setMode(linked ? "testnet" : "practice");
+} catch (error) {
+  $("status").textContent = app ? plain(error) : "This browser could not run the contract. Try a current Chrome, Firefox or Safari.";
+  $("status").classList.add("bad");
+}
+if (app) showNetwork();
+// Wallets can add themselves a moment after the page loads, and other people act while it is open.
+setTimeout(() => { if (mode === "testnet") listWallets(); }, 800);
+setInterval(() => { if (mode === "testnet" && home && !working && !document.hidden) refresh().catch(() => {}); }, 15_000);

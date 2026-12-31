@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#cbe6f1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Prove to a landlord that you earn enough and have no recent evictions, without handing over payslips, bank statements or your Social Security number.">
+  <title>Renter’s Pass · Midnight Dapps</title>
+  <link rel="canonical" href="https://midnight.kshot.tech/tools/renters-pass/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://midnight.kshot.tech/tools/renters-pass/">
+  <meta property="og:site_name" content="Midnight Dapps">
+  <meta property="og:title" content="Renter’s Pass: prove you can pay the rent, keep your payslips">
+  <meta property="og:description" content="Show a landlord that you qualify without showing your pay, your employer or your Social Security number. A test network demo on Midnight.">
+  <meta property="og:image" content="https://midnight.kshot.tech/tools/renters-pass/share-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A pink apartment building with its blinds down, next to the words: prove you can pay the rent, keep your payslips.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f29b8e'/%3E%3Crect x='7' y='6' width='18' height='20' fill='%23fff'/%3E%3Cpath d='M9 10h14M9 14h14M9 18h14' stroke='%2312303f' stroke-width='2'/%3E%3Cpath d='M9 21h14v3H9z' fill='%23ffd166'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/page.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="sky">
+    <header class="top wrap">
+      <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="24" height="26" fill="#fff" stroke="#12303f" stroke-width="2.5"/><path d="M8 9h16M8 13.5h16M8 18h16" stroke="#12303f" stroke-width="2.5"/><path d="M7 21.5h18v5H7z" fill="#ffd166"/></svg>Renter’s Pass</a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/renters-pass">Source</a></nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero wrap" aria-labelledby="title">
+        <h1 id="title">Prove you can pay the rent. Keep your payslips.</h1>
+        <p class="lead">A landlord learns that you earn enough and have no recent evictions. They never see your pay, your employer, your bank statements or your Social Security number.</p>
+      </section>
+
+      <section class="tool wrap" id="try" aria-label="Try it" tabindex="-1">
+        <div class="bar">
+          <fieldset class="mode"><legend class="visually-hidden">Where to run it</legend>
+            <label><input type="radio" name="mode" value="practice" checked><span>Practice</span></label>
+            <label><input type="radio" name="mode" value="testnet"><span>Midnight test network</span></label>
+          </fieldset>
+          <p id="mode-note">Everyone here is made up. Play both sides.</p>
+          <div id="wallets" hidden></div>
+        </div>
+
+        <div class="sides">
+          <article class="renter" aria-labelledby="renter-title">
+            <h2 id="renter-title">You’re renting</h2>
+
+            <form id="step-apply">
+              <fieldset class="homes" id="homes"><legend>Pick a home</legend></fieldset>
+              <p id="picked" hidden></p>
+              <p class="rules" id="rules"></p>
+              <label class="field">Your name<input id="name" value="Jordan Ellis" maxlength="31" autocomplete="off"></label>
+              <div class="pair">
+                <label class="field">Monthly pay before tax<span class="money"><input id="pay" type="number" inputmode="numeric" min="0" max="999999" step="1" value="5900"></span></label>
+                <label class="field">Second job, if any<span class="money"><input id="pay-two" type="number" inputmode="numeric" min="0" max="999999" step="1" placeholder="0"></span></label>
+              </div>
+              <div class="pair">
+                <label class="field">Last eviction on file<select id="eviction"><option value="">None</option><option value="7">7 years ago</option><option value="1">Last year</option></select></label>
+                <label class="field" id="living">Living with<select id="people"><option value="1">Nobody</option><option value="3">Two roommates</option></select></label>
+                <label class="field" id="share-field" hidden>Your share of the rent<span class="money"><input id="share" type="number" inputmode="numeric" min="1" step="1"></span></label>
+              </div>
+              <label class="field" id="code-field" hidden>Roommate’s code, if you’re joining one<input id="code" autocomplete="off" spellcheck="false"></label>
+              <button class="primary" id="apply" disabled>Apply for this home</button>
+              <p class="hint">Made-up companies sign these records. A real pass needs a real payroll company and a real screening company.</p>
+            </form>
+
+            <div id="step-wait" hidden>
+              <p class="big">You applied, and you’re still a stranger.</p>
+              <p>The landlord sees household <b class="plate" id="my-plate"></b> and the share of the rent it covers. Now play the landlord and invite it.</p>
+              <p id="roommate-code" hidden>Roommates join you with this code: <code id="my-code"></code> <button type="button" class="plain" id="copy-code">Copy</button></p>
+              <button type="button" class="plain" id="withdraw">Take my application back</button>
+            </div>
+
+            <form id="step-introduce" hidden>
+              <p class="big">You’re invited.</p>
+              <p>Only now do you say who you are. This is locked so that only this landlord can read it.</p>
+              <label class="field">Phone or email<input id="contact" value="555-0142" maxlength="124" autocomplete="off"></label>
+              <button class="primary" id="introduce">Introduce myself</button>
+            </form>
+
+            <div id="step-done" hidden>
+              <p class="big">You’ve met. Here’s who knows what.</p>
+              <h3>The landlord knows</h3>
+              <ul class="knows" id="knows"></ul>
+              <h3>The landlord never saw</h3>
+              <ul class="never" id="never"></ul>
+              <button type="button" class="plain" id="restart">Start over</button>
+            </div>
+            <p class="status" id="status" role="status"></p>
+          </article>
+
+          <article class="landlord" aria-labelledby="landlord-title">
+            <h2 id="landlord-title">What the landlord sees</h2>
+            <form id="post-home" hidden>
+              <p>Post a home, then open its link to apply for it yourself or send it to somebody else.</p>
+              <label class="field">The home<input id="advert" value="One-bedroom on Quay Road" maxlength="80" autocomplete="off"></label>
+              <label class="field">Rent a month<span class="money"><input id="rent" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="1850"></span></label>
+              <button class="primary" id="post" disabled>Post this home</button>
+              <p class="status" id="post-status" role="status"></p>
+            </form>
+            <div id="building" hidden>
+              <div class="house">
+                <p class="sign"><b>For rent</b><span id="sign"></span></p>
+                <ul class="windows" id="windows"></ul>
+                <div class="street" aria-hidden="true"><i class="door"></i></div>
+              </div>
+              <p class="status" id="landlord-status" role="status"></p>
+              <p id="share-link" hidden><button type="button" class="plain" id="copy-link">Copy the link to this home</button> <button type="button" class="plain" id="another">Post another home</button></p>
+              <details><summary>Everything on the public record about your household</summary><dl id="raw"></dl></details>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <section class="wrap" aria-labelledby="compare-title">
+    <h2 id="compare-title">What a landlord ends up holding</h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-title"><table>
+      <thead><tr><th scope="col"><span class="visually-hidden">Detail</span></th><th scope="col">Usual application</th><th scope="col">Renter’s Pass</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Your pay</th><td>Payslips and bank statements</td><td>Only that it’s enough</td></tr>
+        <tr><th scope="row">Your employer</th><td>Name and phone number</td><td>Nothing</td></tr>
+        <tr><th scope="row">Social Security number</th><td>Often, for a background check</td><td>Nothing. One screening company has it</td></tr>
+        <tr><th scope="row">Evictions</th><td>The whole report</td><td>Only that there’s none in the last three years</td></tr>
+        <tr><th scope="row">Your name</th><td>Before they decide</td><td>After they invite you</td></tr>
+        <tr><th scope="row">If they turn you down</th><td>They keep all of it</td><td>They never knew who you were</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="wrap" aria-labelledby="how-title">
+    <h2 id="how-title">Why a landlord can trust it</h2>
+    <div class="how">
+      <div><h3>Companies sign your records</h3><p>A payroll company signs what you earn. A screening company signs what it found. Each record is tied to your pass, your name and your birthday, so a friend’s payslip won’t work.</p></div>
+      <div><h3>The contract checks them unseen</h3><p>Your browser makes a proof that the signatures are real, the pay adds up and the records are recent. The Midnight contract checks the proof. Change one dollar and it’s refused.</p></div>
+      <div><h3>Everyone meets the same rules</h3><p>The rules are fixed when the home is posted. Landlords choose between households that qualify, before they know a name.</p></div>
+      <div><h3>A fake landlord learns little</h3><p>Somebody who posts a home they don’t own learns only that a stranger could afford it. You decide whether to introduce yourself.</p></div>
+    </div>
+  </section>
+
+  <section class="net" aria-labelledby="net-title">
+    <div class="wrap">
+      <h2 id="net-title">On Midnight’s test network</h2>
+      <p class="lead" id="net-status" role="status">Reading the contract…</p>
+      <p class="fine" id="net-note" hidden></p>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="limits-title">
+    <h2 id="limits-title">What it can’t do yet</h2>
+    <ul class="limits">
+      <li><h3>Use your real records</h3><p>No payroll or screening company signs records for it. The ones here are made up, and anyone can sign with their keys.</p></li>
+      <li><h3>Check a landlord</h3><p>It doesn’t prove that somebody owns the home. See the place before you pay anything.</p></li>
+      <li><h3>Hide your share of the rent</h3><p>With roommates, everyone can see how much of the rent each person covers, so they can tell you earn at least three times that.</p></li>
+      <li><h3>Prove how you got in touch</h3><p>Your name is checked against your records. The phone number or email is whatever you typed.</p></li>
+      <li><h3>Replace a lawyer or an audit</h3><p>Screening rules differ from place to place, and the app has had no outside security audit. Test networks only.</p></li>
+    </ul>
+  </section>
+
+  <footer id="support">
+    <div class="wrap">
+      <h2>Support this work</h2>
+      <p>If Renter’s Pass is useful to you, tips are welcome.</p>
+      <details><summary>Show tip addresses</summary>
+      <dl class="tips">
+        <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
+        <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
+        <div><dt>USDC (Base)</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
+      </dl>
+      </details>
+      <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+  <p id="copied" class="visually-hidden" role="status"></p>
+</body>
+</html>

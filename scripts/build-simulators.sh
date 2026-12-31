@@ -24,3 +24,9 @@ for app in same-price veil-vote-cardano; do
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
   npm run build --prefix "apps/$app"
 done
+
+# This page makes its own proofs, so it needs the full compile and the proving keys.
+npm ci --prefix apps/renters-pass
+"${COMPACTC_037:-compactc}" apps/renters-pass/contract/renters-pass.compact apps/renters-pass/managed/renters-pass
+npm run keys --prefix apps/renters-pass
+npm run build --prefix apps/renters-pass

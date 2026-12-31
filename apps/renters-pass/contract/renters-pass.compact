@@ -1,0 +1,236 @@
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+// Renter's Pass: show a landlord that you qualify, without handing over payslips,
+// bank statements or your Social Security number.
+//
+//   1. list       a landlord posts a home and its rules. Everyone meets the same rules.
+//   2. apply      a renter proves they meet them. The proof checks records signed
+//                 by a payroll company and a screening company. Public: which home,
+//                 which household, and the share of the rent this person covers.
+//   3. invite     the landlord picks a household that covers the whole rent.
+//   4. introduce  only now does the renter send a name and a way to reach them,
+//                 locked so that only this landlord can read it.
+//
+//   withdraw      takes an application back before the introduction.
+//
+// The contract has no owner and no settings. A landlord names the list of
+// companies whose signatures count, and anyone can check that list.
+
+// ---- Types -------------------------------------------------------------------
+
+export struct Listing {
+  home: Bytes<32>,        // fingerprint of the advert
+  landlord: JubjubPoint,
+  rent: Uint<32>,         // whole dollars a month
+  times: Uint<8>,         // income needed, in tenths of the rent: 30 means 3 times
+  signedAfter: Uint<32>,  // records must be signed on this day or later
+  clearAfter: Uint<32>,   // no eviction filed on this day or later
+  companies: Field,       // root of the list of companies whose signatures count
+  closes: Uint<64>
+}
+
+export struct Household { listing: Field, people: Uint<8>, covered: Uint<32>, invited: Boolean }
+
+export struct Application { household: Field, share: Uint<32>, who: Field }
+
+// A name, then a phone number or email in up to four pieces.
+export struct Introduction { hint: JubjubPoint, words: Vector<5, Field> }
+
+export enum Kind { INCOME, SCREENING }
+
+// Where a company's key sits in the list of 2^6 lines.
+struct Company { key: JubjubPoint, siblings: Vector<6, Field>, right: Vector<6, Boolean> }
+
+// What a payroll company signs. Days count from 1 January 1970.
+struct Income { used: Boolean, employer: Field, monthly: Uint<32>, signedOn: Uint<32>, signature: JubjubSchnorrSignature, company: Company }
+
+// What a screening company signs. lastFiled is 0 if they found no eviction.
+struct Screening { lastFiled: Uint<32>, signedOn: Uint<32>, signature: JubjubSchnorrSignature, company: Company }
+
+struct Person { name: Field, born: Uint<32> }
+
+// ---- Public state --------------------------------------------------------------
+
+export ledger listings: Map<Field, Listing>;
+export ledger households: Map<Field, Household>;
+export ledger applications: Map<Field, Application>;
+export ledger introductions: Map<Field, Introduction>;
+
+// ---- Private inputs --------------------------------------------------------------
+
+witness passSecret(): Bytes<32>;
+witness person(): Person;
+witness screening(): Screening;
+witness incomes(): Vector<3, Income>;
+witness householdSecret(): Bytes<32>;
+witness contact(): Vector<4, Field>;
+witness sealSecret(): JubjubScalar;
+witness landlordSecret(): JubjubScalar;
+
+// ---- Hashes ------------------------------------------------------------------------
+
+pure circuit tag(name: Bytes<28>): Field { return name as Field; }
+
+// The renter gives this to the companies that sign their records. It ties a
+// record to one pass, so nobody can use a friend's payslip.
+export pure circuit badgeFor(secret: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "renters-pass:badge:v1"), secret]);
+}
+
+export pure circuit incomeRecord(badge: Field, name: Field, born: Uint<32>, employer: Field, monthly: Uint<32>, signedOn: Uint<32>): Field {
+  return transientHash<Vector<7, Field>>([tag(pad(28, "renters-pass:income:v1")), badge, name, born as Field, employer, monthly as Field, signedOn as Field]);
+}
+
+export pure circuit screeningRecord(badge: Field, name: Field, born: Uint<32>, lastFiled: Uint<32>, signedOn: Uint<32>): Field {
+  return transientHash<Vector<6, Field>>([tag(pad(28, "renters-pass:screening:v1")), badge, name, born as Field, lastFiled as Field, signedOn as Field]);
+}
+
+export pure circuit companyLine(kind: Kind, key: JubjubPoint): Field {
+  return transientHash<Vector<4, Field>>([tag(pad(28, "renters-pass:company:v1")), kind as Field, jubjubPointX(key), jubjubPointY(key)]);
+}
+
+export pure circuit companyNode(left: Field, right: Field): Field {
+  return transientHash<Vector<2, Field>>([left, right]);
+}
+
+export pure circuit listingId(l: Listing): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Field, Field, Uint<32>, Uint<8>, Uint<32>, Uint<32>, Field, Uint<64>]>([
+    pad(32, "renters-pass:listing:v1"), l.home, jubjubPointX(l.landlord), jubjubPointY(l.landlord),
+    l.rent, l.times, l.signedAfter, l.clearAfter, l.companies, l.closes]);
+}
+
+// Roommates share this secret, so strangers can't join their household.
+export pure circuit householdId(secret: Bytes<32>, listing: Field): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Field]>([pad(32, "renters-pass:household:v1"), secret, listing]);
+}
+
+// A different number for every home, so landlords can't compare notes about one renter.
+export pure circuit markerFor(secret: Bytes<32>, listing: Field): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Field]>([pad(32, "renters-pass:marker:v1"), secret, listing]);
+}
+
+// Holds the renter to the name on their records without showing it.
+export pure circuit whoFor(secret: Bytes<32>, listing: Field, name: Field, born: Uint<32>): Field {
+  return transientHash<[Bytes<32>, Bytes<32>, Field, Field, Uint<32>]>([pad(32, "renters-pass:who:v1"), secret, listing, name, born]);
+}
+
+export pure circuit wordPad(shared: JubjubPoint, marker: Field, place: Field): Field {
+  return transientHash<Vector<5, Field>>([tag(pad(28, "renters-pass:word:v1")), jubjubPointX(shared), jubjubPointY(shared), marker, place]);
+}
+
+// ---- Landlords ----------------------------------------------------------------------
+
+export circuit list(listing: Listing): Field {
+  const l = disclose(listing);
+  requireLandlord(l.landlord);
+  assert(l.rent > 0, "The rent is missing");
+  assert(l.times >= 10, "Ask for at least the rent itself");
+  assert(blockTimeLt(l.closes), "The closing date has passed");
+  const id = listingId(l);
+  assert(!listings.member(id), "This home is already listed");
+  listings.insert(id, l);
+  return id;
+}
+
+export circuit invite(household: Field): [] {
+  const id = disclose(household);
+  assert(households.member(id), "There is no such household");
+  const h = households.lookup(id);
+  const l = listings.lookup(h.listing);
+  requireLandlord(l.landlord);
+  assert(!h.invited, "You already invited them");
+  assert(h.covered == l.rent, "This household does not cover the whole rent yet");
+  households.insert(id, Household { ...h, invited: true });
+}
+
+circuit requireLandlord(key: JubjubPoint): [] {
+  assert(disclose(ecMulGenerator(landlordSecret()) == key), "That is not this landlord's key");
+}
+
+// ---- Renters --------------------------------------------------------------------------
+
+circuit signedByListed(kind: Kind, record: Field, signature: JubjubSchnorrSignature, company: Company, root: Field): Boolean {
+  const found = fold((node, sibling, right): Field =>
+    companyNode(right ? sibling : node, right ? node : sibling),
+    companyLine(kind, company.key), company.siblings, company.right);
+  return found == root && jubjubSchnorrVerify<1>([record], signature, company.key);
+}
+
+export circuit apply(listing: Field, share: Uint<32>): [] {
+  const id = disclose(listing);
+  const part = disclose(share);
+  assert(listings.member(id), "There is no such listing");
+  const l = listings.lookup(id);
+  assert(blockTimeLt(l.closes), "This listing has closed");
+  assert(part > 0, "Your share of the rent is missing");
+
+  const secret = passSecret();
+  const badge = badgeFor(secret);
+  const me = person();
+
+  const check = screening();
+  assert(signedByListed(Kind.SCREENING, screeningRecord(badge, me.name, me.born, check.lastFiled, check.signedOn), check.signature, check.company, l.companies),
+    "Your screening record was not signed for you by a listed company");
+  assert(check.signedOn >= l.signedAfter, "Your screening record is too old for this home");
+  assert(check.lastFiled < l.clearAfter, "Your screening record shows an eviction this landlord counts");
+
+  // Up to three jobs, added together. Each must be a different employer.
+  const jobs = incomes();
+  for (const job of jobs) {
+    assert(!job.used || signedByListed(Kind.INCOME, incomeRecord(badge, me.name, me.born, job.employer, job.monthly, job.signedOn), job.signature, job.company, l.companies),
+      "An income record was not signed for you by a listed company");
+    assert(!job.used || job.signedOn >= l.signedAfter, "An income record is too old for this home");
+  }
+  assert(!(jobs[0].used && jobs[1].used && jobs[0].employer == jobs[1].employer)
+    && !(jobs[0].used && jobs[2].used && jobs[0].employer == jobs[2].employer)
+    && !(jobs[1].used && jobs[2].used && jobs[1].employer == jobs[2].employer), "The same job can't count twice");
+  const total = fold((sum, job): Uint<34> => (sum + (job.used ? job.monthly : 0)) as Uint<34>, 0 as Uint<34>, jobs);
+  assert(total * 10 >= part * l.times, "Your income is below what this home asks for");
+
+  const marker = disclose(markerFor(secret, id));
+  assert(!applications.member(marker), "You have already applied for this home");
+  const home = disclose(householdId(householdSecret(), id));
+  const before = households.member(home) ? households.lookup(home) : Household { listing: id, people: 0, covered: 0, invited: false };
+  assert(before.covered + part <= l.rent, "Your household's shares add up to more than the rent");
+  households.insert(home, Household { listing: id, people: (before.people + 1) as Uint<8>, covered: (before.covered + part) as Uint<32>, invited: before.invited });
+  applications.insert(marker, Application { household: home, share: part, who: disclose(whoFor(secret, id, me.name, me.born)) });
+}
+
+export circuit withdraw(listing: Field): [] {
+  const marker = disclose(markerFor(passSecret(), listing));
+  assert(applications.member(marker), "You have not applied for this home");
+  assert(!introductions.member(marker), "You have already introduced yourself");
+  const mine = applications.lookup(marker);
+  const h = households.lookup(mine.household);
+  applications.remove(marker);
+  if (h.people == 1) {
+    households.remove(mine.household);
+  } else {
+    households.insert(mine.household, Household { listing: h.listing, people: (h.people - 1) as Uint<8>, covered: (h.covered - mine.share) as Uint<32>, invited: h.invited });
+  }
+}
+
+export circuit introduce(listing: Field): [] {
+  const id = disclose(listing);
+  const secret = passSecret();
+  const marker = disclose(markerFor(secret, id));
+  assert(applications.member(marker), "You have not applied for this home");
+  assert(!introductions.member(marker), "You have already introduced yourself");
+  const mine = applications.lookup(marker);
+  assert(households.lookup(mine.household).invited, "The landlord has not invited you yet");
+  const me = person();
+  assert(disclose(whoFor(secret, id, me.name, me.born)) == mine.who, "That is not the name on your records");
+
+  const r = sealSecret();
+  const shared = ecMul(listings.lookup(id).landlord, r);
+  const words = contact();
+  introductions.insert(marker, disclose(Introduction {
+    hint: ecMulGenerator(r),
+    words: [
+      me.name + wordPad(shared, marker, 0 as Field), words[0] + wordPad(shared, marker, 1 as Field), words[1] + wordPad(shared, marker, 2 as Field),
+      words[2] + wordPad(shared, marker, 3 as Field), words[3] + wordPad(shared, marker, 4 as Field)
+    ]
+  }));
+}
