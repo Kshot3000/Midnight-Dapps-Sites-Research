@@ -1,0 +1,46 @@
+name: Signed, Nobody checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/signed-nobody/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/signed-nobody.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/signed-nobody/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/signed-nobody.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/signed-nobody
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: bash ../../scripts/setup-compact-ci.sh 0.37.0
+      - run: npm ci
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
+      - run: $COMPACTC_037 contract/signed-nobody.compact managed/signed-nobody
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          SIGNEDNOBODY_SCREENSHOTS: ${{ runner.temp }}/signed-nobody-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-nobody-previews
+          path: ${{ runner.temp }}/signed-nobody-previews
+          if-no-files-found: error

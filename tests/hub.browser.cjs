@@ -161,8 +161,8 @@ async function verify() {
     await page.goto(origin, { waitUntil: "networkidle" });
     const cards = page.locator("[data-project]:visible");
 
-    assert.equal(await cards.count(), 22);
-    assert.equal(await page.locator("#result-count").innerText(), "Showing 22 of 22");
+    assert.equal(await cards.count(), 23);
+    assert.equal(await page.locator("#result-count").innerText(), "Showing 23 of 23");
     await page.screenshot({ path: path.join(previews, "hub-desktop.png") });
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.className), "skip-link");
@@ -231,7 +231,7 @@ async function verify() {
     await search.fill("nothing matches this");
     assert.equal(await cards.count(), 0);
     await page.getByRole("button", { name: "Show everything" }).click();
-    assert.equal(await cards.count(), 22);
+    assert.equal(await cards.count(), 23);
     assert.equal(await page.evaluate(() => document.activeElement.id), "project-search");
 
     const footer = page.locator("footer");
@@ -444,7 +444,7 @@ async function verify() {
     const staticContext = await browser.newContext({ javaScriptEnabled: false });
     const staticPage = await staticContext.newPage();
     await staticPage.goto(origin);
-    assert.equal(await staticPage.locator("[data-project]:visible").count(), 22);
+    assert.equal(await staticPage.locator("[data-project]:visible").count(), 23);
     assert.equal(await staticPage.locator(".wallet code:visible").count(), 4);
     assert.equal(await staticPage.locator("#catalogue-filters").isVisible(), false);
     assert.equal(await staticPage.locator("#viewer-tabs").isVisible(), false);

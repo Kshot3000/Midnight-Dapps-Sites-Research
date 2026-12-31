@@ -28,6 +28,7 @@ on:
       - 'apps/keyholders/**'
       - 'apps/same-price/**'
       - 'apps/veil-vote-cardano/**'
+      - 'apps/signed-nobody/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'

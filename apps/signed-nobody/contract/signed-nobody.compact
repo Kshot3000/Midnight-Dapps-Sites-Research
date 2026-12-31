@@ -1,0 +1,395 @@
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+// Signed, Nobody: a report that provably comes from inside a company, from
+// nobody in particular.
+//
+// Company mail servers sign the emails their people send (DKIM, RFC 6376).
+// Before writing, a reporter sends one email from work to their own private
+// address, with a number in the subject that looks like a parcel number. The
+// number is made from a secret only the reporter has.
+//
+//   1. report      proves "I hold an email this company signed, and I chose the
+//                  number in its subject". Public: the company, who the report
+//                  is for, the sealed text and a one-time tag.
+//   2. followUp    the same reporter adds something, proven by the secret.
+//   3. reply       the reader answers. Only the reporter can open it.
+//   4. publish     the reader makes the first message public, if the reporter
+//                  allowed that. Anyone can then check it is the same text.
+//
+// Nothing about the email is published, not even a hash of it. The company has
+// copies of its own email, so a hash would tell it who the reporter is.
+
+// ---- Signed email sizes ------------------------------------------------------
+
+// Compact's SHA-256 takes a fixed number of bytes, so the signed part of the
+// email has to have one of these sizes. The reporter reaches one by making the
+// subject a little longer. Each is the most that fits its number of 64-byte
+// SHA-256 blocks, so the next one is never more than 64 letters away.
+//
+//   567, 631, 695, 759, 823 or 887 bytes
+
+// ---- RSA-2048 numbers ------------------------------------------------------
+
+// A 2048-bit number as eighteen 120-bit limbs, lowest first. Fifteen bytes per
+// limb keeps every column sum below 2^246, well inside Compact's Field.
+struct Big { limbs: Vector<18, Uint<120>> }
+
+// One modular multiplication, worked out by the prover and checked here:
+// a * b = quotient * modulus + remainder. Carries are shifted by 2^126 so they
+// are never negative.
+struct Reduction {
+  quotient: Vector<18, Uint<120>>,
+  remainder: Vector<18, Uint<120>>,
+  carries: Vector<34, Uint<127>>
+}
+
+// ---- Public state ----------------------------------------------------------
+
+struct Reader {
+  // Hash of the reader's secret, to answer and publish.
+  door: Bytes<32>,
+  // X25519 public key that reports are sealed for.
+  sealKey: Bytes<32>
+}
+
+struct Report {
+  company: Bytes<32>,
+  reader: Bytes<32>,
+  mayPublish: Boolean
+}
+
+struct Message {
+  fromReader: Boolean,
+  letter: Opaque<"string">
+}
+
+export sealed ledger organiser: Bytes<32>;
+export ledger companies: Map<Bytes<32>, Big>;
+export ledger readers: Map<Bytes<32>, Reader>;
+export ledger reports: Map<Bytes<32>, Report>;
+// Newest first.
+export ledger messages: Map<Bytes<32>, List<Message>>;
+// The key that opens a published report's first message.
+export ledger published: Map<Bytes<32>, Bytes<32>>;
+
+// ---- Private inputs --------------------------------------------------------
+
+struct Email {
+  // The bytes the company's server signed, filled up with zeros.
+  signed: Vector<887, Uint<8>>,
+  // Which of the six sizes it has, 0 to 5.
+  size: Uint<8>,
+  signature: Big,
+  // Where the subject line starts, lowest bit first.
+  subjectAt: Vector<10, Boolean>,
+  // How many letters come before the number in the subject, lowest bit first.
+  numberAt: Vector<4, Boolean>
+}
+
+witness organiserSecret(): Bytes<32>;
+witness readerSecret(): Bytes<32>;
+witness reporterSecret(): Bytes<32>;
+witness email(): Email;
+witness reductions(modulus: Big, signature: Big): Vector<17, Reduction>;
+witness numberParts(value: Field): Uint<54>;
+
+constructor(organiserDigest: Bytes<32>) {
+  assert(disclose(organiserDigest) != default<Bytes<32>>, "Organiser digest must be nonzero");
+  organiser = disclose(organiserDigest);
+}
+
+// ---- Hashes ----------------------------------------------------------------
+
+export pure circuit organiserKey(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "signednobody:organiser:v1"), secret]);
+}
+
+export pure circuit readerDoor(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "signednobody:reader:v1"), secret]);
+}
+
+// The report's public name. The same reporter looks unrelated to two readers.
+export pure circuit reportTag(secret: Bytes<32>, reader: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "signednobody:report:v1"), secret, reader]);
+}
+
+// 120 bits that belong to a secret. Their last twenty decimal digits are the
+// number in the subject.
+export pure circuit numberSeed(secret: Bytes<32>): Field {
+  return slice<15>(persistentHash<Vector<2, Bytes<32>>>([pad(32, "signednobody:number:v1"), secret]), 0) as Field;
+}
+
+// ---- Reading the email -------------------------------------------------------
+
+// Leaves out the first BY bytes, or doesn't, without showing which.
+circuit skip<#BY, #KEEP, #ALL>(go: Boolean, all: Vector<ALL, Uint<8>>): Vector<KEEP, Uint<8>> {
+  return map((near, far): Uint<8> => go ? far : near, slice<KEEP>(all, 0), slice<KEEP>(all, BY));
+}
+
+pure circuit bitsToNumber<#N>(highestFirst: Vector<N, Boolean>): Field {
+  return fold((sum, bit): Field => sum + sum + (bit ? 1 : 0), 0 as Field, highestFirst);
+}
+
+pure circuit isLetterOrSpace(byte: Uint<8>): Boolean {
+  return byte == 32 || (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122);
+}
+
+// Checks that the subject line holds this secret's number, after nothing but
+// letters and spaces.
+//
+// Why only letters and spaces: somebody outside could write to the company with
+// their own number in the subject and wait for an answer. The answer is signed
+// too, but its subject starts with "Re:" or something like it.
+//
+// The bytes start with an extra line break here so that the subject can also be
+// the first line. In signed headers a line break always starts a new header, so
+// a subject line can't be faked from inside another one.
+circuit checkSubject(signed: Vector<887, Uint<8>>, length: Uint<16>, at: Vector<10, Boolean>, before: Vector<4, Boolean>, secret: Bytes<32>): [] {
+  const start = bitsToNumber<10>([at[9], at[8], at[7], at[6], at[5], at[4], at[3], at[2], at[1], at[0]]) as Uint<16>;
+  assert(start + 64 <= length, "The subject has to be inside the signed part");
+
+  const all = [13, 10, ...signed, ...default<Vector<179, Uint<8>>>];
+  const a = skip<512, 556, 1068>(at[9], all);
+  const b = skip<256, 300, 556>(at[8], a);
+  const c = skip<128, 172, 300>(at[7], b);
+  const d = skip<64, 108, 172>(at[6], c);
+  const e = skip<32, 76, 108>(at[5], d);
+  const f = skip<16, 60, 76>(at[4], e);
+  const g = skip<8, 52, 60>(at[3], f);
+  const h = skip<4, 48, 52>(at[2], g);
+  const i = skip<2, 46, 48>(at[1], h);
+  const line = skip<1, 45, 46>(at[0], i);
+  assert(slice<10>(line, 0) == [13, 10, 115, 117, 98, 106, 101, 99, 116, 58], "That is not the subject line");
+
+  const letters = bitsToNumber<4>([before[3], before[2], before[1], before[0]]) as Uint<4>;
+  for (const k of 0 .. 15) {
+    assert(letters <= k || isLetterOrSpace(line[10 + k]), "Only letters and spaces can come before the number");
+  }
+  const subject = slice<35>(line, 10);
+  const j = skip<8, 27, 35>(before[3], subject);
+  const l = skip<4, 23, 27>(before[2], j);
+  const m = skip<2, 21, 23>(before[1], l);
+  const digits = skip<1, 20, 21>(before[0], m);
+  const number = fold((sum, byte): Field => {
+    assert(byte >= 48 && byte <= 57, "The number in the subject has twenty digits");
+    return sum * 10 + ((byte - 48) as Field);
+  }, 0 as Field, digits);
+  const seed = numberSeed(secret);
+  assert(seed == (numberParts(seed) as Field) * 100000000000000000000 + number, "That number belongs to somebody else");
+}
+
+// ---- Checking the signature --------------------------------------------------
+
+pure circuit dot(a: Vector<18, Uint<120>>, b: Vector<18, Uint<120>>): Field {
+  return fold((sum, x, y): Field => sum + (x as Field) * (y as Field), 0 as Field, a, b);
+}
+
+// The limbs back to front with seventeen zeros on each side. The slice that
+// starts at 34 - k then lines up with a so that dot() gives column k of a * b.
+pure circuit sliding(b: Vector<18, Uint<120>>): Vector<52, Uint<120>> {
+  const none = default<Vector<17, Uint<120>>>;
+  return [...none,
+    b[17], b[16], b[15], b[14], b[13], b[12], b[11], b[10], b[9],
+    b[8], b[7], b[6], b[5], b[4], b[3], b[2], b[1], b[0],
+    ...none];
+}
+
+// The columns of a * a. Each pair of different limbs turns up twice, so it is
+// multiplied once and doubled. That halves the work of a squaring.
+pure circuit squareColumns(big: Big): Vector<35, Field> {
+  const a = map((limb): Field => limb as Field, big.limbs);
+  const d = map((limb): Field => limb + limb, a);
+  return [
+    a[0] * a[0],
+    d[0] * a[1],
+    d[0] * a[2] + a[1] * a[1],
+    d[0] * a[3] + d[1] * a[2],
+    d[0] * a[4] + d[1] * a[3] + a[2] * a[2],
+    d[0] * a[5] + d[1] * a[4] + d[2] * a[3],
+    d[0] * a[6] + d[1] * a[5] + d[2] * a[4] + a[3] * a[3],
+    d[0] * a[7] + d[1] * a[6] + d[2] * a[5] + d[3] * a[4],
+    d[0] * a[8] + d[1] * a[7] + d[2] * a[6] + d[3] * a[5] + a[4] * a[4],
+    d[0] * a[9] + d[1] * a[8] + d[2] * a[7] + d[3] * a[6] + d[4] * a[5],
+    d[0] * a[10] + d[1] * a[9] + d[2] * a[8] + d[3] * a[7] + d[4] * a[6] + a[5] * a[5],
+    d[0] * a[11] + d[1] * a[10] + d[2] * a[9] + d[3] * a[8] + d[4] * a[7] + d[5] * a[6],
+    d[0] * a[12] + d[1] * a[11] + d[2] * a[10] + d[3] * a[9] + d[4] * a[8] + d[5] * a[7] + a[6] * a[6],
+    d[0] * a[13] + d[1] * a[12] + d[2] * a[11] + d[3] * a[10] + d[4] * a[9] + d[5] * a[8] + d[6] * a[7],
+    d[0] * a[14] + d[1] * a[13] + d[2] * a[12] + d[3] * a[11] + d[4] * a[10] + d[5] * a[9] + d[6] * a[8] + a[7] * a[7],
+    d[0] * a[15] + d[1] * a[14] + d[2] * a[13] + d[3] * a[12] + d[4] * a[11] + d[5] * a[10] + d[6] * a[9] + d[7] * a[8],
+    d[0] * a[16] + d[1] * a[15] + d[2] * a[14] + d[3] * a[13] + d[4] * a[12] + d[5] * a[11] + d[6] * a[10] + d[7] * a[9] + a[8] * a[8],
+    d[0] * a[17] + d[1] * a[16] + d[2] * a[15] + d[3] * a[14] + d[4] * a[13] + d[5] * a[12] + d[6] * a[11] + d[7] * a[10] + d[8] * a[9],
+    d[1] * a[17] + d[2] * a[16] + d[3] * a[15] + d[4] * a[14] + d[5] * a[13] + d[6] * a[12] + d[7] * a[11] + d[8] * a[10] + a[9] * a[9],
+    d[2] * a[17] + d[3] * a[16] + d[4] * a[15] + d[5] * a[14] + d[6] * a[13] + d[7] * a[12] + d[8] * a[11] + d[9] * a[10],
+    d[3] * a[17] + d[4] * a[16] + d[5] * a[15] + d[6] * a[14] + d[7] * a[13] + d[8] * a[12] + d[9] * a[11] + a[10] * a[10],
+    d[4] * a[17] + d[5] * a[16] + d[6] * a[15] + d[7] * a[14] + d[8] * a[13] + d[9] * a[12] + d[10] * a[11],
+    d[5] * a[17] + d[6] * a[16] + d[7] * a[15] + d[8] * a[14] + d[9] * a[13] + d[10] * a[12] + a[11] * a[11],
+    d[6] * a[17] + d[7] * a[16] + d[8] * a[15] + d[9] * a[14] + d[10] * a[13] + d[11] * a[12],
+    d[7] * a[17] + d[8] * a[16] + d[9] * a[15] + d[10] * a[14] + d[11] * a[13] + a[12] * a[12],
+    d[8] * a[17] + d[9] * a[16] + d[10] * a[15] + d[11] * a[14] + d[12] * a[13],
+    d[9] * a[17] + d[10] * a[16] + d[11] * a[15] + d[12] * a[14] + a[13] * a[13],
+    d[10] * a[17] + d[11] * a[16] + d[12] * a[15] + d[13] * a[14],
+    d[11] * a[17] + d[12] * a[16] + d[13] * a[15] + a[14] * a[14],
+    d[12] * a[17] + d[13] * a[16] + d[14] * a[15],
+    d[13] * a[17] + d[14] * a[16] + a[15] * a[15],
+    d[14] * a[17] + d[15] * a[16],
+    d[15] * a[17] + a[16] * a[16],
+    d[16] * a[17],
+    a[17] * a[17]
+  ];
+}
+
+pure circuit productColumns(a: Big, b: Big): Vector<35, Field> {
+  const other = sliding(b.limbs);
+  return [
+    dot(a.limbs, slice<18>(other, 34)), dot(a.limbs, slice<18>(other, 33)),
+    dot(a.limbs, slice<18>(other, 32)), dot(a.limbs, slice<18>(other, 31)),
+    dot(a.limbs, slice<18>(other, 30)), dot(a.limbs, slice<18>(other, 29)),
+    dot(a.limbs, slice<18>(other, 28)), dot(a.limbs, slice<18>(other, 27)),
+    dot(a.limbs, slice<18>(other, 26)), dot(a.limbs, slice<18>(other, 25)),
+    dot(a.limbs, slice<18>(other, 24)), dot(a.limbs, slice<18>(other, 23)),
+    dot(a.limbs, slice<18>(other, 22)), dot(a.limbs, slice<18>(other, 21)),
+    dot(a.limbs, slice<18>(other, 20)), dot(a.limbs, slice<18>(other, 19)),
+    dot(a.limbs, slice<18>(other, 18)), dot(a.limbs, slice<18>(other, 17)),
+    dot(a.limbs, slice<18>(other, 16)), dot(a.limbs, slice<18>(other, 15)),
+    dot(a.limbs, slice<18>(other, 14)), dot(a.limbs, slice<18>(other, 13)),
+    dot(a.limbs, slice<18>(other, 12)), dot(a.limbs, slice<18>(other, 11)),
+    dot(a.limbs, slice<18>(other, 10)), dot(a.limbs, slice<18>(other, 9)),
+    dot(a.limbs, slice<18>(other, 8)), dot(a.limbs, slice<18>(other, 7)),
+    dot(a.limbs, slice<18>(other, 6)), dot(a.limbs, slice<18>(other, 5)),
+    dot(a.limbs, slice<18>(other, 4)), dot(a.limbs, slice<18>(other, 3)),
+    dot(a.limbs, slice<18>(other, 2)), dot(a.limbs, slice<18>(other, 1)),
+    dot(a.limbs, slice<18>(other, 0))
+  ];
+}
+
+// product = quotient * modulus + remainder, column by column. Both sides of each
+// line stay below 2^248, so nothing wraps around in the Field.
+circuit checkProduct(product: Vector<35, Field>, modulus: Vector<52, Uint<120>>, step: Reduction): [] {
+  const remainder = [...step.remainder, ...default<Vector<17, Uint<120>>>];
+  const none = 85070591730234615865843651857942052864 as Uint<127>;
+  const carries = [none, ...step.carries, none];
+  for (const k of 0 .. 35) {
+    assert(
+      product[k] + (carries[k] as Field) + 113078212145816597093331040047546785012958969400039613319782796882727665664
+      == dot(step.quotient, slice<18>(modulus, 34 - k)) + (remainder[k] as Field)
+        + (carries[k + 1] as Field) * 1329227995784915872903807060280344576 + 85070591730234615865843651857942052864,
+      "The signature arithmetic does not add up");
+  }
+}
+
+pure circuit bigEndian<#N>(bytes: Bytes<N>): Field {
+  return fold((sum, byte): Field => sum * 256 + (byte as Field), 0 as Field, bytes);
+}
+
+// The number a correct RSA signature turns into: RFC 8017's padding, the label
+// that says "SHA-256", and the hash of the email.
+circuit checkPadding(result: Big, digest: Bytes<32>): [] {
+  const limbs = result.limbs;
+  assert(limbs[0] as Field == bigEndian<15>(slice<15>(digest, 17)), "The company did not sign this email");
+  assert(limbs[1] as Field == bigEndian<15>(slice<15>(digest, 2)), "The company did not sign this email");
+  assert(limbs[2] as Field == bigEndian<2>(slice<2>(digest, 0)) + 501184046165534561841292994265743360, "The company did not sign this email");
+  assert(limbs[3] == 1329227995784915872831802454060107273, "The company did not sign this email");
+  for (const k of 4 .. 16) {
+    assert(limbs[k] == 1329227995784915872903807060280344575, "The company did not sign this email");
+  }
+  assert(limbs[16] == 10384593717069655257060992658440191 && limbs[17] == 0, "The company did not sign this email");
+}
+
+// signature ^ 65537 mod modulus: sixteen squarings and one multiplication.
+circuit checkSignature(modulus: Big, signed: Big, digest: Bytes<32>): [] {
+  const steps = reductions(modulus, signed);
+  const sliced = sliding(modulus.limbs);
+  checkProduct(squareColumns(signed), sliced, steps[0]);
+  for (const i of 1 .. 16) {
+    checkProduct(squareColumns(Big { limbs: steps[i - 1].remainder }), sliced, steps[i]);
+  }
+  checkProduct(productColumns(Big { limbs: steps[15].remainder }, signed), sliced, steps[16]);
+  checkPadding(Big { limbs: steps[16].remainder }, digest);
+}
+
+// ---- The organiser's lists ---------------------------------------------------
+
+circuit requireOrganiser(): [] {
+  assert(disclose(organiserKey(organiserSecret()) == organiser), "Only the organiser can change the lists");
+}
+
+// The key has to be the one the company's own people send with. A company can
+// have others, for its newsletters for example. Adding a company again replaces
+// its key, because companies change them now and then.
+export circuit setCompany(company: Bytes<32>, modulus: Big): [] {
+  requireOrganiser();
+  companies.insert(disclose(company), disclose(modulus));
+}
+
+export circuit removeCompany(company: Bytes<32>): [] {
+  requireOrganiser();
+  companies.remove(disclose(company));
+}
+
+// A reader's key can't be swapped, so nobody can slip in between a reader and
+// the reporters who already trust that name.
+export circuit addReader(name: Bytes<32>, reader: Reader): [] {
+  requireOrganiser();
+  const who = disclose(name);
+  assert(!readers.member(who), "There is already a reader with this name");
+  readers.insert(who, disclose(reader));
+}
+
+// ---- Reports -----------------------------------------------------------------
+
+export circuit report(company: Bytes<32>, reader: Bytes<32>, mayPublish: Boolean, letter: Opaque<"string">): Bytes<32> {
+  const sender = disclose(company);
+  const to = disclose(reader);
+  assert(companies.member(sender), "This company is not on the list");
+  assert(readers.member(to), "This reader is not on the list");
+
+  const secret = reporterSecret();
+  const mail = email();
+  const size = mail.size;
+  assert(size < 6, "There are six sizes");
+  // All six are worked out every time, so the proof is the same for each size.
+  const digest = size == 0 ? persistentHash<Vector<567, Uint<8>>>(slice<567>(mail.signed, 0))
+    : size == 1 ? persistentHash<Vector<631, Uint<8>>>(slice<631>(mail.signed, 0))
+    : size == 2 ? persistentHash<Vector<695, Uint<8>>>(slice<695>(mail.signed, 0))
+    : size == 3 ? persistentHash<Vector<759, Uint<8>>>(slice<759>(mail.signed, 0))
+    : size == 4 ? persistentHash<Vector<823, Uint<8>>>(slice<823>(mail.signed, 0))
+    : persistentHash<Vector<887, Uint<8>>>(mail.signed);
+  const length = size == 0 ? 567 : size == 1 ? 631 : size == 2 ? 695 : size == 3 ? 759 : size == 4 ? 823 : 887;
+  checkSubject(mail.signed, length, mail.subjectAt, mail.numberAt, secret);
+  checkSignature(companies.lookup(sender), mail.signature, digest);
+
+  const tag = disclose(reportTag(secret, to));
+  assert(!reports.member(tag), "You have already written to this reader. Add to that report instead");
+  reports.insert(tag, Report { company: sender, reader: to, mayPublish: disclose(mayPublish) });
+  messages.insertDefault(tag);
+  messages.lookup(tag).pushFront(Message { fromReader: false, letter: disclose(letter) });
+  return tag;
+}
+
+export circuit followUp(reader: Bytes<32>, letter: Opaque<"string">): [] {
+  const tag = disclose(reportTag(reporterSecret(), reader));
+  assert(reports.member(tag), "There is no report from you to this reader");
+  messages.lookup(tag).pushFront(Message { fromReader: false, letter: disclose(letter) });
+}
+
+circuit requireReader(tag: Bytes<32>): Report {
+  assert(reports.member(tag), "There is no such report");
+  const found = reports.lookup(tag);
+  assert(disclose(readerDoor(readerSecret()) == readers.lookup(found.reader).door), "This report is for another reader");
+  return found;
+}
+
+export circuit reply(report: Bytes<32>, letter: Opaque<"string">): [] {
+  const tag = disclose(report);
+  requireReader(tag);
+  messages.lookup(tag).pushFront(Message { fromReader: true, letter: disclose(letter) });
+}
+
+export circuit publish(report: Bytes<32>, key: Bytes<32>): [] {
+  const tag = disclose(report);
+  assert(requireReader(tag).mayPublish, "The reporter asked to keep this private");
+  assert(!published.member(tag), "This report is already public");
+  published.insert(tag, disclose(key));
+}

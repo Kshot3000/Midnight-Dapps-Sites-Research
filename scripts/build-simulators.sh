@@ -19,7 +19,7 @@ npm ci --prefix apps/keyholders
 npm run build --prefix apps/keyholders
 
 # These need the newer compiler that Midnight.js 6 works with.
-for app in same-price veil-vote-cardano; do
+for app in same-price veil-vote-cardano signed-nobody; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
   npm run build --prefix "apps/$app"
