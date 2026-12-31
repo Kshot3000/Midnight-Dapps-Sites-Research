@@ -1,0 +1,98 @@
+{
+  "network": "preview",
+  "date": "2026-12-31T23:16:23.219Z",
+  "address": "0e81d38901339b7c3f253872b550e29214339ff5f52ec883a8cb3b962aeac58f",
+  "steps": [
+    {
+      "step": "deployed",
+      "seconds": 24,
+      "tx": "7df9a7f2b80db91b436ee046cb6c3601ddc14e1e6c09d378ae40d2ad0721807e"
+    },
+    {
+      "step": "listed the email key of harborfoods.example",
+      "seconds": 23,
+      "tx": "f3509819d801d3d263d77d1b01f50ffdbc10110a3b6c3167f8c289c7224dadff"
+    },
+    {
+      "step": "listed the email key of northline-rail.example",
+      "seconds": 27,
+      "tx": "7abce573ea0ec9891abbc01f63046cf2f3a50e5d87af3bf78e437a0c5735766a"
+    },
+    {
+      "step": "listed The Evening Ledger",
+      "seconds": 24,
+      "tx": "920c6de15f8c820eba87762cf4521e57cc01def5e9cdde26d69167ef7ae13acf"
+    },
+    {
+      "step": "listed Food Safety Office",
+      "seconds": 24,
+      "tx": "795e7b636424b3621a0ecd9ad7d7ae737c98a94ac4d5cb0300b2866248e81a47"
+    },
+    {
+      "step": "listed Rail Workers Union",
+      "seconds": 24,
+      "tx": "e8f2e0f823be526022110ab068c6418cbb07ba78f97087437ca01d094b0dd357"
+    },
+    {
+      "step": "somebody else can't change the lists"
+    },
+    {
+      "step": "a customer's email from the company is refused"
+    },
+    {
+      "step": "an email changed after it was signed is refused"
+    },
+    {
+      "step": "somebody at harborfoods.example reported to The Evening Ledger",
+      "seconds": 80,
+      "tx": "3f695289e64788bb72f30e673cea276e0d2ffe221a516f8b9fe380cfc13953da"
+    },
+    {
+      "step": "somebody at harborfoods.example reported to Food Safety Office",
+      "seconds": 83,
+      "tx": "351d3e728e840ff03edba222d1402934cb4b4e4902bb985196eeaa8cd43d361e"
+    },
+    {
+      "step": "a second report from the same email to the same reader is refused"
+    },
+    {
+      "step": "somebody else at harborfoods.example reported to The Evening Ledger",
+      "seconds": 87,
+      "tx": "5149176d26c87fd7bc9d5648b4f07994876b910487883d366448444d88ff3ec2"
+    },
+    {
+      "step": "somebody at northline-rail.example reported to The Evening Ledger",
+      "seconds": 77,
+      "tx": "99fad298b76ee458e4294eef38362946b600b436dbc2430cc344a44a48bb681f"
+    },
+    {
+      "step": "The Evening Ledger answered",
+      "seconds": 24,
+      "tx": "2fad8e07e9e800f00d74e0e9c09436a093785c5493eaa4b6ebe3da7811df5889"
+    },
+    {
+      "step": "the first reporter wrote back",
+      "seconds": 22,
+      "tx": "401d8ec59809c3a71a579405388ad84128555ceb8fccbe9d97071e5691bd2c6e"
+    },
+    {
+      "step": "somebody without the secret can't add to a report"
+    },
+    {
+      "step": "a report kept private can't be published"
+    },
+    {
+      "step": "The Evening Ledger published the report from harborfoods.example",
+      "seconds": 23,
+      "tx": "a3bedf24ebe8f5b8e21964cbea8d0f827ecbe4e3df7aabed7e2f7dfe6d981472"
+    },
+    {
+      "step": "The Evening Ledger published the report from northline-rail.example",
+      "seconds": 24,
+      "tx": "af7f338c59aa64fc88fed56574dcf00af17cd95dc2a86bdf3cb17028066bbde0"
+    },
+    {
+      "step": "the chain shows four reports, two of them published, and no names"
+    }
+  ]
+}

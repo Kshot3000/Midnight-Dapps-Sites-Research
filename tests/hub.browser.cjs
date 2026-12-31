@@ -252,7 +252,7 @@ async function verify() {
     }
     await page.locator(".wallet details img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     assert.deepEqual(errors, []);
-    console.log("Desktop: 22 entries, keyboard skip link, combined filters, footer credits, and all tip addresses verified.");
+    console.log("Desktop: 23 entries, keyboard skip link, combined filters, footer credits, and all tip addresses verified.");
 
     const apps = await context.newPage();
     apps.on("pageerror", (error) => errors.push(error.message));

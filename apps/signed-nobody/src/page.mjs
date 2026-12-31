@@ -163,8 +163,10 @@ async function showNetwork() {
     const open = reports.filter(({ key }) => key);
     const day = new Date(run.date).toLocaleDateString("en-US", { dateStyle: "long" });
     $("net-status").textContent = `${reports.length} practice reports were sent with real proofs on ${day}. ${open.length} have been published. The rest stay sealed.`;
-    $("net-reports").replaceChildren(...await Promise.all(open.map(async ({ company, messages, key }) => el("article", {},
-      el("p", { text: (await openWith(messages[0].letter, key)).text }), el("p", { className: "stamp" }, "Sent from inside", el("br"), company)))));
+    // The contract can't check a reader's key, so a wrong one just opens nothing.
+    const opened = await Promise.allSettled(open.map(async ({ company, messages, key }) => el("article", {},
+      el("p", { text: (await openWith(messages[0].letter, key)).text }), el("p", { className: "stamp" }, "Sent from inside", el("br"), company))));
+    $("net-reports").replaceChildren(...opened.flatMap(({ value }) => value ?? []));
   } catch {
     $("net-status").textContent = "The test network can’t be reached right now. Try again later.";
   }

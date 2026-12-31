@@ -2,7 +2,7 @@
 
 Report something from inside a company, with proof that you work there, and without saying who you are.
 
-Most company mail servers sign the emails their people send (DKIM). You send yourself one email from work. The contract checks the company's signature on it inside a zero-knowledge proof, so the company doesn't have to take part, and nobody else sees the email.
+Many company mail servers sign the emails their people send (DKIM). You send yourself one email from work. The contract checks the company's signature on it inside a zero-knowledge proof, so the company doesn't have to take part, and nobody else sees the email.
 
 **It isn't ready for a real report.** Only made-up companies are listed, it hasn't been tried with a real company's email, and nobody outside has audited it.
 
@@ -43,6 +43,7 @@ No hash of the email is published because the company has copies of its own emai
 - That the writer still works there, or is an employee. Contractors and anybody else with an address count.
 - How many people reported. One person can send several emails and make several reports.
 - That the company didn't write it. It runs the mail server, so it can sign anything.
+- That nobody was tricked. An outsider could talk somebody at the company into sending an email with the outsider's number in the subject.
 - That it was a person, where a server passes on outsiders' emails with the subject unchanged and signs them. Some mailing lists and web forms do.
 
 One organiser keeps the list of companies' keys and readers. A dishonest one could list a false key or a false reader. Anyone can compare a real company's key with the one it publishes in DNS.
@@ -80,7 +81,15 @@ SIGNEDNOBODY_NETWORK=preview SIGNEDNOBODY_SEED_FILE=/path/to/seed.json node repo
 
 The seed file holds `{"seed": "<64 hex characters>"}`. Keep it, the secret and the email outside this repository. The private keys of the made-up companies were thrown away, so on the current test contract nobody can send new reports for them.
 
-RUN_SECTION
+## Run on a real node
+
+`live/run.mjs` deploys the contract and goes through every step with real proofs. On 2026-12-31 it ran on the public Preview testnet with contract `0e81d38901339b7c3f253872b550e29214339ff5f52ec883a8cb3b962aeac58f` ([record](live/last-run-preview.json)): four reports from people at two made-up companies, an answer, a second letter and two published reports, in 14 transactions. A report took 77 to 87 seconds on four processor cores, including the wait for the network. A customer's email, an edited email, a second report from the same email and people without the right secret were refused on the computer, before anything was sent. One test wallet paid for every step, so the run shows the contract working, not people being hidden from each other.
+
+```sh
+cd live && SIGNEDNOBODY_NETWORK=preview SIGNEDNOBODY_SEED_FILE=/path/to/seed.json node run.mjs
+```
+
+Without `SIGNEDNOBODY_NETWORK` it uses a private network on this computer. With 16 GB of memory, set `SIGNEDNOBODY_RESTART_PROOF_SERVER` to a command that restarts the proof server, so it doesn't run out.
 
 ## Support
 

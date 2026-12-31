@@ -34,8 +34,17 @@ export async function run(wallet) {
   let address;
   const save = () => writeFile(new URL(`./last-run-${environment.networkId}.json`, import.meta.url), `${JSON.stringify({ network: environment.networkId, date: new Date().toISOString(), address, steps }, null, 2)}\n`);
   const step = async (text, work) => {
-    const started = Date.now();
-    const result = await work();
+    let started = Date.now();
+    let result;
+    while (!result) {
+      try { result = await work(); } catch (error) {
+        if (!/could not balance dust/.test(`${error?.cause ?? ""}${error}`)) throw error;
+        // A new wallet starts without DUST, which pays the fees, and makes it over time.
+        console.log("Waiting for DUST.");
+        await new Promise((resolve) => setTimeout(resolve, 60_000));
+        started = Date.now();
+      }
+    }
     const seconds = Math.round((Date.now() - started) / 1000);
     steps.push({ step: text, seconds, tx: result?.public?.txHash ?? result?.deployTxData?.public.txHash });
     console.log(`✓ ${text} (${seconds} s)`);
