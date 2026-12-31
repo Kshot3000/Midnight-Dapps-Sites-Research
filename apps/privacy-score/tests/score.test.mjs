@@ -57,12 +57,13 @@ test("score floors at 0 and grades span A–F", () => {
 test("validation rejects malformed entries and unknown networks", () => {
   assert.throws(() => validateEntry(fixture({ network: "devnet" })), /entry\.network/);
   assert.throws(() => validateEntry(fixture({ shares: [{ item: "x" }] })), /shares item/);
+  assert.throws(() => validateEntry(fixture({ page: "https://example.com/" })), /entry\.page/);
   assert.throws(() => validateEntry(fixture({ proves: "yes" })), /entry\.proves/);
   assert.throws(() => scoreDirectory([fixture(), fixture()]), /duplicate entry id/);
 });
 
 test("directory covers the repo's own apps, each backed by a file that exists", () => {
-  assert.ok(DIRECTORY.length >= 14, `expected at least 14 entries, got ${DIRECTORY.length}`);
+  assert.ok(DIRECTORY.length >= 19, `expected at least 19 entries, got ${DIRECTORY.length}`);
   for (const entry of DIRECTORY) {
     validateEntry(entry);
     assert.ok(existsSync(join(repoRoot, entry.appPath)), `${entry.id}: appPath missing: ${entry.appPath}`);
@@ -109,6 +110,11 @@ test("a caveat that an app's own README states always costs points", () => {
     nightward: "70 C",
     payroll: "70 C",
     blackbox: "50 D",
+    "same-price": "80 B",
+    underpaid: "70 C",
+    "veil-vote-cardano": "65 C",
+    "renters-pass": "50 D",
+    "signed-nobody": "45 D",
   });
   const handsOff = (id) => DIRECTORY.find((entry) => entry.id === id).collectsOffChain.join(" ");
   assert.match(handsOff("proof-station"), /Docker/);
@@ -120,7 +126,15 @@ test("a caveat that an app's own README states always costs points", () => {
   assert.match(handsOff("nightward"), /records/);
   assert.match(handsOff("escrow"), /arbiter/);
   assert.match(handsOff("blackbox"), /administrator.*investigator/);
+  assert.match(handsOff("underpaid"), /remote server/);
+  assert.match(handsOff("veil-vote-cardano"), /two of the three keepers/);
+  assert.match(handsOff("renters-pass"), /payroll and screening companies.*landlord/);
+  assert.match(handsOff("signed-nobody"), /mail server.*reader/);
   const sensitive = (id) => DIRECTORY.find((entry) => entry.id === id).shares.filter((share) => share.sensitive).map((share) => share.item).join(" ");
   assert.match(sensitive("veil-vote"), /opened ballot/);
   assert.match(sensitive("blackbox"), /can be guessed/);
+  assert.match(sensitive("same-price"), /the shop can work out/);
+  assert.match(sensitive("renters-pass"), /share of the rent/);
+  assert.match(sensitive("signed-nobody"), /hidden only among.*first letter/);
+  assert.match(sensitive("veil-vote-cardano"), /stake address/);
 });

@@ -8,6 +8,7 @@
 import { DIRECTORY } from "./src/directory.mjs";
 import { provesHeading, scoreDirectory } from "./src/score.mjs";
 
+const REPO = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research";
 const scored = scoreDirectory(DIRECTORY);
 const filter = document.querySelector("#network-filter");
 const cardsBox = document.querySelector("#directory-cards");
@@ -18,6 +19,13 @@ function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function link(className, href, text, appName) {
+  const node = el("a", className, text);
+  node.href = href;
+  node.setAttribute("aria-label", `${text}: ${appName}`);
   return node;
 }
 
@@ -50,12 +58,17 @@ function renderCard({ entry, result }) {
   card.append(listSection("Keeps private", entry.keepsPrivate, "Nothing declared private."));
   card.append(listSection("Hands off-chain", entry.collectsOffChain, "Nothing handed to a server or operator off-chain."));
 
-  const findings = el("div", "card-section");
-  findings.append(el("h4", null, "Why this score"));
+  const findings = el("details", "card-section");
+  findings.append(el("summary", null, "Why this score"));
   const findingList = el("ul");
   for (const text of result.findings) findingList.append(el("li", null, text));
   findings.append(findingList);
   card.append(findings);
+
+  const links = el("div", "card-links");
+  if (entry.page) links.append(link("button", entry.page, "Open the app", entry.name));
+  links.append(link(null, `${REPO}/blob/main/${entry.evidence}`, "Read what this is based on", entry.name));
+  card.append(links);
 
   card.append(el("p", "evidence-line", `Self-assessed from ${entry.evidence} · App: ${entry.appPath}`));
   return card;

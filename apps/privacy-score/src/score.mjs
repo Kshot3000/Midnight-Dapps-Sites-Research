@@ -49,6 +49,9 @@ export function validateEntry(entry) {
   if (!NETWORKS.includes(entry.network)) {
     throw new TypeError(`entry.network must be one of: ${NETWORKS.join(", ")}`);
   }
+  if (entry.page !== undefined && !/^https:\/\/midnight\.kshot\.tech\/[a-z\/-]+\/$/.test(entry.page)) {
+    throw new TypeError("entry.page must be an address on the hub");
+  }
   if (!Array.isArray(entry.shares)) throw new TypeError("entry.shares must be an array");
   for (const share of entry.shares) {
     if (share === null || typeof share !== "object" || typeof share.item !== "string" || share.item.length === 0 || typeof share.sensitive !== "boolean") {

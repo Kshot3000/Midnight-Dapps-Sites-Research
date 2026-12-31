@@ -39,8 +39,8 @@ test("the UI wires the real dataset and scorer and renders with textContent only
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/directory-ui\.js\?v=3"/);
-  assert.match(html, /href="\.\/directory\.css\?v=3"/);
+  assert.match(html, /src="\.\/directory-ui\.js\?v=4"/);
+  assert.match(html, /href="\.\/directory\.css\?v=4"/);
 });
 
 test("the scored directory the page renders is sorted best-first and covers every entry", () => {
@@ -77,6 +77,28 @@ test("a contract app's label follows whether its current version ran on Preview"
   }
   assert.match(await read("../../veil-vote/README.md"), /Nothing is deployed/);
   assert.equal(labels["veil-vote"], "local simulator");
+});
+
+test("an app rated on its testnet run has a record of that run in the repo", async () => {
+  for (const id of ["same-price", "renters-pass", "signed-nobody", "underpaid", "veil-vote-cardano"]) {
+    const { network, address } = JSON.parse(await read(`../../${id}/live/last-run-preview.json`));
+    assert.equal(network, "preview", id);
+    assert.ok((await read(`../../${id}/README.md`)).includes(address), id);
+    assert.equal(DIRECTORY.find((entry) => entry.id === id).network, "Preview testnet", id);
+  }
+});
+
+test("every link to an app goes to a page that the hub publishes", async () => {
+  const build = await read("../../../scripts/build-idea-pages.mjs");
+  const hub = await read("../../../sites/hub/index.html");
+  for (const { id, page } of DIRECTORY.filter((entry) => entry.page)) {
+    const path = page.replace("https://midnight.kshot.tech/", "");
+    const idea = path.match(/^ideas\/([a-z-]+)\/simulator\/$/)?.[1];
+    const published = idea
+      ? new RegExp(`^  "?${idea}"?: "${id}",$`, "m").test(build)
+      : hub.includes(`href="./${path}"`);
+    assert.ok(published, `${id}: ${page}`);
+  }
 });
 
 test("a simulator's card never says that it proves something today", () => {
