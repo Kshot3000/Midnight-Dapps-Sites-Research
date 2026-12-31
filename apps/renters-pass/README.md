@@ -57,7 +57,21 @@ npm test
 npm run build && npm run test:browser
 ```
 
-TESTNET
+## Run on a real node
+
+`live/run.mjs` posts two homes and plays everyone in them with real proofs: a renter with two jobs and an old eviction, a second renter who changes their mind, and three roommates. On 2026-12-31 it ran on Midnight's public Preview testnet in 15 transactions, with contract `0d279b6eef2ccf058541374f7d0d57b35405c327450466a4b1fe0a41d4b0a1dd` ([record](live/last-run-preview.json)). Too little pay, a recent eviction, a changed payslip, applying twice and introducing yourself before an invitation were all refused on the computer, before anything was sent.
+
+PAGE
+
+It needs a proof server for the wallet's fees. The app's own proofs are made in the script.
+
+```sh
+docker run -d --network host midnightntwrk/proof-server:9.0.2
+cd live && npm ci
+RENTERSPASS_NETWORK=preview RENTERSPASS_SEED_FILE=/path/to/seed.json node run.mjs
+```
+
+The seed file holds `{"seed": "<64 hex characters>"}` for a wallet with test NIGHT. Keep it outside this repository. The first sync took 25 minutes. Without `RENTERSPASS_NETWORK` it uses a private network on this computer.
 
 ## Support
 

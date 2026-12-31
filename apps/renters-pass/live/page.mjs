@@ -5,8 +5,10 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { fileURLToPath } from "node:url";
+import { patient } from "./patient.mjs";
 
-export async function run({ api }) {
+export async function run({ api: wallet }) {
+  const api = patient(wallet);
   const root = fileURLToPath(new URL("..", import.meta.url));
   const server = await preview({ root, preview: { host: "127.0.0.1", port: 0 } });
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, ...(process.env.HTTPS_PROXY && { proxy: { server: process.env.HTTPS_PROXY, bypass: "127.0.0.1" } }) });

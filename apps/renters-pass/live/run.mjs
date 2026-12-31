@@ -11,12 +11,14 @@ import { makeRenter, stateOf } from "../src/practice.mjs";
 import { PRACTICE_COMPANIES } from "../src/records.mjs";
 import { CIRCUITS, call, deploy } from "../src/testnet.mjs";
 import { environment, openWallet } from "./network.mjs";
+import { patient } from "./patient.mjs";
 import { keys, openProver } from "./prover.mjs";
 
 const network = environment.networkId;
 const yearsAgo = (years) => { const day = new Date(); day.setUTCFullYear(day.getUTCFullYear() - years); return day.toISOString().slice(0, 10); };
 
-export async function run({ api }) {
+export async function run({ api: wallet }) {
+  const api = patient(wallet);
   const prover = openProver();
   const steps = [];
   let address;
