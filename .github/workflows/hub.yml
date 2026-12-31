@@ -27,6 +27,7 @@ on:
       - 'apps/upgrade-check/**'
       - 'apps/keyholders/**'
       - 'apps/same-price/**'
+      - 'apps/veil-vote-cardano/**'
       - 'tests/**'
       - 'package.json'
       - 'scripts/**'

@@ -1,0 +1,7 @@
+node_modules/
+managed/
+dist/
+*.tmp.mjs
+midnight-level-db/
+.states/
+logs/

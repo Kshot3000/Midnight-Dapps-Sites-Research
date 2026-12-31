@@ -1,0 +1,46 @@
+name: VeilVote for Cardano checks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/veil-vote-cardano/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/veil-vote-cardano.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/veil-vote-cardano/**'
+      - 'scripts/setup-compact-ci.sh'
+      - '.github/workflows/veil-vote-cardano.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/veil-vote-cardano
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: bash ../../scripts/setup-compact-ci.sh 0.37.0
+      - run: npm ci
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
+      - run: $COMPACTC_037 contract/veil-vote-cardano.compact managed/veil-vote-cardano
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          VEILVOTE_SCREENSHOTS: ${{ runner.temp }}/veil-vote-cardano-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: veil-vote-cardano-previews
+          path: ${{ runner.temp }}/veil-vote-cardano-previews
+          if-no-files-found: error
