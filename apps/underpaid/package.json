@@ -1,0 +1,36 @@
+{
+  "name": "underpaid",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Coworkers find out if they are underpaid without anyone seeing a salary.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "compile": "compactc contract/underpaid.compact managed/underpaid",
+    "compile:quick": "compactc --skip-zk contract/underpaid.compact managed/underpaid",
+    "share-card": "node scripts/make-share-card.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node --test tests/page.browser.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/libre-franklin": "^5.2.8",
+    "@fontsource/courier-prime": "^5.2.8",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/midnight-js-contracts": "6.0.0",
+    "@midnightntwrk/midnight-js-dapp-connector-proof-provider": "6.0.0",
+    "@midnightntwrk/midnight-js-fetch-zk-config-provider": "6.0.0",
+    "@midnightntwrk/midnight-js-indexer-public-data-provider": "6.0.0",
+    "@midnightntwrk/midnight-js-protocol": "6.0.0",
+    "@midnightntwrk/midnight-js-utils": "6.0.0",
+    "@noble/curves": "2.5.2"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "vite": "8.4.0",
+    "vite-plugin-wasm": "3.6.0"
+  }
+}
