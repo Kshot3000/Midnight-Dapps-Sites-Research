@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143325">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network wss://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Compare pay with your coworkers. Everyone sees the average, and nobody sees your salary.">
+  <title>Underpaid · Midnight Dapps</title>
+  <link rel="canonical" href="https://midnight.kshot.tech/tools/underpaid/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://midnight.kshot.tech/tools/underpaid/">
+  <meta property="og:site_name" content="Midnight Dapps">
+  <meta property="og:title" content="Are you underpaid? Find out together.">
+  <meta property="og:description" content="Compare pay with your coworkers. Everyone sees the average, and nobody sees your salary. On Midnight’s testnet.">
+  <meta property="og:image" content="https://midnight.kshot.tech/tools/underpaid/share-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Are you underpaid? Six sealed pay envelopes, one of them yours.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23143325'/%3E%3Cpath d='M5 9h22v15H5z' fill='%23e9bd72'/%3E%3Cpath d='M5 9l11 9 11-9' fill='none' stroke='%23143325' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/page.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="./"><svg viewBox="4 8 24 17" aria-hidden="true"><path d="M5 9h22v15H5z" fill="#e9bd72"/><path d="M5 9l11 9 11-9" fill="none" stroke="#143325" stroke-width="2.2" stroke-linejoin="round"/></svg>Underpaid</a>
+    <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/underpaid">Source</a></nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" id="hero" aria-labelledby="title">
+      <div class="words">
+        <h1 id="title">Are you underpaid?</h1>
+        <p class="lead">Ask your coworkers, without telling them your salary. Everyone adds their pay in a sealed envelope, and only the average ever comes out.</p>
+        <p class="buttons"><a class="button primary" href="#room">Try it with made-up coworkers</a><a class="button" href="#real">Start a real group</a></p>
+      </div>
+      <div class="pile" aria-hidden="true"><i class="envelope"></i><i class="envelope"></i><i class="envelope"></i><i class="envelope"></i><i class="envelope"></i><i class="envelope you"><b>You</b></i></div>
+    </section>
+
+    <section class="room" id="room" aria-labelledby="room-title" tabindex="-1">
+      <div class="wrap">
+        <h2 id="room-title"></h2>
+        <p class="lead" id="room-note"></p>
+        <div class="desk" id="desk">
+          <div class="panel" id="panel">
+            <div id="step"></div>
+            <p class="outcome" id="outcome" role="status"></p>
+            <div class="buttons" id="wallets"></div>
+          </div>
+          <div class="table">
+            <h3 id="seats-title"></h3>
+            <ul class="envelopes" id="envelopes"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="answer" id="answer" aria-labelledby="answer-title" tabindex="-1" hidden>
+      <div class="wrap">
+        <h2 id="answer-title"></h2>
+        <p class="lead" id="answer-note"></p>
+        <div class="bars" id="bars"></div>
+        <h3 id="speak-title">Speak up together</h3>
+        <p class="note">Prove you’re paid less than average without saying who you are. It gives the group a number nobody can dismiss as a rumour.</p>
+        <ul class="claims" id="claims"></ul>
+        <p class="outcome" id="speak-outcome" role="status"></p>
+        <button type="button" class="link" id="again" hidden>Start the practice again</button>
+      </div>
+    </section>
+
+    <section class="wrap real" id="real" aria-labelledby="real-title" tabindex="-1">
+      <h2 id="real-title">Start a real group</h2>
+      <p class="lead">For three or more people who do the same job. Each of you needs a Midnight wallet, such as Lace or 1AM, set to the Preview testnet with free test tokens.</p>
+      <form id="open-form" novalidate>
+        <div class="field"><label for="open-low">Lowest yearly pay to accept</label><input id="open-low" inputmode="numeric" autocomplete="off" value="20,000"></div>
+        <div class="field"><label for="open-high">Highest yearly pay to accept</label><input id="open-high" inputmode="numeric" autocomplete="off" value="300,000"></div>
+        <div class="field"><label for="open-money">Currency</label><select id="open-money"></select></div>
+        <button class="button primary" id="open-button" disabled>Start the group</button>
+      </form>
+      <p class="note">The limits are public. They stop a typing mistake or a joke from spoiling the average, so keep them wide.</p>
+      <p class="outcome" id="open-outcome" role="status"></p>
+      <div class="buttons" id="open-wallets"></div>
+    </section>
+
+    <section class="wrap" aria-labelledby="see-title">
+      <h2 id="see-title">Who sees what</h2>
+      <div class="sees">
+        <div class="public"><h3>Everyone can see</h3><ul><li>How many people are in the group</li><li>The lowest and highest pay it accepts</li><li>Who has added their pay, by envelope name</li><li>The average, once everyone is in</li><li>How many people spoke up, and how far under the average they are</li></ul></div>
+        <div class="private"><h3>Only you know</h3><ul><li>Your pay</li><li>Which envelope is yours, unless you say so</li><li>That it was you who spoke up</li></ul></div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="how-title">
+      <h2 id="how-title">Why nobody can peek</h2>
+      <p class="lead">There is no organiser, server or key that can open one person’s pay.</p>
+      <ol class="how">
+        <li><h3>Your pay gets a lock made from everyone else’s</h3><p>When you add your pay, your device mixes it with a number worked out from all the other envelopes. On its own, it means nothing.</p></li>
+        <li><h3>Together, the locks cancel out</h3><p>When the last person adds theirs, every lock is undone by the others. What’s left is the sum of all the pay, and nothing else.</p></li>
+        <li><h3>The contract checks the maths</h3><p>Midnight checks a proof that you added the pay you sealed at the start, within the limits. It never sees the number, and you can’t change it after seeing other people’s.</p></li>
+      </ol>
+    </section>
+
+    <section class="net" id="testnet" aria-labelledby="net-title">
+      <div class="wrap">
+        <h2 id="net-title">Live on Midnight’s test network</h2>
+        <p class="lead" id="net-status" role="status">Reading the contract…</p>
+        <ul class="claims" id="net-claims"></ul>
+        <p class="note" id="net-address" hidden></p>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="limits-title">
+      <h2 id="limits-title">What it can’t do</h2>
+      <ul class="limits">
+        <li><h3>Check that people are honest</h3><p>Nobody can prove their salary here. Someone who types a wrong number makes the average wrong.</p></li>
+        <li><h3>Protect you from everyone at once</h3><p>If every other person in the group shares their pay, they can work yours out. That is true of any average, so bigger groups are safer.</p></li>
+        <li><h3>Finish without someone</h3><p>If one person never adds their pay, nobody gets an average. You would start a new group without them.</p></li>
+        <li><h3>Hide your pay from your wallet</h3><p>In a real group your wallet makes the proofs. Some wallets use their own server for that, and it would see your pay. Set yours to make proofs on your own computer if it can.</p></li>
+        <li><h3>Hide a small change</h3><p>Don’t repeat a finished group with one person more or fewer. The two averages together would give that person’s pay away.</p></li>
+        <li><h3>Hold up as evidence</h3><p>It has had no outside security audit and runs on a test network only.</p></li>
+        <li><h3>Tell you your rights</h3><p>In the US, many employees have a legal right to talk about pay with coworkers. The <a href="https://www.nlrb.gov/about-nlrb/rights-we-protect/your-rights/your-rights-to-discuss-wages">National Labor Relations Board explains it</a>. Other countries differ.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer id="support">
+    <div class="wrap">
+      <h2>Support this work</h2>
+      <p>If Underpaid is useful to you, tips are welcome.</p>
+      <details><summary>Show tip addresses</summary>
+      <dl class="tips">
+        <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
+        <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
+        <div><dt>USDC (Base)</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
+      </dl>
+      </details>
+      <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+  <p id="copied" class="visually-hidden" role="status"></p>
+</body>
+</html>

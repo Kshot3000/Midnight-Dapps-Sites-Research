@@ -24,3 +24,9 @@ for app in same-price veil-vote-cardano; do
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
   npm run build --prefix "apps/$app"
 done
+
+# This page also proves for real, through the visitor's wallet, so it ships the
+# circuits' proving files and needs the full compile.
+npm ci --prefix apps/underpaid
+"${COMPACTC_037:-compactc}" apps/underpaid/contract/underpaid.compact apps/underpaid/managed/underpaid
+npm run build --prefix apps/underpaid

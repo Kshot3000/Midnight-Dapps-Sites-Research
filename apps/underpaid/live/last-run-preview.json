@@ -1,0 +1,118 @@
+{
+  "network": "preview",
+  "date": "2026-12-31T22:56:54.705Z",
+  "address": "aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660",
+  "group": "34f45f6001c28c5a9f3a23843df46a20ffa3b618d7ce927d432be8215822ac8b",
+  "circuits": {
+    "addPay": "d3329370a86d010d333f064dba3511e8fd38a9e167bd505d2c14768f4367b612",
+    "closeSeats": "67e4c80f3d09199a96848d504fcf04e947ce31e1411e87339cb652661cf05d35",
+    "join": "15a54348cb3b413eb95783def9fd9d5bcd494a4e02a367ba779b689cc38df168",
+    "openGroup": "d69c0c8464207a392e9e663bba81334d1b3ecdd89b6dc3f0b047cd8a86707c45",
+    "openTotal": "ce034d0071ff7ff5e59faf755c40a2cd63683581cf8fca81debe635695359905",
+    "speakUp": "ac49314ebcd56a2f24e088c4c145172702f3b261a1685a5dc85e508d4834e906"
+  },
+  "steps": [
+    {
+      "step": "deployed",
+      "seconds": 20,
+      "tx": "d355c1bd511c4db13e641670d242a6d3537f0546bb83cde974daab07d2bf28a2"
+    },
+    {
+      "step": "gave up control, so nobody can change the contract's rules",
+      "seconds": 23
+    },
+    {
+      "step": "group opened",
+      "seconds": 24,
+      "tx": "75d1f490794241a067f7f2af7f6cdbf8450730a965c31b857befe9b9389fc901"
+    },
+    {
+      "step": "someone without the invite is refused"
+    },
+    {
+      "step": "person 1 joined",
+      "seconds": 21,
+      "tx": "cb673a15e9f55b46b70876c3537b1b1a73088db3de3a0a7483205b03587f5cdc"
+    },
+    {
+      "step": "person 2 joined",
+      "seconds": 24,
+      "tx": "bea5c97296f40441d9515bffb3cb565a54d254ffff6457506a4c0222fcda1658"
+    },
+    {
+      "step": "person 3 joined",
+      "seconds": 24,
+      "tx": "17b2a4922f1587284f6dd8bf4374e85daeb73a92ac45d0cbf5bf8cb7d1d46754"
+    },
+    {
+      "step": "person 4 joined",
+      "seconds": 24,
+      "tx": "b2aaa98c25ec91c6cee3d58ecbfcf967a5ea04a03bf6c3f50c9d6639c0ca8f63"
+    },
+    {
+      "step": "person 5 joined",
+      "seconds": 24,
+      "tx": "7ac62ca9e7569686e77785970cda5e9f5a895d3a017dfad351c7851a03254fd2"
+    },
+    {
+      "step": "only the opener can close the list"
+    },
+    {
+      "step": "list closed",
+      "seconds": 24,
+      "tx": "3bbe12c526fc8351751819ac22202ba8c3788782023aa0e06d9d7ba3b52a6243"
+    },
+    {
+      "step": "person 1 added their pay, locked",
+      "seconds": 24,
+      "tx": "d54990f792cb3d7937fb04a0b180a1f749a11074bddd73ac01811292ba9a0e29"
+    },
+    {
+      "step": "person 2 added their pay, locked",
+      "seconds": 24,
+      "tx": "63dbcc43040909bf158c907620b777f4e0c359a25a11d892775531af3975694f"
+    },
+    {
+      "step": "person 3 added their pay, locked",
+      "seconds": 24,
+      "tx": "e67e9bcf050bd27ed24d0686dfab33d917bd9bf33389db85221b5db348183cc2"
+    },
+    {
+      "step": "person 4 added their pay, locked",
+      "seconds": 24,
+      "tx": "25e2a60085d056d43c652fbd27b3d1ac5779a6a38875cd99e490d61d88fcd492"
+    },
+    {
+      "step": "with one person missing, there is no average to read"
+    },
+    {
+      "step": "person 5 added their pay, locked",
+      "seconds": 24,
+      "tx": "2782b626ef765ed0aceafb22cc814236341edb06374f8c5dd058ffde5af546fc"
+    },
+    {
+      "step": "total opened",
+      "seconds": 24,
+      "tx": "6dab37248a6796e3371e470f7575b59e5296e429eeb3ed88e98753b8e1bff257"
+    },
+    {
+      "step": "one person proved they are paid at least 10% under the average",
+      "seconds": 24,
+      "tx": "e2a8a8ef181b07c628a938852dfc60ab956f5556cbb395253e714901ea45a441"
+    },
+    {
+      "step": "one person proved they are paid at least 10% under the average",
+      "seconds": 24,
+      "tx": "18f6fe763c41eb75a42921457ad5c576a90bdbdf06e70d159c22f175867bcccb"
+    },
+    {
+      "step": "nobody can speak up twice"
+    },
+    {
+      "step": "someone paid above the average can't speak up"
+    },
+    {
+      "step": "the chain shows 5 people, an average of 68,940 and 2 who are paid at least 10% under it"
+    }
+  ]
+}
