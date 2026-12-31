@@ -6,6 +6,9 @@
 // our reading of their marketing. Every claim below was read from the
 // cited file; where a README states a caveat, the caveat is scored, not
 // hidden.
+//
+// `page` is where the app opens on the hub. Leave it out for an app that
+// has no page there.
 
 export const DIRECTORY = [
   {
@@ -13,6 +16,7 @@ export const DIRECTORY = [
     name: "DUST Planner Pro",
     appPath: "apps/dust-planner",
     evidence: "apps/dust-planner/README.md",
+    page: "https://midnight.kshot.tech/ideas/dust-planner/planner/",
     network: "Preview testnet",
     summary:
       "Planner for modelled DUST generation and fee capacity, with a check of whether the NIGHT at a public address is registered. Not a wallet: it requests no keys and submits no transactions.",
@@ -39,6 +43,7 @@ export const DIRECTORY = [
     name: "NightPass",
     appPath: "apps/nightpass",
     evidence: "apps/nightpass/README.md",
+    page: "https://midnight.kshot.tech/ideas/nightpass/simulator/",
     network: "local simulator",
     summary:
       "Reusable credential passport (the NightAttest protocol): an issuer registers an opaque commitment; the holder answers a site's fresh challenge, and the answer counts only for that site. The browser version is a simulator: no wallet, no network, no proof generation. An earlier version of the contract completed a run on Preview (testnet) on 2026-11-29; the current one has not been deployed.",
@@ -85,6 +90,7 @@ export const DIRECTORY = [
     name: "Silent Gavel",
     appPath: "apps/silent-gavel",
     evidence: "apps/silent-gavel/README.md",
+    page: "https://midnight.kshot.tech/ideas/silent-gavel/simulator/",
     network: "local simulator",
     summary:
       "Sealed-bid auction: the browser version is a simulator (no proofs, no wallet, no assets moved), and an earlier version of the contract completed a verified live run on Preview (testnet) on 2026-11-29. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
@@ -114,6 +120,7 @@ export const DIRECTORY = [
     name: "Eligibility Check",
     appPath: "apps/eligibility",
     evidence: "apps/eligibility/README.md",
+    page: "https://midnight.kshot.tech/ideas/eligibility-widget/simulator/",
     network: "local simulator",
     summary:
       "Answers a site's question, such as \"is this visitor at least 21?\", without giving the site the number behind it. An issuer attests the number once. The current contract runs only in a simulator; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a site that keeps asking with different minimums can narrow the number down, and an answer does not show who gave it.",
@@ -130,6 +137,7 @@ export const DIRECTORY = [
     name: "Private Payroll Proof",
     appPath: "apps/payroll",
     evidence: "apps/payroll/README.md",
+    page: "https://midnight.kshot.tech/ideas/private-payroll/simulator/",
     network: "local simulator",
     summary:
       "Shows a lender or landlord that pay or time in a job meets a minimum, without the exact figure. The current contract runs only in a simulator; an earlier version ran on Preview (testnet) on 2026-11-30. Caveats from its README: a verifier that keeps asking with different minimums can narrow the salary down, and an answer does not show who gave it.",
@@ -147,6 +155,7 @@ export const DIRECTORY = [
     name: "NightWard",
     appPath: "apps/nightward",
     evidence: "apps/nightward/README.md",
+    page: "https://midnight.kshot.tech/ideas/nightward/simulator/",
     network: "local simulator",
     summary:
       "Shows a data buyer or auditor that a donor's consent covers the use they asked about. The current contract runs only in a simulator with invented donors; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a consent proof is not legal compliance, and revoking consent cannot take back a copy that was already delivered.",
@@ -164,6 +173,7 @@ export const DIRECTORY = [
     name: "Savings Circle",
     appPath: "apps/rosca",
     evidence: "apps/rosca/README.md",
+    page: "https://midnight.kshot.tech/ideas/rotating-savings/simulator/",
     network: "local simulator",
     summary:
       "A rotating savings circle (ROSCA): members pay in every round and one of them takes the pot. The current contract runs only in a simulator and moves no money; an earlier version, which showed who paid, ran on Preview (testnet) on 2026-11-30. Caveat from its README: with at most eight members the crowd to hide in is small, and a late payment followed by a draw entry makes the payer easy to guess.",
@@ -181,6 +191,7 @@ export const DIRECTORY = [
     name: "VeilVote",
     appPath: "apps/veil-vote",
     evidence: "apps/veil-vote/README.md",
+    page: "https://midnight.kshot.tech/ideas/veilvote/simulator/",
     network: "local simulator",
     summary:
       "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own or give a helper a code that opens it, which also shows the helper their vote. It runs only in a simulator and has never been deployed. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
@@ -198,6 +209,7 @@ export const DIRECTORY = [
     name: "Freelance Escrow",
     appPath: "apps/escrow",
     evidence: "apps/escrow/README.md",
+    page: "https://midnight.kshot.tech/ideas/freelance-escrow/simulator/",
     network: "local simulator",
     summary:
       "Freelance job agreement that ends released, refunded or split by agreement, only ever one. It moves no tokens. The current contract, where a dispute can no longer freeze the job and either side can end one by giving in or agreeing a split, has run only in the simulator; an earlier version completed a verified run on Preview (testnet) on 2026-11-29 covering funding, delivery and release. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
@@ -214,6 +226,7 @@ export const DIRECTORY = [
     name: "BlackBox",
     appPath: "apps/blackbox",
     evidence: "apps/blackbox/README.md",
+    page: "https://midnight.kshot.tech/blackbox/",
     network: "Preview testnet",
     summary:
       "Lets verified insiders report misconduct, and unlocks an incident once enough of them back it up. The page is a simulation, and the contract completed a verified run on Preview (testnet) on 2026-11-29 in which one program held every secret. Caveats from its README: a reporter is hidden only among the enrolled insiders, and timing, writing style and network traces can still give them away.",
@@ -228,5 +241,101 @@ export const DIRECTORY = [
       "who is enrolled — the organization's administrator knows which entry belongs to which person",
       "the encrypted evidence — an investigator who gets its key early can open it before enough insiders report",
     ],
+  },
+  {
+    id: "same-price",
+    name: "SamePrice",
+    appPath: "apps/same-price",
+    evidence: "apps/same-price/README.md",
+    page: "https://midnight.kshot.tech/tools/same-price/",
+    network: "Preview testnet",
+    summary:
+      "Compares what people really paid for the same thing, using receipts that the shop's email server signed. The page is a practice version that sends nothing; the contract completed a run on Preview (testnet) on 2026-12-27 with made-up shops. Caveats from its README: real shops' emails don't fit the proof yet, and with only a few people, timing can hint at who answered.",
+    shares: [
+      { item: "the shop and a fingerprint of the signed email — the shop can work out from it that your receipt was added", sensitive: true },
+      { item: "each comparison's shop, item, month and price ranges, and how many people are in each range", sensitive: false },
+      { item: "each claim, how many people back it, and a one-time tag for every answer", sensitive: false },
+    ],
+    proves: ["the shop's email server signed the receipt", "a receipt already added falls in a price range, or is over a claim's limit, without showing which receipt"],
+    keepsPrivate: ["the exact price, receipt number and name on the receipt", "which receipt an answer came from"],
+    collectsOffChain: [],
+  },
+  {
+    id: "renters-pass",
+    name: "Renter's Pass",
+    appPath: "apps/renters-pass",
+    evidence: "apps/renters-pass/README.md",
+    page: "https://midnight.kshot.tech/tools/renters-pass/",
+    network: "Preview testnet",
+    summary:
+      "Shows a landlord that a household earns enough and has no recent eviction, before they learn a name. Proofs are made in the browser, and it completed a run on Preview (testnet) on 2026-12-31 with made-up records. Caveats from its README: no real payroll or screening company signs records for it, and a landlord who accepts only one payroll company would learn who pays you.",
+    shares: [
+      { item: "each person's share of the rent — it shows that they earn at least the required multiple of it", sensitive: true },
+      { item: "the rent, the landlord's rules and a fingerprint of the advert", sensitive: false },
+      { item: "each application's household number, whether that household was invited, and the locked introduction", sensitive: false },
+    ],
+    proves: ["signed records show enough income for this person's share and no recent eviction", "the name sent after an invitation is the one on those records"],
+    keepsPrivate: ["exact pay, employer and birthday", "any older eviction", "that two applications to different homes came from the same person"],
+    collectsOffChain: [
+      "your pay and eviction history — the payroll and screening companies that sign the records know them",
+      "your name and a phone number or email — the landlord reads them if you introduce yourself after an invitation",
+    ],
+  },
+  {
+    id: "signed-nobody",
+    name: "Signed, Nobody",
+    appPath: "apps/signed-nobody",
+    evidence: "apps/signed-nobody/README.md",
+    page: "https://midnight.kshot.tech/tools/signed-nobody/",
+    network: "Preview testnet",
+    summary:
+      "Reports something from inside a company, with proof that the writer can send email from it and without saying who they are. The page is a practice version that sends nothing; the contract completed a run on Preview (testnet) on 2026-12-31 with made-up companies. It isn't ready for a real report. Caveats from its README: a small company, a detail only a few people know, or sending from work can still give the writer away.",
+    shares: [
+      { item: "the company whose email the writer used — they are hidden only among people who can send email from there", sensitive: true },
+      { item: "the first letter, if the writer allowed that and the reader publishes it", sensitive: true },
+      { item: "the chosen reader, the sealed letters, and which of the two sent each one", sensitive: false },
+    ],
+    proves: ["the company's mail server signed an email carrying a number made from the writer's secret, without showing the email"],
+    keepsPrivate: ["the writer's name and address", "the email, its number and date, and any hash of it"],
+    collectsOffChain: [
+      "the email you send yourself — your company's mail server keeps it and its subject, and can look for it",
+      "what the letters say — the reader you chose opens them",
+    ],
+  },
+  {
+    id: "underpaid",
+    name: "Underpaid",
+    appPath: "apps/underpaid",
+    evidence: "apps/underpaid/README.md",
+    page: "https://midnight.kshot.tech/tools/underpaid/",
+    network: "Preview testnet",
+    summary:
+      "Coworkers find their average pay without showing each other a salary. The practice group sends nothing, and real groups run on Preview (testnet), where it completed a run on 2026-12-31. Caveats from its README: nobody checks that the numbers are true, and if everyone else in a group shares their pay, they can work yours out.",
+    shares: [
+      { item: "that a group exists, its limits on pay, how many people joined and which sealed envelopes have added their pay", sensitive: false },
+      { item: "the group's total and average, once everyone has added their pay", sensitive: false },
+      { item: "how many people said they are paid under the average, and by at least how much", sensitive: false },
+    ],
+    proves: ["the pay added is the pay that was sealed, and is within the group's limits", "someone in the group is paid at least that far under the average, without showing who"],
+    keepsPrivate: ["which envelope is yours, unless you say so", "that it was you who spoke up"],
+    collectsOffChain: ["your pay — your wallet makes the proofs, and one that proves on a remote server shows the number to that server"],
+  },
+  {
+    id: "veil-vote-cardano",
+    name: "VeilVote for Cardano",
+    appPath: "apps/veil-vote-cardano",
+    evidence: "apps/veil-vote-cardano/README.md",
+    page: "https://midnight.kshot.tech/tools/veil-vote-cardano/",
+    network: "Preview testnet",
+    summary:
+      "A secret ballot that counts ADA, with a Cardano wallet as the sign-in. The page is a practice version that sends nothing; the contract completed a whole vote on Preview (testnet) on 2026-12-31. Caveats from its README: a voter can prove how they voted, so votes can be sold, and whoever deploys the contract could change its rules.",
+    shares: [
+      { item: "the stake address of everyone who signs in, and its ADA", sensitive: true },
+      { item: "each encrypted ballot and its one-time marker", sensitive: false },
+      { item: "the question, the list of who may vote (as one fingerprint) and the three totals", sensitive: false },
+    ],
+    proves: ["a ballot comes from someone who signed in and has not voted before, and counts exactly their ADA, without showing whose it is", "the published totals match the encrypted ballots"],
+    keepsPrivate: ["your ticket's secret", "which ballot is yours"],
+    collectsOffChain: ["your encrypted vote — two of the three keepers working together could open it early"],
   },
 ];

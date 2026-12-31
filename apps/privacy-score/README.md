@@ -8,21 +8,21 @@ declarations. It is not a measurement, and an A is not evidence that an
 app is private or safe.
 
 **This slice (CLAUDE-SCORE-1) is the scoring core plus the first
-dataset.** The dataset rates **only apps in this repository, 14 of them so far**,
+dataset.** The dataset rates **only apps in this repository, 19 of them so far**,
 self-assessed from each app's own README — the entry names the file its
 claims were read from, and the tests fail if that file disappears.
 Rating external dApps is a later slice: their scores need their
 evidence, not a reading of their marketing.
 
 Not rated: Compact Playground, Dapp Auditor, NightSage and Upgrade Check
-(tools for builders), Moonshroud (a browser extension) and Keyholders
-(still being built).
+(tools for builders), Keyholders (a tool for people who run contracts)
+and Moonshroud (a browser extension).
 
 **Slice 2 (CLAUDE-SCORE-2) is the web page**: `index.html` renders one
 card per dataset entry — grade and score, network label, the four
 share / prove / keep-private / hands-off-chain sections, the findings
-that explain the score, and the entry's evidence path — sorted best
-score first, with a network filter. The page imports the same
+that explain the score, and the entry's evidence path, with links to the
+app and to that file — sorted best score first, with a network filter. The page imports the same
 `src/directory.mjs` + `src/score.mjs` the node tests exercise, runs
 entirely in the browser, and makes no network requests. Serve the
 folder with any static file server (ES modules do not load from
@@ -56,7 +56,8 @@ visible and comparable, not to pretend a single number is an audit.
 Where an app's README states a caveat — Silent Gavel's finalizer
 reading every opened bid, NightAttest's issuer checking
 eligibility off-chain, BlackBox's administrator knowing who is enrolled,
-VeilVote's opened ballots, Proof Station's database URI retained in Docker's
+VeilVote's opened ballots, the two keepers who could open a VeilVote for
+Cardano ballot together, Proof Station's database URI retained in Docker's
 local container config — the caveat is scored, not hidden. The tests
 hold every one of these deductions in place.
 

@@ -89,3 +89,20 @@ test("the network filter narrows the directory to that network only", async (t) 
   await page.selectOption("#network-filter", "all");
   assert.equal(await page.locator(".entry-card").count(), DIRECTORY.length);
 });
+
+test("a card links to its app and to the file its rating was read from", async (t) => {
+  const page = await openDirectory(t);
+  const hrefs = (id) => page.locator(`[data-entry-id="${id}"] .card-links a`).evaluateAll((links) => links.map((a) => a.href));
+  const repo = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/";
+  assert.deepEqual(await hrefs("underpaid"), ["https://midnight.kshot.tech/tools/underpaid/", `${repo}apps/underpaid/README.md`]);
+  assert.deepEqual(await hrefs("android-prover"), [`${repo}apps/android-prover/README.md`], "no page on the hub, so no link to one");
+});
+
+test("where the points went stays folded until someone opens it", async (t) => {
+  const page = await openDirectory(t);
+  const why = page.locator('[data-entry-id="underpaid"] details');
+  const deduction = why.getByText(/Hands data off-chain \(−15\): your pay/);
+  assert.equal(await deduction.isVisible(), false);
+  await why.getByText("Why this score").click();
+  assert.equal(await deduction.isVisible(), true);
+});
