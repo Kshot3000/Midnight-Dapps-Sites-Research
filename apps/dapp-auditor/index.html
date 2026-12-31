@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
   <title>What Does This dApp See? · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./auditor.css?v=6">
-  <script defer type="module" src="./auditor-ui.js?v=6"></script>
+  <link rel="stylesheet" href="./auditor.css?v=7">
+  <script defer type="module" src="./auditor-ui.js?v=7"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -31,7 +31,7 @@
       <div class="wrap hero-content">
         <p class="eyebrow">Open-source work by kshot</p>
         <h1 id="hero-title">What does this dApp see?<br><em>A plain-English read of a Compact contract.</em></h1>
-        <p class="hero-intro">Paste a contract's source below. The auditor sorts what it finds into three buckets — what the dApp <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, and what it <strong>keeps private</strong> — and follows each private value through the code to flag where it can leak.</p>
+        <p class="hero-intro">Paste a contract's source below. The auditor sorts what it finds into three buckets — what the dApp <strong>shares</strong> publicly, what it <strong>proves</strong> without revealing the inputs, and what it <strong>keeps private</strong> — and follows each private value through the code to flag where it can leak. It also spots owner checks that anyone can fake.</p>
         <div class="hero-flags">
           <span class="flag">Static heuristic read — not a security proof</span>
           <span class="flag">Runs entirely in your browser — nothing is uploaded</span>
@@ -46,7 +46,7 @@
         <form class="form-card" id="auditor-form" novalidate>
           <div class="section-intro">
             <h2 id="auditor-title">Audit a contract</h2>
-            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample is a broken draft that gives its secrets away on purpose; the two-file sample leaks through a file it imports.</p>
+            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample is a broken draft that gives its secrets away on purpose; the two-file sample leaks through a file it imports; the fake-owner sample has an owner check that anyone can pass.</p>
           </div>
 
           <div class="field">
@@ -83,6 +83,7 @@
             <button type="button" class="button button-quiet" id="load-clean">Load the credential sample</button>
             <button type="button" class="button button-quiet" id="load-leaky">Load the leaky sample</button>
             <button type="button" class="button button-quiet" id="load-two-file">Load the two-file sample</button>
+            <button type="button" class="button button-quiet" id="load-fake-owner">Load the fake-owner sample</button>
           </div>
           <p class="form-error" id="form-error" role="alert" hidden></p>
         </form>
@@ -123,6 +124,7 @@
           <li><strong>KEEP PRIVATE</strong> — witnesses whose value was followed through variables, structs, arithmetic and helper circuits without reaching <code>disclose()</code>, the ledger or a returned result unprotected, and circuit inputs not seen reaching <code>disclose()</code> or the ledger that way.</li>
           <li><strong>Warnings</strong> — a private value reaching <code>disclose()</code>, the ledger or a returned result with no hash, commitment or comparison on the way. Some contracts publish a value on purpose, such as a winning price, so check whether each one is meant.</li>
           <li><strong>Guessable hashes</strong> — a hash hides a value only if nobody can guess it. An age, an amount or a vote hashed with nothing secret and random beside it is a warning, because anyone can hash every likely value and see which one matches. The same goes for a hash whose random salt the contract also publishes, in the same circuit or another one.</li>
+          <li><strong>Checks anyone can fake</strong> — a contract that decides who you are with <code>ownPublicKey()</code> lets anyone pass as someone else, because the caller chooses what it answers. <a href="https://docs.midnight.network/guides/security-best-practices">Midnight’s security guide</a> says to have callers prove they know a secret instead. Using it to say where tokens go is fine and is not a warning.</li>
           <li><strong>Not followed</strong> — code this read cannot see or read, such as an imported file you have not added. Private values that pass through it are never listed as private.</li>
           <li><strong>Still your job</strong> — the guessing check goes by type. It cannot tell that a <code>Bytes</code> value holds something easy to guess, such as a name or a short password, or that a salt is used twice or handed out by your app. Yes/no answers also give a little away each time.</li>
         </ul>

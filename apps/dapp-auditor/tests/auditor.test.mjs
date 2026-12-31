@@ -429,3 +429,51 @@ test("a struct's published salt is reported even though the struct is already li
   const md = formatReport(salted("export circuit c(o: Opening): [] { pub = disclose(persistentCommit<Uint<8>>(o.age, o.salt)); pub2 = disclose(o.salt); }"));
   assert.match(md, /\[published-salt\] Circuit c makes a hash of age in input o of circuit c public\. It is mixed with salt in input o/);
 });
+
+const CALLER_HEADER = `import CompactStandardLibrary;
+export ledger owner: ZswapCoinPublicKey; export ledger ownerHash: Bytes<32>; export ledger salted: Bytes<32>;
+export ledger admins: Set<ZswapCoinPublicKey>; export ledger balances: Map<ZswapCoinPublicKey, Uint<64>>;
+export ledger n: Counter; export ledger open: Boolean;
+witness nonce(): Bytes<32>;
+constructor() { assert(ownPublicKey() != default<ZswapCoinPublicKey>, ""); owner = disclose(ownPublicKey()); }
+`;
+const callers = (circuits) => auditContract(CALLER_HEADER + circuits);
+const fakes = (r) => r.warnings.filter((w) => w.kind === "caller-can-be-faked").map((w) => w.circuit);
+
+for (const [what, circuits, expected] of [
+  ["in an assert", 'export circuit c(): [] { assert(ownPublicKey() == owner, "no"); }', ["c"]],
+  ["by its bytes, after disclose()", 'export circuit c(): [] { const me = disclose(ownPublicKey()); assert(me.bytes == owner.bytes, "no"); }', ["c"]],
+  ["through a hash", 'export circuit c(): [] { assert(persistentHash<ZswapCoinPublicKey>(ownPublicKey()) == ownerHash, "no"); }', ["c"]],
+  ["by looking it up on the ledger", 'export circuit c(): [] { assert(admins.member(disclose(ownPublicKey())), "no"); }', ["c"]],
+  ["by the balance kept under it", 'export circuit c(v: Uint<64>): [] { assert(balances.lookup(disclose(ownPublicKey())) >= disclose(v), "no"); }', ["c"]],
+  ["in a helper that answers yes or no", 'circuit mine(): Boolean { return ownPublicKey() == owner; } export circuit c(): [] { assert(mine(), "no"); }', ["c"]],
+  ["in a helper that takes the key", 'circuit only(who: ZswapCoinPublicKey): [] { assert(who == owner, "no"); } export circuit c(): [] { only(ownPublicKey()); }', ["only"]],
+  ["in an if", "export circuit c(): [] { if (ownPublicKey() == owner) { n.increment(1); } }", ["c"]],
+  ["in a conditional", "export circuit c(): [] { open = ownPublicKey() == owner ? true : false; }", ["c"]],
+  ["hashed with a salt the contract publishes", 'export circuit c(): [] { assert(disclose(persistentCommit<ZswapCoinPublicKey>(ownPublicKey(), nonce()) == ownerHash), "no"); salted = disclose(nonce()); }', ["c"]],
+]) {
+  test(`a check on ownPublicKey() is caught ${what}`, () => {
+    const r = callers(circuits);
+    assert.deepEqual(r.unreadCircuits, []);
+    assert.deepEqual(fakes(r), expected);
+    assert.match(headline(r), /^1 circuit checks who is calling in a way anyone can fake\. /);
+  });
+}
+
+for (const [what, circuits] of [
+  ["it only says where tokens go", 'export circuit c(coin: ShieldedCoinInfo): [] { receiveShielded(disclose(coin)); const sent = sendImmediateShielded(disclose(coin), left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()), 1); if (disclose(sent.change.is_some)) { n.increment(1); } }'],
+  ["the key is only stored", "export circuit c(): [] { admins.insert(disclose(ownPublicKey())); }"],
+  ["it is checked for being empty", 'export circuit c(): [] { assert(disclose(ownPublicKey() != default<ZswapCoinPublicKey>), "no"); }'],
+  ["an if only keeps the caller's own entry", "export circuit c(): [] { const me = disclose(ownPublicKey()); if (!balances.member(me)) { balances.insert(me, 0); } }"],
+  ["a secret salt is part of the check", 'export circuit c(): [] { assert(disclose(persistentCommit<ZswapCoinPublicKey>(ownPublicKey(), nonce()) == ownerHash), "no"); }'],
+  ["the address is only told apart from a contract's", 'export circuit c(): [] { const to = left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()); assert(to.is_left, "no"); }'],
+]) {
+  test(`no caller alarm when ${what}`, () => assert.deepEqual(fakes(callers(circuits)), []));
+}
+
+test("a check that can be faked is not reported as a leak", () => {
+  const r = callers('circuit only(): [] { assert(ownPublicKey() == owner, "no"); } export circuit a(): [] { only(); } export circuit b(): [] { only(); }');
+  assert.equal(headline(r), "1 circuit checks who is calling in a way anyone can fake. No private value was seen leaking. This is not a security proof.");
+  assert.deepEqual(r.keepPrivate, ["nonce"]);
+  assert.match(formatReport(r), /\[caller-can-be-faked\] Circuit only decides something by ownPublicKey\(\): assert\(ownPublicKey\(\) == owner, "no"\)\..*Circuits a, b rely on it\./);
+});

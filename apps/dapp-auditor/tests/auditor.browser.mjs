@@ -81,6 +81,14 @@ test("the leaky sample surfaces all three warning shapes", async (t) => {
   assert.match(privates, /No witness stays fully private/);
 });
 
+test("the fake-owner sample says anyone can pass the owner check", async (t) => {
+  const page = await openAuditor(t);
+  await page.getByRole("button", { name: "Load the fake-owner sample" }).click();
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText("[caller-can-be-faked]").waitFor({ state: "visible" });
+  assert.match(await page.locator("#verdict").textContent(), /^1 circuit checks who is calling in a way anyone can fake\./);
+});
+
 test("an empty paste is an inline error, not a crash", async (t) => {
   const page = await openAuditor(t);
   await page.getByRole("button", { name: "Audit this contract" }).click();

@@ -41,6 +41,15 @@ commitment or comparison on the way:
   can then be found as if there were no salt. A witness counts as one value
   wherever it is called, so one that returns fresh randomness each time can
   give a false alarm. A value that is itself public is not reported again.
+- `caller-can-be-faked` — not a leak. A check depends on `ownPublicKey()`,
+  directly, through a helper, a hash or a ledger lookup. The caller chooses
+  what it answers and the protocol does not compare it with the signing
+  wallet ([Midnight's security guide](https://docs.midnight.network/guides/security-best-practices)),
+  so anyone can pass as someone whose key they know. Sending tokens to
+  `ownPublicKey()` is fine and is not reported. Neither is a check on a hash
+  that also holds a random private value the contract does not publish, an
+  `if` that only looks up a ledger entry kept under that key, or anything in
+  the constructor.
 - `not-followed` — it goes through code the auditor cannot see (such as
   an imported file you have not added) or cannot read. Those witnesses are
   never listed as private.
@@ -76,7 +85,10 @@ what a source-text read can see. The guessing check goes by type only: it
 cannot tell that a `Bytes<32>` holds a name or a short password, and it
 does not notice a salt that is used twice, that your app hands out, that
 another contract publishes, or that a circuit takes as an input and a
-different circuit publishes. A clean report means exactly "none of the checked leak
+different circuit publishes. The caller check sees only `ownPublicKey()` in
+an `assert`, an `if` or a `? :`. It does not see a subtraction that fails
+when the caller's balance is too small, a key that is stored first and
+checked later, or any other way to get past a check. A clean report means exactly "none of the checked leak
 shapes was found in this source" — never "this dApp is safe". Reports
 are labelled with the name you type; no live chain, wallet or network is
 involved in any way.
@@ -90,7 +102,8 @@ it imports and works out what each name means (AUDIT-FILES-1).
 `src/flow.mjs` parses the circuits and
 follows each witness value (AUDIT-FLOW-1) and circuit input
 (AUDIT-INPUTS-1) through them, and which hashes can be guessed
-(AUDIT-GUESS-1), and which salts are published (AUDIT-SALT-1).
+(AUDIT-GUESS-1), and which salts are published (AUDIT-SALT-1). It also
+finds checks on `ownPublicKey()` (AUDIT-CALLER-1).
 `tests/auditor.test.mjs` covers the classification rules on synthetic
 fixtures and runs the auditor against ten of this repo's own contracts,
 with the exact warnings expected for each.
@@ -98,14 +111,15 @@ with the exact warnings expected for each.
 **Slice 2 (CLAUDE-AUDIT-2)** — the paste-in web UI: `index.html` +
 `auditor.css` + `auditor-ui.js`, a static page with no build step. It
 imports the same `src/auditor.mjs` the node tests exercise, so the page
-and the tests can never drift apart. Three built-in samples
+and the tests can never drift apart. Four built-in samples
 (`src/samples.mjs`) load with one click: a credential contract that
 keeps its secrets private and compiles with Compact 0.36.1, a leaky
 draft that gives secrets away five ways (the compiler refuses one of
 them and accepts the other four, among them a password passed in as a
 circuit input, an age hashed with no salt and a vote sealed with a salt that
-is published), and a contract that
-compiles but leaks through a file it imports.
+is published), a contract that
+compiles but leaks through a file it imports, and one that compiles and
+leaks nothing but has an owner check anyone can pass.
 Everything runs locally in the browser — the page makes no network
 requests beyond its own static files, and report items are rendered
 with `textContent` only, so pasted source cannot inject markup.
