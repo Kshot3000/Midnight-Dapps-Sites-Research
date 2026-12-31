@@ -32,7 +32,8 @@ Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). It runs t
 
 - Everyone can see that you took part and with how much ADA.
 - Two keepers working together could unlock single ballots early. A ballot doesn't name its ticket, but an unusual amount could point to its owner.
-- You can prove how you voted by giving away your ticket's secret, so votes can be sold.
+- You can prove how you voted by giving away your ballot's secrets, so votes can be sold.
+- Whoever deploys the contract keeps the right to update it, as is normal on Midnight, and could change its rules. A real vote should hand that right to several people or give it up. See [Keyholders](../keyholders/).
 - Voting right after signing in, or from the same connection, can hint at which ballot is yours.
 - Whoever starts a vote picks the question, the list and the keepers. Check the list's root and the question's fingerprint before you sign in.
 - If two keepers disappear, the totals can never be opened.
@@ -54,15 +55,18 @@ The tests sign with [Emurgo's CIP-8 library](https://www.npmjs.com/package/@emur
 
 ## Run on a real node
 
-RUNTEXT
+On 2026-12-31 `live/run.mjs` ran a whole vote with real proofs on Midnight's public Preview testnet, in 27 transactions, with contract `b5c2ed5d886178fc8a88cce142e8168ed1a89d612e7c6beb921a0daa0770bdd5` ([record](live/last-run-preview.json)). Five voters signed in and voted, two of them signing the way Lace does, and the contract accepted 2,401,560 yes, 48,000 no and 75,500 abstain. Claiming extra ADA, reusing a signature for another ticket, voting twice and publishing a wrong total were refused on the computer, before anything was sent.
+
+The list held 26,161 real wallets with test ADA staked on Cardano Preprod in epoch 333, plus five practice wallets the script made and voted with. One test wallet paid for every step, so the run shows the contract working, not people being hidden from each other. Signing in took about two proofs of a minute each on four processor cores. A first attempt stopped when the proof server ran out of memory. `VEILVOTE_RESTART_PROOF_SERVER` now restarts it between the big proofs.
 
 It needs a proof server and about 16 GB of memory. The full compile also downloads Midnight's public proving parameters and writes about 1 GB of keys.
 
 ```sh
-docker run -d --network host midnightntwrk/proof-server:9.0.2
+docker run -d --name proof-server --network host midnightntwrk/proof-server:9.0.2
 compactc contract/veil-vote-cardano.compact live/managed/veil-vote-cardano
 cd live && npm ci
-VEILVOTE_NETWORK=preview VEILVOTE_SEED_FILE=/path/to/seed.json node run.mjs
+VEILVOTE_RESTART_PROOF_SERVER="docker restart proof-server" \
+  VEILVOTE_NETWORK=preview VEILVOTE_SEED_FILE=/path/to/seed.json node run.mjs
 ```
 
 The seed file holds `{"seed": "<64 hex characters>"}` for a wallet with test NIGHT. Keep it outside this repository. Without `VEILVOTE_NETWORK` it uses a private network on this computer.

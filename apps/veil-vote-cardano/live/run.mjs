@@ -5,6 +5,7 @@
 // Preprod network in one epoch. This script can't sign for those wallets, so it
 // adds five practice wallets of its own to the end of the list and votes as them.
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deployContract, findDeployedContract } from "@midnightntwrk/midnight-js-contracts";
@@ -25,6 +26,17 @@ const build = fileURLToPath(new URL("./managed/veil-vote-cardano", import.meta.u
 const QUESTION = "Practice vote: should Cardano's big spending votes be secret ballots?";
 const VOTERS = [[1_250n, "yes"], [48_000n, "no"], [310n, "yes"], [2_400_000n, "yes"], [75_500n, "abstain"]];
 const MINUTES = Number(process.env.VEILVOTE_MINUTES ?? 25);
+// The proof server keeps big keys in memory and can run out of it on a computer
+// with 16 GB. This command, such as "docker restart proof-server", empties it.
+async function freshProofServer() {
+  if (!process.env.VEILVOTE_RESTART_PROOF_SERVER) return;
+  execSync(process.env.VEILVOTE_RESTART_PROOF_SERVER, { stdio: "ignore" });
+  for (let tries = 0; tries < 60; tries++) {
+    if (await fetch(`${environment.proofServer}/version`).then(({ ok }) => ok, () => false)) return;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error("The proof server did not come back.");
+}
 const random = () => crypto.getRandomValues(new Uint8Array(32));
 
 export async function run({ provider }) {
@@ -77,12 +89,14 @@ export async function run({ provider }) {
     const ticket = ticketFor(who.secret);
     const text = signInText(address, ticket);
     const answer = readWalletAnswer(walletSign(who.secretKey, Uint8Array.of(who.tag, ...who.hash), text, { lace: index % 2 === 1 }), who, text);
+    await freshProofServer();
     await step(`${name}: ${stakeAddress(who.hash, who.tag).slice(0, 18)}… proved its key`, () => anyone.callTx.proveKey(answer.key, who.hash));
     const door = await as({ signature: answer.signature, snapshotPath: snapshot.path(who.index) });
     if (index === 0) {
       await refuse("claiming more ADA than the snapshot shows is refused", () => door.callTx[answer.circuit](who.hash, who.ada * 100n, ticket), /not in the snapshot/);
       await refuse("a signature for another ticket is refused", () => door.callTx[answer.circuit](who.hash, who.ada, random()), /did not sign/);
     }
+    await freshProofServer();
     await step(`${name}: signed in with ${who.ada} ADA${index % 2 ? ", signing like Lace" : ""}`, () => door.callTx[answer.circuit](who.hash, who.ada, ticket));
     const booth = await as({ ticket: { secret: who.secret, ada: who.ada }, choice: CHOICES.indexOf(who.choice), locks: randomLocks() });
     await step(`${name}: voted`, () => booth.callTx.vote());

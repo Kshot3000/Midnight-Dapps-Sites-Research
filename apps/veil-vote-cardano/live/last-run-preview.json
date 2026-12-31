@@ -1,0 +1,156 @@
+{
+  "network": "preview",
+  "date": "2026-12-31T21:35:48.060Z",
+  "address": "b5c2ed5d886178fc8a88cce142e8168ed1a89d612e7c6beb921a0daa0770bdd5",
+  "question": "Practice vote: should Cardano's big spending votes be secret ballots?",
+  "realWallets": 26161,
+  "steps": [
+    {
+      "step": "deployed",
+      "seconds": 24,
+      "tx": "93d3e6edef1e903310faed006a3c4fc286d088fe0d215df3c30bd11eea460ec4"
+    },
+    {
+      "step": "keeper 1 is ready",
+      "seconds": 24,
+      "tx": "e53f652a7ab0710c1411ba48e130e8c8a05369df1fd33b435b78740c8fd4c975"
+    },
+    {
+      "step": "keeper 2 is ready",
+      "seconds": 24,
+      "tx": "59af024d41b3d97b2f1c347126a929af3d1ad06561f989591d1d87514a4cd0c6"
+    },
+    {
+      "step": "keeper 3 is ready",
+      "seconds": 24,
+      "tx": "190c8e412161743fc97c0759d70fa4262e897fb70e20d3351b5d337abd3ddf07"
+    },
+    {
+      "step": "voter 1: stake_test1uzt8t3d… proved its key",
+      "seconds": 100,
+      "tx": "b43b86233aa024243fc6f7fe24daf75bba6e5fa81a57d26272b75b4d21c4ec62"
+    },
+    {
+      "step": "claiming more ADA than the snapshot shows is refused"
+    },
+    {
+      "step": "a signature for another ticket is refused"
+    },
+    {
+      "step": "voter 1: signed in with 1250 ADA",
+      "seconds": 135,
+      "tx": "679b8d9c4558ed39c7d5077997e38caf31f2274451e23749c2ccf4da7d498636"
+    },
+    {
+      "step": "voter 1: voted",
+      "seconds": 30,
+      "tx": "68a69846e3fb0a0ae6532b2e460a79bf0483fb079034b6e066908d904bb0fe61"
+    },
+    {
+      "step": "voting twice is refused"
+    },
+    {
+      "step": "voter 2: stake_test1uqzszne… proved its key",
+      "seconds": 94,
+      "tx": "5cb099732677fa1078230b62dfa4c13ccc8939b6b382b6c9ccc44f495dd8cef8"
+    },
+    {
+      "step": "voter 2: signed in with 48000 ADA, signing like Lace",
+      "seconds": 129,
+      "tx": "4909c7b2be5a5d3562acec7926480701d776c9ccb2c0978f64c063290736569d"
+    },
+    {
+      "step": "voter 2: voted",
+      "seconds": 28,
+      "tx": "10a05ac18204e1b4797af072f0b90e7f59e2a4529a750db136ed9596d3acf7dd"
+    },
+    {
+      "step": "voter 3: stake_test1uz6mck6… proved its key",
+      "seconds": 95,
+      "tx": "d2ee658a8ef989ca474aeff96ac7c43bb07062df6e2f9a4b4e4efd9b1d526878"
+    },
+    {
+      "step": "voter 3: signed in with 310 ADA",
+      "seconds": 129,
+      "tx": "2badd7d8c3573bc3788f1cd534934d65184feaf6ad3ed16c08be70aa5930ccbe"
+    },
+    {
+      "step": "voter 3: voted",
+      "seconds": 30,
+      "tx": "161ce255d291b902bbc3850fa6382bcd1c588f7e1f20efffb68f2b830a49f7be"
+    },
+    {
+      "step": "voter 4: stake_test1uprxs4u… proved its key",
+      "seconds": 94,
+      "tx": "89318fa64b673379ff8da9e728752b9d8b8e2e7d39a85dc325a3951b550dfa2f"
+    },
+    {
+      "step": "voter 4: signed in with 2400000 ADA, signing like Lace",
+      "seconds": 130,
+      "tx": "0ee411946e06876b2233d0b44079f3b864b325d288b17ddb807fc168ad56583c"
+    },
+    {
+      "step": "voter 4: voted",
+      "seconds": 29,
+      "tx": "dcc1f50bd0d75dae5187ec8d4c301f390442a6cfb1d3ef1d628e507c6bbcfc02"
+    },
+    {
+      "step": "voter 5: stake_test1up7ay2x… proved its key",
+      "seconds": 88,
+      "tx": "d5716c0f6e9acbe431575b2171be5330cf32c108934c1d018a7bb3ebef8a1592"
+    },
+    {
+      "step": "voter 5: signed in with 75500 ADA",
+      "seconds": 113,
+      "tx": "b8ecd604e0808ba5fad10c353eb881c8cf4b9dd9e21f0873bcd28d5cd5f52055"
+    },
+    {
+      "step": "voter 5: voted",
+      "seconds": 29,
+      "tx": "407e11f536a8affc232dc413ed0a34f1196490a11cec1df9388b9fbc3d5e29d3"
+    },
+    {
+      "step": "a sealed ballot was added to the sum",
+      "seconds": 23,
+      "tx": "499d46e0d09394b9716ad43c5744ccb8b0b0809cd6799ed137de2deec9aa40d1"
+    },
+    {
+      "step": "a sealed ballot was added to the sum",
+      "seconds": 24,
+      "tx": "d0d608f2c0ff9f1fb3cced50d06c9a14984d71a48b9ea4aac90731bef423612f"
+    },
+    {
+      "step": "a sealed ballot was added to the sum",
+      "seconds": 24,
+      "tx": "93d257170a812bc0bff00d66baf314820d198a5e2897382e7913ca22d73233d5"
+    },
+    {
+      "step": "a sealed ballot was added to the sum",
+      "seconds": 25,
+      "tx": "69295a5c982447a1fc94f3c0e9ecfc35d0af0b85c7c995d47253872889b485f6"
+    },
+    {
+      "step": "a sealed ballot was added to the sum",
+      "seconds": 23,
+      "tx": "f9e40c2eadcec45679d880a2b66021841cca482443c04709085739932491e398"
+    },
+    {
+      "step": "keeper 1 opened the totals",
+      "seconds": 24,
+      "tx": "499c8e43558cba6fa7c428b049129e2312bc4dce781bc7c9beca592ae5a69c92"
+    },
+    {
+      "step": "keeper 3 opened the totals",
+      "seconds": 24,
+      "tx": "410ba4b851343f60a19ac190175a93e8f12bd84527c07ad29be1d624b3314e79"
+    },
+    {
+      "step": "a wrong result is refused"
+    },
+    {
+      "step": "result published: 2401560 yes, 48000 no, 75500 abstain",
+      "seconds": 23,
+      "tx": "231434d8b4353741f4278d8e08f35bf373df2e291e6ab137cc36ad3db5ca2fec"
+    }
+  ]
+}

@@ -91,6 +91,9 @@ $("practice-wallet").addEventListener("click", () => busy("Signing in…", () =>
   return enter(you, async (text) => practiceSign(you, text), PRETEND, "practice");
 }));
 
+// Off until the contract's code has loaded, so an early click isn't lost.
+$("practice-wallet").disabled = false;
+
 $("stage-booth").addEventListener("submit", (event) => {
   event.preventDefault();
   const choice = new FormData(event.currentTarget).get("choice");
@@ -162,7 +165,7 @@ async function showNetwork() {
     const { readBallot } = await import("./chain.mjs");
     const state = await readBallot(run.address);
     if (bytesToHex(state.question) !== bytesToHex(questionId(run.question))) throw new Error("A different ballot");
-    $("net-status").textContent = `${state.voters} Cardano wallets signed in with ${number(state.ada)} test ADA between them. All ${state.ballots} ballots are still locked, and this is the total the contract accepted.`;
+    $("net-status").textContent = `${state.voters} practice wallets signed in, set up with ${number(state.ada)} pretend ADA between them. All ${state.ballots} ballots are still locked, and this is the total the contract accepted.`;
     if (state.result) $("net-bars").replaceChildren(bars(state.result));
   } catch {
     $("net-status").textContent = "The test network can’t be reached right now. Try again later.";

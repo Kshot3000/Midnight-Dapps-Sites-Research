@@ -43,7 +43,7 @@
         <div class="stage" id="stage-door">
           <p>Sign in to vote. Your wallet signs a short text. It can’t move your funds, and nothing leaves this page.</p>
           <div class="wallets" id="wallets"></div>
-          <button type="button" class="primary" id="practice-wallet">Use a practice wallet</button>
+          <button type="button" class="primary" id="practice-wallet" disabled>Use a practice wallet</button>
         </div>
 
         <form class="stage" id="stage-booth" hidden>
@@ -98,7 +98,7 @@
       <ul class="limits">
         <li><h3>Hide that you took part</h3><p>Everyone can see which addresses signed in and with how much ADA. They can’t see what you chose.</p></li>
         <li><h3>Protect you from two dishonest keepers</h3><p>Two keepers working together could unlock single ballots. The amount on a ballot could then point to its owner.</p></li>
-        <li><h3>Stop you selling your vote</h3><p>Someone who hands over their secret ticket can prove how they voted.</p></li>
+        <li><h3>Stop you selling your vote</h3><p>Someone who hands over their ballot’s secrets can prove how they voted.</p></li>
         <li><h3>Take real votes from this page</h3><p>The sign-in proof needs a strong computer, so the test network run used a command line tool. A vote on this page is practice.</p></li>
         <li><h3>Work with every wallet</h3><p>Script addresses can’t sign in, and hardware wallets haven’t been tried. The app has had no outside security audit.</p></li>
       </ul>
