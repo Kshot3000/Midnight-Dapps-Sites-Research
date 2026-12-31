@@ -224,7 +224,7 @@ async function verify() {
     assert.equal(await filter("Ideas").getAttribute("aria-pressed"), "true");
     assert.equal(await page.getByRole("heading", { name: "Tools", exact: true }).isVisible(), false);
     await filter("Ran on testnet").click();
-    assert.equal(await cards.count(), 14);
+    assert.equal(await cards.count(), 15);
     await search.fill("aUcTiOn");
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute("data-project"), "silent-gavel");
@@ -258,7 +258,7 @@ async function verify() {
     apps.on("pageerror", (error) => errors.push(error.message));
     const links = await page.locator(".app-links .button").evaluateAll((nodes) =>
       nodes.map((node) => node.href).filter((href) => href.startsWith(location.origin)));
-    assert.equal(links.length, 21);
+    assert.equal(links.length, 22);
     for (const link of links) {
       const response = await apps.goto(link);
       assert.equal(response.status(), 200, link);
@@ -307,7 +307,7 @@ async function verify() {
     await phone.getByRole("link", { name: "Browse the apps" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Try in browser", exact: true }).tap();
-    assert.equal(await phone.locator("[data-project]:visible").count(), 21);
+    assert.equal(await phone.locator("[data-project]:visible").count(), 22);
     console.log("Mobile: navigation and touch filtering verified.");
 
     await page.getByRole("link", { name: "ideas directory", exact: true }).click();
