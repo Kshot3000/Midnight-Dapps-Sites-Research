@@ -72,6 +72,6 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=7"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=7"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=8"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=8"/);
 });

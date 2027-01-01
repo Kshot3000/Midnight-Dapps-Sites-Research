@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090b15">
   <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
   <title>What Does This dApp See? · Midnight Dapps, Sites &amp; Research</title>
-  <link rel="stylesheet" href="./auditor.css?v=7">
-  <script defer type="module" src="./auditor-ui.js?v=7"></script>
+  <link rel="stylesheet" href="./auditor.css?v=8">
+  <script defer type="module" src="./auditor-ui.js?v=8"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -62,7 +62,7 @@
 
           <div class="field files" role="group" aria-labelledby="files-label" aria-describedby="files-hint">
             <p class="files-label" id="files-label">Files it imports</p>
-            <p class="hint" id="files-hint">If the contract imports other files, such as a token library, add them so private values can be followed there too. You can also choose the contract itself this way. Only the files it imports are read, and none of them leaves this page.</p>
+            <p class="hint" id="files-hint">If the contract imports other files, such as a token library, add them so private values can be followed there too. You can also choose the contract itself this way, or check a library file on its own. Only the files it imports are read, and none of them leaves this page.</p>
             <div class="files-actions">
               <button type="button" class="button button-quiet" id="add-files">Add files</button>
               <button type="button" class="button button-quiet" id="add-folder">Add a folder</button>
@@ -73,7 +73,7 @@
             <p class="files-status" id="files-status" role="status"></p>
             <ul class="files-list" id="files-list" aria-labelledby="files-label" tabindex="0" hidden></ul>
             <div id="contract-choice" hidden>
-              <label for="contract-pick">Contract to audit</label>
+              <label for="contract-pick">File to audit</label>
               <select id="contract-pick"></select>
             </div>
           </div>
@@ -94,6 +94,7 @@
           <div id="results" hidden>
             <p class="results-for">Report for <strong id="report-name"></strong></p>
             <p class="results-for" id="files-read" hidden></p>
+            <p class="results-for" id="library-note" hidden></p>
             <p class="verdict" id="verdict"></p>
 
             <h3>Warnings</h3>
@@ -126,6 +127,7 @@
           <li><strong>Guessable hashes</strong> — a hash hides a value only if nobody can guess it. An age, an amount or a vote hashed with nothing secret and random beside it is a warning, because anyone can hash every likely value and see which one matches. The same goes for a hash whose random salt the contract also publishes, in the same circuit or another one.</li>
           <li><strong>Checks anyone can fake</strong> — a contract that decides who you are with <code>ownPublicKey()</code> lets anyone pass as someone else, because the caller chooses what it answers. <a href="https://docs.midnight.network/guides/security-best-practices">Midnight’s security guide</a> says to have callers prove they know a secret instead. Using it to say where tokens go is fine and is not a warning.</li>
           <li><strong>Not followed</strong> — code this read cannot see or read, such as an imported file you have not added. Private values that pass through it are never listed as private.</li>
+          <li><strong>Library files</strong> — a file made to be imported is read as if a contract offered every circuit in it. What its circuits return is up to the contract that imports it, so a private value handed back that way is a warning to check by hand.</li>
           <li><strong>Still your job</strong> — the guessing check goes by type. It cannot tell that a <code>Bytes</code> value holds something easy to guess, such as a name or a short password, or that a salt is used twice or handed out by your app. Yes/no answers also give a little away each time.</li>
         </ul>
         <p class="how-note">A clean report is <strong>not a security proof</strong>. It means none of the checked leak shapes was found in the source — nothing more.</p>

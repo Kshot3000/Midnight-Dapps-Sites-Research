@@ -116,7 +116,7 @@ test("chosen files open the contract among them, and pasted text is never replac
   await page.locator("#file-input").setInputFiles(chosen);
   await page.getByText("2 files added.").waitFor({ state: "visible" });
   assert.equal(await page.getByLabel("Compact contract source").inputValue(), source);
-  assert.equal(await page.getByLabel("Contract to audit").inputValue(), "club.compact");
+  assert.equal(await page.getByLabel("File to audit").inputValue(), "club.compact");
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("Imported files read too: SampleRoster.compact").waitFor({ state: "visible" });
 
@@ -125,9 +125,33 @@ test("chosen files open the contract among them, and pasted text is never replac
   await page.locator("#file-input").setInputFiles(chosen);
   await page.getByText("2 files added.").waitFor({ state: "visible" });
   assert.equal(await page.getByLabel("Compact contract source").inputValue(), "export ledger mine: Field;");
-  assert.equal(await page.getByLabel("Contract to audit").inputValue(), "");
-  await page.getByLabel("Contract to audit").selectOption("club.compact");
+  assert.equal(await page.getByLabel("File to audit").inputValue(), "");
+  await page.getByLabel("File to audit").selectOption("club.compact");
   assert.equal(await page.getByLabel("Compact contract source").inputValue(), source);
   await page.locator("#file-input").setInputFiles([upload("notes.txt", "x")]);
   await page.getByText("No .compact files found there.").waitFor({ state: "visible" });
+});
+
+test("a library file chosen on its own is opened and its public inputs are named", async (t) => {
+  const page = await openAuditor(t);
+  const { source, files } = TWO_FILE_SAMPLE;
+  const upload = (name, text) => page.locator("#file-input").setInputFiles([{ name, mimeType: "text/plain", buffer: Buffer.from(text) }]);
+
+  // Added after its contract, it does not take the contract's place.
+  await upload("club.compact", source);
+  await page.getByText("1 file added.").waitFor({ state: "visible" });
+  await upload("SampleRoster.compact", files[0].source);
+  await page.getByText("2 files added.").waitFor({ state: "visible" });
+  assert.equal(await page.getByLabel("File to audit").inputValue(), "club.compact");
+
+  await page.getByRole("button", { name: "Remove all" }).click();
+  await page.getByLabel("Compact contract source").fill("");
+  await upload("SampleRoster.compact", files[0].source);
+  await page.getByText("1 file added.").waitFor({ state: "visible" });
+  assert.equal(await page.getByLabel("File to audit").inputValue(), "SampleRoster.compact");
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByText(/This file is made to be imported/).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Load the credential sample" }).click();
+  await page.getByRole("button", { name: "Audit this contract" }).click();
+  assert.equal(await page.locator("#library-note").isVisible(), false);
 });
