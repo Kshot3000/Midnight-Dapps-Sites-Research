@@ -16,7 +16,7 @@ test("every hosted page has a share card", async (t) => {
   t.after(() => rm(root, { recursive: true, force: true }));
   await buildIdeaPages(root);
 
-  const used = new Set(["hub", "showcase"]);
+  const used = new Set(["hub", "showcase", "field-notes"]);
   for (const file of await readdir(root, { recursive: true })) {
     if (!file.endsWith("index.html")) continue;
     const html = await readFile(join(root, file), "utf8");
@@ -37,7 +37,7 @@ test("every hosted page has a share card", async (t) => {
 });
 
 test("pages kept in the hub folder carry their card too", async () => {
-  for (const [file, card, route] of [["index.html", "hub", ""], ["showcase/index.html", "showcase", "showcase/"], ["moonshroud/privacy/index.html", "moonshroud", "moonshroud/privacy/"]]) {
+  for (const [file, card, route] of [["index.html", "hub", ""], ["showcase/index.html", "showcase", "showcase/"], ["field-notes/index.html", "field-notes", "field-notes/"], ["moonshroud/privacy/index.html", "moonshroud", "moonshroud/privacy/"]]) {
     const html = await readFile(new URL(`sites/hub/${file}`, repo), "utf8");
     assert.ok(html.includes(shareTags(card, route)), file);
   }

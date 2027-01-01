@@ -42,6 +42,8 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 700; }
 .has-3d .hero .lead { max-width: min(28rem, 100%); margin-top: 1.4rem; font-size: 1.125rem; }
 .has-3d .go { display: block; margin-top: 1.5rem; }
 .go .primary { display: inline-flex; align-items: center; text-decoration: none; }
+.go a + a { margin-left: 1rem; }
+@media (max-width: 48rem) { .go a + a { display: none; } }
 .has-3d .ready .hero { transition: opacity .35s, visibility .35s; }
 .has-3d .ready:not([data-part="words"]) .hero { opacity: 0; visibility: hidden; }
 .has-3d .caption { position: absolute; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 12vh, 8rem); display: block; max-width: min(21rem, calc(100% - 5.5rem)); pointer-events: none; font-size: clamp(1.5rem, 2.9vw, 2.6rem); font-weight: 800; line-height: 1.03; letter-spacing: -.03em; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
