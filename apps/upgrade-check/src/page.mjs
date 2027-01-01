@@ -215,6 +215,8 @@ function showSince(at, chain) {
     $("since-text").textContent = since.text;
     items($("since-list"), since.changes);
   }
+  $("answer-link").hidden = at?.source !== "preview";
+  if (at) $("answer-link").href = `#contract=${at.address}`;
   $("save-row").hidden = !at || since?.outcome === "same";
   $("save").disabled = false;
   $("save").textContent = saved ? "Save how it is now" : "Save to check for changes later";
@@ -327,4 +329,17 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   });
 }
 
+// A link to one answer: #contract=<address> shows who controls that contract on
+// Preview. A link can't name another indexer, because that one could lie.
+function openLink() {
+  if (!location.hash.startsWith("#contract=")) return;
+  $("source").value = "preview";
+  $("address").value = location.hash.slice("#contract=".length);
+  syncSource();
+  $("check").scrollIntoView({ behavior: "instant" });
+  run(async () => controlAt(place()));
+}
+addEventListener("hashchange", openLink);
+
 listSaved();
+openLink();

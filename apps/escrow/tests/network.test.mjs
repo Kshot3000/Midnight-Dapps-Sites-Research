@@ -8,7 +8,7 @@ import { fromHex, readContract } from "../src/chain.mjs";
 import { amountCommitment, clientKey, escrow, freelancerKey, inviteKey, testDollars } from "../src/contracts.mjs";
 import { dueTo, lockedCoin } from "../src/job.mjs";
 import { openProver } from "../src/prover.mjs";
-import { call, deploy } from "../src/send.mjs";
+import { call, deploy, inspect } from "../src/send.mjs";
 import { nodeWorker } from "./node-worker.mjs";
 import { smallNetwork } from "./small-network.mjs";
 
@@ -40,6 +40,24 @@ test("the locked money is real: it comes out of one wallet and goes into the oth
   const pays = { amountOpening: job, clientSecret: mine }, takes = { amountOpening: job, freelancerSecret: theirs };
   await step(client, escrow, address, "fund", { privateState: pays, landed: ({ ledger }) => ledger.phase === 1n });
   assert.equal(client.holds(color), 0n);
+
+  // What the freelancer's page looks at before it offers the job.
+  const funded = await read(address);
+  const looksAt = (change = () => {}) => {
+    const state = ledger9.ContractState.deserialize(funded.bytes);
+    change(state);
+    return inspect({ ...funded, bytes: state.serialize() }, { contract: escrow, address, coin: lockedCoin(job, fromHex(color)), color: fromHex(color), prover });
+  };
+  await looksAt();
+  const held = (committee, threshold) => (state) => { state.maintenanceAuthority = new ledger9.ContractMaintenanceAuthority(committee, threshold, 0n); };
+  await assert.rejects(looksAt(held([ledger9.signatureVerifyingKey(ledger9.sampleSigningKey())], 1)), /untouched escrow/);
+  // Nobody holds a key, but no signature is asked for either, so anyone could change the rules.
+  await assert.rejects(looksAt(held([], 0)), /untouched escrow/);
+  await assert.rejects(looksAt((state) => {
+    const other = new ledger9.ContractOperation();
+    other.verifierKey = state.operation("endEarly").verifierKey;
+    state.setOperation("collect", other);
+  }), /untouched escrow/);
 
   await step(freelancer, escrow, address, "join", { privateState: { ...takes, inviteSecret: invite }, landed: ({ ledger }) => ledger.freelancerDigest !== 0n });
   await step(client, escrow, address, "offerSplit", { privateState: { ...pays, splitShare: 7_000n }, args: [false], landed: ({ ledger }) => ledger.splitFrom === 1n });

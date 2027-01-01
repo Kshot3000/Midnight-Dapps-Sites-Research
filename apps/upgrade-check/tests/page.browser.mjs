@@ -149,6 +149,26 @@ test("saves a contract and says later what changed", async (t) => {
   assert.equal(await page.evaluate(() => localStorage.getItem("upgrade-check.saved")), "[]");
 });
 
+test("a link opens straight on who controls a contract", async (t) => {
+  const page = await open(t);
+  const state = Buffer.from(await stateBytes({ keys: keysOf(OLD), committee: [] })).toString("hex");
+  const asked = [];
+  await page.route("https://indexer.preview.midnight.network/**", (route) => { asked.push(route.request().postDataJSON().variables.address); return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { data: { block: { height: 1 }, contract: { state } } } }); });
+  await page.goto("about:blank");
+  await page.goto(`${url}#contract=${"ab".repeat(32)}`);
+  assert.equal(await verdict(page), "Nobody can change this contract");
+  assert.equal(await page.getByRole("link", { name: "Link to this answer" }).getAttribute("href"), `#contract=${"ab".repeat(32)}`);
+  await page.waitForFunction(() => document.activeElement.id === "result" && document.getElementById("result").getBoundingClientRect().top < innerHeight / 2);
+  await shoot(page, "from-a-link");
+  await page.evaluate(() => { location.hash = "#contract=%3Cb%3E"; });
+  await page.getByText("A contract address is 64 hexadecimal characters.").waitFor();
+  assert.deepEqual(asked, ["ab".repeat(32)]);
+  // The examples are not contracts anyone can link to.
+  await page.getByRole("button", { name: "who controls it", exact: true }).click();
+  await page.getByText("One key can change this contract").waitFor();
+  assert.equal(await page.locator("#answer-link").isHidden(), true);
+});
+
 test("survives damaged browser storage", async (t) => {
   const page = await open(t);
   for (const value of ["{", "7", '[null,{"source":"preview","look":{}}]']) {
