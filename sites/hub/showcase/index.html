@@ -20,7 +20,7 @@
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preload" href="../assets/fonts/zalando-sans-expanded.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./showcase.css?v=3">
+  <link rel="stylesheet" href="./showcase.css?v=4">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -33,6 +33,16 @@
     <section class="intro">
       <h1>Six private apps, tested on Midnight</h1>
       <p>Each one answers a question people really ask without showing what’s behind the answer. Each has run with real proofs on the Preview testnet, and the contracts are there for you to look up.</p>
+    </section>
+
+    <section class="film" aria-labelledby="film-title">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="./media/secret-vote.webp" src="./media/secret-vote.mp4" aria-label="Three browsers hold a secret vote" aria-describedby="film-words"></video>
+      <div>
+        <h2 id="film-title">Watch a vote nobody can look into</h2>
+        <p id="film-words">Three browsers ask where to eat, with the released 1AM and Lace wallets. Two of them take a seat in the same second, and all three vote at once. When the last vote lands, tacos have two and sushi has one. The network never learns the question, the names or who picked what.</p>
+        <p class="run">48 seconds, filmed on Preview on January 1, 2027. We played all three friends. Contract <code>1699e03a657863addbc5983bbd6ddf9c847dd3d52c2a19b4c11bd415cc0c2de8</code></p>
+        <p class="links"><a class="go" href="../ideas/veilvote/simulator/#real">Hold a vote</a></p>
+      </div>
     </section>
 
     <article class="poster" id="veil-vote-cardano" style="--ground: #dbebe0; --ink: #14251d; --press: #1c4f3c; --on: #fff">
