@@ -1,6 +1,7 @@
 // The contract that is open on Midnight's Preview network. The page asks a
 // question, and anyone with a Midnight wallet can answer it for real with a
 // borrowed card: whoever opened the page, or a friend who got the question as a link.
+import { peg } from "./pegs.mjs";
 import open from "../data/open-contract.json";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { explain } from "./reasons.mjs";
@@ -110,7 +111,9 @@ function showCards() {
   const hand = cards.map(({ name, age }, index) => {
     const label = document.createElement("label"), pick = Object.assign(document.createElement("input"), { type: "radio", name: "card", value: String(index), checked: name === "Alice" });
     pick.addEventListener("change", () => { if (!answered) say(""); render(); });
-    label.append(pick, Object.assign(document.createElement("b"), { textContent: String(age) }), Object.assign(document.createElement("span"), { textContent: name }));
+    label.append(pick);
+    label.insertAdjacentHTML("beforeend", peg([2, 3, 1, 4, 2, 0, 4, 3][index % 8], [2, 1, 1, 3, 2, 0, 3, 1][index % 8]));
+    label.append(Object.assign(document.createElement("b"), { textContent: String(age) }), Object.assign(document.createElement("span"), { textContent: name }));
     return label;
   });
   $("real-cards").append(...hand);

@@ -38,113 +38,56 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Now be the issuer, the visitor and the site</h2>
-    <p class="mode-note">Alice is 30 and Bob is 19, and Bob will try to cheat. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and checks no real-world identity. All results stay in this tab, and a reload starts again.</p>
-
-    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
-    <p id="boot-status" class="boot-status" role="status" hidden></p>
-    <div class="workspace">
-      <div class="workbench">
-        <nav class="role-nav" aria-label="Eligibility roles">
-          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
-          <button type="button" data-role="holder" aria-controls="holder" aria-pressed="false">Holder</button>
-          <button type="button" data-role="site" aria-controls="site" aria-pressed="false">Relying site</button>
-        </nav>
-
-        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
-          <h2 id="issuer-title">Attest a credential</h2>
-          <p class="role-intro">The issuer attests a numeric attribute once — Alice at 30, Bob at 19 in this simulated session — and it is bound into a credential commitment. Each holder makes their own secret and sends the issuer only a holder key made from it, so the issuer can attest but cannot answer for them. Only the commitment lands on the ledger; the attribute itself never does. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, and a revoked credential cannot be issued again.</p>
-          <fieldset id="issuer-controls" disabled>
-            <div class="actions">
-              <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
-              <button id="issue-bob" class="button" type="button">Issue Bob's credential</button>
-              <button id="revoke-alice" class="button" type="button">Revoke Alice's credential</button>
-              <button id="advance-epoch" class="button" type="button">Advance epoch</button>
-            </div>
-            <h3>Can the issuer pose as a holder?</h3>
-            <p class="hint">Issue Alice's credential and make a request in the Relying site panel. Then let the issuer try to answer it with everything it holds about Alice.</p>
-            <div class="actions">
-              <button id="impersonate-alice" class="button" type="button">Try to answer as Alice</button>
-            </div>
-          </fieldset>
-          <p id="issuer-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="holder" class="role-panel" aria-labelledby="holder-title" hidden>
-          <h2 id="holder-title">Answer the site's request</h2>
-          <p class="role-intro">The holder sees who is asking and for what, then answers themselves. There is no silent background check. The circuit checks the attested attribute against the minimum without revealing it. A failed answer uses nothing up.</p>
-          <p class="asked"><span>Request</span> <strong id="asked">No request yet. Make one in the Relying site panel.</strong></p>
-          <fieldset id="holder-controls" disabled>
-            <div class="actions">
-              <button id="present-alice" class="button primary" type="button">Present as Alice</button>
-              <button id="present-bob" class="button" type="button">Present as Bob</button>
-              <button id="cheat-bob" class="button" type="button">Bob lowers the minimum to 10</button>
-            </div>
-            <p class="hint">Bob is attested at 19. The last button is a cheating attempt: he answers an easier question than the one the site asked.</p>
-          </fieldset>
-          <p id="holder-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="site" class="role-panel" aria-labelledby="site-title" hidden>
-          <h2 id="site-title">Ask one boolean</h2>
-          <p class="role-intro">The site picks a minimum and makes a new request for each visitor. The request ties together the site, the minimum and a random number, so an answer to an easier question, or to another site, does not count. An accepted answer cannot be used twice in this contract.</p>
-          <fieldset id="site-controls" disabled>
-            <label for="minimum">Minimum attribute</label>
-            <select id="minimum">
-              <option value="18">18 or higher</option>
-              <option value="21" selected>21 or higher</option>
-              <option value="25">25 or higher</option>
-            </select>
-            <div class="actions">
-              <button id="new-request" class="button primary" type="button">New request</button>
-            </div>
-          </fieldset>
-          <p id="site-status" class="feedback" role="status"></p>
-        </section>
+    <section class="fair" id="try" aria-labelledby="try-title" tabindex="-1">
+      <div class="wrap fair-words">
+        <h2 class="try-title" id="try-title">Now run the booth</h2>
+        <p class="mode-note">Alice is 30 and Bob is 19. Send them in and watch what the sign finds out. This browser runs a simulated contract. Nobody here is real, and nothing is sent anywhere.</p>
+        <fieldset class="limits" id="try-limits" disabled>
+          <legend>How old must they be?</legend>
+          <label><input type="radio" name="minimum" value="18"><span>18</span></label>
+          <label><input type="radio" name="minimum" value="21" checked><span>21</span></label>
+          <label><input type="radio" name="minimum" value="25"><span>25</span></label>
+        </fieldset>
       </div>
-
-      <aside class="context" aria-label="Simulation and privacy">
-        <section class="context-card" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">Simulated ledger</h2>
-          <dl class="ledger">
-            <div><dt>Credentials issued</dt><dd id="issued">—</dd></div>
-            <div><dt>Answers accepted</dt><dd id="accepted">—</dd></div>
-            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
-            <div><dt>Alice's credential</dt><dd id="alice-status">—</dd></div>
-            <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
-            </dl>
-        </section>
-        <section class="context-card" aria-labelledby="issuer-view-title">
-          <h2 id="issuer-view-title">What the issuer holds</h2>
-          <dl class="ledger">
-            <div><dt>Alice's holder key</dt><dd id="alice-key">—</dd></div>
-            <div><dt>Bob's holder key</dt><dd id="bob-key">—</dd></div>
-            <div><dt>Holders' secrets</dt><dd>Never sent</dd></div>
-          </dl>
-        </section>
-        <section class="context-card" aria-labelledby="site-view-title">
-          <h2 id="site-view-title">What the site sees</h2>
-          <dl class="ledger">
-            <div><dt>Request key</dt><dd id="request">—</dd></div>
-            <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
-          </dl>
-        </section>
-      </aside>
-
-      <section class="context-card privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">What the circuit reveals</h2>
-        <dl>
-          <dt>Private throughout</dt>
-          <dd>Each holder's secret, which not even the issuer receives, and the issuer's secret. The attested attribute and the holder key are known only to that holder and the issuer. The ledger holds only credential commitments, status records and accepted request keys.</dd>
-          <dt>Public on a deployed contract</dt>
-          <dd>The issuer digest, the commitments, expiry epochs, and a key for each accepted request. The key hides the site and its minimum from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
-          <dt>Honest limits</dt>
-          <dd>A site that asks one person for 18, then 19, then 20 can narrow down their attribute, so the holder should always see the minimum. An answer shows that someone eligible replied, not that it was the visitor in front of you. This slice generates no proofs and verifies no real-world identity: the circuit proves the attribute the issuer attested meets the threshold — whether the issuer checked a real document is the issuer's own process. There is no passive viewing key and no silent background check.</dd>
+      <div class="ground" id="fair" data-gate="shut">
+        <div id="fair-wheel" aria-hidden="true"></div>
+        <i class="bunting" aria-hidden="true"></i>
+        <div class="wrap plot">
+          <div class="booth" id="booth">
+            <p class="sign" id="try-sign" data-lit="false"><b id="try-limit">21+</b><span id="try-word">Waiting</span></p>
+            <i class="roof" aria-hidden="true"></i><i class="tent" id="door" aria-hidden="true"></i>
+          </div>
+          <div class="queue">
+            <button type="button" class="visitor" id="step-alice" disabled><span><b>Alice</b> 30</span></button>
+            <button type="button" class="visitor" id="step-bob" disabled><span><b>Bob</b> 19</span></button>
+          </div>
+          <div class="gate" id="gate" aria-hidden="true"><i class="post"></i><i class="arm"></i><p>Let in <b id="through">0</b></p></div>
+        </div>
+      </div>
+      <div class="wrap">
+        <noscript><p class="feedback">Turn on JavaScript to run the booth.</p></noscript>
+        <p class="feedback" id="booth-status" role="status">Tap Alice or Bob to send them in.</p>
+        <dl class="views">
+          <div><dt>What the sign learns</dt><dd id="seen">No answer yet</dd></div>
+          <div><dt>What everyone else sees</dt><dd id="record">Nothing</dd></div>
+          <div><dt>What stays behind the curtain</dt><dd>Who it was, and the age on their card</dd></div>
         </dl>
-      </section>
-    </div>
-    </div>
+      </div>
+    </section>
+
+    <section class="ducks" aria-labelledby="ducks-title">
+      <div class="wrap">
+        <h2 class="try-title" id="ducks-title">Try to cheat the sign</h2>
+        <p class="mode-note">Five ways to fake a yes. Each one runs on the same contract, with the sign asking for 21.</p>
+        <ul class="shoot">
+          <li data-cheat="easier"><div class="duck" aria-hidden="true"></div><h3>Answer an easier question</h3><p>Bob is 19, so he proves he’s over 10.</p><button type="button" class="button" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="twice"><div class="duck" aria-hidden="true"></div><h3>Use one yes twice</h3><p>Alice gets a yes, then hands it on.</p><button type="button" class="button" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="pose"><div class="duck" aria-hidden="true"></div><h3>Pose as Alice</h3><p>The office that wrote her card tries to use it.</p><button type="button" class="button" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="returned"><div class="duck" aria-hidden="true"></div><h3>Use a cancelled card</h3><p>Alice’s card was taken back, and she tries anyway.</p><button type="button" class="button" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="old"><div class="duck" aria-hidden="true"></div><h3>Use an old card</h3><p>Alice’s card ran out last season.</p><button type="button" class="button" disabled>Try it</button><p class="outcome" role="status"></p></li>
+        </ul>
+      </div>
+    </section>
 
     <section class="real" id="real" aria-labelledby="real-head" tabindex="-1">
       <div class="wrap">
@@ -182,6 +125,15 @@
           <p class="hint"><span id="real-total"></span> Borrowed cards have public secrets, so that you can use one. Even so, nobody can tell which of them gave an answer. Your wallet’s transaction is public, like any other. Contract <span class="address" id="real-address"></span></p>
         </div>
         <p class="feedback" id="real-status" role="status">Looking at the contract…</p>
+      </div>
+    </section>
+
+    <section class="wrap print" aria-labelledby="print-title">
+      <h2 class="try-title" id="print-title">What it gives away</h2>
+      <div class="posts">
+        <div><h3>Nobody gets to see</h3><p>Your secret, which never leaves your device. Your age is known to you and to the office that wrote your card. There is no passive viewing key and no silent background check, so nobody can look you up. You answer, or there is no answer.</p></div>
+        <div><h3>Anyone can look up</h3><p>A locked copy of each card, when cards run out, and a code for each yes. The code hides the site and its limit from everybody who doesn’t have the question. The time of your answer is public too, and that can give a hint.</p></div>
+        <div><h3>It can’t do this yet</h3><p>A site that asks you for 18, then 19, then 20 can work out your age, so always look at what the sign asks. A yes means somebody old enough answered, maybe not the person in front of you. And it trusts the office to have checked a real document.</p></div>
       </div>
     </section>
   </main>
