@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./blackbox.css">
   <script src="./check-3d.js"></script>
   <script type="module" src="./opening.js"></script>
+  <script type="module" src="./stage.mjs"></script>
   <script type="module" src="./blackbox.mjs"></script>
 </head>
 <body id="top">
@@ -19,7 +20,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>BlackBox</a>
       <nav class="hub-link" aria-label="Project">
-        <a href="#workspace">Try it</a>
+        <a href="#play">Try it</a>
         <a href="https://midnight.kshot.tech/">More apps</a>
         <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox">Source</a>
       </nav>
@@ -34,7 +35,7 @@
           <div class="hero-copy">
             <h1 id="page-title">No one opens it alone</h1>
             <p class="hero-intro">BlackBox keeps evidence from inside a company sealed until enough independent insiders report the same thing.</p>
-            <p class="go"><a class="button primary" href="#workspace">Try the simulated demo</a></p>
+            <p class="go"><a class="button primary" href="#play">Try the simulated demo</a></p>
           </div>
           <div class="still" aria-hidden="true"><i></i><i></i><i></i></div>
         </section>
@@ -45,8 +46,46 @@
       </div>
     </div>
 
+    <section class="play" id="play" aria-labelledby="play-title">
+      <div class="wrap">
+        <h2 class="title" id="play-title">It takes three</h2>
+        <p class="mode">Three people at one company each photographed the same leaking barrels. Switch them on, and try the box whenever you like.</p>
+      </div>
+      <div class="stage" id="stage" data-on="">
+        <div class="light" aria-hidden="true"><i class="beam red"></i><i class="beam green"></i><i class="beam blue"></i><i class="pool red"></i><i class="pool green"></i><i class="pool blue"></i></div>
+        <div class="photos" id="stage-photos"></div>
+        <div class="box" aria-hidden="true">
+          <svg viewBox="0 0 300 300"><g class="walls"><path d="M30 92 210 104V284L30 268z" fill="#b9bcc6"/><path d="M210 104 274 70V240L210 284z" fill="#777b88"/><g fill="#7d818d"><circle cx="46" cy="110" r="4"/><circle cx="194" cy="120" r="4"/><circle cx="46" cy="252" r="4"/><circle cx="194" cy="266" r="4"/></g></g><g class="lid"><path d="M26 84 94 54 278 64 212 98z" fill="#d9dce4"/><path d="M26 84 212 98V108L26 94z" fill="#9498a5"/><path d="M212 98 278 64V74L212 108z" fill="#686c79"/><path d="M118 72 196 77" stroke="#23242b" stroke-width="6" stroke-linecap="round"/></g></svg>
+        </div>
+        <svg class="edges" viewBox="0 0 300 300" aria-hidden="true"><path class="walls" d="M30 92 210 104V284L30 268zM210 104 274 70V240L210 284"/><path class="lid" d="M26 84 94 54 278 64 212 98zM26 84V94L212 108 278 74V64M212 98V108"/><g class="dots"><circle cx="90" cy="186" r="9"/><circle cx="122" cy="188" r="9"/><circle cx="154" cy="190" r="9"/></g></svg>
+        <div class="lamps">
+            <button type="button" class="lamp red" data-who="Ana" aria-pressed="false" disabled><span class="can" aria-hidden="true"></span><strong>Ana</strong> <span class="says">press to report</span></button>
+            <button type="button" class="lamp green" data-who="Ben" aria-pressed="false" disabled><span class="can" aria-hidden="true"></span><strong>Ben</strong> <span class="says">press to report</span></button>
+            <button type="button" class="lamp blue" data-who="Cal" aria-pressed="false" disabled><span class="can" aria-hidden="true"></span><strong>Cal</strong> <span class="says">press to report</span></button>
+        </div>
+        <div class="desk">
+          <p class="said" id="stage-said" role="status">The stage is dark. Nobody has reported anything.</p>
+          <div class="actions"><button type="button" class="button primary" id="stage-open" disabled>Open the box</button><button type="button" class="button primary" id="stage-again" hidden>Start again</button></div>
+          <p class="public"><strong>What anyone can see:</strong> <span id="stage-public">no reports about this</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap cheats" aria-labelledby="cheats-title">
+      <h2 class="title" id="cheats-title">Now try to cheat it</h2>
+      <ul class="tricks">
+          <li data-trick="twice"><h3>Report it three times</h3><p>Ana wants the box open and nobody else will speak up.</p><button type="button" class="button secondary" disabled aria-label="Try it: Report it three times">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="outsider"><h3>Send in a stranger</h3><p>Someone who never worked there reports the barrels.</p><button type="button" class="button secondary" disabled aria-label="Try it: Send in a stranger">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="rival"><h3>Borrow a friend elsewhere</h3><p>Someone from Cinder Logistics backs up a Meridian Works report.</p><button type="button" class="button secondary" disabled aria-label="Try it: Borrow a friend elsewhere">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="empty"><h3>Report with no photo</h3><p>Ben says it happened, and has nothing to show.</p><button type="button" class="button secondary" disabled aria-label="Try it: Report with no photo">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="key"><h3>Use another company’s key</h3><p>All three have reported. An investigator for a different company tries the box.</p><button type="button" class="button secondary" disabled aria-label="Try it: Use another company’s key">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="split"><h3>Two stories, one box</h3><p>Two report the barrels. The third reports something else.</p><button type="button" class="button secondary" disabled aria-label="Try it: Two stories, one box">Try it</button><p class="outcome" role="status"></p></li>
+      </ul>
+      <p class="mode small">This page is a simulation with made-up people, and a reload starts again. The photos really are encrypted and opened in this tab. In the contract, counting insiders once each is enforced by proofs. Keeping the box shut until three is a rule the investigator’s portal follows, not cryptography: one key holder who got hold of a sealed photo early could open it.</p>
+    </section>
+
     <div class="wrap" id="workspace">
-    <h2 class="title">Try a report</h2>
+    <details class="bench" id="bench"><summary><span class="title">Do every step yourself</span><span class="mode">File a report with your own picture, watch the public counts, or hold the investigator’s key.</span></summary>
     <p class="mode">Simulated demo of a design for the Preview testnet.</p>
     <div class="demo-note"><strong>Use fictional material only.</strong> This simulation keeps reports in this tab. Reload to clear the session.</div>
     <noscript><p class="feedback">Enable JavaScript to explore the simulation.</p></noscript>
@@ -209,6 +248,7 @@
         </div>
       </section>
     </div>
+    </details>
     </div>
   </main>
 
