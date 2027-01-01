@@ -20,6 +20,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffd800'/%3E%3Cpath d='M8 5h16v22l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2L8 27z' fill='%23fff' stroke='%23111' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12 13h8M12 18h8' stroke='%23e4002b' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/style.css">
+  <script src="./check-3d.js"></script>
   <script type="module" src="./src/page.mjs"></script>
 </head>
 <body>
@@ -30,16 +31,24 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="title">
-      <div class="wrap">
-        <div class="words">
-          <h1 id="title">Did you pay more than everyone else?</h1>
-          <p class="lead">Shops can charge people different prices for the same thing. SamePrice compares what people really paid, and nobody sees your receipt.</p>
-          <a class="primary" href="#try">Try it with a sample receipt</a>
-        </div>
-        <div class="crowd" id="crowd" role="img" aria-label="A crowd of receipts stacked by price, with the prices blacked out. One, further to the right than most, is yours."></div>
+    <div class="hero" id="hero">
+      <div class="stage">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="opening" aria-labelledby="title">
+          <div class="wrap">
+            <div class="words">
+              <h1 id="title">Did you pay more than everyone else?</h1>
+              <p class="lead">Shops can charge people different prices for the same thing. SamePrice compares what people really paid, and nobody sees your receipt.</p>
+              <a class="primary" href="#try">Try it with a sample receipt</a>
+            </div>
+            <div class="crowd" id="crowd" role="img" aria-label="A crowd of receipts stacked by price, with the prices blacked out. One, further to the right than most, is yours."></div>
+          </div>
+        </section>
+        <p class="caption same-words">Same thing on the shelf. Not the same price for everybody.</p>
+        <p class="caption sorted-words">Everyone can see the prices. Nobody can see who paid them.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-    </section>
+    </div>
 
     <section class="wrap" id="try" aria-labelledby="try-title" tabindex="-1">
       <h2 id="try-title">Try it</h2>
