@@ -4,6 +4,7 @@ import { EmailError, readEmail, readReceipt } from "./email.mjs";
 import { month, openPerson, openShop, shops } from "./practice.mjs";
 import { readSummary } from "./chain.mjs";
 import { chart, slips } from "./chart.mjs";
+import { ART, THINGS } from "./art.mjs";
 import run from "../live/last-run-preview.json";
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +18,8 @@ function el(tag, { text, className, ...attributes } = {}, ...children) {
   node.append(...children);
   return node;
 }
+
+for (const node of document.querySelectorAll("[data-art]")) node.insertAdjacentHTML("afterbegin", ART[node.dataset.art]);
 
 // ---- The opening's picture ---------------------------------------------------
 
@@ -42,6 +45,7 @@ const button = (id, { disabled, text }) => { $(id).disabled = disabled; if (text
 function outcome(id, text = "", bad = false) {
   $(id).textContent = text;
   $(id).classList.toggle("bad", bad);
+  $(id).closest(".panel")?.classList.toggle("refused", bad);
 }
 const world = (which) => {
   if (!worlds.has(which.domain)) worlds.set(which.domain, openShop(which));
@@ -98,7 +102,8 @@ async function render() {
   const state = readLedger(ready.contract.ledger());
   const comparison = state.comparisons[0];
   const place = standing(comparison.counts, me.bar);
-  $("answer-title").textContent = place.percentAbove >= 50 ? `You paid more than ${place.percentAbove}% of people` : `${place.percentBelow}% of people paid more than you`;
+  const percent = (value) => el("b", { text: `${value}%` });
+  $("answer-title").replaceChildren(...(place.percentAbove >= 50 ? ["You paid more than ", percent(place.percentAbove), " of people"] : [percent(place.percentBelow), " of people paid more than you"]));
   $("answer-note").textContent = `You paid ${money(me.receipt.cents)}. The middle person paid ${barRange(comparison, middleBar(comparison.counts))}.`;
   chart($("chart"), comparison, me.bar);
   const claim = state.claims[0];
@@ -191,6 +196,7 @@ for (const [index, item] of shops.entries()) {
   input.checked = index === 0;
   input.addEventListener("change", () => choose(item));
   $("shops").append(el("label", {}, input, item.kind));
+  input.insertAdjacentHTML("afterend", THINGS[index]);
 }
 await choose(shops[0]);
 import("./open-comparison.mjs").then(({ start }) => start()).catch((error) => console.warn(error));

@@ -1,6 +1,7 @@
 @import "@fontsource-variable/bricolage-grotesque/wdth.css";
 @import "@fontsource/courier-prime/latin-400.css";
 @import "@fontsource/courier-prime/latin-700.css";
+@import "@fontsource/unifrakturcook/latin-700.css";
 
 /* Carbon-copy blue, typing paper, and the black bar over a name. */
 :root {
@@ -96,16 +97,47 @@ label.button input { position: absolute; inset: 0; width: 100%; opacity: 0; curs
 .motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
 
 main > .wrap { padding-top: clamp(3.5rem, 7vw, 6rem); }
-.desks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2rem; background: var(--desk); }
-.desk { padding: clamp(1.25rem, 3vw, 2.25rem); }
-.desk + .desk { border-left: 2px solid var(--paper); }
-.desk > h3 { font-size: 1.5rem; }
-.desk > * + *, #reader-open > * + * { margin-top: 1.1rem; }
-.mail { padding: 1rem 1.15rem; background: var(--paper); font-family: var(--type); }
+/* One desk at the company, one at the newspaper. */
+.room { padding-block: clamp(4rem, 9vw, 8rem); background: var(--ink); color: #fff; }
+.room h2 { font-size: clamp(2.6rem, 7vw, 5.6rem); line-height: .92; }
+.room .note { color: #c4cbec; }
+.room > .wrap { padding: 0; }
+.desks { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; margin-top: clamp(2rem, 5vw, 4rem); }
+.desk > h3 { font-size: 1.6rem; }
+.desk > * + *, #reader-open > * + * { margin-top: 1.25rem; }
+.room .outcome.bad { color: #ff9b94; }
+.room :focus-visible { outline-color: #8f9bf0; }
+.sheet { width: 100%; padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 2.75rem) 2rem; background: #fdfcf7; color: var(--deep); font: 1.15rem/1.5 var(--type); transform: rotate(-1.2deg); box-shadow: 0 0 0 1px #0000, .5rem .6rem 0 var(--carbon), 0 2.5rem 4rem #0009; }
+.sheet textarea { margin-block: 1.1rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--deep); font-size: inherit; resize: none; field-sizing: content; min-height: 9rem; }
+.sheet textarea:focus-visible { outline: 2px dashed var(--carbon); outline-offset: .5rem; }
+.sheet-sign { font-size: 1.7rem; }
+.name { position: relative; white-space: nowrap; }
+.name::after { content: ""; position: absolute; inset: -.05em -.25em; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .28s cubic-bezier(.7, 0, .2, 1); }
+.sheet-sign .name::after { transition-delay: .3s; transition-duration: .4s; }
+.struck .name::after { transform: none; }
+.struck .sheet { animation: post .5s .78s ease-in forwards; }
+@keyframes post { to { transform: translate(60%, -12%) rotate(14deg); opacity: 0; } }
+.press { padding: clamp(1.25rem, 3vw, 2.25rem); background: #f3efe4; color: var(--ink); }
+.press .note { color: var(--soft); }
+.press .outcome.bad { color: var(--bad); }
+.masthead, .front-name { font: 700 clamp(2.2rem, 5vw, 3.4rem)/1 "UnifrakturCook", serif !important; letter-spacing: 0; text-align: center; }
+.front-name { font-size: clamp(1.7rem, 3vw, 2.2rem) !important; }
+.masthead { padding-bottom: 1rem; border-bottom: 4px double var(--ink); }
+.room textarea, .room .letters article.ours, .writer .button { color: var(--ink); }
+.writer .button { background: #fff; }
+.press .letters article.ours { background: #fff; box-shadow: 0 .2rem .9rem #0000001f; }
+.front { padding: 1.5rem; background: #fffdf6; box-shadow: 0 1.5rem 3rem #0005; text-align: center; animation: spin-in 1s cubic-bezier(.15, .9, .3, 1); }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-740deg) scale(.05); } }
+.front-line { display: flex; justify-content: space-between; margin-top: .8rem; padding-block: .3rem; border-block: 1px solid; font-size: .85rem; }
+.front h4 { margin: 1.1rem 0; font-size: clamp(2.1rem, 5vw, 3.3rem); font-weight: 800; font-stretch: 75%; line-height: .92; letter-spacing: -.02em; text-wrap: balance; }
+.front-text { padding-top: 1rem; border-top: 1px solid; text-align: left; font: 1.02rem/1.45 var(--type); overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (min-width: 30rem) { .front-text { columns: 2; column-gap: 1.5rem; column-rule: 1px solid var(--line); } }
+.front-by { margin-top: 1rem; text-align: left; font-weight: 700; } .front-by i { display: inline-block; width: 7rem; height: 1.1em; background: var(--ink); vertical-align: -.2em; }
+.mail { padding: 1rem 1.15rem; border: 1px solid #4a558f; background: #151a30; font-family: var(--type); }
 .mail div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); }
-.mail dt { color: var(--soft); }
+.mail dt { color: #aab2d6; }
 .mail dd { overflow-wrap: anywhere; }
-mark { background: #ffe14d; color: inherit; }
+mark { background: #ffe14d; color: var(--ink); }
 form { display: grid; gap: .6rem; justify-items: start; }
 form label { font-weight: 700; }
 textarea { width: 100%; padding: .8rem 1rem; border: 2px solid var(--ink); border-radius: .3rem; background: var(--paper); font: 1.08rem/1.5 var(--type); resize: vertical; }
@@ -120,20 +152,43 @@ textarea:disabled { border-color: var(--line); color: var(--soft); }
 .letters article.theirs { justify-self: end; background: var(--carbon); color: #fff; }
 .letters h4 { margin: 0 0 .15rem; font: 600 .95rem/1.4 "Bricolage Grotesque Variable", sans-serif; }
 
-.public { margin-top: 2px; padding: clamp(1.25rem, 3vw, 2.25rem); background: var(--ink); color: #fff; }
+.public { margin-top: clamp(2.5rem, 6vw, 5rem); padding-top: 1.5rem; border-top: 2px solid #4a558f; }
+.public h3 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-stretch: 80%; }
 .public dl { display: grid; gap: .55rem 1.5rem; margin-top: 1rem; }
 .public dl div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .25rem 1.5rem; }
 .public dt { color: #aab2d6; }
 .public dd { font-family: var(--type); overflow-wrap: anywhere; }
-.public dd i { display: inline-block; width: 11rem; max-width: 100%; height: 1.05em; background: #fff; vertical-align: -.15em; }
+.public dd i { display: inline-block; width: 22rem; max-width: 100%; height: 2.4rem; background: #fff; vertical-align: -.15em; animation: wipe .6s cubic-bezier(.7, 0, .2, 1); }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } }
 
-.cheats { margin-top: 1.75rem; border-top: 2px solid var(--ink); }
-.cheats li { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr); gap: .75rem 2rem; align-items: center; padding-block: 1.15rem; border-bottom: 1px solid var(--line); }
+/* A police line-up: four people who try it from outside. */
+.lineup { padding-block: clamp(3.5rem, 8vw, 7rem) 0; background: #e6eaf6 repeating-linear-gradient(#0000 0 3.4rem, #2136c92e 3.4rem calc(3.4rem + 2px)); }
+.lineup > .wrap { padding: 0; }
+.lineup h2 { font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: .94; }
+.lineup .note { max-width: 34rem; }
+.cheats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.5rem; margin-top: 2.5rem; }
+.cheats li { position: relative; display: flex; flex-direction: column; }
+.cheats li > div { order: 1; padding-top: 1.1rem; }
+.cheats p { margin-top: .25rem; }
+.cheats .button { order: 2; margin: 1rem 0 .75rem; align-self: start; background: var(--paper); }
+.cheats .outcome { order: 3; min-height: 6.5em; }
+.suspect { width: 100%; max-width: 15rem; height: auto; margin-inline: auto; border-bottom: 3px solid var(--ink); transition: transform .4s; }
+.cheats li:nth-child(2) .suspect { margin-top: 1.6rem; } .cheats li:nth-child(1) .suspect { margin-top: 3.2rem; } .cheats li:nth-child(4) .suspect { margin-top: 2.4rem; }
+.cheats li { justify-content: flex-end; }
+.cheats li::after { content: "Refused"; position: absolute; top: 42%; left: 50%; padding: .15em .45em .05em; border: .12em solid var(--bad); border-radius: .12em; background: #fffffff0; color: var(--bad); font-size: clamp(2.1rem, 4vw, 3.1rem); font-weight: 800; line-height: 1; letter-spacing: .02em; transform: translate(-50%, -50%) rotate(-13deg) scale(2.4); opacity: 0; pointer-events: none; }
+.cheats .refused::after { opacity: 1; transform: translate(-50%, -50%) rotate(-13deg); transition: transform .22s cubic-bezier(.5, 0, .9, .4), opacity .08s; }
+.cheats .refused .suspect { animation: shake .3s .2s; }
+@keyframes shake { 30% { transform: translateX(-.4rem); } 65% { transform: translateX(.35rem); } }
 
-.risks { margin-top: clamp(3.5rem, 7vw, 6rem); padding-block: clamp(3rem, 6vw, 5rem); background: var(--carbon); color: #fff; }
+.risks { padding-block: clamp(3.5rem, 8vw, 7rem); background: var(--carbon); color: #fff; }
 .risks ul, .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 4rem; margin-top: 2rem; }
 .risks p, .limits p { margin-top: .3rem; max-width: 34rem; text-wrap: pretty; }
 .limits p { color: var(--soft); }
+.risks h2 { font-size: clamp(2.6rem, 7vw, 5.6rem); line-height: .92; }
+.risks h3 { position: relative; width: fit-content; font-size: clamp(1.5rem, 3vw, 2.1rem); font-stretch: 84%; line-height: 1.1; }
+/* The bars come off as you scroll. */
+@supports (animation-timeline: view()) { .risks h3::after { content: ""; position: absolute; inset: -.1em -.25em; background: var(--ink); transform: scaleX(0); transform-origin: right; animation: uncover linear backwards; animation-timeline: view(); animation-range: entry 60% cover 38%; } }
+@keyframes uncover { from { transform: none; } }
 
 .published { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-block: 1.75rem 1rem; }
 .published:empty { display: none; }
@@ -157,12 +212,13 @@ summary { width: fit-content; min-height: 2.75rem; padding-block: .6rem; font-we
   .opening, .desks, .published, .risks ul, .limits { grid-template-columns: minmax(0, 1fr); }
   .opening .words { padding-bottom: 1rem; }
   .letter { margin: 0 .25rem -2.5rem; padding: 1.75rem 1.4rem 4.5rem; font-size: 1.02rem; }
-  .desk + .desk { border-left: 0; border-top: 2px solid var(--paper); }
-  .cheats li { grid-template-columns: minmax(0, 1fr) auto; }
-  .cheats .outcome { grid-column: 1 / -1; }
-  .cheats .outcome:empty { display: none; }
+  .cheats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+  .cheats li:nth-child(n) .suspect { margin-top: 1rem; }
+  .cheats .outcome { min-height: 0; }
+  .cheats li::after { top: 9rem; }
   .public dl div { grid-template-columns: minmax(0, 1fr); }
   .tips div { grid-template-columns: minmax(0, 1fr); justify-items: start; }
 }
 @media (max-width: 420px) { .mail div { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 1rem; } .brand i { width: 3.2rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.room, .lineup { overflow: clip; }
