@@ -7,3 +7,8 @@ if (document.documentElement.matches(".has-3d:not(.pictures)")) {
 }
 
 import("./table.mjs");
+// The circles with test money are a second part of the page, with a contract of their own.
+import("./live-circle.mjs").then(({ start }) => start()).catch((error) => {
+  console.warn("The real circle did not start.", error);
+  document.getElementById("circle-status").textContent = "This part needs a newer browser. The practice table above still works.";
+});

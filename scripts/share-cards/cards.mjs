@@ -136,9 +136,9 @@ export const cards = {
     art: `<circle cx="944" cy="196" r="140" fill="#f4f1ff"/><circle cx="996" cy="160" r="118" fill="#0a0f2c"/><g fill="#ffc24d">${Array.from({ length: 150 }, (_, i) => { const t = noise(i + 1); return `<circle cx="${(930 + (noise(i + 400) - .5) * (110 + t * 250)).toFixed(1)}" cy="${(345 + t * 190).toFixed(1)}" r="${(2 + noise(i + 900) * 5).toFixed(1)}"/>`; }).join("")}<path d="M660 630Q820 610 930 500Q1040 610 1200 630z"/></g>`,
   },
   rosca: {
-    name: "ROSCA", bg: "#b8401f", ink: "#fff1dc", size: 100,
+    name: "Savings Circle", bg: "#b8401f", ink: "#fff1dc", size: 100,
     headline: "All chip in.|One takes|the pot.",
-    line: "A private savings circle on Midnight’s testnet.",
+    line: "Save with friends on Midnight. Try it with free test money.",
     alt: "All chip in. One takes the pot. Eight people around a pot of coins, one of them highlighted.",
     art: `<g transform="translate(-10 0)"><circle cx="920" cy="315" r="206" fill="none" stroke="#fff1dc" stroke-opacity=".35" stroke-width="6"/>${ring(8, (a, i) => { const x = 920 + Math.cos(a) * 206, y = 315 + Math.sin(a) * 206; return `<circle cx="${x}" cy="${y}" r="58" fill="${i === 1 ? "#ffc24d" : "#5c1a0a"}"/>${people(x, y + 6, 46, i === 1 ? "#5c1a0a" : "#fff1dc")}`; })}
       <g fill="#ffc24d" stroke="#b8401f" stroke-width="5">${rows([[864, 372], [920, 372], [976, 372], [892, 332], [948, 332], [920, 292]], ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="42" ry="25"/><ellipse cx="${x}" cy="${y - 12}" rx="42" ry="25"/>`)}</g></g>`,

@@ -176,14 +176,14 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/rotating-savings/simulator/",
     network: "Preview testnet",
     summary:
-      "A rotating savings circle (ROSCA): members pay in every round and one of them takes the pot. The page is a simulator, the contract completed a run on Preview (testnet) on 2027-01-01, and neither moves money. Caveat from its README: with at most eight members the crowd to hide in is small, and a late payment followed by a draw entry makes the payer easy to guess.",
+      "A rotating savings circle (ROSCA): members pay whoever's turn it is in shielded test coins on Preview (testnet), and can show a lender what they paid on time. The page also has a practice part that is a simulator, with a contract of its own. Both contracts completed a run there on 2027-01-01 with made-up people. Caveats from its README: everyone with a circle's link sees its names and who paid, and one person can fill every seat to make up a record.",
     shares: [
-      { item: "each member's slot and commitment (an opaque hash)", sensitive: false },
-      { item: "the fixed contribution, how many paid each round, pot sizes, refunds, and which round a late payment is for", sensitive: false },
-      { item: "which slot entered each draw, the number it revealed, who won and who collected — entering shows that slot is paid up", sensitive: false },
+      { item: "the circle's name, its size, how long a round lasts and which seat has the turn", sensitive: false },
+      { item: "that a payment was made, when, for which seat's turn and whether it was late", sensitive: false },
+      { item: "a one-time key for each answered question, and when it was answered", sensitive: false },
     ],
-    proves: ["a payment came from a member who had not yet paid that round, without showing which member", "a member entering the draw has paid for every round so far"],
-    keepsPrivate: ["member secret", "which slot made a payment, gave notice or took a refund"],
+    proves: ["a payment is the agreed amount, from a member who had not yet paid that round, to the member whose turn it is", "payments on time by one named member add up to the minimum a lender asked for"],
+    keepsPrivate: ["member secret", "names, the amount and who paid, from everyone without the circle's link", "which payments answered a lender"],
     collectsOffChain: [],
   },
   {

@@ -176,7 +176,7 @@ export const projects = [
     summary: "Check whether distinct members have completed a contribution round.",
     publicOutput: "Round reference and readiness status.",
     privatePlan: "Contributor links and individual contribution amounts.",
-    next: "Have the circle hold test tokens. Today it records payments only, and a member who has been paid can stop paying.",
+    next: "Find a savings group and a lender to try a real circle with test money, and have someone outside the project audit the contract.",
     examples: [
       example("All expected members contributed", { members: ["m1", "m2", "m3"], receipts: ["m1", "m2", "m3"] }),
       example("Duplicate receipt masks a missing member", { members: ["m1", "m2", "m3"], receipts: ["m1", "m1", "m3"] }),

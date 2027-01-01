@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Save with friends. Everyone pays in each round and one person takes the pot, until everybody has had it once. Try it in your browser.">
+  <meta name="description" content="Save with friends in private. Everyone pays whoever’s turn it is, until everybody has had the pot once. Try it with free test money on Midnight’s test network.">
   <meta name="theme-color" content="#cdb9ff">
   <title>Savings Circle · Save together, take turns with the pot</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M5%2013h22c0%209-3.500%2015-11%2015S5%2022%205%2013z'%20fill%3D'%23f2602a'%2F%3E%3Cpath%20d%3D'M4%2010.500h24v4H4z'%20fill%3D'%232b1245'%2F%3E%3Ccircle%20cx%3D'16'%20cy%3D'5.500'%20r%3D'3.500'%20fill%3D'%231f8a53'%2F%3E%3C%2Fsvg%3E">
@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">Save with friends. Take turns with the pot.</h1>
             <p class="intro">A savings circle is how families everywhere save without a bank. This one keeps the list, runs the draw, and shows everyone the same count.</p>
-            <p class="go"><a class="button primary" href="#try">Run a circle of three</a></p>
+            <p class="go"><a class="button primary" href="#real">Start a real circle</a> <a class="button" href="#try">Practise first</a></p>
           </div>
           <div class="still" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
         </section>
@@ -77,14 +77,93 @@
       </div>
     </section>
 
+    <section class="together" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Start a real circle</h2>
+        <p class="mode-note">Two to eight people pay each other in private test dollars on Midnight’s Preview test network. The money goes straight to whoever’s turn it is, so nobody holds the pot. Test dollars are free and worth nothing.</p>
+        <nav class="sides" id="circle-sides" aria-label="You want to">
+          <button type="button" data-side="saver" disabled>Save together</button>
+          <button type="button" data-side="lender" disabled>Check a saver</button>
+        </nav>
+
+        <div id="circle-saver-side">
+          <div id="circle-question" class="question" hidden>
+            <p class="asked" id="circle-asked"></p>
+            <p class="hint">If you say yes, that’s all they learn: not how much you saved, not how many payments, and not with whom.</p>
+            <div class="actions" id="circle-answer"></div>
+          </div>
+          <div class="actions" id="circle-mine" hidden></div>
+          <form id="circle-open" hidden>
+            <p class="field"><label for="circle-title">What’s your circle called?</label><input id="circle-title" type="text" maxlength="64" required autocomplete="off" placeholder="Sunday Savers"></p>
+            <p class="field"><label for="circle-host">Your full name</label><input id="circle-host" type="text" maxlength="64" required autocomplete="name"></p>
+            <p class="field"><label for="circle-amount">Everyone pays, each round</label><span class="unit"><input id="circle-amount" type="number" min="1" max="1000000" step="1" value="50" required> test dollars</span></p>
+            <p class="field"><label for="circle-size">How many people, with you?</label><input id="circle-size" type="number" min="2" max="8" step="1" value="3" required></p>
+            <fieldset><legend>A round lasts</legend>
+              <label><input type="radio" name="circle-pace" value="3600"><span>An hour</span></label>
+              <label><input type="radio" name="circle-pace" value="86400"><span>A day</span></label>
+              <label><input type="radio" name="circle-pace" value="604800" checked><span>A week</span></label>
+              <label><input type="radio" name="circle-pace" value="2592000"><span>A month</span></label>
+            </fieldset>
+            <p><button class="button primary big">Start the circle</button></p>
+            <p class="hint">The circle’s name, its size and its pace are public. Your names and how much you save are not.</p>
+          </form>
+          <div id="circle-table" hidden>
+            <h3 id="circle-name"></h3>
+            <p class="lead" id="circle-terms"></p>
+            <ul class="jars" id="circle-jars"></ul>
+            <form id="circle-join" hidden>
+              <p class="field"><label for="circle-who">Your full name</label><input id="circle-who" type="text" maxlength="64" required autocomplete="name"></p>
+              <p><button class="button primary big">Take a seat</button></p>
+              <p class="hint">Everyone with the circle’s link sees your name and whether you’ve paid. Your seat belongs to this browser, so come back to it.</p>
+            </form>
+            <div id="circle-todo">
+              <p class="lead" id="circle-next"></p>
+              <div class="actions" id="circle-act"></div>
+              <p class="purse" id="circle-purse"></p>
+            </div>
+            <ol class="turns" id="circle-rounds"></ol>
+            <p class="record" id="circle-record"></p>
+          </div>
+        </div>
+
+        <div id="circle-lender-side" class="two" hidden>
+          <form id="circle-ask">
+            <p class="field"><label for="circle-borrower">Who wants to borrow from you?</label><input id="circle-borrower" type="text" maxlength="64" required autocomplete="off" placeholder="Ada Moon"></p>
+            <p class="field"><label for="circle-least">How much should they have paid in on time, at least?</label><input id="circle-least" type="number" min="1" max="1000000000" step="1" value="100" required></p>
+            <fieldset><legend>Since when?</legend>
+              <label><input type="radio" name="circle-since" value="30"><span>30 days ago</span></label>
+              <label><input type="radio" name="circle-since" value="183" checked><span>6 months ago</span></label>
+              <label><input type="radio" name="circle-since" value="365"><span>A year ago</span></label>
+            </fieldset>
+            <p><button class="button primary">Copy the question as a link</button></p>
+            <p class="hint">You don’t need a wallet. They open the link, and send you back one with the answer.</p>
+          </form>
+          <div class="verdict" id="circle-verdict">
+            <div class="seen"><span id="circle-about"></span><b id="circle-yes"></b></div>
+            <p id="circle-check"></p>
+            <p id="circle-stranger"><strong>You didn’t ask this from this browser.</strong> Make sure it’s the question you asked, word for word.</p>
+          </div>
+          <div id="circle-askedlist" hidden><h3>You asked</h3><ul id="circle-questions"></ul></div>
+        </div>
+
+        <div id="circle-help-home"><div id="circle-help">
+          <div id="circle-connect">
+            <div class="actions" id="circle-wallets"></div>
+            <p class="hint" id="circle-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+          </div>
+          <p class="feedback" id="circle-status" role="status"></p>
+        </div></div>
+      </div>
+    </section>
+
     <section class="wrap honest" aria-labelledby="honest-title">
       <h2 class="try-title" id="honest-title">Before you save with anyone</h2>
       <div class="plates">
         <div><h3>People can stop paying</h3><p>Banks call this a ROSCA, and a ROSCA is a trust circle, not a bank. Nobody can be made to pay next round. If people stop after their turn, whoever is still waiting can lose money. Closing early returns only the current round.</p></div>
-        <div><h3>Payments have no name on them</h3><p>The circle sees that someone paid, not who. If a payment is missing, it sees that too. Entering a draw does show that you’re paid up.</p></div>
-        <div><h3>The last one to show has a choice</h3><p>They can see the result coming and stay silent. That costs them their place in the round, but it changes who wins.</p></div>
+        <div><h3>Who sees what</h3><p>At the practice table, nobody sees whose payment is missing. In a real circle everyone with the link sees who paid, and the rest of the world only sees that a payment was made.</p></div>
+        <div><h3>The last one to show has a choice</h3><p>They can see the draw coming and stay silent. At the practice table that costs them their round. A real circle has one draw, and can’t start until everyone has shown.</p></div>
       </div>
-      <p class="small">The simulator makes no proofs, and nothing leaves this tab. The amounts are numbers on a record, not coins.</p>
+      <p class="small">At the practice table nothing leaves this tab, and the amounts are only numbers. In a real circle the payments are private test coins and the proofs are made in your browser. No outsider has checked either contract yet.</p>
     </section>
   </main>
 
