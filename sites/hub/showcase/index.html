@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050916">
+  <meta name="description" content="Six private apps for Midnight and a phone that makes mainnet proofs. What each one does, how it works and the testnet run that shows it.">
+  <title>Showcase · Midnight Dapps</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Midnight Dapps">
+  <meta property="og:url" content="https://midnight.kshot.tech/showcase/">
+  <meta property="og:title" content="Midnight Dapps showcase: Six private apps, tested on Midnight.">
+  <meta property="og:description" content="Testnet runs you can look up.">
+  <meta property="og:image" content="https://midnight.kshot.tech/assets/share/showcase.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Six private apps, tested on Midnight. Pictures of a ballot box, a masked crowd, an adding machine, stacked cans, an apartment house and a moon with keys in it.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://midnight.kshot.tech/showcase/">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preload" href="../assets/fonts/zalando-sans-expanded.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./showcase.css?v=1">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="wordmark" href="../"><span aria-hidden="true"></span>Midnight Dapps</a>
+    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">Source on GitHub</a>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <h1>Six private apps, tested on Midnight</h1>
+      <p>Each one answers a question people really ask without showing what’s behind the answer. Each has run with real proofs on the Preview testnet, and the contracts are there for you to look up.</p>
+    </section>
+
+    <article class="poster" id="veil-vote-cardano" style="--ground: #dbebe0; --ink: #14251d; --press: #1c4f3c; --on: #fff">
+      <picture><source media="(max-width: 59.99rem)" srcset="./media/veilvote-tall.webp"><img src="./media/veilvote.webp" alt="" width="1600" height="900"></picture>
+      <div class="words">
+        <h2>Vote with your ADA. Keep your vote secret.</h2>
+        <p><b>VeilVote for Cardano</b> lets a Cardano wallet sign in to a ballot on Midnight. The votes are added up while they’re still locked, and only the totals are ever opened.</p>
+        <p class="how">The contract checks the wallet’s Ed25519 signature and the BLAKE2b hash in its Cardano address.</p>
+        <p class="links"><a class="go" href="../tools/veil-vote-cardano/">Open VeilVote</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote-cardano">Source</a></p>
+        <p class="run"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/live/last-run-preview.json" data-run="veil-vote-cardano">27 transactions on Preview</a>, contract <code>b5c2ed5d…0770bdd5</code></p>
+      </div>
+    </article>
+
+    <article class="poster" id="signed-nobody" style="--ground: #2137c9; --ink: #fff; --press: #fff; --on: #14206f">
+      <picture><source media="(max-width: 59.99rem)" srcset="./media/signed-tall.webp"><img src="./media/signed.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+      <div class="words high">
+        <h2>Report it from the inside. Stay nobody.</h2>
+        <p><b>Signed, Nobody</b> proves that a report comes from somebody who works at the company. It never shows who.</p>
+        <p class="how">The proof checks the company’s own RSA signature on an email, so the company doesn’t have to take part. Not even a hash of that email is published.</p>
+        <p class="links"><a class="go" href="../tools/signed-nobody/">Open Signed, Nobody</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/signed-nobody">Source</a></p>
+        <p class="run"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/signed-nobody/live/last-run-preview.json" data-run="signed-nobody">14 transactions on Preview</a>, contract <code>0e81d389…2aeac58f</code></p>
+      </div>
+    </article>
+
+    <article class="poster" id="underpaid" style="--ground: #143324; --ink: #fff8e6; --press: #f2b45a; --on: #1c1606">
+      <picture><source media="(max-width: 59.99rem)" srcset="./media/underpaid-tall.webp"><img src="./media/underpaid.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+      <div class="words">
+        <h2>Find out if you’re underpaid. Tell nobody your pay.</h2>
+        <p><b>Underpaid</b> shows a group of coworkers their average. Anyone under it can prove that without giving a name.</p>
+        <p class="how">Each person’s pay is locked with a number made from everyone’s keys. When the last person adds theirs, the locks cancel out and the total appears. No key opens a single salary.</p>
+        <p class="links"><a class="go" href="../tools/underpaid/">Open Underpaid</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/underpaid">Source</a></p>
+        <p class="run"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/underpaid/live/last-run-preview.json" data-run="underpaid">16 transactions on Preview</a>, contract <code>aa49d44a…04e32660</code></p>
+      </div>
+    </article>
+
+    <article class="poster" id="renters-pass" style="--ground: #cbe6f1; --ink: #12262b; --press: #14544a; --on: #fff">
+      <picture><source media="(max-width: 59.99rem)" srcset="./media/renters-tall.webp"><img src="./media/renters.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+      <div class="words">
+        <h2>Rent a home without handing over your payslips.</h2>
+        <p><b>Renter’s Pass</b> tells a landlord that you earn enough and have no recent evictions. They learn your name after they invite you, if you agree.</p>
+        <p class="how">Two companies’ signatures are checked inside a proof made in your own browser. The released Lace and 1AM wallets have both gone through it on Preview.</p>
+        <p class="links"><a class="go" href="../tools/renters-pass/">Open Renter’s Pass</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/renters-pass">Source</a></p>
+        <p class="run"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/renters-pass/live/last-run-preview.json" data-run="renters-pass">15 transactions on Preview</a>, contract <code>0d279b6e…d4b0a1dd</code></p>
+      </div>
+    </article>
+
+    <article class="poster" id="same-price" style="--ground: #ffd800; --ink: #171200; --press: #171200; --on: #fff">
+      <picture><source media="(max-width: 59.99rem)" srcset="./media/sameprice-tall.webp"><img src="./media/sameprice.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+      <div class="words">
+        <h2>See if they charged you more than everyone else.</h2>
+        <p><b>SamePrice</b> lines up what people paid for the same thing. Nobody sees whose receipt is whose.</p>
+        <p class="how">Shops sign the emails they send. The contract checks that RSA signature inside the proof, so nobody can make up a price.</p>
+        <p class="links"><a class="go" href="../tools/same-price/">Open SamePrice</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/same-price">Source</a></p>
+        <p class="run"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/same-price/live/last-run-preview.json" data-run="same-price">41 transactions on Preview</a>, contract <code>f9f28827…5d1f3983</code></p>
+      </div>
+    </article>
+
+    <article class="poster" id="keyholders" style="--ground: #0000fe; --ink: #fff; --press: #fff; --on: #0000c8">
+      <picture><source media="(max-width: 59.99rem)" srcset="./media/keyholders-tall.webp"><img src="./media/keyholders.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+      <div class="words">
+        <h2>Nobody changes your contract alone.</h2>
+        <p><b>Keyholders</b> is for teams that build on Midnight. An update goes through only when enough people have read it and signed it.</p>
+        <p class="how">Midnight’s ledger lets a contract have several owners, but Midnight.js 6.0 adds only one signature. This collects the rest.</p>
+        <p class="links"><a class="go" href="../tools/keyholders/">Open Keyholders</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/keyholders">Source</a></p>
+        <p class="run"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/keyholders/live/last-run-preview.json">It changed a contract on Preview</a>, <code>b35ba020…b8f9591d</code></p>
+      </div>
+    </article>
+
+    <section class="phone" aria-labelledby="phone-title">
+      <div>
+        <h2 id="phone-title">A phone made this proof for mainnet</h2>
+        <p>On December 5, 2026 a Galaxy Z Fold7 proved a DUST spend in 1.6 seconds, and Midnight’s mainnet confirmed it in block 3,754,184. The app and the proof server were both running on the phone.</p>
+        <p class="links"><a class="go" href="../android-prover/">See Midnight Prover</a></p>
+        <p class="run">Transaction <code>ddba0de34d858fc4ed297ec97629f8596efc4b7151b4baf49a1eca61a26e9476</code></p>
+      </div>
+      <img src="../android-prover/media/phone-proof-chip.webp" alt="" width="1400" height="788" loading="lazy">
+    </section>
+
+    <section class="plain" aria-labelledby="limits-title">
+      <h2 id="limits-title">What isn’t done</h2>
+      <ul>
+        <li><b>No outside audit.</b> Nobody independent has reviewed these contracts, so they stay on test networks.</li>
+        <li><b>Made-up companies.</b> The payslips, shops and employers are ours. Real ones would have to sign records, or send emails that fit the proof.</li>
+        <li><b>Few people so far.</b> One test wallet paid for most runs. They show that the contracts work, not that a crowd hides you.</li>
+      </ul>
+      <p>Each app’s page lists its own limits. All of it is open source under Apache 2.0. The <a href="../">main site</a> has the other contracts, the developer tools and every testnet run.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Built by kshot · <a href="https://x.com/kshot9000">@kshot9000</a> · <a href="https://github.com/Kshot3000">GitHub</a></p>
+    <details><summary>Support this work</summary>
+      <dl>
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+  </footer>
+</body>
+</html>

@@ -27,6 +27,13 @@ export const cards = {
       <g font-size="30" fill="#1a1d47"><text x="34" y="62" font-weight="800">Who won the auction?</text><text x="34" y="128">Winning price</text><text x="406" y="128" text-anchor="end" font-weight="800">92</text><text x="34" y="190">Bids received</text><text x="406" y="190" text-anchor="end" font-weight="800">2</text></g>
       <g font-size="30" fill="#b9c0ec"><text x="34" y="302">Losing bid</text><text x="34" y="386">Reserve</text></g><rect x="246" y="272" width="160" height="42" fill="#ffc24d"/><rect x="246" y="356" width="160" height="42" fill="#ffc24d"/></g>`,
   },
+  showcase: {
+    name: "Midnight Dapps showcase", bg: "#050916", ink: "#eef0fb", size: 88,
+    headline: "Six private|apps, tested|on Midnight.",
+    line: "Testnet runs you can look up.",
+    photo: { file: "scripts/share-cards/showcase.webp", left: 590, width: 630, fade: 591 },
+    alt: "Six private apps, tested on Midnight. Pictures of a ballot box, a masked crowd, an adding machine, stacked cans, an apartment house and a moon with keys in it.",
+  },
   ideas: {
     name: "Midnight Ideas", bg: "#f2efe6", ink: "#1a1d47", size: 92,
     headline: "What should we build on Midnight?",
