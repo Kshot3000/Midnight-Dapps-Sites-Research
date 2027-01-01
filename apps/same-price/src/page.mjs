@@ -1,8 +1,9 @@
-import { barFor, answerTag, BARS, readLedger, receiptFingerprint, emailDigest, sealEntry } from "./contract.mjs";
+import { barFor, answerTag, readLedger, receiptFingerprint, emailDigest, sealEntry } from "./contract.mjs";
 import { barRange, middleBar, money, standing } from "./compare.mjs";
 import { EmailError, readEmail, readReceipt } from "./email.mjs";
 import { month, openPerson, openShop, shops } from "./practice.mjs";
-import { readContract } from "./chain.mjs";
+import { readSummary } from "./chain.mjs";
+import { chart, slips } from "./chart.mjs";
 import run from "../live/last-run-preview.json";
 
 const $ = (id) => document.getElementById(id);
@@ -17,32 +18,7 @@ function el(tag, { text, className, ...attributes } = {}, ...children) {
   return node;
 }
 
-// ---- The picture: one paper slip per person, stacked by price ---------------
-
-/** counts: people per range. mine: the range that holds your slip, or -1. */
-function slips(node, counts, mine = -1) {
-  const tallest = Math.max(...counts, 1);
-  node.style.setProperty("--tallest", tallest);
-  node.replaceChildren(...counts.map((count, bar) => {
-    const column = el("div", { className: "column" });
-    for (let index = 0; index < count; index += 1) column.append(el("i", { className: bar === mine && index === count - 1 ? "slip you" : "slip" }));
-    return column;
-  }));
-}
-
-function chart(node, comparison, mine = -1) {
-  const plot = el("div", { className: "plot" });
-  slips(plot, comparison.counts, mine);
-  if (mine >= 0) plot.children[mine].append(el("b", { text: "You" }));
-  const middle = Math.floor(BARS / 2);
-  const axis = el("div", { className: "axis", "aria-hidden": "true" },
-    el("span", { text: money(comparison.lowCents) }), el("span", { text: money(comparison.lowCents + middle * comparison.stepCents) }),
-    el("span", { text: `${money(comparison.lowCents + (BARS - 1) * comparison.stepCents)}+` }));
-  const summary = comparison.counts.flatMap((count, bar) => count ? [`${barRange(comparison, bar)}: ${count}`] : []).join(". ");
-  plot.setAttribute("role", "img");
-  plot.setAttribute("aria-label", `People by price paid. ${summary}.`);
-  node.replaceChildren(plot, axis);
-}
+// ---- The opening's picture ---------------------------------------------------
 
 slips($("crowd"), [1, 2, 4, 6, 7, 5, 4, 2, 1, 2, 1], 9);
 $("crowd").children[9].append(el("b", { text: "You" }));
@@ -217,6 +193,7 @@ for (const [index, item] of shops.entries()) {
   $("shops").append(el("label", {}, input, item.kind));
 }
 await choose(shops[0]);
+import("./open-comparison.mjs").then(({ start }) => start()).catch((error) => console.warn(error));
 
 // ---- Your own email --------------------------------------------------------------
 
@@ -254,7 +231,7 @@ document.addEventListener("click", async ({ target }) => {
 // ---- The test network ----------------------------------------------------------------
 
 try {
-  const state = await readContract(run.address);
+  const state = await readSummary("preview", run.address);
   const day = new Date(run.date).toLocaleDateString("en-US", { dateStyle: "long" });
   $("net-status").textContent = `${state.receipts} signed receipts were added with real proofs on ${day}. This is what the contract holds right now.`;
   $("net-comparisons").replaceChildren(...state.comparisons.map((comparison) => {

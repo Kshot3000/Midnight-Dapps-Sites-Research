@@ -250,7 +250,7 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/tools/same-price/",
     network: "Preview testnet",
     summary:
-      "Compares what people really paid for the same thing, using receipts that the shop's email server signed. The page is a practice version that sends nothing; the contract completed a run on Preview (testnet) on 2026-12-27 with made-up shops. Caveats from its README: real shops' emails don't fit the proof yet, and with only a few people, timing can hint at who answered.",
+      "Compares what people really paid for the same thing, using receipts that the shop's email server signed. The page has a practice part that sends nothing, and a part that compares a borrowed practice receipt for real on Preview (testnet), with the proof made in the browser. The contract completed a run there on 2026-12-27 with made-up shops. Caveats from its README: real shops' emails don't fit the proof yet, and with only a few people, timing can hint at who answered.",
     shares: [
       { item: "the shop and a fingerprint of the signed email — the shop can work out from it that your receipt was added", sensitive: true },
       { item: "each comparison's shop, item, month and price ranges, and how many people are in each range", sensitive: false },

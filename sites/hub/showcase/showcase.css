@@ -58,6 +58,19 @@ h2 { font-size: clamp(2rem, 3.9vw, 4.1rem); font-weight: 660; line-height: .98; 
   .words, .words.high { max-width: 38rem; margin: 0; padding: 3.5rem var(--gap) 0; align-self: start; }
 }
 
+/* What a visitor can do right now: one line each, as big as a headline. */
+.self { position: relative; display: grid; gap: 3rem clamp(2rem, 6vw, 7rem); padding: clamp(4rem, 12vh, 9rem) var(--gap); background: var(--night); }
+.self > div { display: grid; gap: 1.25rem; align-content: start; max-width: 34rem; }
+.self p, .self ol { font-size: 1.125rem; }
+.self ol { display: grid; gap: .6rem; margin: 0; padding-left: 1.4rem; }
+.self li::marker { color: var(--lamp); font-weight: 680; }
+.self ul { align-self: center; border-bottom: 1px solid #39415f; }
+.self ul a { display: grid; gap: .35rem; padding-block: 1.35rem; border-top: 1px solid #39415f; text-decoration: none; transition: padding-left .25s cubic-bezier(.2, .8, .2, 1), color .25s; }
+.self ul a:hover { padding-left: 1rem; color: var(--lamp); }
+.self b { font-family: var(--display); font-size: clamp(1.5rem, 2.7vw, 2.75rem); font-weight: 640; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+.self span { color: #b4bedb; }
+@media (min-width: 60rem) { .self { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
 /* The phone keeps the colours of its own page. */
 .phone { overflow: clip; display: grid; gap: 2rem; align-items: center; padding: 0 var(--gap); background: #d9f25a; color: #1c0a3d; }
 .phone > div { display: grid; gap: 1.25rem; max-width: 42rem; padding-block: clamp(3.5rem, 12vh, 9rem); }

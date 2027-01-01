@@ -1,0 +1,15 @@
+{
+  "network": "preview",
+  "address": "78d4c807cae2df677981b21ef814abea9bdb5115e63d207d41ca95f755c3771b",
+  "opened": "2027-01-01T18:32:23.164Z",
+  "shop": "st-elm-hospital.example",
+  "seed": "59908d497c347d3db4f3fce13fbdd28438008d96c60c6aa84a4e9df673849908",
+  "rounds": [
+    {
+      "lowCents": 2000,
+      "stepCents": 2500,
+      "overCents": 20000,
+      "needed": 6
+    }
+  ]
+}
