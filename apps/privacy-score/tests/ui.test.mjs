@@ -1,3 +1,4 @@
+import { sceneHash } from "../../../sites/world/build-tools.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -39,8 +40,8 @@ test("the UI wires the real dataset and scorer and renders with textContent only
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/directory-ui\.js\?v=4"/);
-  assert.match(html, /href="\.\/directory\.css\?v=4"/);
+  assert.match(html, /src="\.\/directory-ui\.js\?v=5"/);
+  assert.match(html, /href="\.\/directory\.css\?v=5"/);
 });
 
 test("the scored directory the page renders is sorted best-first and covers every entry", () => {
@@ -117,4 +118,12 @@ test("every network in the dataset is an option the filter can offer", () => {
   for (const network of networks) {
     assert.ok(DIRECTORY.some((entry) => entry.network === network && scoreDirectory([entry]).length === 1));
   }
+});
+
+test("the page ships its 3D opening, built from the current sources and fed by the real scores", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /<script src="\.\/check-3d\.js\?v=5"><\/script>/);
+  assert.match(html, /src="\.\/opening\.js\?v=5"/);
+  assert.match(await read("../opening.js"), /scoreDirectory\(DIRECTORY\)/);
+  assert.ok((await read("../scene.js")).slice(0, 160).includes(`(${sceneHash("windows")})`), "Run npm ci && node build-tools.mjs in sites/world");
 });
