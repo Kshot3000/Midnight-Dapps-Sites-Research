@@ -83,7 +83,7 @@ export const projects = [
     summary: "Evaluate one eligibility threshold for a requesting app.",
     publicOutput: "Requested policy, fresh challenge and eligibility result.",
     privatePlan: "Underlying credential value and holder witness.",
-    next: "Find someone who can vouch for real ages, and connect the page to a wallet. The records here are made up.",
+    next: "Find someone who can vouch for real ages. The records here are made up.",
     examples: [
       example("Adult threshold met", { age: 21, minimum: 21, validCredential: true, freshChallenge: true }),
       example("Below the threshold", { age: 20, minimum: 21, validCredential: true, freshChallenge: true }),

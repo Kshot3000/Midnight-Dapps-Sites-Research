@@ -74,7 +74,8 @@ test("a holder who meets the threshold proves it once, and the accepted request 
     await message(page, "already been answered");
     assert.equal(await page.locator("#accepted").textContent(), "1");
     assert.deepEqual(errors, []);
-    assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
+    // The part below the simulator reads the open contract's public record.
+    assert.ok(requests.every((request) => request.startsWith(url) || request.startsWith("https://indexer.preview.midnight.network/")), "simulator made an external request");
   } finally {
     await page.close();
   }

@@ -104,3 +104,41 @@ input, select { border-radius: .8rem; } .feedback:not(:empty) { border-radius: 1
 .asked { margin-bottom: 1.4rem; padding: 1rem 1.2rem; border-radius: 1rem; background: #dff2f0; } .asked span { display: block; color: var(--soft); } .asked strong { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* The real thing: a sign with light bulbs, and a hand of cards. */
+.opening .ghost { border-color: var(--on-hero); background: transparent; color: var(--on-hero); } .opening .ghost:hover { border-color: #fff; background: #ffffff1f; }
+.go { display: flex; flex-wrap: wrap; gap: .7rem; }
+.real { --soft: #cfe6e6; margin-top: clamp(4rem, 9vw, 7rem); padding-bottom: clamp(3rem, 7vw, 5.5rem); background: var(--hero); color: var(--on-hero); scroll-margin-top: 0; }
+.real:focus { outline: none; } .real :focus-visible { outline-color: var(--sun); }
+.real + .site-footer, main:has(.real) + .site-footer { margin-top: 0; }
+.real .try-title { color: var(--on-hero); }
+.ride { display: grid; gap: 2.5rem clamp(2rem, 5vw, 4.5rem); align-items: start; }
+.asks { display: grid; gap: 1.2rem; justify-items: center; }
+.sign { position: relative; display: grid; place-content: center; justify-items: center; width: min(20rem, 82vw); aspect-ratio: 1; border-radius: 50%; background: #0a5a63; text-align: center; transition: background .5s; }
+.sign::before { content: ""; position: absolute; inset: .55rem; border: .95rem dotted #2b8f97; border-radius: 50%; transition: border-color .3s; }
+.sign b { font: 400 5.6rem/1 var(--head); } .sign span { margin-top: .35rem; font-weight: 650; font-size: 1.1rem; }
+.sign[data-lit="true"] { background: var(--pink); box-shadow: 0 0 5rem #ffc23366; } .sign[data-lit="true"]::before { border-color: var(--sun); animation: bulbs 1.2s steps(2, jump-none) 4; }
+.sign[data-lit="true"] span { font: 400 2.2rem/1 var(--head); }
+@keyframes bulbs { to { border-color: #fff6e3; } }
+.limits, .cards { display: flex; flex-wrap: wrap; gap: .6rem; } .limits { justify-content: center; }
+.real legend { margin-bottom: .7rem; padding: 0; font-weight: 650; } .limits legend { width: 100%; text-align: center; }
+.limits label, .cards label { position: relative; margin: 0; cursor: pointer; }
+.limits input, .cards input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.limits span { display: grid; place-items: center; min-width: 3.4rem; min-height: 2.9rem; border: 2px solid var(--on-hero); border-radius: 99px; }
+.limits input:checked + span { background: var(--sun); border-color: var(--sun); color: var(--ink); }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.cards legend { font: 400 1.7rem/1.1 var(--head); }
+.cards label { display: grid; justify-items: center; align-content: center; gap: .3rem; aspect-ratio: 1; background: var(--card); color: var(--ink); border-top: .8rem solid var(--pink); transition: translate .2s, rotate .2s; }
+.cards b { font: 400 clamp(1.9rem, 4vw, 2.9rem)/1 var(--head); } .cards span { font-weight: 650; }
+.cards label:hover { translate: 0 -.25rem; } .cards label:has(input:checked) { translate: 0 -.5rem; rotate: -2.5deg; background: var(--sun); border-color: var(--on-hero); }
+.limits label:has(:focus-visible) span, .cards label:has(:focus-visible) { outline: 3px solid var(--sun); outline-offset: 3px; } .cards label:has(:checked:focus-visible) { outline-color: #fff; }
+.limits label:has(:disabled), .cards label:has(:disabled) { opacity: .6; }
+.real .button { border-color: var(--on-hero); color: var(--on-hero); } .real .button:enabled:hover { background: #ffffff1f; }
+.real .primary { border-color: var(--sun); background: var(--sun); color: var(--ink); } .real .primary:enabled:hover { border-color: #fff; background: #fff; }
+#real-wallets { display: flex; flex-wrap: wrap; gap: .6rem; } #real-wallets:empty { display: none; }
+.views { display: grid; gap: 1.5rem 2.5rem; margin-top: clamp(2rem, 5vw, 3.5rem); } .views dt { color: var(--soft); } .views dd { margin-top: .2rem; font-size: 1.2rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+#real-key:not(:empty) { font-variant-numeric: tabular-nums; } .real .hint { max-width: 46rem; margin-top: 1.4rem; } .real .answers .hint { margin-top: 1rem; } .address { overflow-wrap: anywhere; }
+.real .feedback { max-width: 46rem; color: var(--ink); overflow-wrap: anywhere; } .real .feedback[data-tone="error"] { color: var(--wrong-ink); }
+@media (min-width: 50.01rem) { .ride { grid-template-columns: 20rem minmax(0, 1fr); } .views { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .cards { gap: .5rem; } .cards label { aspect-ratio: 3 / 4; } }
+@media (prefers-reduced-motion: reduce) { .sign::before { animation: none !important; } .cards label { transition: none; } }
