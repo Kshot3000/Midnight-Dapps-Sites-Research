@@ -23,206 +23,102 @@ after(async () => {
   await server?.close();
 });
 
-function role(page, name) {
-  return page.getByRole("button", { name, exact: true }).click();
-}
-
-function click(page, name) {
-  return page.getByRole("button", { name, exact: true }).click();
-}
-
-function message(page, text) {
-  return page.getByText(text, { exact: false }).waitFor({ state: "visible" });
-}
+const text = (page, selector) => page.locator(selector).textContent();
 
 async function screenshot(page, filename) {
   if (screenshots) await page.screenshot({ path: join(screenshots, filename), fullPage: true });
 }
 
-async function issueAlice(page) {
-  await role(page, "Issuer");
-  await click(page, "Issue Alice's credential");
-  await message(page, "Alice's credential issued in the simulated ledger.");
-  assert.equal(await page.locator("#alice-status").textContent(), "Active");
+/** Sends somebody into the booth and waits until they are out again. */
+async function send(page, name) {
+  const person = page.getByRole("button", { name: new RegExp(`^${name} \\d\\d$`) });
+  await person.click();
+  await page.locator(`#step-${name.toLowerCase()}:disabled`).waitFor();
+  await page.locator(`#step-${name.toLowerCase()}:enabled`).waitFor();
 }
 
-async function newRequest(page) {
-  await role(page, "Relying site");
-  await click(page, "New request");
-  await message(page, "New request made for 21 or higher.");
+async function open(options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, ...options });
+  page.errors = [];
+  page.asked = [];
+  page.on("pageerror", (error) => page.errors.push(error.message));
+  page.on("request", (request) => page.asked.push(request.url()));
+  await page.goto(url);
+  await page.locator("#step-alice:enabled").waitFor();
+  return page;
 }
 
-test("a holder who meets the threshold proves it once, and the accepted request cannot be answered again", async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  const errors = [];
-  const requests = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("request", (request) => requests.push(request.url()));
-  try {
-    await page.goto(url);
-    await issueAlice(page);
-    await screenshot(page, "01-simulated-issuer.png");
-    await newRequest(page);
+test("Bob is turned down and the question stays open, then Alice gets a yes that names nobody", async (t) => {
+  const page = await open();
+  t.after(() => page.close());
+  assert.equal(await text(page, "#try-word"), "Waiting");
+  await send(page, "Bob");
+  assert.equal(await text(page, "#try-word"), "No");
+  assert.match(await text(page, "#booth-status"), /turned Bob down\. Nothing was recorded/);
+  assert.equal(await text(page, "#record"), "Nothing");
+  assert.equal(await text(page, "#through"), "0");
+  await screenshot(page, "01-turned-down.png");
 
-    await role(page, "Holder");
-    await click(page, "Present as Alice");
-    await message(page, "Accepted in the simulated ledger.");
-    assert.equal(await page.locator("#accepted").textContent(), "1");
-    await screenshot(page, "02-simulated-holder.png");
+  await send(page, "Alice");
+  assert.equal(await text(page, "#try-word"), "Yes!");
+  assert.equal(await text(page, "#seen"), "Somebody is 21 or over");
+  const key = await text(page, "#record");
+  assert.match(key, /^[0-9a-f]{16}…$/);
+  assert.equal(await text(page, "#through"), "1");
+  await screenshot(page, "02-yes.png");
 
-    await click(page, "Present as Alice");
-    await message(page, "already been answered");
-    assert.equal(await page.locator("#accepted").textContent(), "1");
-    assert.deepEqual(errors, []);
-    // The part below the simulator reads the open contract's public record.
-    assert.ok(requests.every((request) => request.startsWith(url) || request.startsWith("https://indexer.preview.midnight.network/")), "simulator made an external request");
-  } finally {
-    await page.close();
-  }
+  // The next visitor gets a new question, so the record gets a new key.
+  await send(page, "Alice");
+  assert.equal(await text(page, "#through"), "2");
+  assert.notEqual(await text(page, "#record"), key);
+  assert.deepEqual(page.errors, []);
+  // The part below reads the open contract's public record. The practice booth sends nothing.
+  assert.ok(page.asked.every((request) => request.startsWith(url) || request.startsWith("https://indexer.preview.midnight.network/")), "the practice booth made an outside request");
 });
 
-test("a holder below the threshold is rejected and the request stays open for a holder who meets it", async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  try {
-    await page.goto(url);
-    await role(page, "Issuer");
-    await click(page, "Issue Bob's credential");
-    await message(page, "Bob's credential issued in the simulated ledger.");
-    await issueAlice(page);
-    await newRequest(page);
-
-    await role(page, "Holder");
-    await click(page, "Present as Bob");
-    await message(page, "does not meet the threshold");
-    assert.equal(await page.locator("#accepted").textContent(), "0");
-
-    await click(page, "Present as Alice");
-    await message(page, "Accepted in the simulated ledger.");
-    assert.equal(await page.locator("#accepted").textContent(), "1");
-  } finally {
-    await page.close();
-  }
+test("the sign's limit decides: Bob is old enough for 18", async (t) => {
+  const page = await open({ reducedMotion: "reduce" });
+  t.after(() => page.close());
+  await page.locator("#try-limits").getByRole("radio", { name: "18" }).check();
+  await page.waitForFunction(() => document.getElementById("try-limit").textContent === "18+");
+  await page.getByRole("button", { name: /^Bob/ }).click();
+  await page.getByText("It knows somebody is 18 or over.").waitFor();
+  assert.equal(await text(page, "#seen"), "Somebody is 18 or over");
+  assert.deepEqual(page.errors, []);
 });
 
-test("a holder who lowers the minimum does not satisfy the site", async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  const seen = () => page.locator("#answer").textContent();
-  try {
-    await page.goto(url);
-    await issueAlice(page);
-    await click(page, "Issue Bob's credential");
-    await message(page, "Bob's credential issued in the simulated ledger.");
-    await newRequest(page);
-    await role(page, "Holder");
-    assert.equal(await page.locator("#asked").textContent(), "https://shop.example asks for 21 or higher");
-    await click(page, "Bob lowers the minimum to 10");
-    await message(page, "still not answered");
-    assert.equal(await page.locator("#accepted").textContent(), "1");
-    assert.equal(await seen(), "Not answered");
-    await screenshot(page, "05-simulated-lowered-minimum.png");
-    await click(page, "Present as Alice");
-    await message(page, "Accepted in the simulated ledger.");
-    assert.equal(await seen(), "Yes, minimum met");
-
-    // The site sets the minimum: Bob does meet 18.
-    await role(page, "Relying site");
-    await page.getByLabel("Minimum attribute").selectOption("18");
-    await click(page, "New request");
-    await message(page, "New request made for 18 or higher.");
-    assert.equal(await seen(), "Not answered");
-    await role(page, "Holder");
-    await click(page, "Present as Bob");
-    await message(page, "Accepted in the simulated ledger.");
-    assert.equal(await seen(), "Yes, minimum met");
-  } finally {
-    await page.close();
+test("every cheat runs on the contract and is refused", async (t) => {
+  const page = await open();
+  t.after(() => page.close());
+  const expected = [["Answer an easier question", "stays dark"], ["Use one yes twice", "already has its yes"], ["Pose as Alice", "only on her phone"], ["Use a cancelled card", "can’t answer any more"], ["Use an old card", "this is the fourth"]];
+  for (const [name, outcome] of expected) {
+    const target = page.locator("[data-cheat]").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await target.getByRole("button", { name: "Try it" }).click();
+    await target.locator(".outcome").getByText(outcome).waitFor();
+    assert.ok(await target.evaluate((node) => node.classList.contains("hit")), name);
   }
+  assert.equal(await page.locator("[data-cheat]").count(), expected.length);
+  // The cheats have booths of their own, so the one above is untouched.
+  assert.equal(await text(page, "#try-word"), "Waiting");
+  await screenshot(page, "03-cheats.png");
+  assert.deepEqual(page.errors, []);
 });
 
-test("the issuer cannot answer as Alice with what it holds, but Alice can", async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  try {
-    await page.goto(url);
-    await click(page, "Try to answer as Alice");
-    await message(page, "The relying site has not made a request yet.");
-    assert.match(await page.locator("#alice-key").textContent(), /^[0-9a-f]{16}…$/);
-    await newRequest(page);
-    await role(page, "Issuer");
-    await click(page, "Try to answer as Alice");
-    await message(page, "Alice has no active credential to misuse.");
-    await issueAlice(page);
-    await click(page, "Try to answer as Alice");
-    await message(page, "Refused by the contract.");
-    assert.equal(await page.locator("#accepted").textContent(), "0");
-    assert.equal(await page.locator("#answer").textContent(), "Not answered");
-    await screenshot(page, "06-simulated-issuer-refused.png");
-    await role(page, "Holder");
-    await click(page, "Present as Alice");
-    await message(page, "Accepted in the simulated ledger.");
-    assert.equal(await page.locator("#answer").textContent(), "Yes, minimum met");
-  } finally {
-    await page.close();
-  }
-});
-
-test("revocation and expiry both end presentations", async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  try {
-    await page.goto(url);
-    await issueAlice(page);
-    await click(page, "Revoke Alice's credential");
-    await message(page, "Alice's credential revoked in the simulated ledger.");
-    assert.equal(await page.locator("#alice-status").textContent(), "Revoked");
-    await newRequest(page);
-    await role(page, "Holder");
-    await click(page, "Present as Alice");
-    // Revocation removed Alice's leaf from the active tree, so no active
-    // path exists for her credential and the presentation cannot be built.
-    await message(page, "No active credential path available");
-    assert.equal(await page.locator("#accepted").textContent(), "0");
-
-    await page.reload();
-    await page.getByRole("button", { name: "Issue Alice's credential" }).waitFor();
-    await issueAlice(page);
-    for (let i = 0; i < 4; i += 1) {
-      await click(page, "Advance epoch");
-      await message(page, "Epoch advanced.");
-    }
-    assert.equal(await page.locator("#epoch").textContent(), "4");
-    await newRequest(page);
-    await role(page, "Holder");
-    await click(page, "Present as Alice");
-    await message(page, "Credential has expired");
-    assert.equal(await page.locator("#accepted").textContent(), "0");
-    await screenshot(page, "03-simulated-expiry.png");
-  } finally {
-    await page.close();
-  }
-});
-
-test("a narrow viewport keeps roles keyboard-accessible and attribution text exact", async () => {
-  const page = await browser.newPage({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
-  try {
-    await page.goto(url);
-    await page.keyboard.press("Tab");
-    assert.equal(await page.locator(":focus").textContent(), "Skip to workspace");
-    await page.getByRole("button", { name: "Holder", exact: true }).focus();
-    await page.keyboard.press("Enter");
-    assert.equal(await page.getByRole("button", { name: "Holder", exact: true }).getAttribute("aria-pressed"), "true");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    const footer = await page.locator("footer p").allTextContents();
-    assert.deepEqual(footer, [
-      "Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",
-      "Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
-      "@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.",
-    ]);
-    await screenshot(page, "04-simulated-holder-mobile.png");
-    await role(page, "Issuer");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    await screenshot(page, "07-simulated-issuer-mobile.png");
-  } finally {
-    await page.close();
-  }
+test("a phone fits, the keyboard works and attribution text is exact", async (t) => {
+  const page = await open({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
+  t.after(() => page.close());
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").textContent(), "Skip to workspace");
+  await page.locator("#step-alice").focus();
+  await page.keyboard.press("Enter");
+  await page.getByText("The sign says yes.").waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  assert.deepEqual(await page.locator("footer p").allTextContents(), [
+    "Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",
+    "Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
+    "@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.",
+  ]);
+  await screenshot(page, "04-phone.png");
 });
 
 test("the 3D opening draws, and the words stay reachable", async (t) => {
