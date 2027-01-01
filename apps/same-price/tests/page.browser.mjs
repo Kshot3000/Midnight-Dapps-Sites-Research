@@ -90,7 +90,9 @@ test("someone's own email is read here and gets an honest answer", async (t) => 
   await input.setInputFiles(eml(demo.shops[0].you.replace("Subject: Receipt", "Subject: Your order")));
   await page.getByText("SamePrice can’t prove it yet").waitFor();
   await input.setInputFiles(eml(demo.shops[0].you.replace("$4.99", "$1.99")));
-  await page.getByText("its text was changed after it was signed").waitFor();
+  await page.getByText("isn’t exactly what lantern-market.example signed").waitFor();
+  await input.setInputFiles(eml(demo.shops[1].you.replace(/receipts@st-elm-hospital/, "receipts@somewhere-else")));
+  await page.getByText("but it was signed by st-elm-hospital.example").waitFor();
   await input.setInputFiles(eml(demo.shops[1].you));
   await page.getByText("in a layout SamePrice can prove").waitFor();
   assert.equal(sent.length, before);

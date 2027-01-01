@@ -128,6 +128,8 @@ $("cheats").addEventListener("click", async ({ target }) => {
 
 // ---- Your own email --------------------------------------------------------------
 
+const KEY_NOTE = "This check doesn’t compare the signature with the company’s published key. Only the contract does that.";
+
 $("own").addEventListener("change", async () => {
   const [file] = $("own").files;
   $("own").value = "";
@@ -137,8 +139,8 @@ $("own").addEventListener("change", async () => {
     const email = readEmail(await file.text());
     const extra = missing(email.signed.length);
     outcome($("own-outcome"), extra
-      ? `Yes, it could. ${email.company} signs its email in a way the proof can check. The subject would have to be ${extra} letters longer, which is normal.`
-      : `Yes, it could. ${email.company} signs its email in a way the proof can check, and this one even has the right size.`);
+      ? `Yes, it could. ${email.company} signs its email in a way the proof can check. The subject would have to be ${extra} letters longer, which is normal. ${KEY_NOTE}`
+      : `Yes, it could. ${email.company} signs its email in a way the proof can check, and this one even has the right size. ${KEY_NOTE}`);
   } catch (error) {
     outcome($("own-outcome"), error instanceof EmailError ? error.message : "This file could not be read as an email.", true);
   }

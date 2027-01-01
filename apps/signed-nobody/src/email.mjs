@@ -44,6 +44,9 @@ export function signedPart(headers, stamp) {
   return encode(signed + relaxed("dkim-signature", stamp.value.replace(/(^|;)(\s*b\s*=)[^;]*/, "$1$2")));
 }
 
+// People at us.company.com often have their email signed as company.com.
+const sameOwner = (a, b) => a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
+
 /**
  * Finds the company's own signature on an email. The text of the email is not
  * looked at, because the proof doesn't need it.
@@ -53,21 +56,27 @@ export function readEmail(raw) {
   const stamps = headers.filter(({ name }) => name === "dkim-signature");
   if (!stamps.length) throw new EmailError("This email has no company signature. Emails that stay inside a company often don't, so send it to an address outside, such as your private one.");
   const sender = domainOf(headers.findLast(({ name }) => name === "from")?.value);
-  // Servers it passed on the way can add signatures of their own.
-  const stamp = stamps.find(({ value }) => tags(value).d?.toLowerCase() === sender);
-  if (!stamp) throw new EmailError(`This email says it is from ${sender ?? "nobody"}, but that isn't who signed it.`);
-  const dkim = tags(stamp.value);
-  if (dkim.a !== "rsa-sha256") throw new EmailError(`${sender} signs its email in a way this can't check. It has to be RSA with SHA-256.`);
-  if (!dkim.c?.startsWith("relaxed")) throw new EmailError(`${sender} signs its email in the older "simple" form, which this can't check.`);
+  // Servers it passed on the way can add signatures of their own, and some companies sign twice in different ways.
+  const own = stamps.map((stamp) => ({ stamp, dkim: tags(stamp.value) })).filter(({ dkim }) => sender && dkim.d && sameOwner(sender, dkim.d.toLowerCase()));
+  if (!own.length) {
+    const signer = tags(stamps[0].value).d?.toLowerCase();
+    throw new EmailError(`This email says it is from ${sender ?? "nobody"}, but that isn't who signed it.${signer ? ` The signature is from ${signer}.` : ""}`);
+  }
+  const usable = own.filter(({ dkim }) => dkim.a === "rsa-sha256" && dkim.c?.startsWith("relaxed"));
+  // 256 bytes, which is what a 2048-bit key makes, are 344 letters in base64.
+  const { stamp, dkim } = usable.find(({ dkim }) => dkim.b?.replace(/\s+/g, "").length === 344) ?? usable[0] ?? own[0];
+  const company = dkim.d.toLowerCase();
+  if (dkim.a !== "rsa-sha256") throw new EmailError(`${company} signs its email in a way this can't check. It has to be RSA with SHA-256.`);
+  if (!dkim.c?.startsWith("relaxed")) throw new EmailError(`${company} signs its email in the older "simple" form, which this can't check.`);
   if (!dkim.h || !dkim.b) throw new EmailError("The signature on this email is incomplete.");
-  if (!dkim.h.toLowerCase().split(":").some((name) => name.trim() === "subject")) throw new EmailError(`${sender} doesn't sign the subject line, so the proof can't use it.`);
+  if (!dkim.h.toLowerCase().split(":").some((name) => name.trim() === "subject")) throw new EmailError(`${company} doesn't sign the subject line, so the proof can't use it.`);
 
   let signature;
   try { signature = fromBase64(dkim.b.replace(/\s+/g, "")); } catch (cause) { throw new EmailError("The signature on this email is damaged.", { cause }); }
-  if (signature.length !== 256) throw new EmailError(`${sender} signs with a ${signature.length * 8}-bit key. This needs a 2048-bit one.`);
+  if (signature.length !== 256) throw new EmailError(`${company} signs with a ${signature.length * 8}-bit key. This needs a 2048-bit one.`);
   const signed = signedPart(headers, stamp);
   const subject = /(?:^|\r\n)subject:([^\r]*)/.exec(new TextDecoder().decode(signed))?.[1] ?? "";
-  return { company: sender, selector: dkim.s, signed, signature, subject };
+  return { company, selector: dkim.s, signed, signature, subject };
 }
 
 /** How many letters to add to the subject to reach a size that works. 0 when it fits already. */
