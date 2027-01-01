@@ -73,6 +73,8 @@ async function verifyBlackBox(desktop, phone, origin) {
     const { sampleImage } = await import("./evidence.mjs");
     return Array.from(new Uint8Array(await (await sampleImage()).arrayBuffer()));
   }));
+  // The opening's own pictures load with the page. After that, the demo must not ask the network for anything.
+  await phone.waitForLoadState("load");
   const network = [];
   const errors = [];
   const collect = (request) => network.push(request.url());
