@@ -27,7 +27,7 @@ export class WalletFailure extends Error {
 function walletWords({ step, code, disconnected, message }) {
   const unsent = step === "connect" ? "" : ", so nothing was sent";
   if (SAID_NO_CODES.includes(code)) return step === "connect" ? "Your wallet did not connect. Allow this page in the wallet, then try again." : `Your wallet did not go ahead${unsent}.`;
-  if (step === "send") return `${disconnected ? "Your wallet disconnected while it was sending this." : "Your wallet could not confirm that it sent this."} If it did, it shows here within a few minutes. If not, ${disconnected ? "connect again and retry" : "try again"}.`;
+  if (step === "send") return `${disconnected ? "Your wallet disconnected while it was sending this." : "Your wallet could not confirm that it sent this."} If it went through, it shows here within a few minutes. If not, ${disconnected ? "connect again and retry" : "try again"}.`;
   if (disconnected) return `Your wallet disconnected${unsent}. Connect it again.`;
   if (step === "connect") return SAID_NO.test(message) ? "Your wallet did not connect. Allow this page in the wallet, then try again." : "Your wallet could not connect. Check that it is unlocked and set to Preview, the test network, then try again.";
   if (STILL_BUSY.test(message)) return "Your wallet is still finishing your last transaction, so nothing was sent. Wait a minute and try again.";

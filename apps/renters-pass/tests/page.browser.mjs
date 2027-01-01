@@ -222,8 +222,11 @@ test("a wallet gets a finished transaction, proved in the page", { skip: !exists
   await page.click("#post");
   await page.waitForFunction(() => /still finishing your last transaction/.test(document.querySelector("#post-status").textContent), undefined, { timeout: 120_000 });
   await page.waitForSelector("#post-status.bad:visible", { timeout: 120_000 });
-  assert.match(await page.textContent("#post-status"), /disconnected while it was sending this\. If it did, it shows here/);
+  assert.match(await page.textContent("#post-status"), /disconnected while it was sending this\. If it went through, it shows here/);
   await shoot(page, "wallet-gone");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await shoot(page, "wallet-gone-phone");
   // The page lets go of the dead wallet and offers to connect again.
   await page.waitForSelector("text=Connect Test wallet");
   assert.ok(await page.isDisabled("#post"));
