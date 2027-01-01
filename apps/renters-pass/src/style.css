@@ -36,6 +36,9 @@ h1 { font-size: clamp(2.5rem, 6.4vw, 4.6rem); font-weight: 800; letter-spacing: 
 .mode input:checked + span { background: var(--ink); color: var(--paper); }
 .mode input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px; }
 #wallets { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.mine { background: var(--paper); border-radius: 14px; padding: 22px 26px; margin-bottom: 20px; } .mine h2 { font-size: 1.55rem; margin-bottom: .6rem; } .mine p { margin-bottom: .6rem; max-width: 64ch; }
+.mine ul { list-style: none; margin: 0 0 .8rem; padding: 0; } .mine li { border-top: 1px solid var(--line); padding: .6rem 0; overflow-wrap: anywhere; } .mine li a, .mine li b { font-weight: 600; } .mine li span { display: block; color: var(--soft); font-size: .98rem; }
+.mine summary { display: list-item; padding-block: .5rem; } .copies { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; margin-top: 1rem; align-items: start; }
 .sides { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: stretch; }
 .renter, .landlord { border-radius: 14px; padding: 26px; min-width: 0; }
 .renter { background: var(--paper); } .landlord { background: var(--mist); display: flex; flex-direction: column; }
@@ -95,8 +98,8 @@ footer { margin-top: 76px; background: var(--mist); padding: 48px 0; } footer h2
 .tips { margin: 1rem 0; } .tips div { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: .4rem 1rem; align-items: center; padding: .7rem 0; border-top: 1px solid var(--line); } .tips code { overflow-wrap: anywhere; font-size: .9rem; }
 
 @media (max-width: 860px) {
-  .sides, .how, .limits { grid-template-columns: minmax(0, 1fr); } .sky { padding-bottom: 48px; } .hero { padding: 18px 0 28px; }
-  .renter, .landlord { padding: 20px 18px; } .windows { grid-template-columns: repeat(2, minmax(0, 1fr)); } .house { padding-inline: 14px; } .street { margin-inline: -14px; }
+  .sides, .how, .limits, .copies { grid-template-columns: minmax(0, 1fr); } .sky { padding-bottom: 48px; } .hero { padding: 18px 0 28px; }
+  .renter, .landlord, .mine { padding: 20px 18px; } .windows { grid-template-columns: repeat(2, minmax(0, 1fr)); } .house { padding-inline: 14px; } .street { margin-inline: -14px; }
   .tips div { grid-template-columns: minmax(0, 1fr) auto; } .tips dt { grid-column: 1 / -1; }
 }
 @media (max-width: 420px) { .pair { grid-template-columns: 1fr; } }
