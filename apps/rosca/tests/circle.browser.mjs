@@ -151,16 +151,17 @@ test("two people start a circle, draw, pay, and one of them answers a lender", {
   await Promise.all([ada, bo].map((who) => who.press("Open my secret number")));
   await Promise.all([ada, bo].map((who) => who.sees(/^Round \d is/)));
 
-  for (const [who, them] of [[ada, "Bo"], [bo, "Ada"]]) {
-    await who.press(`Pay ${them} 750 test dollars`);
-    await who.sees("You have 0 test dollars, and this payment is 750.");
-    await who.press("Get 10,000 test dollars");
-    await who.sees("You have 10,000 test dollars.");
-    await who.press(`Pay ${them} 750 test dollars`);
-    await who.sees(`750 test dollars went straight to ${them}’s wallet.`);
-  }
+  await ada.press("Pay Bo 750 test dollars");
+  await ada.sees("You have 0 test dollars, and this payment is 750.");
+  await ada.press("Get 10,000 test dollars");
+  await ada.sees("You have 10,000 test dollars.");
+  await ada.press("Pay Bo 750 test dollars");
+  await ada.sees("750 test dollars went straight to Bo’s wallet.");
+  // Bo pays with exactly what came in.
+  await bo.press("Pay Ada 750 test dollars");
+  await bo.sees("750 test dollars went straight to Ada’s wallet.");
   await ada.sees("This circle is complete.");
-  assert.deepEqual([ada, bo].map(({ wallet }) => wallet.holds(TEST_DOLLARS.color)), [10_000n, 10_000n]);
+  assert.deepEqual([ada, bo].map(({ wallet }) => wallet.holds(TEST_DOLLARS.color)), [10_000n, 0n]);
   await ada.shoot("28-real-complete");
   await bo.fits();
 
