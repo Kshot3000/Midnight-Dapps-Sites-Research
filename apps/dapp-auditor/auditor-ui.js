@@ -102,7 +102,7 @@ function loadSample(sample) {
   for (const { path, source } of sample.files ?? []) files.set(path, source);
   if (sample.files) showFiles();
   setContract(sample.name, sample.source);
-  sourceInput.focus();
+  form.requestSubmit();
 }
 
 document.querySelector("#load-clean").addEventListener("click", () => loadSample(CLEAN_SAMPLE));
@@ -119,8 +119,59 @@ clearButton.addEventListener("click", () => {
 });
 contractPick.addEventListener("change", () => { if (contractPick.value) openContract(contractPick.value); });
 
+// The belt is for show: each parcel is one line of the report, and the number
+// on a bin goes up when its parcel lands. The lists below are the report.
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const belt = document.querySelector("#belt"), bins = [...document.querySelectorAll("#bins .bin")];
+const KINDS = ["warns", "shares", "proves", "keeps"];
+const NOTHING = /^(Nothing found|No assert|No witness|None of the checked)/;
+let ride = 0;
+
+function tag(text) {
+  return (/^\[([^\]]+)\]/.exec(text) ?? /^Input (\S+)/.exec(text) ?? /^Circuit (\S+)/.exec(text) ?? /^(?:Ledger field|Disclosed value|Witness): (.+)/.exec(text) ?? [, text])[1];
+}
+
+function runBelt(lines) {
+  const sorted = [lines.warnings, lines.share, lines.prove, lines.keepPrivate].map((rows) => rows.filter((row) => !NOTHING.test(row)));
+  const turn = ++ride, holder = belt.querySelector(".parcels"), landed = [0, 0, 0, 0];
+  const count = (bin, value) => { bins[bin].querySelector("b").textContent = value; bins[bin].classList.toggle("has", value > 0); };
+  holder.replaceChildren();
+  belt.classList.toggle("alarm", false);
+  if (still.matches) {
+    sorted.forEach((rows, bin) => count(bin, rows.length));
+    belt.classList.toggle("alarm", sorted[0].length > 0);
+    return;
+  }
+  KINDS.forEach((_, bin) => count(bin, 0));
+  // Deal them out one of each kind at a time, so the belt is mixed.
+  const queue = [];
+  for (let i = 0; queue.length < sorted.flat().length; i++) sorted.forEach((rows, bin) => { if (rows[i]) queue.push([bin, rows[i]]); });
+  const width = belt.clientWidth, height = belt.clientHeight, size = Math.min(132, width * .26), scan = -size * .55;
+  queue.forEach(([bin, text], i) => {
+    const parcel = document.createElement("div");
+    parcel.className = "parcel";
+    parcel.style.width = `${size}px`;
+    parcel.textContent = tag(text);
+    holder.append(parcel);
+    const target = (bin + .5) * width / 4 - size / 2, start = -size * 2 - 30;
+    const delay = i * Math.max(150, 420 - queue.length * 14), speed = Math.max(.5, width / 1500);
+    const trip = parcel.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${target}px)` }], { duration: (target - start) / speed, delay, fill: "both" });
+    const sort = setTimeout(() => {
+      if (turn !== ride) return;
+      parcel.classList.add(KINDS[bin]);
+      if (bin === 0) belt.classList.add("alarm");
+    }, delay + (scan - start) / speed);
+    trip.finished.then(async () => {
+      await parcel.animate([{ transform: `translate(${target}px, 0)` }, { transform: `translate(${target}px, ${height * .62}px) rotate(${bin % 2 ? 7 : -7}deg)`, opacity: 1, offset: .9 }, { transform: `translate(${target}px, ${height * .66}px)`, opacity: 0 }], { duration: 420, easing: "ease-in", fill: "forwards" }).finished;
+      parcel.remove();
+      if (turn === ride) count(bin, ++landed[bin]);
+    }).catch(() => clearTimeout(sort)); // another contract went on the belt
+  });
+}
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  const typed = Boolean(event.submitter); // the button under their own code, not a sample
   const name = nameInput.value.trim() || "contract";
   let report;
   try {
@@ -151,4 +202,7 @@ form.addEventListener("submit", (event) => {
 
   resultsEmpty.hidden = true;
   resultsBox.hidden = false;
+  if (typed) document.querySelector("#auditor").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+  else if (document.querySelector("#bins").getBoundingClientRect().bottom > innerHeight) document.querySelector("#bins").scrollIntoView({ block: "end", behavior: still.matches ? "auto" : "smooth" });
+  runBelt(lines);
 });

@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#b9efcd">
   <meta name="description" content="Paste a Compact contract's source and get a plain-English breakdown of what the dApp shares, what it proves, and what it keeps private. A static heuristic read — not a security proof. Runs entirely in your browser.">
   <title>What Does This dApp See? · Read a contract in plain English</title>
-  <link rel="stylesheet" href="./auditor.css?v=12">
+  <link rel="stylesheet" href="./auditor.css?v=13">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2310231a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23fffdf4'/%3E%3Ccircle cx='19' cy='16' r='4.5' fill='%23ff5b43'/%3E%3C/svg%3E">
-  <script src="./check-3d.js?v=12"></script>
-  <script defer type="module" src="./opening.js?v=12"></script>
-  <script defer type="module" src="./auditor-ui.js?v=12"></script>
+  <script src="./check-3d.js?v=13"></script>
+  <script defer type="module" src="./opening.js?v=13"></script>
+  <script defer type="module" src="./auditor-ui.js?v=13"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -43,27 +43,61 @@
       </div>
     </div>
 
-    <div class="wrap honest">
-      <p><strong>Static heuristic read — not a security proof.</strong> A clean report means only that none of the checked leak shapes was found in the source you pasted. Runs entirely in your browser — nothing is uploaded. No wallet, no network, no chain.</p>
-    </div>
+    <section class="hall" id="auditor" aria-labelledby="auditor-title">
+      <div class="wrap">
+        <h2 id="auditor-title">Put one on the belt</h2>
+        <p class="hall-lede">Four samples written for this page, or your own contract.</p>
+        <div class="crates">
+          <button type="button" class="crate" id="load-clean"><strong>A membership card</strong> <span>Keeps its secret to itself</span></button>
+          <button type="button" class="crate" id="load-leaky"><strong>A leaky draft</strong> <span>Gives secrets away, on purpose</span></button>
+          <button type="button" class="crate" id="load-two-file"><strong>A club in two files</strong> <span>The leak is in the second one</span></button>
+          <button type="button" class="crate" id="load-fake-owner"><strong>An owner anyone can play</strong> <span>Its door check stops nobody</span></button>
+          <a class="crate crate-own" href="#own"><strong>Your own</strong> <span>Paste it, or add the files</span></a>
+        </div>
+        <div class="belt" id="belt" aria-hidden="true"><div class="track"></div><div class="parcels"></div><div class="arch"><i></i><b>Scan</b></div></div>
+        <div class="bins" id="bins">
+          <p class="bin warns"><b>0</b> <span>Warnings</span></p>
+          <p class="bin shares"><b>0</b> <span>Shares</span></p>
+          <p class="bin proves"><b>0</b> <span>Proves</span></p>
+          <p class="bin keeps"><b>0</b> <span>Keeps</span></p>
+        </div>
+      </div>
+    </section>
 
-    <section class="section" id="auditor" aria-labelledby="auditor-title">
-      <div class="wrap auditor-layout">
+    <section class="wrap report" id="report" aria-labelledby="results-title" tabindex="-1">
+      <h2 id="results-title">Report</h2>
+      <p class="results-empty" id="results-empty">Pick a contract above and it lands here, sorted.</p>
+      <div id="results" hidden>
+        <p class="results-for">For <strong id="report-name"></strong></p>
+        <p class="verdict" id="verdict" role="status"></p>
+        <p class="results-for" id="files-read" hidden></p>
+        <p class="results-for" id="library-note" hidden></p>
+        <div class="tickets">
+          <div class="wide"><h3 class="warns">Warnings</h3><ul id="warning-list"></ul></div>
+          <div><h3 class="shares">It SHARES <span class="bucket-note">public on the ledger</span></h3><ul id="share-list"></ul></div>
+          <div><h3 class="proves">It PROVES <span class="bucket-note">checks on private inputs</span></h3><ul id="prove-list"></ul></div>
+          <div><h3 class="keeps">It KEEPS PRIVATE <span class="bucket-note">no leak found by this read</span></h3><ul id="private-list"></ul></div>
+        </div>
+      </div>
+      <div class="honest"><p><strong>Static heuristic read — not a security proof.</strong> A clean report means only that none of the checked leak shapes was found in the source you pasted. Runs entirely in your browser — nothing is uploaded. No wallet, no network, no chain.</p></div>
+    </section>
+
+    <section class="section" id="own" aria-labelledby="own-title">
+      <div class="wrap">
         <form class="form-card" id="auditor-form" novalidate>
-          <div class="section-intro">
-            <h2 id="auditor-title">Audit a contract</h2>
-            <p>Paste Compact source, or start from a sample: the credential sample keeps its secret private; the leaky sample is a broken draft that gives its secrets away on purpose; the two-file sample leaks through a file it imports; the fake-owner sample has an owner check that anyone can pass.</p>
-          </div>
-
-          <div class="field">
-            <label for="contract-name">Contract name (for the report heading)</label>
-            <input id="contract-name" name="contractName" type="text" autocomplete="off" value="my-contract.compact">
-          </div>
-
+          <h2 id="own-title">Scan your own</h2>
+          <div class="own-layout">
+          <div>
           <div class="field">
             <label for="contract-source">Compact contract source</label>
             <textarea id="contract-source" name="contractSource" rows="16" spellcheck="false" aria-describedby="source-hint"></textarea>
             <p class="hint" id="source-hint">The source never leaves this page — the analysis is plain JavaScript running locally.</p>
+          </div>
+          </div>
+          <div>
+          <div class="field">
+            <label for="contract-name">Contract name (for the report heading)</label>
+            <input id="contract-name" name="contractName" type="text" autocomplete="off" value="my-contract.compact">
           </div>
 
           <div class="field files" role="group" aria-labelledby="files-label" aria-describedby="files-hint">
@@ -86,36 +120,11 @@
 
           <div class="form-actions">
             <button type="submit" class="button button-primary">Audit this contract</button>
-            <button type="button" class="button button-quiet" id="load-clean">Load the credential sample</button>
-            <button type="button" class="button button-quiet" id="load-leaky">Load the leaky sample</button>
-            <button type="button" class="button button-quiet" id="load-two-file">Load the two-file sample</button>
-            <button type="button" class="button button-quiet" id="load-fake-owner">Load the fake-owner sample</button>
           </div>
           <p class="form-error" id="form-error" role="alert" hidden></p>
-        </form>
-
-        <section class="results-card" aria-labelledby="results-title" aria-live="polite">
-          <h2 id="results-title">Report</h2>
-          <p class="results-empty" id="results-empty">No audit yet. Paste a contract — or load a sample — and run the auditor.</p>
-          <div id="results" hidden>
-            <p class="results-for">Report for <strong id="report-name"></strong></p>
-            <p class="results-for" id="files-read" hidden></p>
-            <p class="results-for" id="library-note" hidden></p>
-            <p class="verdict" id="verdict"></p>
-
-            <h3 class="warns">Warnings</h3>
-            <ul id="warning-list"></ul>
-
-            <h3 class="shares">It SHARES <span class="bucket-note">public on the ledger</span></h3>
-            <ul id="share-list"></ul>
-
-            <h3 class="proves">It PROVES <span class="bucket-note">checks on private inputs</span></h3>
-            <ul id="prove-list"></ul>
-
-            <h3 class="keeps">It KEEPS PRIVATE <span class="bucket-note">no leak found by this read</span></h3>
-            <ul id="private-list"></ul>
           </div>
-        </section>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -125,6 +134,7 @@
           <h2 id="how-title">How it reads</h2>
           <p>The auditor is a static, heuristic read of the source text. It does not compile the contract, does not run any circuit, and cannot see off-chain witness implementations, side channels, timing or metadata.</p>
         </div>
+        <details class="fine"><summary>What each part of the report means</summary>
         <ul class="how-list">
           <li><strong>SHARE</strong> — ledger fields, plus every value a circuit passes through <code>disclose()</code>. That includes circuit inputs: what a person types into a dApp can be published just like any other value, so check that none of the inputs listed there is a secret.</li>
           <li><strong>Same code every time</strong> — listed under SHARE. A hash of someone’s secret hides the secret, but if nothing that changes is mixed in, it is the same code on every call. A ledger value set once when the contract is deployed, such as a proposal number, does not change, so it does not help. Anyone can then see which calls come from the same person, though not who it is. Some contracts need this, for example to stop a second vote. Where it is not needed, mixing in a round number gives a new code each round.</li>
@@ -137,6 +147,7 @@
           <li><strong>Library files</strong> — a file made to be imported is read as if a contract offered every circuit in it. What its circuits return is up to the contract that imports it, so a private value handed back that way is a warning to check by hand.</li>
           <li><strong>Still your job</strong> — the guessing check goes by type. It cannot tell that a <code>Bytes</code> value holds something easy to guess, such as a name or a short password, or that a salt is used twice or handed out by your app. It finds codes that connect a person’s calls only when they are a hash of one secret, fixed values and ledger values no call can change, not when the connection comes from amounts, timing or a wallet. Yes/no answers also give a little away each time.</li>
         </ul>
+        </details>
         <p class="how-note">A clean report is <strong>not a security proof</strong>. It means none of the checked leak shapes was found in the source — nothing more. The <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/dapp-auditor">source code</a> is open.</p>
       </div>
     </section>
