@@ -77,9 +77,9 @@ export async function openSimulator() {
     }
   }
 
-  async function pay(circuit, privateState, lateFor, ...args) {
+  async function pay(privateState, round, lateFor) {
     const before = ledger(state).spentNullifiers;
-    await apply(circuit, privateState, ...args);
+    await apply("contribute", privateState, BigInt(round), BigInt(UNITS));
     for (const nullifier of ledger(state).spentNullifiers) {
       if (before.member(nullifier)) continue;
       const code = Array.from(nullifier.slice(0, 4), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -145,14 +145,14 @@ export async function openSimulator() {
       return apply("startCircle", { organizerSecret });
     },
     async contribute(name) {
-      await pay("contribute", asMember(name), null, BigInt(UNITS));
+      await pay(asMember(name), ledger(state).round, null);
     },
     // Pays for the member's earliest missed round and says where it went.
     async payMissedRound(name) {
       const who = asMember(name);
       const [round] = missedRounds(name);
       if (round === undefined) throw new Error(NAMES[name] + " has not missed an earlier round.");
-      await pay("payMissedRound", who, round, BigInt(round), BigInt(UNITS));
+      await pay(who, round, round);
       return {
         round,
         receiver: receiverName(round),
@@ -198,24 +198,26 @@ export async function openSimulator() {
       });
     },
     async claim(name) {
-      await apply("claim", asMember(name));
+      await apply("claim", asMember(name), ledger(state).round);
       clearRound();
     },
     async setPotAside() {
-      await apply("setPotAside", {});
+      if (receiverName(ledger(state).round) === "—") throw new Error("This round has not been drawn yet.");
+      await apply("moveOn", {});
       clearRound();
     },
     async claimSetAsidePot(name) {
       const pot = setAsidePots().find((candidate) => candidate.name === NAMES[name]);
       if (!pot) throw new Error("No pot is set aside for " + NAMES[name] + ".");
-      await apply("claimSetAsidePot", asMember(name), BigInt(pot.round));
+      await apply("claim", asMember(name), BigInt(pot.round));
       return pot;
     },
     async giveCloseNotice(name) {
       await apply("giveCloseNotice", asMember(name), BigInt(time));
     },
     closeCircle() {
-      return apply("closeCircle", {});
+      if (receiverName(ledger(state).round) !== "—") throw new Error("This round has a receiver, so the circle can't close.");
+      return apply("moveOn", {});
     },
     async takeRefund(name) {
       await apply("takeRefund", asMember(name));

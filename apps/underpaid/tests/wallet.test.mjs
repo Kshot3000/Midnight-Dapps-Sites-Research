@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ProviderFailedError } from "@midnightntwrk/midnight-js-contracts";
 import { WalletFailure, patient } from "../src/patience.mjs";
+import { openProver } from "../src/prover.mjs";
 import { Expected, explain } from "../src/reasons.mjs";
 
 const PENDING = "A transaction is already pending. Wait for it to confirm or expire before requesting another.";
@@ -44,8 +45,8 @@ test("each way a wallet can fail is told apart", async (t) => {
   assert.match(await said(t, failing("submitTx", Object.assign(new Error("No"), { code: "Rejected" }), "submitTransaction")), /did not go ahead/);
 });
 
-test("a wallet that can't make the proof is not taken for a person who said no", async (t) => {
-  const { wallet, run } = patient({ getProvingProvider: async () => ({ check: async () => [], prove: async () => { throw new Error("out of memory"); } }) });
+test("a browser that can't make the proof is not taken for a person who said no", async (t) => {
+  const { wallet, run } = patient({}, { prover: () => ({ check: async () => [], prove: async () => { throw new Error("out of memory"); } }) });
   const prover = await wallet.getProvingProvider({});
   assert.deepEqual(await prover.check(), []);
   assert.match(await said(t, () => run(() => throughMidnightJs("proveTx", () => prover.prove()))), /couldn’t make the proof/);
@@ -54,3 +55,26 @@ test("a wallet that can't make the proof is not taken for a person who said no",
 });
 
 test("words written for the reader are kept", () => assert.equal(explain(new Expected("Pick the file you saved.")), "Pick the file you saved."));
+
+test("a prover that breaks is replaced, and only the prover gets the secrets", async () => {
+  const answers = ["crash", { error: "unreachable" }, { value: "proof" }], workers = [];
+  const start = () => {
+    const worker = new EventTarget(), answer = answers[workers.length];
+    const tell = (data) => worker.dispatchEvent(Object.assign(new Event("message"), { data }));
+    worker.got = [];
+    worker.terminate = () => { worker.ended = true; };
+    worker.postMessage = (job) => { worker.got.push(job); queueMicrotask(() => answer === "crash" ? worker.dispatchEvent(new Event("error")) : tell({ id: job.id, ...answer })); };
+    workers.push(worker);
+    queueMicrotask(() => tell({ ready: true }));
+    return worker;
+  };
+  const files = { getProverKey: async (at) => `${at}.prover`, getVerifierKey: async (at) => `${at}.verifier`, getZKIR: async (at) => `${at}.bzkir` };
+  const { check, prove } = openProver({ params: "https://page.example/params/", start })(files);
+  // Two jobs at once: neither may be left waiting for a worker that is gone.
+  for (const { status } of await Promise.allSettled([check("secrets", "join"), prove("secrets", "join")])) assert.equal(status, "rejected");
+  await assert.rejects(prove("secrets", "join"), /unreachable/);
+  assert.equal(await prove("secrets", "addPay", 7n), "proof");
+  assert.equal(await prove("secrets", "addPay", 7n), "proof");
+  assert.deepEqual(workers.map(({ ended }) => Boolean(ended)), [true, true, false]);
+  assert.deepEqual(workers[2].got[0], { id: 4, job: "prove", input: "secrets", binding: 7n, material: { proverKey: "addPay.prover", verifierKey: "addPay.verifier", ir: "addPay.bzkir" }, from: "https://page.example/params/" });
+});

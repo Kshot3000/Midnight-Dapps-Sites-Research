@@ -8,7 +8,7 @@ Find out if you're underpaid, together with your coworkers. Everyone adds their 
 
 Open the [page](https://midnight.kshot.tech/tools/underpaid/). The practice group runs the real contract in your browser with five made-up coworkers. No proof is made and nothing is sent.
 
-You can also start a real group on Midnight's Preview testnet. Each person needs a Midnight wallet set to Preview, with free test tokens. The wallet makes the proofs and sends them.
+You can also start a real group on Midnight's Preview testnet. Each person needs a Midnight wallet set to Preview, with free test tokens. The page makes the proofs, and the wallet pays the fee and sends them.
 
 ## How it works
 
@@ -36,12 +36,13 @@ The contract adds what that paper leaves to trust:
 - Pay has to be within the group's limits, so one absurd number can't spoil the average.
 - Joining proves you know your key's secret number, so nobody can pick a key that cancels someone else's.
 
+The page makes the proofs itself, in a worker with Midnight's `zkir-v3`, so your pay never leaves the browser. The wallet only sees the finished proof. Until January 1, 2027 the wallet made them. 1AM does that on its own server on Preview, so the number went there, and that server failed on this contract.
+
 ## What it can't do
 
 - **Check honesty.** Nobody proves their salary. A wrong number makes the average wrong.
 - **Protect you from everybody else at once.** If every other person in the group shares their pay, they can work yours out. That is true of any average. The contract asks for at least three people, and more is safer.
 - **Finish without someone.** If one person never adds their pay, there is no average. Start again without them. Only the last person to add can work out the others' sum before everybody else, and they could stop there.
-- **Hide your pay from your wallet.** In a real group the wallet makes the proofs, so it handles the number. A wallet that proves on a remote server shows it to that server. Set it to prove on your own computer if it can.
 - **Hide a small change.** Repeating a finished group with one person more or fewer gives that person's pay away.
 - **Keep your seat if you clear your browser.** Your pay and secrets are stored in the browser you joined with, unencrypted, and nowhere else. "Your groups" on the page lists them and can save a copy, locked with a password, that opens on another device. Nobody can reset that password, and a copy made before you joined a group doesn't hold your seat in it.
 - **Hide that you use it.** The invite is needed to join, but anyone can see that a group exists and when its members act.
@@ -57,15 +58,17 @@ npm test
 npm run build && npm run test:browser
 ```
 
-The proving files for all six circuits come to 8 MB, small enough for the page to serve.
+The proving files for all six circuits come to 8 MB, small enough for the page to serve, with another 700 KB of public parameters that the full compile downloads.
 
 ## Run on a real node
 
 `live/run.mjs` deploys the contract and takes five people from joining to their average. `live/page.mjs` does the same with three browsers on the page itself.
 
-On December 31, 2026 both passed on Preview, with contract `aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660`. [`last-run-preview.json`](live/last-run-preview.json) and [`last-page-run-preview.json`](live/last-page-run-preview.json) list each step, and the first gives its transactions. A test wallet of ours stood in for the browser extension there. The released 1AM 6.4.37 and Lace 2.5.3 have each started a group and joined it from the page on a private network.
+Both passed on Preview with contract `aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660`. [`last-run-preview.json`](live/last-run-preview.json) and [`last-page-run-preview.json`](live/last-page-run-preview.json) list each step with its date, and the first gives its transactions. A test wallet of ours stood in for the browser extension there.
 
-1AM refuses a transaction for about a minute after the last one. The page waits up to three minutes and asks again. On January 1, 2027 that was checked against the contract on Preview with a real proof and a stand-in wallet that refused twice. Nothing was sent, and the released wallets haven't been tried with it yet.
+On January 1, 2027 the released 1AM 6.4.37, with [Moonshroud](../moonshroud/) 1.4.0 in front of it, took three people through the page on Preview: open a group, join, close the list, add their pay, read the average and speak up. All ten transactions went through. Lace 2.5.3 has started a group and joined it on a private network, before the page made its own proofs.
+
+1AM refuses a transaction for about a minute after the last one. The page waits a minute, asks again, and gives up after three. In the run above that meant approving some payments twice.
 
 ```sh
 docker run -d --network host midnightntwrk/proof-server:9.0.2

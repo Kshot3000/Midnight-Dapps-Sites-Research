@@ -10,8 +10,38 @@ through the Midnight-hosted Preview indexer. **The run verified.**
 Everything below is Preview testnet — no mainnet funds, no personal
 wallet.
 
-Runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
+The [latest run](#latest-run) repeats this with every circuit, on the
+same contract code. To run it again, use
+[`scripts/testnet`](../../scripts/testnet/README.md).
+
+November's runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
 [`live-run-results-2026-11-29.json`](live-run-results-2026-11-29.json).
+
+<!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 6 transactions, every circuit called at least once, and 5 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `c676c547f76e5fd4c6d5fe4c467a1e0945d12a638f50ff400788071f28378a0a`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The registry opened the contract | New contract | `00362b194b6db547b99bd4e02acda2aea5728614f8810732238a960b4bbae0031c`, block 797,348 |
+| Somebody else can't list a company | `registerOrg` | Refused: "Registry admin authorization required" |
+| One person can't be enough to open a case | `registerOrg` | Refused: "Threshold must be at least 2" |
+| The registry listed a company with four insiders, who made their own secrets | `registerOrg` | `009d11c7ca5812b3dffe883ab3e0e04d02a7ef4ccb48c6bfa4644a77aedcf89c1a`, block 797,353 |
+| A company can't be listed twice | `registerOrg` | Refused: "already registered" |
+| Each insider checked that the public list holds them |  | Read from the public indexer |
+| The first insider reported an incident | `submitReport` | `00ea4f136df75430ea3d0190dfd8b8f8b33226c9a4ae38812049c3b887f8e135e3`, block 797,359 |
+| They can't back up their own report | `submitReport` | Refused: "already reported this incident" |
+| Somebody from outside can't report | `submitReport` | Refused: "not a verified insider" |
+| A second insider backed it up | `submitReport` | `002ca71d9052fab1a88e07dad1cb07d47d358539350050705f66337bd875177b95`, block 797,365 |
+| Two reports leave it locked |  | Read from the public indexer |
+| A third insider backed it up | `submitReport` | `00d32c5737616ccb2299615a992c622b26c95e001a369c7735b5379b4865ebe688`, block 797,370 |
+| Three reports unlocked it |  | Read from the public indexer |
+| The first insider reported something else, and nothing links the two | `submitReport` | `0020a7f9f0dc0c0b19697ec02882445c4879d9be944e1236390c43e987c87d5c18`, block 797,377 |
+| The public data shows two cases and four reports, and no insider |  | Read from the public indexer |
+<!-- /latest-run -->
 
 ## Stack (pinned, as run)
 

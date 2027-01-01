@@ -4,10 +4,11 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
-> **The recorded results below are for the earlier contract.** On 2026-12-26
+> **The November results below are for the earlier contract.** On 2026-12-26
 > the contract changed so that each answer is bound to the site that asked.
-> That contract needs a new deployment. The runner and the steps below match
-> the new contract, but **have not been run**.
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117): deploy the
 NightPass contract from the shared team Preview wallet, issue one
@@ -15,6 +16,32 @@ credential with an expiry epoch, present against a fresh off-chain
 challenge, advance the epoch past the expiry, confirm a second present
 is rejected, and read the outcome back through the Midnight-hosted
 Preview indexer.
+
+<!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 9 transactions, every circuit called at least once, and 5 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The issuer opened a passport office | New contract | `001991ac91531a56f8055993de4360d1e96939edc01eb8e1bb4a20e203f6a07863`, block 797,107 |
+| Somebody else can't issue a passport | `issue` | Refused: "Issuer authorization required" |
+| The issuer gave Alice a passport for one period | `issue` | `00cc3d734a3d75a7273aa419c9c2c7890409fbda6dac55ae6087838f0dd9f6daa9`, block 797,112 |
+| The issuer gave Bob a passport for five periods | `issue` | `005b76ff08ee56e7b2053d0301b0f6e9331ddffe17d7c6a618e374cafb5c0a54d7`, block 797,118 |
+| Alice answered the shop's question | `present` | `009434c445b96ba0bee6b0db9ed0a9139a96223c4930581a5f370b5e972b234c4a`, block 797,123 |
+| Her answer can't be used again | `present` | Refused: "already been used" |
+| The same passport answered the club | `present` | `000c7b78a6415408b17468fb6e6cc9ad554633c0b2d51c1f0decdea8009613ad5a`, block 797,128 |
+| She can't claim a later expiry date | `present` | Refused: "not in the current active tree" |
+| A period passed | `advanceEpoch` | `008c1f2578981ec048252ff2f33eb58e20ea3731ab5eb8f8840fd3af2a7c867f0a`, block 797,132 |
+| Another period passed | `advanceEpoch` | `005f5fea5bfa90ea52bfefb9290afc9c647fda18079ed6323dc097bf98f9d1bae4`, block 797,137 |
+| Alice's passport has expired | `present` | Refused: "Credential has expired" |
+| Bob's passport still works | `present` | `00f623cbe1a4f5cbc8c9478f659ffb137a32f1afbde2c4dff8045aae2f449aab16`, block 797,142 |
+| The issuer took Bob's passport back | `revoke` | `007179a2ca7aa7845697d6e4d6fe38016131e22f30ecb1d587f218762bfdd834c9`, block 797,146 |
+| Bob can't use it any more | `present` | Refused: "not in the current active tree" |
+| The public data shows three answers, each tied to the site that asked |  | Read from the public indexer |
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

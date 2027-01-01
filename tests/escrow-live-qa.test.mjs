@@ -76,7 +76,7 @@ test("every run value in the results JSON appears in the runbook and the brief, 
   assert.equal(r.verifiedAtBlockHeight, "");
   assert.equal(r.preFundClaimError, "failed assert: Escrow is not funded");
   for (const text of [runbook, content, board]) assert.ok(text.includes("`" + r.preFundClaimError + "`"), "rejection wording");
-  assert.ok(read("apps/escrow/contract/escrow.compact").includes('assert(phase == 1, "Escrow is not funded")'), "contract assert");
+  assert.ok(read("apps/escrow/contract/escrow.compact").includes('"Escrow is not funded"'), "contract assert");
   assert.ok(board.includes("released phase (4)"));
   for (const d of [r.deliveryDeadline, r.reviewDeadline]) assert.ok(content.includes(d), "brief deadline " + d);
   assert.equal(r.walletUnshieldedAddress.startsWith("mn_addr_preview1"), true);

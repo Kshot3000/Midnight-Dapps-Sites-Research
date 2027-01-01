@@ -1,0 +1,104 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T14:39:12.076Z",
+  "contracts": [
+    "ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1"
+  ],
+  "source": "22f8b8dd4808510a9d618473b71725fce6f4db14e6df8f2a6830dae320235b5c",
+  "circuits": {
+    "issue": 2,
+    "revoke": 1,
+    "advanceEpoch": 2,
+    "presentCompensation": 1,
+    "presentTenure": 1
+  },
+  "steps": [
+    {
+      "what": "The payroll office opened the contract",
+      "contract": "ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1",
+      "transaction": "00878a0e59fddb38333b5937d8f98635c9686712d8f6cc314be35038d8e0b27b49",
+      "block": 797084
+    },
+    {
+      "what": "Somebody else can't vouch for pay",
+      "circuit": "issue",
+      "refused": "Issuer authorization required"
+    },
+    {
+      "what": "The office vouched for Alice's pay and months, without publishing them",
+      "circuit": "issue",
+      "transaction": "00cbd925d2bdd2d93e7367b1479d71cd79b6dea438f1a2552fce2b50c1d38d7938",
+      "block": 797089
+    },
+    {
+      "what": "The office vouched for Bob's",
+      "circuit": "issue",
+      "transaction": "00aef71fa9ca9217708250e908c35c85b12d12c71e1ef45b1f00a58b21b9dae583",
+      "block": 797094
+    },
+    {
+      "what": "Alice proved she earns at least 60,000",
+      "circuit": "presentCompensation",
+      "transaction": "00545c33282ce16e884672b705ffa6e006fbebacbc0ef62d673fafc00e721e962c",
+      "block": 797099
+    },
+    {
+      "what": "Her answer can't be used again",
+      "circuit": "presentCompensation",
+      "refused": "already been answered"
+    },
+    {
+      "what": "Alice proved at least 24 months in the job",
+      "circuit": "presentTenure",
+      "transaction": "002e2f38935470403e4b66d51f14c8b0d3d2801accfb81424d74ae89a429f249a8",
+      "block": 797104
+    },
+    {
+      "what": "Bob can't prove he earns 60,000",
+      "circuit": "presentCompensation",
+      "refused": "Salary does not meet the threshold"
+    },
+    {
+      "what": "Bob can't lie about his pay either",
+      "circuit": "presentCompensation",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "Bob can't prove 24 months",
+      "circuit": "presentTenure",
+      "refused": "Tenure does not meet the threshold"
+    },
+    {
+      "what": "The office took Bob's credential back",
+      "circuit": "revoke",
+      "transaction": "0098931ff6ec5573e18bc0856ca0c3f5a920707ade7a3268abcd631c6ca8393709",
+      "block": 797109
+    },
+    {
+      "what": "Bob can't use it any more",
+      "circuit": "presentTenure",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "A period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "0062f0f260d75139c3fcf220f5ae479985adaa92374318e85cb2eb348d2f833005",
+      "block": 797113
+    },
+    {
+      "what": "Another period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "0081cea09e9cf95e7da5e9f94e0306feffa6974651d82c08cfc547359e4bac0422",
+      "block": 797118
+    },
+    {
+      "what": "Alice's credential has expired",
+      "circuit": "presentTenure",
+      "refused": "Credential has expired"
+    },
+    {
+      "what": "The public data shows a yes to 60,000, and not to any other number",
+      "read": true
+    }
+  ]
+}

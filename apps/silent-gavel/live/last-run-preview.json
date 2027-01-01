@@ -1,0 +1,135 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T14:50:35.323Z",
+  "contracts": [
+    "3fae3d7ef13bd04cb5f1a515f4b448826dbc972e3dd8d5325fc06f3cd5bfb085",
+    "dd133105e5bc1fee517f713de238ec696551d6f590bacda86e5d6901f86bbfe3"
+  ],
+  "source": "36ab0cdecdb857dd4fb4a27a3c49497aa2bae00e6c9cfc82062c0387a7c56b9a",
+  "circuits": {
+    "commitBid": 4,
+    "revealBid": 3,
+    "finalize": 1,
+    "cancelUnfinalized": 1
+  },
+  "steps": [
+    {
+      "what": "An auction opened with a sealed reserve price",
+      "contract": "3fae3d7ef13bd04cb5f1a515f4b448826dbc972e3dd8d5325fc06f3cd5bfb085",
+      "transaction": "00b88bbad862988a9b3bff6bb573eb9ba78cd2d62b3f5790e6136fcd5c8af2fd54",
+      "block": 797085
+    },
+    {
+      "what": "Bidder 1 sent a sealed bid",
+      "circuit": "commitBid",
+      "transaction": "00a83e7c9f8d1c8f18cb17808261ea5450c44695ec8abfb34f84a9c6438937c74f",
+      "block": 797089
+    },
+    {
+      "what": "Bidder 2 sent a sealed bid",
+      "circuit": "commitBid",
+      "transaction": "00194c22189345e014989ec670c4c65cd1cca6b7ace0ef1df8245566dbfaadb04c",
+      "block": 797094
+    },
+    {
+      "what": "Bidder 3 sent a sealed bid",
+      "circuit": "commitBid",
+      "transaction": "00430cb815c6f90f6238ea6e942a721b179c266a6b39ac12b5b2e8cf78bcfd068d",
+      "block": 797098
+    },
+    {
+      "what": "Bidder 4 sent a sealed bid",
+      "circuit": "commitBid",
+      "transaction": "001607466feba4719afc459859c04f5c11b23f5eeaafb04869b6741f723d83fca2",
+      "block": 797102
+    },
+    {
+      "what": "The same sealed bid can't be sent twice",
+      "circuit": "commitBid",
+      "refused": "already accepted"
+    },
+    {
+      "what": "Nobody can bid above the limit",
+      "circuit": "commitBid",
+      "refused": "must fit the fixed deposit ceiling"
+    },
+    {
+      "what": "Bids can't be opened early",
+      "circuit": "revealBid",
+      "refused": "Reveal window is closed"
+    },
+    {
+      "what": "It is too late to bid",
+      "circuit": "commitBid",
+      "refused": "Commit window is closed"
+    },
+    {
+      "what": "A bid can't be changed when it is opened",
+      "circuit": "revealBid",
+      "refused": "does not match accepted bid"
+    },
+    {
+      "what": "Bidder 1 opened their bid to the auctioneer only",
+      "circuit": "revealBid",
+      "transaction": "00dbbd5e4e9975704ca95758e39472096a23cc4984f4061d9f8e8d1cd2d3e66fb8",
+      "block": 797153
+    },
+    {
+      "what": "Bidder 2 opened their bid to the auctioneer only",
+      "circuit": "revealBid",
+      "transaction": "00d46a516e863390c8989ee53c9da95e33114ac4e7bfc89b3bc940715728b738aa",
+      "block": 797158
+    },
+    {
+      "what": "Bidder 3 opened their bid to the auctioneer only",
+      "circuit": "revealBid",
+      "transaction": "0071b229e569a8dd8b74a0ac8ebaef181411f17b88bba1405479486f4697cf1783",
+      "block": 797163
+    },
+    {
+      "what": "It is too late for bidder 4",
+      "circuit": "revealBid",
+      "refused": "Reveal window is closed"
+    },
+    {
+      "what": "The auctioneer read the three opened bids: 320, 450 and 90",
+      "read": true
+    },
+    {
+      "what": "The auctioneer can't hide the best bid",
+      "circuit": "finalize",
+      "refused": "must supply every accepted opening"
+    },
+    {
+      "what": "The auctioneer closed the auction",
+      "circuit": "finalize",
+      "transaction": "00b2735ada472bff082692c8e3c8b57a495612925fe3fcb2627fa1162c7dfff76d",
+      "block": 797203
+    },
+    {
+      "what": "Bidder 2 won at 450, and bidder 4, who never opened a bid of 700, lost it",
+      "read": true
+    },
+    {
+      "what": "A second auction opened",
+      "contract": "dd133105e5bc1fee517f713de238ec696551d6f590bacda86e5d6901f86bbfe3",
+      "transaction": "00422a4af6a121e883bc2166c50b399c5bcd1d64f78f546ea3ec3ce5ece58bae0c",
+      "block": 797207
+    },
+    {
+      "what": "It can't be cancelled while the auctioneer has time",
+      "circuit": "cancelUnfinalized",
+      "refused": "still has time to finalize"
+    },
+    {
+      "what": "The auctioneer never came back, so anyone could cancel it",
+      "circuit": "cancelUnfinalized",
+      "transaction": "002969164f06dccf41f6b18204b8251a6a13a7821fe5403dbf8c15d0c2f2d54c24",
+      "block": 797232
+    },
+    {
+      "what": "The second auction is cancelled",
+      "read": true
+    }
+  ]
+}

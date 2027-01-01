@@ -2,7 +2,8 @@
 
 **Status: contract core, local simulator and a simulated page. The
 contract completed a [live run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md)
-on 2026-11-29. The page and simulator touch no network, wallet or real
+on 2026-11-29, and [another](RUNBOOK-LIVE-PREVIEW.md#latest-run) with the same
+code on 2027-01-01. The page and simulator touch no network, wallet or real
 funds.** Design: [`research/blackbox-spec.md`](../../research/blackbox-spec.md)
 (Phase 1, CLAUDE-WHISTLE-1). Network: Midnight **Preview testnet**
 only (a testnet — labelled as such everywhere).

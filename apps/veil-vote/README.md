@@ -2,7 +2,7 @@
 
 VeilVote is a yes / no / abstain vote for a fixed list of voters, written as a Compact contract for Midnight. A voter proves they are on the list without saying which name is theirs, and the ballot goes on the ledger sealed. After voting closes, each voter opens their own ballot, or has a helper open it, and the contract adds it to a public count.
 
-This is slice 1 and 2 of [backlog idea 2](../../ideas/backlog.md): the contract, its tests and a browser page. It is a simulation. The page and tests run the compiled contract against a simulated ledger. They generate no proofs, connect to no wallet or network, and move no funds. Nothing is deployed.
+This is slice 1 and 2 of [backlog idea 2](../../ideas/backlog.md): the contract, its tests and a browser page. It is a simulation. The page and tests run the compiled contract against a simulated ledger. They generate no proofs, connect to no wallet or network, and move no funds. The contract itself completed a [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01, with real proofs and a made-up vote.
 
 ## Why it exists
 
@@ -76,7 +76,7 @@ The contract keeps counts only. "Passed" means more yes than no, and that rule i
 | Votes can't be changed at counting | Simulator tests: a changed vote, wrong salt, unknown marker and repeat count are refused without changing the tally. |
 | A helper can open a ballot but not change it | Simulator tests: a code opens its ballot after the deadline and is refused before it. A changed vote, an altered or cut code and a code from another vote are refused. |
 | Exact deadlines | Simulator tests on each side of both deadlines. |
-| Proving, fees and a live run | Not done. A Preview testnet run is the next slice. |
+| Proving and a live run | Verified on Preview (testnet), 2027-01-01. Five people voted, four votes were opened, one of them by a helper, and the count came out as 2 yes, 1 no and 1 abstain. Contract `87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49`, [every step](RUNBOOK-LIVE-PREVIEW.md#latest-run). The page doesn't connect to it. |
 
 Background: [VeilVote feasibility brief](../../research/veil-vote-feasibility.md).
 

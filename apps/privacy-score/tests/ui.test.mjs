@@ -54,30 +54,17 @@ test("the scored directory the page renders is sorted best-first and covers ever
   assert.equal(scored[0].result.score, 100, "a local-only app that exposes nothing tops the directory");
 });
 
-test("a verified Preview run counts only for the contract version that ran", async () => {
-  let checked = 0;
-  for (const entry of DIRECTORY) {
-    const evidence = await read(`../../../${entry.evidence}`);
-    if (!/^\*\*(?:Done — )?verified on Preview \(testnet\)/im.test(evidence)) continue;
-    checked++;
-    const current = !/current contract[^.]*has not been proven or deployed/i.test(evidence);
-    assert.equal(entry.network, current ? "Preview testnet" : "local simulator", entry.id);
+// Needs a new run after every contract change: tests/testnet-runs.test.mjs compares the two.
+test("each contract's label follows its recorded run of the contract as it is now", async () => {
+  for (const id of ["blackbox", "eligibility", "escrow", "nightattest", "nightpass", "nightward", "payroll", "rosca", "silent-gavel", "veil-vote"]) {
+    assert.equal(JSON.parse(await read(`../../${id}/live/last-run-preview.json`)).network, "preview", id);
+    const evidence = await read(`../../${id}/README.md`);
+    assert.match(evidence, /RUNBOOK-LIVE-PREVIEW\.md#latest-run\)/, id);
+    assert.doesNotMatch(evidence, /current (?:contract|version)[^.]*not been (?:proven|deployed)|nothing is deployed/i, id);
+    const entry = DIRECTORY.find((entry) => entry.id === id);
+    assert.equal(entry.network, "Preview testnet", id);
+    assert.match(entry.summary, /Preview \(testnet\)/, id);
   }
-  assert.equal(checked, 2, "NightAttest and Silent Gavel record a verified run");
-});
-
-test("a contract app's label follows whether its current version ran on Preview", async () => {
-  const labels = Object.fromEntries(DIRECTORY.map((entry) => [entry.id, entry.network]));
-  for (const id of ["eligibility", "payroll", "nightward", "rosca", "escrow", "nightattest", "silent-gavel"]) {
-    assert.match(await read(`../../${id}/README.md`), /The current contract[^.]*has not been proven or deployed/i, id);
-    assert.equal(labels[id], "local simulator", id);
-  }
-  for (const id of ["blackbox"]) {
-    assert.match(await read(`../../${id}/README.md`), /completed a \[live run on Preview \(testnet\)\]\(RUNBOOK-LIVE-PREVIEW\.md\)\s+on 2026-11-29/, id);
-    assert.equal(labels[id], "Preview testnet", id);
-  }
-  assert.match(await read("../../veil-vote/README.md"), /Nothing is deployed/);
-  assert.equal(labels["veil-vote"], "local simulator");
 });
 
 test("an app rated on its testnet run has a record of that run in the repo", async () => {
@@ -103,12 +90,12 @@ test("every link to an app goes to a page that the hub publishes", async () => {
 });
 
 test("a simulator's card never says that it proves something today", () => {
+  assert.match(provesHeading({ network: "local simulator" }), /simulated/);
   for (const { entry, result } of scoreDirectory(DIRECTORY)) {
     const simulated = entry.network === "local simulator";
     assert.equal(/simulated/.test(provesHeading(entry)), simulated, entry.id);
     if (simulated) assert.ok(!result.findings.some((f) => f.startsWith("Proves without revealing")), entry.id);
   }
-  assert.ok(DIRECTORY.some((entry) => entry.network === "local simulator" && entry.proves.length > 0));
 });
 
 test("every network in the dataset is an option the filter can offer", () => {

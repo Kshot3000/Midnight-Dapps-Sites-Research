@@ -14,20 +14,25 @@ export class WalletFailure extends Error {
 }
 
 /**
- * api: a connected wallet. onWait hears each time the wallet is still busy.
+ * api: a connected wallet. prover: makes the proofs, here in the page.
+ * onAsk hears when the wallet is about to be asked, onWait each time it is still busy.
  * run(work) does one call with `wallet`. If the wallet stops it, it throws that as a WalletFailure.
  */
-export function patient(api, { onWait = () => {}, patience = 180_000, pause = 5000 } = {}) {
+export function patient(api, { prover, onAsk = () => {}, onWait = () => {}, patience = 180_000, pause = 15_000 } = {}) {
   let failure;
   const noting = async (step, work) => {
     try { return await work(); } catch (error) { failure = new WalletFailure(step, error); throw error; }
   };
   const addFee = async (...args) => {
+    // Each try makes the person approve again. 1AM needs about a minute, so the first wait is that long.
+    let wait = 4 * pause;
+    onAsk();
     for (const until = Date.now() + patience; ;) {
       try { return await api.balanceUnsealedTransaction(...args); } catch (error) {
         if (!isStillBusy(error) || Date.now() >= until) throw error;
         onWait();
-        await new Promise((resolve) => setTimeout(resolve, pause));
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        wait = pause;
       }
     }
   };
@@ -36,11 +41,12 @@ export function patient(api, { onWait = () => {}, patience = 180_000, pause = 50
     getShieldedAddresses: () => api.getShieldedAddresses(),
     balanceUnsealedTransaction: (...args) => noting("fee", () => addFee(...args)),
     submitTransaction: (...args) => noting("send", () => api.submitTransaction(...args)),
-    async getProvingProvider(...args) {
-      const prover = await api.getProvingProvider(...args);
+    // Midnight.js asks the wallet for proofs. Ours are made in the page, so the pay never reaches it.
+    async getProvingProvider(files) {
+      const { check, prove } = prover(files);
       return {
-        check: (...input) => noting("proof", () => prover.check(...input)),
-        prove: (...input) => noting("proof", () => prover.prove(...input)),
+        check: (...input) => noting("proof", () => check(...input)),
+        prove: (...input) => noting("proof", () => prove(...input)),
       };
     },
   };

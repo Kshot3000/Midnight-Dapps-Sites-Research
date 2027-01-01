@@ -4,11 +4,13 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
-> **The recorded results below are for the earlier contract.** On 2026-12-24
+> **The November results below are for the earlier contract.** On 2026-12-24
 > the contract changed so that each answer is bound to the site and the
 > threshold it asked for, and on 2026-12-27 so that credentials are made from
-> a holder key instead of the holder's secret. That contract needs a new deployment. The runner
-> and the steps below match the new contract, but **have not been run**.
+> a holder key instead of the holder's secret.
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 CLAUDE-LIVE-1 NightPass run: deploy the Eligibility contract from the
@@ -22,6 +24,32 @@ through the Midnight-hosted Preview indexer.
 The attested attribute is a **witness**: it never appears in a circuit
 argument, a transaction, or the results file. The only disclosed fact
 is whether the threshold comparison passed for a given request.
+
+<!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 8 transactions, every circuit called at least once, and 6 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `5f8bb2f5bdfd902653c4a27f06e3b1bb8a54da15ea85062fac12b581d38ffc4a`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The issuer opened the contract | New contract | `00ecc04c338e3601f0aa7b2c41979adae5fbf2902839c706240ec3e35720494a65`, block 797,355 |
+| Somebody else can't issue a credential | `issue` | Refused: "Issuer authorization required" |
+| The issuer vouched for Alice's age, 34, without publishing it | `issue` | `0012c0214eaf585d988dd91275209d99d639f223880dc3d6a7989dda1e43f5623c`, block 797,360 |
+| The issuer vouched for Bob's age, 19 | `issue` | `0082c0a5419cb138ae1d083d09806d4d3327c51361b5b0c47d92e3eb9807cca8aa`, block 797,367 |
+| Alice proved she is at least 21 | `presentEligibility` | `00bd2e9d92493618382dd235e8fca6fe92173689269250bc111101d5bbf0951ebd`, block 797,372 |
+| Her answer can't be used again | `presentEligibility` | Refused: "already been answered" |
+| Bob can't prove he is at least 21 | `presentEligibility` | Refused: "does not meet the threshold" |
+| Bob can't lie about his age either | `presentEligibility` | Refused: "not in the current active tree" |
+| Bob proved he is at least 18 | `presentEligibility` | `00f89e995720068b553d479eb33143012cb83c2ed449cf50588f8c7c40eb6ea1a3`, block 797,379 |
+| The issuer took Bob's credential back | `revoke` | `000a12faa6547af10d3eba7a3fb54b8be6ab4ab088a1dda98a831de821eff83d66`, block 797,384 |
+| Bob can't use it any more | `presentEligibility` | Refused: "not in the current active tree" |
+| A period passed | `advanceEpoch` | `002ff826ebd57fd86a9b78ee82cfc2047e720210c545931e1ebacee91822403d86`, block 797,390 |
+| Another period passed | `advanceEpoch` | `003b74582cd2b4e2475409dbcc4957dc5edaa494ecfd5e80a0035839d6538e22e3`, block 797,394 |
+| Alice's credential has expired | `presentEligibility` | Refused: "Credential has expired" |
+| The public data shows a yes to 21, and not to any other number |  | Read from the public indexer |
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

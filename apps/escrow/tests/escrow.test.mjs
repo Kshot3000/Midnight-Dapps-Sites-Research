@@ -95,16 +95,16 @@ test("client acceptance releases, and a released escrow can never refund", async
   await assert.rejects(sim.acceptRelease(freelancerSecret), /Client authorization/);
   await sim.acceptRelease(clientSecret);
   assert.equal(sim.ledger().phase, PHASE.RELEASED);
-  await assert.rejects(sim.refundIfExpired(), /not funded/);
+  await assert.rejects(sim.settleOverdue(), /nothing to settle/);
   await assert.rejects(sim.clientDispute(clientSecret), /can be disputed/);
   await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
 });
 
 test("an undelivered escrow refunds after the delivery deadline and can never release", async () => {
   const sim = await funded();
-  await assert.rejects(sim.refundIfExpired(), /has not passed/);
+  await assert.rejects(sim.settleOverdue(), /has not passed/);
   sim.advanceTo(deliveryEnd);
-  await sim.refundIfExpired();
+  await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.REFUNDED);
   await assert.rejects(sim.claimDelivery(freelancerSecret, workDigest), /not funded/);
   await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
@@ -112,9 +112,9 @@ test("an undelivered escrow refunds after the delivery deadline and can never re
 
 test("a silent client past the review deadline releases the delivery", async () => {
   const sim = await delivered();
-  await assert.rejects(sim.releaseAfterReview(), /has not ended/);
+  await assert.rejects(sim.settleOverdue(), /has not ended/);
   sim.advanceTo(reviewEnd);
-  await sim.releaseAfterReview();
+  await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.RELEASED);
 });
 
@@ -147,7 +147,7 @@ test("nobody can dispute an escrow without an arbiter, so it still refunds or re
   await assert.rejects(undelivered.clientDispute(clientSecret), /no arbiter/);
   await assert.rejects(undelivered.freelancerDispute(freelancerSecret), /no arbiter/);
   undelivered.advanceTo(deliveryEnd);
-  await undelivered.refundIfExpired();
+  await undelivered.settleOverdue();
   assert.equal(undelivered.ledger().phase, PHASE.REFUNDED);
 
   const claimed = await openSimulator(noArbiter);
@@ -155,7 +155,7 @@ test("nobody can dispute an escrow without an arbiter, so it still refunds or re
   await claimed.claimDelivery(freelancerSecret, workDigest);
   await assert.rejects(claimed.clientDispute(clientSecret), /no arbiter/);
   claimed.advanceTo(reviewEnd);
-  await claimed.releaseAfterReview();
+  await claimed.settleOverdue();
   assert.equal(claimed.ledger().phase, PHASE.RELEASED);
 });
 
@@ -164,7 +164,7 @@ test("a freelancer who delivered nothing cannot block the refund once the delive
   sim.advanceTo(deliveryEnd);
   await assert.rejects(sim.freelancerDispute(freelancerSecret), /delivery deadline has passed/);
   await assert.rejects(sim.clientDispute(clientSecret), /delivery deadline has passed/);
-  await sim.refundIfExpired();
+  await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.REFUNDED);
 });
 
@@ -178,26 +178,25 @@ test("a client cannot block the release once the review deadline passes", async 
   sim.advanceTo(reviewEnd);
   await assert.rejects(sim.clientDispute(clientSecret), /review deadline has passed/);
   await assert.rejects(sim.freelancerDispute(freelancerSecret), /review deadline has passed/);
-  await sim.releaseAfterReview();
+  await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.RELEASED);
 });
 
 test("a dispute the arbiter never decides settles as if nobody had disputed", async () => {
   const claimed = await delivered();
-  await assert.rejects(claimed.settleUndecidedDispute(), /not disputed/);
   await claimed.clientDispute(clientSecret);
   claimed.advanceTo(resolveEnd - 1);
-  await assert.rejects(claimed.settleUndecidedDispute(), /still has time/);
+  await assert.rejects(claimed.settleOverdue(), /still has time/);
   claimed.advanceTo(resolveEnd);
   await assert.rejects(claimed.resolveDispute(arbiterSecret, false), /time to decide has passed/);
-  await claimed.settleUndecidedDispute();
+  await claimed.settleOverdue();
   assert.equal(claimed.ledger().phase, PHASE.RELEASED);
-  await assert.rejects(claimed.settleUndecidedDispute(), /not disputed/);
+  await assert.rejects(claimed.settleOverdue(), /nothing to settle/);
 
   const undelivered = await funded();
   await undelivered.freelancerDispute(freelancerSecret);
   undelivered.advanceTo(resolveEnd);
-  await undelivered.settleUndecidedDispute();
+  await undelivered.settleOverdue();
   assert.equal(undelivered.ledger().phase, PHASE.REFUNDED);
 });
 
@@ -219,7 +218,7 @@ test("a client who disputes early cannot lock the freelancer out of claiming del
   assert.deepEqual(sim.ledger().workDigest, workDigest);
   await assert.rejects(sim.claimDelivery(freelancerSecret, bytes(67)), /not funded/);
   sim.advanceTo(resolveEnd);
-  await sim.settleUndecidedDispute();
+  await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.RELEASED);
 
   const late = await funded();
@@ -253,7 +252,7 @@ test("either side can end a dispute, but only in the other side's favour", async
       await refund.freelancerRefund(freelancerSecret);
       assert.equal(refund.ledger().phase, PHASE.REFUNDED);
       await assert.rejects(refund.acceptRelease(clientSecret), /no delivery to accept/);
-      await assert.rejects(refund.settleUndecidedDispute(), /not disputed/);
+      await assert.rejects(refund.settleOverdue(), /nothing to settle/);
     }
   }
 });
@@ -362,17 +361,17 @@ test("an offer that was replaced, withdrawn or overtaken by events cannot be acc
 });
 
 test("splits close exactly when the escrow could settle on its own, and the old endings still work", async () => {
-  for (const [start, end, settle, phase] of [
-    [funded, deliveryEnd, "refundIfExpired", PHASE.REFUNDED],
-    [delivered, reviewEnd, "releaseAfterReview", PHASE.RELEASED],
-    [disputed, resolveEnd, "settleUndecidedDispute", PHASE.RELEASED],
+  for (const [start, end, phase] of [
+    [funded, deliveryEnd, PHASE.REFUNDED],
+    [delivered, reviewEnd, PHASE.RELEASED],
+    [disputed, resolveEnd, PHASE.RELEASED],
   ]) {
     const late = await start();
     await late.freelancerOfferSplit(freelancerSecret, amount, split);
     late.advanceTo(end);
     await assert.rejects(late.clientAcceptSplit(clientSecret, amount, split), /Too late to split/);
     await assert.rejects(late.clientOfferSplit(clientSecret, amount, split), /Too late to split/);
-    await late[settle]();
+    await late.settleOverdue();
     assert.equal(late.ledger().phase, phase);
     await assert.rejects(late.clientAcceptSplit(clientSecret, amount, split), /nothing to split/);
 
@@ -402,9 +401,7 @@ test("a split is final, needs a funded escrow, works with no arbiter and stays p
   sim.advanceTo(resolveEnd);
   await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
   await assert.rejects(sim.freelancerRefund(freelancerSecret), /nothing to refund/);
-  await assert.rejects(sim.refundIfExpired(), /not funded/);
-  await assert.rejects(sim.releaseAfterReview(), /no delivery under review/);
-  await assert.rejects(sim.settleUndecidedDispute(), /not disputed/);
+  await assert.rejects(sim.settleOverdue(), /nothing to settle/);
   await assert.rejects(sim.claimDelivery(freelancerSecret, workDigest), /not funded/);
   await assert.rejects(sim.clientDispute(clientSecret), /Only a funded or delivered/);
   await assert.rejects(sim.clientWithdrawSplit(clientSecret), /nothing to split/);

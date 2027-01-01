@@ -1,5 +1,6 @@
 // Run `npm run build` first. Set UNDERPAID_SCREENSHOTS to keep pictures.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -102,11 +103,18 @@ test("the wallet code brings the Buffer that browsers lack", async (t) => {
   const { page } = await open(t);
   assert.equal(await page.evaluate(() => typeof globalThis.Buffer), "undefined");
   await page.evaluate(() => {
-    const api = { getConfiguration: async () => ({ networkId: "preview" }), getProvingProvider: async () => ({}), getShieldedAddresses: async () => { throw new Error("stop here"); } };
+    const api = { getConfiguration: async () => ({ networkId: "preview" }), getShieldedAddresses: async () => { throw new Error("stop here"); } };
     globalThis.midnight = { test: { name: "Test wallet", apiVersion: "4.1.0", connect: async () => api } };
   });
   await press(page, "Start the group");
   await page.waitForFunction(() => typeof globalThis.Buffer === "function");
+});
+
+test("the page serves everything it needs to make each proof", { skip: !existsSync(new URL("../dist/zk/keys/", import.meta.url)) && "needs the full compile" }, async (t) => {
+  const { page } = await open(t);
+  const wanted = [...Object.keys(run.circuits).flatMap((circuit) => [`keys/${circuit}.prover`, `keys/${circuit}.verifier`, `zkir/${circuit}.bzkir`]), "params/params-9", "params/params-10", "params/params-11"];
+  const sizes = await page.evaluate((names) => Promise.all(names.map(async (name) => { const reply = await fetch(`./zk/${name}`); return /html/.test(reply.headers.get("content-type")) ? 0 : (await reply.arrayBuffer()).byteLength; })), wanted);
+  assert.deepEqual(wanted.filter((_, index) => sizes[index] < 500), []);
 });
 
 test("an invite link opens the group with the same names everyone else sees", async (t) => {

@@ -1,0 +1,161 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T15:02:32.286Z",
+  "contracts": [
+    "87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49"
+  ],
+  "source": "fd3271bc241cbb51ba0f4c9364dafdaee819e38916f9eb3f5a5583b835611f57",
+  "circuits": {
+    "enrol": 5,
+    "openVoting": 1,
+    "cast": 5,
+    "count": 4
+  },
+  "steps": [
+    {
+      "what": "The organizer set up a vote",
+      "contract": "87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49",
+      "transaction": "00aae0628debbb9b46fd0f549231411719b278727bed49d2983c3399b8ba255bb4",
+      "block": 797180
+    },
+    {
+      "what": "Somebody else can't add voters",
+      "circuit": "enrol",
+      "refused": "Only the organizer can do this"
+    },
+    {
+      "what": "The organizer added voter 1",
+      "circuit": "enrol",
+      "transaction": "00da799ae8d8fc9627a8a16a8ae91850b4794c4e1e8982121c717a416bcbc7a24b",
+      "block": 797185
+    },
+    {
+      "what": "The organizer added voter 2",
+      "circuit": "enrol",
+      "transaction": "0074fbc4650301e428dd1d56c8d508c18e1cfefdc29f510963ffb02d7b4d2181a8",
+      "block": 797190
+    },
+    {
+      "what": "The organizer added voter 3",
+      "circuit": "enrol",
+      "transaction": "002ef357a0c977142ff9eeb32716dad0aa94286c9a2474c4f0d9c779fce799f3d2",
+      "block": 797195
+    },
+    {
+      "what": "The organizer added voter 4",
+      "circuit": "enrol",
+      "transaction": "00886f0b3acf58d9bd7885dba23257bf55e6b507dbb1b28f38b98141d00c62d241",
+      "block": 797200
+    },
+    {
+      "what": "The organizer added voter 5",
+      "circuit": "enrol",
+      "transaction": "00c6ff1bd7cd61b81ecddf176058ddb27276f37a2a808ee83708aa1704d7aae909",
+      "block": 797204
+    },
+    {
+      "what": "Nobody can vote before it opens",
+      "circuit": "cast",
+      "refused": "Voting is not open"
+    },
+    {
+      "what": "The organizer opened the vote",
+      "circuit": "openVoting",
+      "transaction": "009f052d48406cb43d0c16d22847ea2314b9a12ae3091aa9706bd14c99c6ad1a48",
+      "block": 797209
+    },
+    {
+      "what": "Voter 1 sent a sealed vote",
+      "circuit": "cast",
+      "transaction": "0032d2bdbdd0a40de8a40340f8959c640ef068559ede10655b93dbc9dda5d68fb0",
+      "block": 797214
+    },
+    {
+      "what": "Voter 2 sent a sealed vote",
+      "circuit": "cast",
+      "transaction": "00087bbbb2e8803a6dafb57e1a35da3d5ca4054f49bd0f02ca3434e755810d7236",
+      "block": 797219
+    },
+    {
+      "what": "Voter 3 sent a sealed vote",
+      "circuit": "cast",
+      "transaction": "005ea307c50a3f13a9a594f28a9f1c942a0865dc54df7d7796f6faaf16d840cd57",
+      "block": 797224
+    },
+    {
+      "what": "Voter 4 sent a sealed vote",
+      "circuit": "cast",
+      "transaction": "003728ad6790d514572e67f96534ba9ab569a72ee7d5d4f6ccdb212691aef83f13",
+      "block": 797231
+    },
+    {
+      "what": "Voter 5 sent a sealed vote",
+      "circuit": "cast",
+      "transaction": "005a0270df73160c4a5ee2319a283c4f0d6392bfade4af926100b45a4f756752bb",
+      "block": 797237
+    },
+    {
+      "what": "Nobody can vote twice",
+      "circuit": "cast",
+      "refused": "already voted"
+    },
+    {
+      "what": "Somebody who isn't on the list can't vote",
+      "circuit": "cast",
+      "refused": "Not an enrolled voter"
+    },
+    {
+      "what": "Votes can't be opened early",
+      "circuit": "count",
+      "refused": "Voting is still open"
+    },
+    {
+      "what": "Nobody can vote late",
+      "circuit": "cast",
+      "refused": "Voting has closed"
+    },
+    {
+      "what": "An opened vote can't be changed",
+      "circuit": "count",
+      "refused": "does not match the ballot"
+    },
+    {
+      "what": "Voter 1's vote was opened",
+      "circuit": "count",
+      "transaction": "0003b1f5a7c1df3b3c573c7d00f02a7b361db3065f59758302ab5720457633c2ee",
+      "block": 797286
+    },
+    {
+      "what": "Voter 2's vote was opened",
+      "circuit": "count",
+      "transaction": "00272816f609be689a88f4f4ded2b0d3b3cf1d65df0d1e731a71c5be8e48d2846b",
+      "block": 797290
+    },
+    {
+      "what": "Voter 3's vote was opened",
+      "circuit": "count",
+      "transaction": "00a161862b6b7ee70e3f58d8057241d6785cff2455442d31099c36052f25e7be09",
+      "block": 797294
+    },
+    {
+      "what": "A helper with voter 4's code opened theirs",
+      "circuit": "count",
+      "transaction": "0081dae1250595f41e63415c7d7620f68fa8e915449ad4d0f30f87c2cd9bf0c7a5",
+      "block": 797299
+    },
+    {
+      "what": "A vote can't be counted twice",
+      "circuit": "count",
+      "refused": "already counted"
+    },
+    {
+      "what": "Voter 5 was too late to open theirs",
+      "circuit": "count",
+      "refused": "Counting has ended"
+    },
+    {
+      "what": "The count is 2 yes, 1 no and 1 abstain, with 1 vote never opened",
+      "read": true
+    }
+  ]
+}

@@ -121,7 +121,7 @@ test("the payroll surfaces still carry the lines the brief cites, byte-exact foo
   assert.ok(readme.includes("**Attestation is not verification.**"));
   assert.ok(readme.includes("**Who can honestly issue.**"));
   assert.ok(readme.includes("Preview and Preprod are testnets"));
-  assert.ok(readme.includes("The current contract has not been proven or deployed"));
+  assert.ok(readme.includes("The current contract was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run)"));
   assert.ok(page.includes("This browser runs a simulated contract."));
   const content = brief();
   // F1 stays open while no ledger field records the threshold and challenges are a plain Set.

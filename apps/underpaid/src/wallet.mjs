@@ -1,5 +1,5 @@
-// Real groups on the Preview testnet. The person's own wallet makes the proofs,
-// pays the fee and sends. This file is loaded only when somebody connects one.
+// Real groups on the Preview testnet. This page makes the proofs, and the
+// person's own wallet pays the fee and sends. This file is loaded only when somebody connects one.
 import { Buffer } from "buffer/";
 import { findDeployedContract } from "@midnightntwrk/midnight-js-contracts";
 import { dappConnectorProofProvider, dappConnectorWalletProviders } from "@midnightntwrk/midnight-js-dapp-connector-proof-provider";
@@ -11,6 +11,7 @@ import { createMidnightProviders } from "@midnightntwrk/midnight-js-utils";
 import { Contract } from "../managed/underpaid/contract/index.js";
 import { witnesses } from "./contract.mjs";
 import { patient } from "./patience.mjs";
+import { openProver } from "./prover.mjs";
 
 // Reading a wallet's address needs Node's Buffer, which browsers don't have.
 globalThis.Buffer ??= Buffer;
@@ -37,8 +38,8 @@ function privateStates() {
   };
 }
 
-export async function openWithWallet(api, { address, indexer, indexerWS, proofs, onWait }) {
-  const { wallet, run } = patient(api, { onWait });
+export async function openWithWallet(api, { address, indexer, indexerWS, proofs, onAsk, onWait }) {
+  const { wallet, run } = patient(api, { prover: openProver({ params: `${proofs}/params/` }), onAsk, onWait });
   const zkConfigProvider = new FetchZkConfigProvider(proofs, { fetchFunc: (...args) => fetch(...args) });
   const providers = createMidnightProviders({
     privateStateProvider: privateStates(),

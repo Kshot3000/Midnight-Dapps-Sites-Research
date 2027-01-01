@@ -100,8 +100,8 @@ test("a card links to its app and to the file its rating was read from", async (
 
 test("where the points went stays folded until someone opens it", async (t) => {
   const page = await openDirectory(t);
-  const why = page.locator('[data-entry-id="underpaid"] details');
-  const deduction = why.getByText(/Hands data off-chain \(−15\): your pay/);
+  const why = page.locator('[data-entry-id="renters-pass"] details');
+  const deduction = why.getByText(/Hands data off-chain \(−15\): your pay and eviction history/);
   assert.equal(await deduction.isVisible(), false);
   await why.getByText("Why this score").click();
   assert.equal(await deduction.isVisible(), true);

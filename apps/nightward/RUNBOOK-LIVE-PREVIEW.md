@@ -4,12 +4,13 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
-> **The recorded results below are for the earlier contract.** On 2026-12-25
+> **The November results below are for the earlier contract.** On 2026-12-25
 > the contract changed so that each answer is bound to the asker, the scope
-> and the kind of answer it asked for, and on 2026-12-26 it gained a donor
-> `withdraw` circuit, which the runner does not exercise, and on 2026-12-27 donor keys. That contract needs a new deployment.
-> The runner and the steps below match the new contract, but **have not been
-> run**.
+> and the kind of answer it asked for. It gained a donor `withdraw` circuit on
+> 2026-12-26 and donor keys on 2026-12-27.
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 earlier going-live ladder runs (CLAUDE-LIVE-1/2/3/4): deploy the
@@ -33,6 +34,37 @@ transaction; the donor / buyer / auditor identities are circuit-level
 witnesses. A consent proof is not legal compliance, and revocation or
 expiry cannot claw back subsets already delivered or erase recorded
 licences.
+
+<!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 11 transactions, every circuit called at least once, and 8 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `1cd4ba40ad6e8c837a1b92ebb59549b3448347a04ade8adeffa560d2b0e010a5`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The registry opened the contract | New contract | `00144c1b089ddaf31f759a67b1d30e728cd757c6f3065e4ff49dec6716435bc7cf`, block 797,122 |
+| Somebody else can't record a consent | `grant` | Refused: "Issuer authorization required" |
+| The registry recorded Alice's consent to cancer research | `grant` | `00abbcb7d6cb2e5720ffaff07cc045cbc318622f42c576b91b44bd4e69352c0a68`, block 797,127 |
+| The registry recorded Bob's | `grant` | `0073478590d577b2b81418b50e655228a1e83bd286d4d10e3380bece576d552fec`, block 797,132 |
+| The registry recorded Carol's, for heart research | `grant` | `00a8e7651c375fbb06568d7ce60153a61725ea83d9f97fc043e8178f57ccefb06b`, block 797,137 |
+| Alice showed a lab that she agreed to this use | `presentCriteria` | `00a8502b6e75afd479ca8e64ec03ddaa34c2fc1262f427c468953b6681e6d572f3`, block 797,143 |
+| Her consent doesn't cover heart research | `presentCriteria` | Refused: "does not cover the asked purpose" |
+| Nor children's records | `presentCriteria` | Refused: "does not cover the asked class" |
+| The lab got a licence for 250 | `licence` | `003a1793096719ab9e593ff43086e2cea80e86225d471060ab7c7633ee8f7a046a`, block 797,151 |
+| That licence can't be recorded twice | `licence` | Refused: "already been answered" |
+| Alice answered an auditor | `presentAudit` | `008e5e8b035214b165862ad980e06d08a1b4d2cef31be6098cb0be8d14def49680`, block 797,157 |
+| Bob took back his own consent | `withdraw` | `002e7b68f59bc28aaad6b98d92520d3ac693f00f512e5c4a69aa89e8c372948d8a`, block 797,162 |
+| Bob's consent no longer counts | `presentCriteria` | Refused: "not in the current active tree" |
+| He can't take it back twice | `withdraw` | Refused: "already ended" |
+| The registry ended Carol's | `revoke` | `00eecd3baa0e4135ec27da5b9af74321a0cdf3879616e24745e8009b7435027719`, block 797,167 |
+| Carol's consent no longer counts | `presentAudit` | Refused: "not in the current active tree" |
+| A period passed | `advanceEpoch` | `00258147c3e47c7e4cf5d1bbcacf2acaa01972cfd952d1e0751b24f692b25af6b1`, block 797,172 |
+| Another period passed | `advanceEpoch` | `007cc2ff60e3d7f76590c9f612e506ac66b966a1127b9797e39502a76549d7d7a6`, block 797,176 |
+| Alice's consent has expired | `presentCriteria` | Refused: "Consent has expired" |
+| The public data shows the licence and its price, and no donor |  | Read from the public indexer |
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

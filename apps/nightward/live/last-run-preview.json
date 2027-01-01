@@ -1,0 +1,129 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T14:45:00.714Z",
+  "contracts": [
+    "1cd4ba40ad6e8c837a1b92ebb59549b3448347a04ade8adeffa560d2b0e010a5"
+  ],
+  "source": "00fa400c61f174e8def32752c232a847df222f5232c3231c1e6e8b9a8eb4f16c",
+  "circuits": {
+    "grant": 3,
+    "revoke": 1,
+    "advanceEpoch": 2,
+    "presentCriteria": 1,
+    "licence": 1,
+    "presentAudit": 1,
+    "withdraw": 1
+  },
+  "steps": [
+    {
+      "what": "The registry opened the contract",
+      "contract": "1cd4ba40ad6e8c837a1b92ebb59549b3448347a04ade8adeffa560d2b0e010a5",
+      "transaction": "00144c1b089ddaf31f759a67b1d30e728cd757c6f3065e4ff49dec6716435bc7cf",
+      "block": 797122
+    },
+    {
+      "what": "Somebody else can't record a consent",
+      "circuit": "grant",
+      "refused": "Issuer authorization required"
+    },
+    {
+      "what": "The registry recorded Alice's consent to cancer research",
+      "circuit": "grant",
+      "transaction": "00abbcb7d6cb2e5720ffaff07cc045cbc318622f42c576b91b44bd4e69352c0a68",
+      "block": 797127
+    },
+    {
+      "what": "The registry recorded Bob's",
+      "circuit": "grant",
+      "transaction": "0073478590d577b2b81418b50e655228a1e83bd286d4d10e3380bece576d552fec",
+      "block": 797132
+    },
+    {
+      "what": "The registry recorded Carol's, for heart research",
+      "circuit": "grant",
+      "transaction": "00a8e7651c375fbb06568d7ce60153a61725ea83d9f97fc043e8178f57ccefb06b",
+      "block": 797137
+    },
+    {
+      "what": "Alice showed a lab that she agreed to this use",
+      "circuit": "presentCriteria",
+      "transaction": "00a8502b6e75afd479ca8e64ec03ddaa34c2fc1262f427c468953b6681e6d572f3",
+      "block": 797143
+    },
+    {
+      "what": "Her consent doesn't cover heart research",
+      "circuit": "presentCriteria",
+      "refused": "does not cover the asked purpose"
+    },
+    {
+      "what": "Nor children's records",
+      "circuit": "presentCriteria",
+      "refused": "does not cover the asked class"
+    },
+    {
+      "what": "The lab got a licence for 250",
+      "circuit": "licence",
+      "transaction": "003a1793096719ab9e593ff43086e2cea80e86225d471060ab7c7633ee8f7a046a",
+      "block": 797151
+    },
+    {
+      "what": "That licence can't be recorded twice",
+      "circuit": "licence",
+      "refused": "already been answered"
+    },
+    {
+      "what": "Alice answered an auditor",
+      "circuit": "presentAudit",
+      "transaction": "008e5e8b035214b165862ad980e06d08a1b4d2cef31be6098cb0be8d14def49680",
+      "block": 797157
+    },
+    {
+      "what": "Bob took back his own consent",
+      "circuit": "withdraw",
+      "transaction": "002e7b68f59bc28aaad6b98d92520d3ac693f00f512e5c4a69aa89e8c372948d8a",
+      "block": 797162
+    },
+    {
+      "what": "Bob's consent no longer counts",
+      "circuit": "presentCriteria",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "He can't take it back twice",
+      "circuit": "withdraw",
+      "refused": "already ended"
+    },
+    {
+      "what": "The registry ended Carol's",
+      "circuit": "revoke",
+      "transaction": "00eecd3baa0e4135ec27da5b9af74321a0cdf3879616e24745e8009b7435027719",
+      "block": 797167
+    },
+    {
+      "what": "Carol's consent no longer counts",
+      "circuit": "presentAudit",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "A period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "00258147c3e47c7e4cf5d1bbcacf2acaa01972cfd952d1e0751b24f692b25af6b1",
+      "block": 797172
+    },
+    {
+      "what": "Another period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "007cc2ff60e3d7f76590c9f612e506ac66b966a1127b9797e39502a76549d7d7a6",
+      "block": 797176
+    },
+    {
+      "what": "Alice's consent has expired",
+      "circuit": "presentCriteria",
+      "refused": "Consent has expired"
+    },
+    {
+      "what": "The public data shows the licence and its price, and no donor",
+      "read": true
+    }
+  ]
+}
