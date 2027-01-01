@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">Get in without giving your name</h1>
             <p class="intro">NightPass proves you hold a valid pass. The door learns that, and nothing about who you are.</p>
-            <p class="go"><a class="button primary" href="#try">Try it from all three sides</a></p>
+            <p class="go"><a class="button primary" href="#try">Try both doors</a></p>
           </div>
           <div class="foil" aria-hidden="true"><b>NightPass</b><i></i></div>
         </section>
@@ -38,121 +38,59 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Be the issuer, the holder and the door</h2>
-    <p class="mode-note">This is a practice run. This browser runs a simulated contract. All results stay in this tab, and a reload starts again.</p>
-    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
-    <p id="boot-status" class="boot-status" role="status" hidden></p>
-    <div class="workspace">
-      <div class="workbench">
-        <nav class="role-nav" aria-label="Passport roles">
-          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
-          <button type="button" data-role="holder" aria-controls="holder" aria-pressed="false">Holder</button>
-          <button type="button" data-role="verifier" aria-controls="verifier" aria-pressed="false">Verifier</button>
-        </nav>
-
-        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
-          <h2 id="issuer-title">Manage passport credentials</h2>
-          <p class="role-intro">Register a holder’s opaque commitment with an expiry epoch after checking eligibility outside the app. Revoke it to remove the credential from the active set, or advance the epoch to move the expiry clock forward.</p>
-          <form id="issuer-form">
-            <fieldset disabled>
-              <label for="issuer-commitment">Credential commitment</label>
-              <input id="issuer-commitment" name="commitment" type="text" required pattern="[0-9A-Fa-f]{64}"
-                maxlength="64" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="64 hexadecimal characters"
-                aria-describedby="issuer-help">
-              <p id="issuer-help" class="hint">Create a simulated passport in Holder first, then load its commitment here.</p>
-              <button id="load-commitment" class="text-button" type="button" disabled>Use holder commitment</button>
-              <label for="issuer-expiry">Expires at epoch</label>
-              <input id="issuer-expiry" name="expiry" type="number" required min="1" step="1" value="2"
-                aria-describedby="expiry-help">
-              <p id="expiry-help" class="hint">The expiry is bound into the credential’s Merkle leaf at registration — it cannot be extended later without re-issuing. It must be later than the current epoch.</p>
-              <div class="actions">
-                <button class="button primary" type="submit" value="register">Register commitment</button>
-                <button class="button" type="submit" value="revoke">Revoke commitment</button>
-              </div>
-            </fieldset>
-          </form>
-          <div class="actions">
-            <button id="advance-epoch" class="button" type="button" disabled>Advance epoch</button>
-          </div>
-          <p id="issuer-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="holder" class="role-panel" aria-labelledby="holder-title" hidden>
-          <h2 id="holder-title">Present a passport credential</h2>
-          <p class="role-intro">Create an opaque commitment for Issuer to register. Once it’s active and unexpired, answer a fresh challenge from Verifier.</p>
-          <fieldset id="holder-pass" disabled>
-            <button id="create-pass" class="button" type="button">Create simulated passport</button>
-            <div id="holder-output" class="value-box" hidden>
-              <label for="holder-commitment">Commitment to share with issuer</label>
-              <input id="holder-commitment" type="text" readonly spellcheck="false">
-              <p class="hint">The credential secret stays in this tab’s memory and is lost when the session ends.</p>
-            </div>
-          </fieldset>
-          <form id="holder-form">
-            <fieldset disabled>
-              <label for="holder-challenge">Verifier challenge</label>
-              <input id="holder-challenge" name="challenge" type="text" required pattern="[0-9A-Fa-f]{64}"
-                maxlength="64" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="64 hexadecimal characters"
-                aria-describedby="holder-help">
-              <p id="holder-help" class="hint">Use the current challenge from Verifier. The simulator evaluates the circuit without generating proof bytes.</p>
-              <button id="load-challenge" class="text-button" type="button" disabled>Use verifier challenge</button>
-              <label for="holder-site">Site you are on</label>
-              <select id="holder-site" name="site" aria-describedby="site-help">
-                <option value="https://members.example">members.example (real)</option>
-                <option value="https://members-login.example">members-login.example (fake)</option>
-              </select>
-              <p id="site-help" class="hint">Your answer counts only for this site. Pick the fake one to see what happens when a copycat passes on the real site’s challenge to log in as you.</p>
-              <div class="actions">
-                <button class="button primary" type="submit">Simulate presentation</button>
-              </div>
-            </fieldset>
-          </form>
-          <p id="holder-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="verifier" class="role-panel" aria-labelledby="verifier-title" hidden>
-          <h2 id="verifier-title">Check a presentation</h2>
-          <p class="role-intro">You are members.example. Issue a fresh challenge, then check whether the simulated contract holds an answer made for your site.</p>
-          <fieldset id="verifier-controls" disabled>
-            <button id="issue-challenge" class="button" type="button">Issue fresh challenge</button>
-            <div id="verifier-output" class="value-box" hidden>
-              <label for="verifier-challenge">Current simulated challenge</label>
-              <input id="verifier-challenge" type="text" readonly spellcheck="false">
-            </div>
+    <section class="night" id="try" tabindex="-1" aria-labelledby="night-title">
+      <div class="wrap">
+        <div class="night-head">
+          <h2 class="try-title" id="night-title">Two doors, one of them fake</h2>
+          <p class="mode-note">Get a pass, then show it at either door. This is a practice run. This browser runs a simulated contract.</p>
+        </div>
+        <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+        <p id="boot-status" class="boot-status" role="status" hidden></p>
+        <div class="street" id="street">
+          <div class="mine">
+            <div class="pass" id="pass" aria-hidden="true"></div>
+            <p class="status" id="night-status" role="status"></p>
             <div class="actions">
-              <button id="check-challenge" class="button primary" type="button" disabled>Check simulated result</button>
+              <button type="button" class="button primary" id="get-pass" disabled>Get a pass</button>
+              <button type="button" class="button" id="next-night" disabled>Next night</button>
+              <button type="button" class="button" id="cancel-pass" disabled>Cancel the pass</button>
             </div>
-          </fieldset>
-          <p id="verifier-status" class="feedback" role="status"></p>
-          <p class="hint">An acceptance reflects eligibility when the credential was presented. Issue a fresh challenge to check eligibility again.</p>
-        </section>
+          </div>
+          <div class="door real" id="door-real"></div>
+          <div class="door fake" id="door-fake"></div>
+        </div>
+        <dl class="tonight">
+          <div><dt>Night</dt><dd id="epoch">0</dd></div>
+          <div><dt>Passes that work</dt><dd id="active">0</dd></div>
+          <div><dt>Answers on record</dt><dd id="accepted">0</dd></div>
+          <div><dt>Names on record</dt><dd>0</dd></div>
+        </dl>
       </div>
+    </section>
 
-      <aside class="context" aria-label="Simulation and privacy">
-        <section class="context-card" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">Simulated ledger</h2>
-          <dl class="ledger">
-            <div><dt>Commitments issued</dt><dd id="issued">—</dd></div>
-            <div><dt>Active credentials</dt><dd id="active">—</dd></div>
-            <div><dt>Challenges accepted</dt><dd id="accepted">—</dd></div>
-            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
-          </dl>
-        </section>
-        <section class="context-card privacy" aria-labelledby="privacy-title">
-          <h2 id="privacy-title">What the circuit reveals</h2>
-          <dl>
-            <dt>Private during presentation</dt>
-            <dd>The holder secret, selected commitment, Merkle path, challenge and the site being answered. The circuit checks membership against the current active root.</dd>
-            <dt>Public on a deployed contract</dt>
-            <dd>Issuance and revocation expose commitments, slots, status and each credential’s expiry epoch. A presentation reveals the root checked and one hash that only someone who knows the site and its challenge can recognise. Transaction timing and metadata can still reveal patterns.</dd>
-            <dt>The epoch clock</dt>
-            <dd>The epoch is a contract counter the issuer advances — a simulator stand-in for a block-height clock, not the chain’s real block height.</dd>
-          </dl>
-        </section>
-      </aside>
-    </div>
-    </div>
+    <section class="sneak" id="sneak" aria-labelledby="sneak-title">
+      <div class="wrap">
+        <h2 class="try-title" id="sneak-title">Try to sneak in</h2>
+        <p class="mode-note">Each try gets a fresh night and the same contract.</p>
+        <ul class="posters">
+          <li data-sneak="print"><div><h3>Print your own</h3><p>You make a pass at home and add it to the list.</p></div><button type="button" class="button" aria-label="Try it: Print your own">Try it</button><p class="outcome" role="status"></p><i class="no-entry" aria-hidden="true"></i></li>
+          <li data-sneak="repeat"><div><h3>Use an answer twice</h3><p>You got in once. Your friend hands the door the same answer.</p></div><button type="button" class="button" aria-label="Try it: Use an answer twice">Try it</button><p class="outcome" role="status"></p><i class="no-entry" aria-hidden="true"></i></li>
+          <li data-sneak="date"><div><h3>Scratch out the date</h3><p>Your pass runs out tonight. You write in a later one.</p></div><button type="button" class="button" aria-label="Try it: Scratch out the date">Try it</button><p class="outcome" role="status"></p><i class="no-entry" aria-hidden="true"></i></li>
+          <li data-sneak="cancelled"><div><h3>Bring a cancelled pass</h3><p>You were thrown out last week, and you kept everything from before.</p></div><button type="button" class="button" aria-label="Try it: Bring a cancelled pass">Try it</button><p class="outcome" role="status"></p><i class="no-entry" aria-hidden="true"></i></li>
+          <li data-sneak="old"><div><h3>Come back too late</h3><p>Your pass was good for two nights. This is the third.</p></div><button type="button" class="button" aria-label="Try it: Come back too late">Try it</button><p class="outcome" role="status"></p><i class="no-entry" aria-hidden="true"></i></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap learns" aria-labelledby="learns-title">
+      <h2 class="try-title" id="learns-title">Who finds out what</h2>
+      <div class="learn">
+        <div><h3>The door</h3><p>That someone with a working pass answered its question. It also sees when you came.</p></div>
+        <div><h3>Everyone else</h3><p>A scrambled code for each pass, its last night and whether it still works. Each answer adds one more code, which only makes sense to someone who knows the door and its question.</p></div>
+        <div class="secret"><h3>Nobody</h3><p>Which pass you hold. The secret that proves it’s yours stays with you.</p></div>
+      </div>
+      <p class="small">A night is a number the issuer moves forward, a stand-in for a block-height clock, not the chain’s real block height. The simulator makes no proofs and nothing leaves this tab.</p>
+    </section>
   </main>
 
   <footer class="site-footer">

@@ -10,7 +10,7 @@ and never touch the ledger. The credential carries no attributes such as
 an age or a name; [Eligibility](../eligibility/) covers those.
 
 **Slices so far: the Compact contract core + local simulator tests
-(CLAUDE-NP-1), and the three-role simulator UI (CLAUDE-NP-2, this
+(CLAUDE-NP-1), and the practice page (CLAUDE-NP-2, this
 slice).** No wallet, no network, no proof generation — the same honest
 labelling as the NightAttest simulator slices. The live Preview
 (testnet) run for the underlying protocol is NightAttest's (PR #117,
@@ -20,28 +20,23 @@ earlier contract, and [another](RUNBOOK-LIVE-PREVIEW.md#latest-run) on
 2027-01-01 with the contract as it is now, which ties each answer to one
 site: `e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8`.
 
-## Three-role simulator UI (CLAUDE-NP-2)
+## The practice page (CLAUDE-NP-2)
 
 `index.html` + `src/` run the compiled contract in the browser through
-the Compact simulator — the same pattern as NightAttest's role UI, with
-the expiry surface added:
+the Compact simulator. The page is two club doors at night:
 
-- **Issuer** registers a commitment with an **expiry epoch** (bound
-  into the Merkle leaf at registration), revokes it, and advances the
-  epoch counter.
-- **Holder** creates the credential locally (the secret never leaves
-  the tab) and presents against the verifier's fresh challenge; the
-  presentation carries the expiry the issuer granted.
-- **Verifier** plays the site `members.example`: it issues single-use
-  challenges and checks for an answer made for that site.
-- **The copycat.** In Holder, set "Site you are on" to the fake site and
-  present. The copycat's answer is recorded, and the real site still sees
-  none.
-- The simulated-ledger panel shows commitments issued, active
-  credentials, challenges accepted and the **current epoch**; advancing
-  the epoch past a credential's expiry makes its next presentation fail
-  with "Credential has expired" — exercised end to end in
-  `tests/roles.browser.mjs`.
+- **Your pass.** "Get a pass" creates the credential in the tab and
+  registers its commitment with an **expiry epoch**, bound into the Merkle
+  leaf. "Next night" advances the epoch counter and "Cancel the pass"
+  revokes it. The page plays the issuer for you.
+- **The real door**, `members.example`, asks a new single-use question
+  each time and opens once the contract holds an answer made for that site.
+- **The copycat.** `members-login.example` passes the real door's question
+  on to you. Your answer is recorded, and the real door still sees none.
+- **Try to sneak in** has five cheats, each on a fresh copy of the
+  contract: issuing your own pass, using an answer twice, changing the
+  date, keeping the path of a cancelled pass, and coming after the last
+  night ("Credential has expired"). `tests/roles.browser.mjs` runs them all.
 
 Simulated only: the simulator evaluates the circuits without generating
 proof bytes, and nothing leaves the tab.
@@ -115,7 +110,7 @@ UI slices, not to this local simulator slice).
 npm install
 npm run compile   # compact compile +0.36.1 contract/nightpass.compact managed/nightpass
 npm test          # node --test tests/*.test.mjs
-npm run dev       # the three-role simulator UI (vite)
+npm run dev       # the practice page (vite)
 npm run build     # production build of the UI
 npm run test:browser   # playwright role-flow tests (needs CHROMIUM_PATH)
 ```
