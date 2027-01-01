@@ -166,11 +166,70 @@ async function showNetwork() {
     const state = await readBallot(run.address);
     if (bytesToHex(state.question) !== bytesToHex(questionId(run.question))) throw new Error("A different ballot");
     $("net-status").textContent = `${state.voters} practice wallets signed in, set up with ${number(state.ada)} pretend ADA between them. All ${state.ballots} ballots are still locked, and this is the total the contract accepted.`;
-    if (state.result) $("net-bars").replaceChildren(bars(state.result));
+    if (state.result) {
+      $("net-bars").replaceChildren(bars(state.result));
+      $("check").hidden = false;
+    }
   } catch {
     $("net-status").textContent = "The test network can’t be reached right now. Try again later.";
   }
 }
+
+// ---- Checking that count -----------------------------------------------------------------------
+
+const listed = number(run.realWallets + run.practiceVoters.length);
+const STEPS = {
+  ballots: { wait: "Adding them together again…", good: "Your browser added every locked ballot together and got the contract’s own sum. None was left out, and none was opened.", bad: "They don’t add up to the contract’s sum." },
+  totals: { wait: "Waiting…", good: "Locking the published totals again gives exactly that sum. Any other totals would not.", bad: "They don’t give the contract’s sum." },
+  list: { wait: "Waiting…", good: `Every voter’s ADA is on the list of ${listed} wallets, and hashing the whole list gives the fingerprint in the contract. The list comes from Cardano’s public data, and the source code shows how to build it again.`, bad: "The list doesn’t match the contract." },
+};
+let checker;
+function setStep(name, state, text) {
+  const item = document.querySelector(`[data-step="${name}"]`);
+  item.className = state;
+  item.querySelector("p").textContent = text;
+}
+function endCheck(text) {
+  checker?.terminate();
+  checker = undefined;
+  for (const item of document.querySelectorAll("[data-step].wait")) setStep(item.dataset.step, "", "Not checked.");
+  $("check-wrong").hidden = true;
+  $("check-status").textContent = text;
+  $("check-start").disabled = false;
+  $("check-start").textContent = "Check again";
+}
+$("check-start").addEventListener("click", () => {
+  checker?.terminate();
+  $("check-start").disabled = true;
+  $("check-steps").hidden = false;
+  $("check-wrong").hidden = $("check-limit").hidden = true;
+  $("wrong-answer").textContent = "";
+  $("check-status").textContent = "Checking. The list takes up to a minute.";
+  for (const [name, { wait }] of Object.entries(STEPS)) setStep(name, "wait", wait);
+  const results = [];
+  checker = new Worker(new URL("./check.worker.mjs", import.meta.url), { type: "module" });
+  checker.addEventListener("error", () => endCheck("This browser could not run the check. Try a current Chrome, Firefox or Safari."));
+  checker.addEventListener("message", ({ data }) => {
+    if (data.ready) return checker.postMessage({ job: "check" });
+    if (data.error) return endCheck(`The check could not finish. ${data.error}`);
+    if (data.percent) return setStep("list", "wait", `Hashing ${listed} wallets, ${data.percent}% done.`);
+    if (data.step === "wrong") {
+      $("wrong-answer").textContent = data.ok ? "The changed result was accepted, so this check can’t be trusted." : `Refused. ${number(data.no)} ADA for No doesn’t fit the locked votes. Only this page’s copy was changed.`;
+      return;
+    }
+    results.push(data.ok);
+    setStep(data.step, data.ok ? "good" : "bad", STEPS[data.step][data.ok ? "good" : "bad"]);
+    if (data.step === "ballots") setStep("totals", "wait", "Locking them again…");
+    if (data.step !== "list") return;
+    const good = results.every(Boolean);
+    $("check-status").textContent = good ? "All three checks passed." : "This count did not pass.";
+    $("check-wrong").hidden = !good;
+    $("check-limit").hidden = false;
+    $("check-start").disabled = false;
+    $("check-start").textContent = "Check again";
+  });
+});
+$("wrong-start").addEventListener("click", () => checker?.postMessage({ job: "wrong" }));
 
 // ---- Start ------------------------------------------------------------------------------------
 

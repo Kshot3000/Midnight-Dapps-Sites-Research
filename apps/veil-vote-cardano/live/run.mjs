@@ -45,8 +45,8 @@ export async function run({ provider }) {
   const file = JSON.parse(await readFile(new URL("../data/preprod-333.json", import.meta.url), "utf8"));
   const real = file.accounts.map(([hash, ada]) => ({ hash: Uint8Array.from(Buffer.from(hash, "hex")), ada: BigInt(ada) }));
   const steps = [];
-  let address;
-  const save = () => writeFile(new URL(`./last-run-${environment.networkId}.json`, import.meta.url), `${JSON.stringify({ network: environment.networkId, date: new Date().toISOString(), address, question: QUESTION, realWallets: real.length, steps }, null, 2)}\n`);
+  let address, practiceVoters;
+  const save = () => writeFile(new URL(`./last-run-${environment.networkId}.json`, import.meta.url), `${JSON.stringify({ network: environment.networkId, date: new Date().toISOString(), address, question: QUESTION, realWallets: real.length, practiceVoters, steps }, null, 2)}\n`);
   const step = async (text, work) => {
     const started = Date.now();
     const result = await work();
@@ -67,6 +67,8 @@ export async function run({ provider }) {
     const secretKey = random();
     return { secretKey, hash: keyHash(ed25519.getPublicKey(secretKey)), tag: TESTNET, ada, choice, index: real.length + index, secret: random() };
   });
+  // The page needs these, in this order, to rebuild the list.
+  practiceVoters = people.map(({ hash, tag, ada }) => [stakeAddress(hash, tag), String(ada)]);
   const snapshot = buildSnapshot([...real, ...people]);
   const keepers = [randomScalar(), randomScalar(), randomScalar()];
   const ends = Math.floor(Date.now() / 1000) + MINUTES * 60;

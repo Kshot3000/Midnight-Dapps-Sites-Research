@@ -28,6 +28,18 @@ Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). It runs t
 | Vote | 12,157 | 2^14 |
 | Everything else | under 2,500 | up to 2^12 |
 
+## Check a count yourself
+
+The page can check the finished test network count in your browser ([src/check.mjs](src/check.mjs)). It needs no key and opens no ballot.
+
+1. It adds all the locked ballots together and compares the result with the sum in the contract.
+2. It locks the published totals again with two keepers' parts. Only the right totals give that sum.
+3. It hashes the whole list of wallets and compares the result with the root in the contract, then looks up every voter's ADA in the list.
+
+Afterwards you can add 1 ADA to a total and watch the check refuse it.
+
+It doesn't check everything. It reads the record from Midnight's public indexer, and it takes the network's word for the proofs: that each ballot is well formed and came from a signed-in wallet, and that the keepers used their real keys. The list is the one in [data](data/preprod-333.json), which `npm run snapshot -- preprod 333` builds again from Cardano's public data, plus the run's five practice wallets.
+
 ## What it doesn't protect against
 
 - Everyone can see that you took part and with how much ADA.

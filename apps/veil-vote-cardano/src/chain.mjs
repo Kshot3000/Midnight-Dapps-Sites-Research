@@ -4,7 +4,7 @@ import { ledger } from "../managed/veil-vote-cardano/contract/index.js";
 
 export const INDEXER = "https://indexer.preview.midnight.network/api/v4/graphql";
 
-export async function readBallot(address, fetch = globalThis.fetch) {
+export async function readLedger(address, fetch = globalThis.fetch) {
   const response = await fetch(INDEXER, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -13,7 +13,11 @@ export async function readBallot(address, fetch = globalThis.fetch) {
   });
   const hex = (await response.json()).data?.contract?.state;
   if (!hex) throw new Error("The test network has no contract at this address.");
-  const state = ledger(ContractState.deserialize(Uint8Array.from(hex.match(/../g), (pair) => Number.parseInt(pair, 16))).data);
+  return ledger(ContractState.deserialize(Uint8Array.from(hex.match(/../g), (pair) => Number.parseInt(pair, 16))).data);
+}
+
+export async function readBallot(...args) {
+  const state = await readLedger(...args);
   return {
     question: state.question,
     root: String(state.snapshotRoot),
