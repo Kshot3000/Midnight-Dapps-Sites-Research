@@ -9,13 +9,16 @@ export const INDEXERS = {
 export const fromHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
 async function ask(network, query, variables) {
-  const response = await fetch(INDEXERS[network], {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  const { data, errors } = await response.json();
+  let data, errors;
+  try {
+    const response = await fetch(INDEXERS[network], {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    ({ data, errors } = await response.json());
+  } catch (error) { throw new Error("The test network can’t be reached right now. Check your connection and try again in a minute.", { cause: error }); }
   if (!data) throw new Error(errors?.[0]?.message ?? "The test network did not answer.");
   return data;
 }
