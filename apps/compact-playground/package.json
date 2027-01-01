@@ -11,7 +11,8 @@
     "test": "node --test tests/*.test.mjs",
     "build:browser": "node tools/build-browser-data.mjs",
     "test:browser": "node --test tests/playground.browser.mjs",
-    "test:snippets": "node --test tests/snippets.runtime.mjs"
+    "test:snippets": "node --test tests/snippets.runtime.mjs",
+    "build:costs": "node tools/measure-costs.mjs"
   },
   "type": "module",
   "devDependencies": {
