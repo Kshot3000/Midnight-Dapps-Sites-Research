@@ -1,0 +1,98 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T15:06:48.831Z",
+  "contracts": [
+    "5f8bb2f5bdfd902653c4a27f06e3b1bb8a54da15ea85062fac12b581d38ffc4a"
+  ],
+  "source": "caea16e5548c86eca797eb896040dbd7c4ad23734a5827c9f3e71277612f2277",
+  "circuits": {
+    "issue": 2,
+    "revoke": 1,
+    "advanceEpoch": 2,
+    "presentEligibility": 2
+  },
+  "steps": [
+    {
+      "what": "The issuer opened the contract",
+      "contract": "5f8bb2f5bdfd902653c4a27f06e3b1bb8a54da15ea85062fac12b581d38ffc4a",
+      "transaction": "00ecc04c338e3601f0aa7b2c41979adae5fbf2902839c706240ec3e35720494a65",
+      "block": 797355
+    },
+    {
+      "what": "Somebody else can't issue a credential",
+      "circuit": "issue",
+      "refused": "Issuer authorization required"
+    },
+    {
+      "what": "The issuer vouched for Alice's age, 34, without publishing it",
+      "circuit": "issue",
+      "transaction": "0012c0214eaf585d988dd91275209d99d639f223880dc3d6a7989dda1e43f5623c",
+      "block": 797360
+    },
+    {
+      "what": "The issuer vouched for Bob's age, 19",
+      "circuit": "issue",
+      "transaction": "0082c0a5419cb138ae1d083d09806d4d3327c51361b5b0c47d92e3eb9807cca8aa",
+      "block": 797367
+    },
+    {
+      "what": "Alice proved she is at least 21",
+      "circuit": "presentEligibility",
+      "transaction": "00bd2e9d92493618382dd235e8fca6fe92173689269250bc111101d5bbf0951ebd",
+      "block": 797372
+    },
+    {
+      "what": "Her answer can't be used again",
+      "circuit": "presentEligibility",
+      "refused": "already been answered"
+    },
+    {
+      "what": "Bob can't prove he is at least 21",
+      "circuit": "presentEligibility",
+      "refused": "does not meet the threshold"
+    },
+    {
+      "what": "Bob can't lie about his age either",
+      "circuit": "presentEligibility",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "Bob proved he is at least 18",
+      "circuit": "presentEligibility",
+      "transaction": "00f89e995720068b553d479eb33143012cb83c2ed449cf50588f8c7c40eb6ea1a3",
+      "block": 797379
+    },
+    {
+      "what": "The issuer took Bob's credential back",
+      "circuit": "revoke",
+      "transaction": "000a12faa6547af10d3eba7a3fb54b8be6ab4ab088a1dda98a831de821eff83d66",
+      "block": 797384
+    },
+    {
+      "what": "Bob can't use it any more",
+      "circuit": "presentEligibility",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "A period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "002ff826ebd57fd86a9b78ee82cfc2047e720210c545931e1ebacee91822403d86",
+      "block": 797390
+    },
+    {
+      "what": "Another period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "003b74582cd2b4e2475409dbcc4957dc5edaa494ecfd5e80a0035839d6538e22e3",
+      "block": 797394
+    },
+    {
+      "what": "Alice's credential has expired",
+      "circuit": "presentEligibility",
+      "refused": "Credential has expired"
+    },
+    {
+      "what": "The public data shows a yes to 21, and not to any other number",
+      "read": true
+    }
+  ]
+}
