@@ -165,10 +165,11 @@ export async function openSimulator() {
       await apply("commitDraw", asMember(name, draw), BigInt(time));
       members[name].draw = draw;
     },
-    async revealDraw(name) {
+    // number: a cheat, for someone who wants to change theirs after seeing the others.
+    async revealDraw(name, number) {
       const member = members[name];
       if (!member.draw) throw new Error(NAMES[name] + " has not committed a number this round.");
-      await apply("revealDraw", asMember(name, member.draw), BigInt(time));
+      await apply("revealDraw", asMember(name, number === undefined ? member.draw : { ...member.draw, drawSeed: number }), BigInt(time));
     },
     draw() {
       return apply("draw", {}, BigInt(time));
