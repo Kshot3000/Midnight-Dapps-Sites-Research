@@ -345,7 +345,7 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
       await mkdir(route, { recursive: true });
       await writeFile(join(route, "index.html"), await detail(project, index, includeSimulators));
     }),
-    ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", ...opening].map((file) =>
+    ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", "jar.js", ...opening].map((file) =>
       cp(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file), { recursive: true })),
     ...["index.html", "nightsage.css", "icon.svg", ...opening].map((file) =>
       cp(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file), { recursive: true })),

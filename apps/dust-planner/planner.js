@@ -10,8 +10,9 @@ import {
   parseTransactions,
   plan,
   planNightNeeded,
-} from "./dust-model.js?v=5";
-import { bindAddressCheck } from "./address-check.js?v=5";
+} from "./dust-model.js?v=6";
+import { bindAddressCheck } from "./address-check.js?v=6";
+import { bindJar } from "./jar.js?v=6";
 
 export const OUTPUT_PLACEHOLDER = "—";
 
@@ -221,6 +222,10 @@ export function bindNeeded(doc) {
 if (typeof document !== "undefined") {
   if (document.querySelector("#check-form")) {
     bindAddressCheck(document);
+  }
+
+  if (document.querySelector("#jar")) {
+    bindJar(document);
   }
 
   if (document.querySelector("#needed-form")) {
