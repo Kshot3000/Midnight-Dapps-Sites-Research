@@ -36,7 +36,9 @@ The contract adds what that paper leaves to trust:
 - Pay has to be within the group's limits, so one absurd number can't spoil the average.
 - Joining proves you know your key's secret number, so nobody can pick a key that cancels someone else's.
 
-The page makes the proofs itself, in a worker with Midnight's `zkir-v3`, so your pay never leaves the browser. The wallet only sees the finished proof. Until January 1, 2027 the wallet made them. 1AM does that on its own server on Preview, so the number went there, and that server failed on this contract.
+The page makes the proofs itself, in a worker with Midnight's `zkir-v3`, so your pay never leaves the browser. The wallet only sees the finished transaction. Until January 1, 2027 the wallet made them. 1AM does that on its own server on Preview, so the number went there, and that server failed on this contract.
+
+Everybody in a group changes the same record, so a proof only holds for the group as it was when the page read it. When two coworkers press the button in the same second, the network takes one and turns the other away. The page checks its proof against the newest record with the ledger's own code. If a coworker got in first, it makes a new proof, if it can before it asks your wallet to approve anything. `tests/network.test.mjs` has three people act at once in every step, with real proofs.
 
 ## What it can't do
 
@@ -54,11 +56,12 @@ Needs Node 24 and compactc 0.37.0. The full compile downloads Midnight's public 
 ```sh
 npm ci
 npm run compile
+npm run keys
 npm test
 npm run build && npm run test:browser
 ```
 
-The proving files for all six circuits come to 8 MB, small enough for the page to serve, with another 700 KB of public parameters that the full compile downloads.
+`npm run keys` packs the proving files for all six circuits, and the public parameters they need, into 3.4 MB that the page serves.
 
 ## Run on a real node
 
@@ -66,9 +69,9 @@ The proving files for all six circuits come to 8 MB, small enough for the page t
 
 Both passed on Preview with contract `aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660`. [`last-run-preview.json`](live/last-run-preview.json) and [`last-page-run-preview.json`](live/last-page-run-preview.json) list each step with its date, and the first gives its transactions. A test wallet of ours stood in for the browser extension there.
 
-On January 1, 2027 the released 1AM 6.4.37, with [Moonshroud](../moonshroud/) 1.4.0 in front of it, took three people through the page on Preview: open a group, join, close the list, add their pay, read the average and speak up. All ten transactions went through. Lace 2.5.3 has started a group and joined it on a private network, before the page made its own proofs.
+On January 1, 2027 three coworkers went from joining to their average on Preview with released wallets: the Chrome release of 1AM (6.4.37) for two of them, and of Lace (2.5.3) for the third. 1AM's wallet held nothing. Each step took 23 to 30 seconds when nobody else was acting. Twice, two of them pressed the button together and one got in first. The other page noticed, made a new proof, and that one went through. Earlier that day 1AM did the same with [Moonshroud](../moonshroud/) 1.4.0 in front of it.
 
-1AM refuses a transaction for about a minute after the last one. The page waits a minute, asks again, and gives up after three. In the run above that meant approving some payments twice.
+1AM refuses a transaction for about a minute after the last one. The page waits a minute, checks that the proof still holds, asks again, and gives up after three.
 
 ```sh
 docker run -d --network host midnightntwrk/proof-server:9.0.2

@@ -50,7 +50,7 @@ Under the simulator, the page opens real auctions on Midnight's Preview testnet.
 - **Nobody can change an open auction.** The contract has no keyholders, so the host can't swap its rules, and neither can we.
 - **The browser makes every proof.** `commitBid`, `revealBid` and `finalize` each fit 2^13 rows. `finalize` was 36,102 rows and 2^16 until the handoff used Midnight's own field hash (`transientHash`), which took it to 5,598. The wallet gets a finished transaction and never an amount.
 - **The secrets stay in the browser that made them.** The host's key and lowest price, and each bid's amount and nonce, are kept in that browser's storage before anything is sent. Clear it, or come back with another browser, and the bid can't be opened or the auction can't be closed. Anyone can end an unfinished auction after two days.
-- **Two bids at the same moment.** Both proofs name the next free place, so the network takes the first and turns the other away. The page sees that and asks the bidder to send it again.
+- **Two bids at the same moment.** Both proofs name the next free place, so the network takes the first and turns the other away. The page sees that, makes a new proof by itself and sends the bid again.
 - **The windows have margins.** The page stops each step a minute before its deadline and starts the next half a minute after, because a proof takes a while and the network's clock runs slightly behind.
 - **Play money.** A bid is a number, not a payment. Nothing is paid, delivered or held back.
 - **Public anyway:** what's for sale, when each bid arrived, whatever a wallet shows when it pays a fee, and who never opened a bid.
