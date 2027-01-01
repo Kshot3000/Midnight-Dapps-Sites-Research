@@ -93,7 +93,7 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/silent-gavel/simulator/",
     network: "Preview testnet",
     summary:
-      "Sealed-bid auction: the browser version is a simulator (no proofs, no wallet, no assets moved), and the contract itself completed a run on Preview (testnet) on 2027-01-01. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
+      "Sealed-bid auction. The page has a simulated part that sends nothing, and a part that opens real auctions on Preview (testnet) with play money, with the proofs made in the browser. The contract completed a run there on 2027-01-01. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
     shares: [
       { item: "winning commitment and winning price (public by design at finalization)", sensitive: false },
       { item: "bid count, slot and open/forfeit flags, phase timing, and each opened bid encrypted for the auctioneer", sensitive: false },

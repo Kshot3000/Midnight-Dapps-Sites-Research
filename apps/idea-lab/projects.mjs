@@ -37,7 +37,7 @@ export const projects = [
     id: 3,
     slug: "silent-gavel",
     name: "Silent Gavel",
-    summary: "Try a sample winner calculation or use the compiled simulator to commit, open and finalize bids.",
+    summary: "Try a sample winner calculation, practice with the compiled simulator, or hold a real auction on the test network.",
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/README.md", label: "Run the compiled simulator locally" },
     publicOutput: "Auction identifier, deadlines, deposit ceiling, bid commitments, opening and forfeiture flags, each opened bid encrypted for the auctioneer, and the winning commitment and clearing price.",
     privatePlan: "The reserve, losing amounts and bid nonces are not readable on the simulated ledger. The auctioneer decrypts the opened bids with their own key.",

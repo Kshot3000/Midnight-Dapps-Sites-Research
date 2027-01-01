@@ -1,11 +1,11 @@
 {
   "network": "preview",
-  "date": "2027-01-01T14:50:35.323Z",
+  "date": "2027-01-01T19:46:17.576Z",
   "contracts": [
-    "3fae3d7ef13bd04cb5f1a515f4b448826dbc972e3dd8d5325fc06f3cd5bfb085",
-    "dd133105e5bc1fee517f713de238ec696551d6f590bacda86e5d6901f86bbfe3"
+    "a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3",
+    "3f88bd2b7b1da4f9f82ca33f2c61e1821d2b44c75130872276ce3782615383ff"
   ],
-  "source": "36ab0cdecdb857dd4fb4a27a3c49497aa2bae00e6c9cfc82062c0387a7c56b9a",
+  "source": "7cf86a6df27d8a821437dd8516ee1d0d64783d1a8879083ad62d093ee2a26712",
   "circuits": {
     "commitBid": 4,
     "revealBid": 3,
@@ -15,33 +15,33 @@
   "steps": [
     {
       "what": "An auction opened with a sealed reserve price",
-      "contract": "3fae3d7ef13bd04cb5f1a515f4b448826dbc972e3dd8d5325fc06f3cd5bfb085",
-      "transaction": "00b88bbad862988a9b3bff6bb573eb9ba78cd2d62b3f5790e6136fcd5c8af2fd54",
-      "block": 797085
+      "contract": "a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3",
+      "transaction": "007961ac04b08af580fd4241b69b2f7c04409a8955fc68e029eedf7b19e4b35060",
+      "block": 800044
     },
     {
       "what": "Bidder 1 sent a sealed bid",
       "circuit": "commitBid",
-      "transaction": "00a83e7c9f8d1c8f18cb17808261ea5450c44695ec8abfb34f84a9c6438937c74f",
-      "block": 797089
+      "transaction": "001df818d59c198ee73ed1fdbd7b8768627a98f0690ef5b06696d5cbb87388b168",
+      "block": 800048
     },
     {
       "what": "Bidder 2 sent a sealed bid",
       "circuit": "commitBid",
-      "transaction": "00194c22189345e014989ec670c4c65cd1cca6b7ace0ef1df8245566dbfaadb04c",
-      "block": 797094
+      "transaction": "00abea5c17eb3872eda6e57d1f2abf516b706513bc2328b0b211324f1e6529a5d6",
+      "block": 800052
     },
     {
       "what": "Bidder 3 sent a sealed bid",
       "circuit": "commitBid",
-      "transaction": "00430cb815c6f90f6238ea6e942a721b179c266a6b39ac12b5b2e8cf78bcfd068d",
-      "block": 797098
+      "transaction": "00d904f0e87043f019196d6bdd25fe5570f7e1786ee4d75645e5d161c7f594758d",
+      "block": 800056
     },
     {
       "what": "Bidder 4 sent a sealed bid",
       "circuit": "commitBid",
-      "transaction": "001607466feba4719afc459859c04f5c11b23f5eeaafb04869b6741f723d83fca2",
-      "block": 797102
+      "transaction": "00b45d7d989e84b54d23d6da999903d4cddfb047c1d4b78eacd90f212902822a2e",
+      "block": 800060
     },
     {
       "what": "The same sealed bid can't be sent twice",
@@ -71,20 +71,20 @@
     {
       "what": "Bidder 1 opened their bid to the auctioneer only",
       "circuit": "revealBid",
-      "transaction": "00dbbd5e4e9975704ca95758e39472096a23cc4984f4061d9f8e8d1cd2d3e66fb8",
-      "block": 797153
+      "transaction": "0049655d334db02e3fa131ac38148ad58d1fd0280c5c07f028dab053a55fb04ad7",
+      "block": 800109
     },
     {
       "what": "Bidder 2 opened their bid to the auctioneer only",
       "circuit": "revealBid",
-      "transaction": "00d46a516e863390c8989ee53c9da95e33114ac4e7bfc89b3bc940715728b738aa",
-      "block": 797158
+      "transaction": "00da692892b51f9176d68367a192d15a91e0057df64eebba3b7177197074953882",
+      "block": 800113
     },
     {
       "what": "Bidder 3 opened their bid to the auctioneer only",
       "circuit": "revealBid",
-      "transaction": "0071b229e569a8dd8b74a0ac8ebaef181411f17b88bba1405479486f4697cf1783",
-      "block": 797163
+      "transaction": "0001993b555aae9776435ffeb4b4e4384dcedadfd2095d2d7734c0a9aae593b625",
+      "block": 800117
     },
     {
       "what": "It is too late for bidder 4",
@@ -103,8 +103,8 @@
     {
       "what": "The auctioneer closed the auction",
       "circuit": "finalize",
-      "transaction": "00b2735ada472bff082692c8e3c8b57a495612925fe3fcb2627fa1162c7dfff76d",
-      "block": 797203
+      "transaction": "003ded198ef07a4dc174a122b487d555c7ec4b1671128e646292ab5c0b01a4d7f0",
+      "block": 800158
     },
     {
       "what": "Bidder 2 won at 450, and bidder 4, who never opened a bid of 700, lost it",
@@ -112,9 +112,9 @@
     },
     {
       "what": "A second auction opened",
-      "contract": "dd133105e5bc1fee517f713de238ec696551d6f590bacda86e5d6901f86bbfe3",
-      "transaction": "00422a4af6a121e883bc2166c50b399c5bcd1d64f78f546ea3ec3ce5ece58bae0c",
-      "block": 797207
+      "contract": "3f88bd2b7b1da4f9f82ca33f2c61e1821d2b44c75130872276ce3782615383ff",
+      "transaction": "00de4207f4cb1183c58f7330bd39e9b2280dc633b82cfd04d21a05fac07413ec3d",
+      "block": 800162
     },
     {
       "what": "It can't be cancelled while the auctioneer has time",
@@ -124,8 +124,8 @@
     {
       "what": "The auctioneer never came back, so anyone could cancel it",
       "circuit": "cancelUnfinalized",
-      "transaction": "002969164f06dccf41f6b18204b8251a6a13a7821fe5403dbf8c15d0c2f2d54c24",
-      "block": 797232
+      "transaction": "00fa1ff74c7e77bbb09bf81de93a320877fc64951ca7b9359a51d18dae140e3d39",
+      "block": 800187
     },
     {
       "what": "The second auction is cancelled",

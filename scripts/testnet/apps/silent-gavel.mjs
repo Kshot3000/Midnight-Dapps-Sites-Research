@@ -4,7 +4,7 @@ import { JUBJUB_SCALAR_MODULUS } from "@midnight-ntwrk/midnight-js-protocol/v9/c
 import { random, seconds, waitUntil } from "../scenario.mjs";
 
 const scalar = () => BigInt(`0x${randomBytes(64).toString("hex")}`) % (JUBJUB_SCALAR_MODULUS - 1n) + 1n;
-const nothing = { amount: 0n, nonce: new Uint8Array(32) };
+const nothing = { amount: 0n, nonce: 0n };
 
 export default {
   witnesses: {
@@ -23,7 +23,7 @@ export default {
     const open = async (what, ...deadlines) => {
       const tag = random();
       const [commit, reveal, finalize] = deadlines.map((after) => seconds() + after);
-      const auction = await deploy(what, [tag, ...[commit, reveal, finalize].map(BigInt), pure.handoffKey(key), 1000n, pure.reserveCommitment(tag, reserve.amount, reserve.nonce)]);
+      const auction = await deploy(what, ["A piece of black obsidian", tag, ...[commit, reveal, finalize].map(BigInt), pure.handoffKey(key), 1000n, pure.reserveCommitment(tag, reserve.amount, reserve.nonce)]);
       return { ...auction, tag, commit, reveal, finalize };
     };
 
@@ -44,7 +44,7 @@ export default {
     const openings = Array.from({ length: 8 }, (_, slot) => handoffs.member(BigInt(slot)) ? pure.readHandoff(auction.tag, key, handoffs.lookup(BigInt(slot))) : nothing);
     assert.deepEqual(openings.slice(0, 4).map(({ amount }) => amount), [320n, 450n, 90n, 0n]);
     check("The auctioneer read the three opened bids: 320, 450 and 90");
-    await auction.refuses("The auctioneer can't hide the best bid", "must supply every accepted opening", { reserve, openings: openings.with(1, { amount: 1n, nonce: random() }) }, "finalize");
+    await auction.refuses("The auctioneer can't hide the best bid", "must supply every accepted opening", { reserve, openings: openings.with(1, { amount: 1n, nonce: 1n }) }, "finalize");
     await auction.does("The auctioneer closed the auction", { reserve, openings }, "finalize");
     const now = await auction.read();
     assert.deepEqual([now.hasWinner, now.clearingPrice, now.forfeited.member(3n)], [true, 450n, true]);

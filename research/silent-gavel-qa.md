@@ -1,5 +1,7 @@
 # GROK-48 — Silent Gavel app docs and copy-accuracy sweep
 
+**Update 2027-01-01 (SILENT-GAVEL-REAL-1):** the contract now names what is for sale, and the handoff uses `transientHash` (tag `silent-gavel:handoff:v2`), which took `finalize` from 36,102 rows to 5,598. The page can now open a real auction on Preview (testnet) and make every proof in the browser. Bids are still play money.
+
 **Checked:** 2026-11-29, about 20:50–21:30 CT (America/Chicago, UTC-6).
 **Checked by:** Victor (Grok swarm, engineer seat).
 **Under test:** `apps/silent-gavel/` as it stands on `main` @ 033b9f6: `README.md`, `contract/silent-gavel.compact`, `src/simulator.mjs`, `src/app.mjs`, `index.html`, `package.json`, `tests/silent-gavel.test.mjs`, `tests/roles.browser.mjs`, and the live-run records `RUNBOOK-LIVE-PREVIEW.md`, `live-run-results-2026-11-29.json` and `live/run.mjs` (CLAUDE-LIVE-2). Also checked, because they describe the app publicly: backlog row #3 (`ideas/backlog.md:11`), the Ideas page entry (`apps/idea-lab/projects.mjs:35-57`; `scripts/build-idea-pages.mjs:10, 14, 141`) and the hosted `/ideas/silent-gavel/` page. GROK-26 ([`silent-gavel-ideas-qa.md`](silent-gavel-ideas-qa.md)) swept the ideas pages only; this is the first sweep of the app itself.

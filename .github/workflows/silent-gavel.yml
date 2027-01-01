@@ -35,8 +35,10 @@ jobs:
           node-version: '24'
       - run: bash ../../scripts/setup-compact-ci.sh
       - run: npm ci
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
       - run: compactc contract/silent-gavel.compact managed/silent-gavel
       - run: npm test
+      - run: npm run keys
       - run: npm run build
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
