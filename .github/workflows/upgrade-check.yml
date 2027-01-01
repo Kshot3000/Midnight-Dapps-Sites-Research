@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'apps/upgrade-check/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/upgrade-check.yml'
   push:
     branches: [main]
     paths:
       - 'apps/upgrade-check/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/upgrade-check.yml'
 
 permissions:
