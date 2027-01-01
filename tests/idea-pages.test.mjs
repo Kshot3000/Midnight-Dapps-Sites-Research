@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { projects } from "../apps/idea-lab/projects.mjs";
 import { buildIdeaPages } from "../scripts/build-idea-pages.mjs";
+import { cardFor, shareTags } from "../scripts/share-cards/meta.mjs";
 
 test("the Pages build publishes every project, its navigation, and the existing planner", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "midnight-idea-pages-"));
@@ -38,8 +39,13 @@ test("the Pages build publishes every project, its navigation, and the existing 
     for (const value of Object.values(attribution)) assert.ok(footer?.includes(value));
   }
 
-  const planner = await readFile(join(ideas, "dust-planner", "planner", "index.html"));
-  assert.deepEqual(planner, await readFile(new URL("../apps/dust-planner/index.html", import.meta.url)));
+  // The build adds only the share card tags to pages copied from an app.
+  const withCard = async (source, route) => (await readFile(new URL(source, import.meta.url), "utf8"))
+    .replace("</title>", () => `</title>\n${shareTags(cardFor(route), route)}`);
+  const planner = await readFile(join(ideas, "dust-planner", "planner", "index.html"), "utf8");
+  assert.equal(planner, await withCard("../apps/dust-planner/index.html", "ideas/dust-planner/planner/"));
+  const blackbox = await readFile(join(root, "blackbox", "index.html"), "utf8");
+  assert.equal(blackbox, await withCard("../apps/blackbox/ui/index.html", "blackbox/"));
   const auction = await readFile(join(ideas, "silent-gavel", "index.html"), "utf8");
   assert.match(auction, /Simulated ledger output/);
   assert.match(auction, /clearing price/);
@@ -48,7 +54,7 @@ test("the Pages build publishes every project, its navigation, and the existing 
   const passport = await readFile(join(ideas, "nightpass", "index.html"), "utf8");
   assert.match(passport, /apps\/nightpass\/README\.md/);
   assert.match(passport, /NightAttest testnet evidence/);
-  for (const file of ["index.html", "blackbox.css", "blackbox.mjs", "evidence.mjs", "simulation.mjs", "assets/vault.webp"]) {
+  for (const file of ["blackbox.css", "blackbox.mjs", "evidence.mjs", "simulation.mjs", "assets/vault.webp"]) {
     const published = await readFile(join(root, "blackbox", file));
     assert.deepEqual(published, await readFile(new URL("../apps/blackbox/ui/" + file, import.meta.url)));
   }
