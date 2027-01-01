@@ -80,7 +80,7 @@ test("the NightWard surfaces still carry the honesty lines the brief cites, with
   assert.ok(readme.includes("It cannot claw back a subset already delivered"));
   assert.ok(readme.includes("There are no passive viewing keys and no silent background checks"));
   assert.ok(readme.includes("No tokens move in this slice"));
-  assert.ok(readme.includes("The current contract has not been proven or deployed"));
+  assert.ok(readme.includes("The current contract was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run)"));
   assert.ok(page.includes("A consent proof is NOT legal compliance"));
   assert.ok(page.includes("It generates no proofs, connects to no wallet or network, moves no tokens"));
 });
