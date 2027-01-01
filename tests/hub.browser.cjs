@@ -327,7 +327,7 @@ async function verify() {
     await phone.getByRole("link", { name: "Browse the apps" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Try in browser", exact: true }).tap();
-    assert.equal(await phone.locator("[data-project]:visible").count(), 22);
+    assert.equal(await phone.locator("[data-project]:visible").count(), 24);
     console.log("Mobile: navigation and touch filtering verified.");
 
     await page.getByRole("link", { name: "ideas directory", exact: true }).click();
