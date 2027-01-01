@@ -1,6 +1,6 @@
 // The planner: add up what each piece of a circuit costs to prove.
 // The numbers come from the compiler, through tools/measure-costs.mjs. Nothing is compiled here.
-import { pieces, plan } from "./src/plan.mjs?v=4";
+import { pieces, plan } from "./src/plan.mjs?v=5";
 
 const $ = (id) => document.getElementById(id);
 const number = (value) => value.toLocaleString("en-US");

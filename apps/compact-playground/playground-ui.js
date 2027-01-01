@@ -7,8 +7,8 @@
 // Entry text and snippet source are rendered with textContent /
 // createElement only, so catalogue content can never inject markup.
 
-import { BROWSER_DATA } from "./src/browser-data.mjs?v=4";
-import { COSTS } from "./src/costs.mjs?v=4";
+import { BROWSER_DATA } from "./src/browser-data.mjs?v=5";
+import { COSTS } from "./src/costs.mjs?v=5";
 
 const REPO = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/";
 const CATEGORIES = [

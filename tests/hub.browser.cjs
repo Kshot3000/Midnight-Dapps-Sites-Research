@@ -270,7 +270,7 @@ async function verify() {
       await night.locator("#silent-gavel").scrollIntoViewIfNeeded();
       await night.waitForTimeout(1500);
       await night.screenshot({ path: path.join(previews, "hub-scene.png") });
-      await night.getByRole("button", { name: "Show as a list" }).click();
+      await night.getByRole("button", { name: "See them all at once" }).click();
       assert.equal(await night.locator(".walk").count(), 0);
       assert.equal(await night.getByRole("button", { name: "Play motion" }).isVisible(), true);
       await night.goto(origin + "android-prover/?world=on");

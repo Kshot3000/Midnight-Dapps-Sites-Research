@@ -30,10 +30,10 @@ function say(id, text = "", bad = false) {
 const show = (id) => { $(id).focus({ preventScroll: true }); $(id).scrollIntoView({ block: "start" }); };
 
 // The adding machine in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./machine.mjs").then(({ openMachine }) => openMachine($("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 

@@ -13,10 +13,10 @@ const PRETEND = 1000n;
 const short = (text, head = 14, tail = 5) => `${text.slice(0, head)}…${text.slice(-tail)}`;
 
 // The ballot box in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./engraving.mjs").then(({ openEngraving }) => openEngraving($("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 

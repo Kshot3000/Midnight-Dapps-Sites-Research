@@ -284,7 +284,7 @@ export async function openMachine(hero) {
   player = runScene({ canvas, watch: stage, size, draw, maxRatio: small ? 1.5 : 1.75, still: matchMedia("(prefers-reduced-motion: reduce)").matches });
   addEventListener("scroll", follow, { passive: true });
   addEventListener("pointermove", (event) => { if (event.pointerType !== "touch") pointer.set(event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2); }, { passive: true });
-  canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); document.documentElement.classList.remove("has-3d"); });
+  canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); dispatchEvent(new Event("no-3d")); });
   motionButton(hero.querySelector(".motion"), player);
   hero.classList.add("ready");
 }

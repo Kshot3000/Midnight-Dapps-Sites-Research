@@ -1,5 +1,5 @@
 // Adds up pieces into one circuit: how many rows, and how big a proof that makes.
-import { COSTS } from "./costs.mjs?v=4";
+import { COSTS } from "./costs.mjs?v=5";
 
 // A proof's table has a power of two of rows, and a few of them are always taken.
 const SPARE = 10;

@@ -179,7 +179,7 @@ export async function openCrowd(hero) {
   addEventListener("pointermove", (event) => {
     pointer.x = event.clientX / innerWidth * 2 - 1; pointer.y = 1 - event.clientY / innerHeight * 2;
   }, { passive: true });
-  canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); document.documentElement.classList.remove("has-3d"); });
+  canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); dispatchEvent(new Event("no-3d")); });
   motionButton(hero.querySelector(".motion"), scenePlayer);
   hero.classList.add("ready");
 }
