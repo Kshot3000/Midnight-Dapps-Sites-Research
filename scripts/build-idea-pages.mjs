@@ -19,11 +19,13 @@ const simulators = {
   nightward: "nightward",
   veilvote: "veil-vote",
 };
+// What a static page needs for its 3D opening.
+const opening = ["check-3d.js", "opening.js", "scene.js", "fonts"];
 // Static browser tools, copied from the app's own files to /tools/<app>/.
 const tools = {
-  "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src"],
-  "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src"],
-  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs"],
+  "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src", ...opening],
+  "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src", ...opening],
+  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs", ...opening],
   moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
 };
 // Tools that need bundling first, copied from the app's dist/ to /tools/<app>/.
@@ -305,8 +307,8 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
       await mkdir(route, { recursive: true });
       await writeFile(join(route, "index.html"), detail(project, index, includeSimulators));
     }),
-    ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js"].map((file) =>
-      copyFile(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file))),
+    ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", ...opening].map((file) =>
+      cp(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file), { recursive: true })),
     ...["index.html", "nightsage.css"].map((file) =>
       copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>

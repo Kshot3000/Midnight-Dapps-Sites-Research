@@ -3,46 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090b15">
+  <meta name="theme-color" content="#0d0906">
   <meta name="description" content="DUST Planner Pro models how much DUST a given amount of registered NIGHT can generate over time. Check whether your NIGHT is registered. DUST amounts are modelled estimates. This is a planner, not a wallet.">
-  <title>DUST Planner Pro · Midnight Dapps, Sites &amp; Research</title>
+  <title>DUST Planner Pro · Know what your NIGHT can pay for</title>
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="stylesheet" href="./planner.css?v=3">
-  <script defer type="module" src="./planner.js?v=3"></script>
+  <link rel="stylesheet" href="./planner.css?v=4">
+  <script src="./check-3d.js?v=4"></script>
+  <script defer type="module" src="./opening.js?v=4"></script>
+  <script defer type="module" src="./planner.js?v=4"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="wordmark" href="#top" aria-label="DUST Planner Pro Midnight Dapps, Sites &amp; Research home">
-        <span class="wordmark-mark" aria-hidden="true"></span>
-        <span>DUST Planner Pro <small>Midnight Dapps, Sites &amp; Research</small></span>
-      </a>
+      <a class="wordmark" href="#top"><span class="wordmark-mark" aria-hidden="true"></span>DUST Planner Pro</a>
       <nav aria-label="Main navigation">
         <a class="nav-highlight" href="#check">Check NIGHT</a>
         <a href="#planner">Planner</a>
         <a href="#needed">NIGHT needed</a>
-        <a href="#sources">Sources</a>
-        <a href="#support">Support</a>
+        <a href="https://midnight.kshot.tech/">More apps</a>
       </nav>
-      <a class="repo-link" href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">GitHub</a>
     </div>
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-content">
-        <p class="eyebrow">Open-source work by kshot</p>
-        <h1 id="hero-title">DUST Planner Pro<br><em>a modelled estimate, never a promise.</em></h1>
-        <p class="hero-intro">Check whether your NIGHT is making DUST, whether a planned fee fits, and how much NIGHT covers your fees every day. This is a static planner. It does not connect to a wallet, request keys, or submit transactions. Only the address check reads a network, and only when you ask.</p>
-        <div class="hero-flags">
-          <span class="flag">DUST amounts are modelled estimates</span>
-          <span class="flag">Preview &amp; Preprod are testnets</span>
-          <span class="flag">Not a live wallet balance</span>
-        </div>
-        <p class="network-note">Testnet tNIGHT / tDUST where you use Preview or Preprod</p>
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <h1 id="hero-title">Know what your NIGHT can pay for</h1>
+            <p class="hero-intro">On Midnight, holding NIGHT makes DUST, and DUST pays the fees. See if yours is making any, whether a fee fits, and how much NIGHT covers your day.</p>
+            <p class="go"><a class="button button-primary" href="#check">Check my NIGHT</a> <a class="button" href="#planner">Plan a balance</a></p>
+          </div>
+          <div class="still" aria-hidden="true"></div>
+        </section>
+        <p class="caption make-words">Registered NIGHT makes DUST. It takes about 7 days to fill up, at 5 DUST for each NIGHT.</p>
+        <p class="caption spend-words">Fees use up the DUST. Your NIGHT stays whole.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-    </section>
+    </div>
+
+    <div class="wrap honest">
+      <p><strong>Every figure is a modelled estimate, never a promise.</strong> This is a static planner. It does not connect to a wallet, request keys, or submit transactions. Only the address check reads a network, and only when you ask. Preview &amp; Preprod are testnets, so there your amounts are Testnet tNIGHT / tDUST.</p>
+    </div>
 
     <section class="section" id="check" aria-labelledby="check-title">
       <div class="wrap planner-layout">

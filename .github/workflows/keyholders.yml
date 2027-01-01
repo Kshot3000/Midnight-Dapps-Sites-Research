@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'apps/keyholders/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - 'apps/upgrade-check/src/**'
       - 'apps/upgrade-check/fixtures/**'
       - '.github/workflows/keyholders.yml'
@@ -11,6 +13,8 @@ on:
     branches: [main]
     paths:
       - 'apps/keyholders/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - 'apps/upgrade-check/src/**'
       - 'apps/upgrade-check/fixtures/**'
       - '.github/workflows/keyholders.yml'

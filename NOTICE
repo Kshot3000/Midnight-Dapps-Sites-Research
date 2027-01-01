@@ -54,6 +54,20 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   1.1 (sites/hub/assets/fonts/zalando-sans-expanded-OFL.txt).
 - sites/hub/assets/world.js includes three.js, copyright 2010-2026 three.js
   authors, under the MIT License (https://github.com/mrdoob/three.js).
+- apps/*/scene.js and apps/blackbox/ui/scene.js bundles include three.js under the same terms.
+- apps/dust-planner/fonts holds Unbounded, copyright The Unbounded Project
+  Authors, and Hanken Grotesk, copyright The Hanken Grotesk Project Authors,
+  both under the SIL Open Font License 1.1 (see the OFL files beside them).
+- apps/dapp-auditor/fonts holds Big Shoulders, copyright The Big Shoulders
+  Project Authors, and Hanken Grotesk, under the same license.
+- apps/privacy-score/fonts holds Josefin Sans, copyright The Josefin Sans
+  Project Authors, and Instrument Sans, copyright The Instrument Sans Project
+  Authors, under the same license.
+- apps/compact-playground/fonts holds Fredoka, copyright The Fredoka Project
+  Authors, and Figtree, copyright The Figtree Project Authors, under the same
+  license.
+- apps/blackbox/ui/fonts holds Host Grotesk, copyright The Host Grotesk
+  Project Authors, under the same license.
 - Any other vendored or generated third-party material identified by its own
   headers, notices, lockfile entries, or upstream provenance remains under
   its own terms.

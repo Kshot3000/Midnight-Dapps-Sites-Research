@@ -4,8 +4,12 @@
   "license": "Apache-2.0",
   "type": "module",
   "description": "Checks whether a deployed Midnight contract needs new verifier keys after a recompile, and whether anyone can still change them.",
-  "bin": { "upgrade-check": "./cli.mjs" },
-  "engines": { "node": ">=24" },
+  "bin": {
+    "upgrade-check": "./cli.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,7 +19,11 @@
     "test:browser": "node --test tests/page.browser.mjs"
   },
   "dependencies": {
-    "@midnightntwrk/onchain-runtime-v4": "4.0.2"
+    "@fontsource-variable/red-hat-display": "6.0.1",
+    "@fontsource-variable/red-hat-mono": "6.0.1",
+    "@fontsource-variable/red-hat-text": "6.0.1",
+    "@midnightntwrk/onchain-runtime-v4": "4.0.2",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "playwright": "1.62.1",

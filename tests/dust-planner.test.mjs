@@ -39,6 +39,7 @@ import {
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
+import { sceneHash } from "../sites/world/build-tools.mjs";
 const page = read("apps/dust-planner/index.html");
 const css = read("apps/dust-planner/planner.css");
 const script = read("apps/dust-planner/planner.js");
@@ -62,8 +63,8 @@ test("planner files exist as a static app with no build step", () => {
   ]) {
     assert.ok(existsSync(join(root, path)), path);
   }
-  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=3">/);
-  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=3">/);
+  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=4">/);
+  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=4">/);
 });
 
 test("the planner footer has both exact donation addresses and the independence line", () => {
@@ -426,9 +427,10 @@ test("invalid input resets estimate outputs to the placeholder", () => {
 });
 
 
-test("the planner is in the same visual family as the hub and stays keyboard-usable", () => {
-  assert.match(css, /--background: #090b15;/);
-  assert.match(css, /--accent: #b7c6ff;/);
+test("the planner has its own look, ships its 3D opening, and stays keyboard-usable", () => {
+  assert.match(css, /\.has-3d \.scene/);
+  assert.match(page, /<script src="\.\/check-3d\.js\?v=4"><\/script>/);
+  assert.ok(read("apps/dust-planner/scene.js").slice(0, 160).includes(`(${sceneHash("dust")})`), "Run npm ci && node build-tools.mjs in sites/world");
   assert.match(page, /class="skip-link" href="#main"/);
   assert.match(page, /<main id="main" tabindex="-1">/);
   assert.match(css, /min-height: 2\.75rem/);

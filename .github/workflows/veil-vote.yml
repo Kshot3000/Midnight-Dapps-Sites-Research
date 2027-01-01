@@ -4,12 +4,16 @@ on:
   pull_request:
     paths:
       - 'apps/veil-vote/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/veil-vote.yml'
   push:
     branches: [main]
     paths:
       - 'apps/veil-vote/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/veil-vote.yml'
 

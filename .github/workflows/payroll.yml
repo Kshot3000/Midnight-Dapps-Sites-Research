@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'apps/payroll/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/payroll.yml'
   push:
     branches: [main]
     paths:
       - 'apps/payroll/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/payroll.yml'
 
 permissions:

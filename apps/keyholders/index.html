@@ -8,6 +8,7 @@
   <meta name="description" content="Share control of a Midnight contract. Several people each hold a key, and nothing changes until enough of them sign.">
   <title>Keyholders · Midnight Dapps</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230000fe'/%3E%3Cg transform='translate(-.4 -.9)' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='20.5' cy='11.5' r='5.7'/%3E%3Cpath d='m16.4 15.6-9.8 9.8 3.2 3.2M12 20l3.2 3.2'/%3E%3C/g%3E%3C/svg%3E">
+  <script src="./check-3d.js"></script>
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/page.mjs"></script>
 </head>
@@ -22,6 +23,9 @@
 
   <main id="main" tabindex="-1">
     <div id="start">
+      <div class="opening" id="hero">
+      <div class="frame">
+      <canvas class="scene" aria-hidden="true"></canvas>
       <section class="sky" aria-labelledby="title">
         <div class="wrap">
           <div class="words">
@@ -35,6 +39,11 @@
           <div class="moon" id="hero-moon"></div>
         </div>
       </section>
+      <p class="caption one-words">One key turns, and nothing happens.</p>
+      <p class="caption two-words">It takes as many as you agreed on. Here, two of three.</p>
+      <button type="button" class="motion" hidden></button>
+      </div>
+      </div>
 
       <section class="wrap" aria-labelledby="how-title">
         <h2 id="how-title">How a change happens</h2>
@@ -43,6 +52,7 @@
           <li><div class="moon" data-have="1"></div><div><h3>The others read and sign</h3><p>Each on their own computer, in plain words, with their own key.</p></div></li>
           <li><div class="moon" data-have="2"></div><div><h3>It goes through</h3><p>With enough signatures, any wallet can send it.</p></div></li>
         </ol>
+        <p class="try"><button type="button" class="button" id="practice-too">Try these steps yourself</button></p>
       </section>
 
       <section class="wrap" aria-labelledby="lookup-title">

@@ -422,6 +422,15 @@ for (const node of document.querySelectorAll(".phases .moon")) {
   const have = Number(node.dataset.have);
   drawMoon(node)({ parts: 3, lit: [have > 0, false, have > 1], need: 2 });
 }
+$("practice-too").addEventListener("click", () => $("practice").click());
+
+// The scene in the opening is an extra. The page works the same without it.
+if (document.documentElement.classList.contains("has-3d")) {
+  import("./vault.mjs").then(({ openScene }) => openScene($("hero"))).catch((error) => {
+    console.warn("The 3D opening did not start.", error);
+    document.documentElement.classList.remove("has-3d");
+  });
+}
 const heroMoon = drawMoon($("hero-moon"));
 const heroSteps = [[false, false, false], [true, false, false], [true, false, true]];
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;

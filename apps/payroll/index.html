@@ -3,34 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Try the Private Payroll Proof flow with the local Compact contract simulator.">
-  <meta name="theme-color" content="#0b0b0c">
-  <title>Payroll Proof · Private Payroll Proof</title>
+  <meta name="description" content="Show a landlord or lender that you earn enough without handing over your payslip. They get one yes or no. Try it in your browser.">
+  <meta name="theme-color" content="#1c36c9">
+  <title>Payroll Proof · Show you earn enough, not how much</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M2%207h28v19H2z'%20fill%3D'%23fff'%2F%3E%3Cpath%20d%3D'm2%207%2014%2010L30%207'%20fill%3D'none'%20stroke%3D'%231c36c9'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M5%2018h11v5H5z'%20fill%3D'%23ffd84a'%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="./src/payroll.css">
+  <script src="./check-3d.js"></script>
   <script type="module" src="./src/payroll.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to workspace</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
-        <span class="moon" aria-hidden="true"></span>
-        Midnight Dapps
-      </a>
-      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll">Source &amp; setup</a>
+      <a class="wordmark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 7h28v19H2z" fill="#fff"/><path d="m2 7 14 10L30 7" fill="none" stroke="#1c36c9" stroke-width="2"/><path d="M5 18h11v5H5z" fill="#ffd84a"/></svg>Payroll Proof</a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll">Source</a></nav>
     </div>
   </header>
 
-  <main id="main" class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
-        <h1 id="title">Payroll Proof</h1>
-        <p class="intro">A lender or landlord asks one yes or no question: does the salary, or the time in the job, reach our minimum? The answer never shows the exact figures.</p>
-        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record. All results stay in this tab. Reload to start a new session.</p>
+  <main id="main" tabindex="-1">
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="title">
+          <div class="hero-copy">
+            <h1 id="title">You earn enough. That’s all they need.</h1>
+            <p class="intro">A landlord or lender asks if your pay, or your time in the job, reaches their minimum. They get a yes or a no, never the figures.</p>
+            <p class="go"><a class="button primary" href="#try">Try it as all three people</a></p>
+          </div>
+          <div class="still" aria-hidden="true"><b>Over 50,000?<i>Yes</i></b></div>
+        </section>
+        <p class="caption slip-words">Your payslip goes in the envelope. The landlord never gets to hold it.</p>
+        <p class="caption window-words">All they see is what lines up with the window.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-      <div class="eclipse" aria-hidden="true"></div>
-    </section>
+    </div>
+
+    <div class="wrap" id="try" tabindex="-1">
+    <h2 class="try-title">Employer, employee, landlord: play all three</h2>
+    <p class="mode-note">Alice earns 85,000 and Bob earns 42,000, and Bob will try to cheat. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record. All results stay in this tab, and a reload starts again.</p>
 
     <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
     <p id="boot-status" class="boot-status" role="status" hidden></p>
@@ -120,18 +130,20 @@
             <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
           </dl>
         </section>
-        <section class="context-card privacy" aria-labelledby="privacy-title">
-          <h2 id="privacy-title">What the circuit reveals</h2>
-          <dl>
-            <dt>Private throughout</dt>
-            <dd>Each holder's secret, which not even the issuer receives, and the issuer's secret. The salary, the tenure and the holder key are known only to that holder and the issuer. The ledger holds only credential commitments, status records and accepted request keys.</dd>
-            <dt>Public on a deployed contract</dt>
-            <dd>The issuer digest, the commitments, expiry epochs, a key for each accepted request, and whether it was about salary or tenure. The key hides the verifier and its minimum from anyone who does not have the request. A contract run by one employer points to that employer. Transaction timing and metadata can still reveal patterns.</dd>
-            <dt>Honest limits</dt>
-            <dd>A verifier that asks one person for 50000, then 60000, then 70000 can narrow down their salary, so the holder should always see the minimum. An answer shows that someone eligible replied, not that it was the person in front of you. This slice generates no proofs and verifies no real-world payroll record: a proof shows the issuer attested the fact — it does not show the underlying payroll record was honest. There is no passive employer feed and no viewing key.</dd>
-          </dl>
-        </section>
       </aside>
+
+      <section class="context-card privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">What the circuit reveals</h2>
+        <dl>
+          <dt>Private throughout</dt>
+          <dd>Each holder's secret, which not even the issuer receives, and the issuer's secret. The salary, the tenure and the holder key are known only to that holder and the issuer. The ledger holds only credential commitments, status records and accepted request keys.</dd>
+          <dt>Public on a deployed contract</dt>
+          <dd>The issuer digest, the commitments, expiry epochs, a key for each accepted request, and whether it was about salary or tenure. The key hides the verifier and its minimum from anyone who does not have the request. A contract run by one employer points to that employer. Transaction timing and metadata can still reveal patterns.</dd>
+          <dt>Honest limits</dt>
+          <dd>A verifier that asks one person for 50000, then 60000, then 70000 can narrow down their salary, so the holder should always see the minimum. An answer shows that someone eligible replied, not that it was the person in front of you. This slice generates no proofs and verifies no real-world payroll record: a proof shows the issuer attested the fact — it does not show the underlying payroll record was honest. There is no passive employer feed and no viewing key.</dd>
+        </dl>
+      </section>
+    </div>
     </div>
   </main>
 
