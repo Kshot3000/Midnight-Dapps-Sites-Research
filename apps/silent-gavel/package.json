@@ -15,7 +15,10 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0"
+    "@fontsource-variable/bodoni-moda": "6.0.2",
+    "@fontsource-variable/instrument-sans": "6.0.1",
+    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "playwright": "1.62.1",

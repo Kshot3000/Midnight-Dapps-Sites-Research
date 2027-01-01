@@ -14,6 +14,7 @@ export default defineConfig({
       allow: [
         fileURLToPath(new URL(".", import.meta.url)),
         fileURLToPath(new URL("../../sites/hub/ideas/assets/", import.meta.url)),
+        fileURLToPath(new URL("../../sites/world/", import.meta.url)),
       ],
     },
   },
