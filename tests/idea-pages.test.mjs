@@ -51,6 +51,11 @@ test("the Pages build publishes every project, its navigation, and the existing 
   assert.match(auction, /clearing price/);
   assert.match(auction, /Run the compiled simulator locally/);
   assert.doesNotMatch(auction, /href="\.\/simulator\/"/);
+  // Pages with a contract link its latest testnet run. Ideas without one don't claim a run.
+  const run = JSON.parse(await readFile(new URL("../apps/silent-gavel/live/last-run-preview.json", import.meta.url), "utf8"));
+  const day = new Date(run.date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  assert.ok(auction.includes(`Preview testnet with real proofs on ${day}. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/live/last-run-preview.json">`));
+  assert.doesNotMatch(await readFile(join(ideas, "eclipse", "index.html"), "utf8"), /with real proofs/);
   const passport = await readFile(join(ideas, "nightpass", "index.html"), "utf8");
   assert.match(passport, /apps\/nightpass\/README\.md/);
   assert.match(passport, /NightAttest testnet evidence/);
