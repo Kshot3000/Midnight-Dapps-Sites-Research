@@ -21,6 +21,14 @@ function outcome(node, text = "", bad = false) {
   node.classList.toggle("bad", bad);
 }
 
+// The crowd in the opening is an extra. The page works the same without it.
+if (document.documentElement.classList.contains("has-3d")) {
+  import("./crowd.mjs").then(({ openCrowd }) => openCrowd($("hero"))).catch((error) => {
+    console.warn("The 3D opening could not start.", error);
+    document.documentElement.classList.remove("has-3d");
+  });
+}
+
 // ---- Practice ----------------------------------------------------------------
 
 const world = openPractice();

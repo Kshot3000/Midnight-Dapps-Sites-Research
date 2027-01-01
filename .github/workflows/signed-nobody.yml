@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'apps/signed-nobody/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/signed-nobody.yml'
   push:
     branches: [main]
     paths:
       - 'apps/signed-nobody/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/signed-nobody.yml'
 
