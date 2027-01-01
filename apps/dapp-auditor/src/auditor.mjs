@@ -22,6 +22,10 @@
 // It also warns about one hole that leaks nothing but lets anyone act as
 // someone else: a check on ownPublicKey(), whose answer the caller chooses.
 //
+// Among what is shared it names codes that stay the same whenever the same
+// person calls, such as a hash of a secret key. They do not say who it is, but
+// they connect that person's calls to each other.
+//
 // This is a STATIC, HEURISTIC read of the source text — it does not
 // compile the contract, does not run circuits, and does not prove the
 // absence of leaks through channels it cannot see (off-chain witness
@@ -131,7 +135,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
   const publicInputs = new Set();
   const unclearInputs = new Set();
   const guessableInputs = new Set();
-  const { unread, inputs: followed, saltless, callerChecks } = followWitnesses({
+  const { unread, inputs: followed, saltless, callerChecks, trails } = followWitnesses({
     program,
     onAssert: (circuit, deps) => { for (const w of deps) checked.get(circuit).add(w); },
     onSink: (leak) => {
@@ -198,6 +202,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
       .map((c) => ({ circuit: c.name, privateInputs: c.checkedInputs })),
     keepPrivate: witnesses.filter((w) => !flagged.has(w)),
     inputs,
+    trails: trails.map(({ witness, circuits: by }) => ({ witness, circuits: [...by].map((c) => c.name) })),
     unreadCircuits: unread.map((c) => c.name),
     unseenImports,
     filesRead,
@@ -209,8 +214,11 @@ export function auditContract(source, name = "contract", { files = [], path = ""
 
 export const LIBRARY_NOTE = "This file is made to be imported, so it was read as if a contract offered every circuit in it. A contract that imports it may use only some of them, and decides what to do with what they return.";
 
-// One line that says how to take the report, for the top of it.
-export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
+// The top of the report: how to take it, in a few short sentences.
+export function headline(report) {
+  return report.trails.length > 0 ? `${verdict(report)} Calls from the same person may be connected: see what it shares.` : verdict(report);
+}
+function verdict({ warnings, inputs, unreadCircuits, unseenImports }) {
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const guessKinds = ["guessable-hash", "published-salt"];
   const guesses = unique(warnings.filter((w) => guessKinds.includes(w.kind)).map((w) => w.witness)).length
@@ -232,14 +240,21 @@ export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
 
 const inputLabel = ({ circuit, name }) => (circuit === "constructor" ? `Input ${name}, set when the contract is deployed` : `Input ${name} of circuit ${circuit}`);
 
+function describeTrail({ witness, circuits }) {
+  const many = circuits.length > 1;
+  const names = many ? `${circuits.slice(0, -1).join(", ")} and ${circuits.at(-1)}` : circuits[0];
+  return `Same code every time: ${many ? `circuits ${names} make` : `circuit ${names} makes`} public a hash of witness ${witness}() and nothing that changes. If ${witness}() gives a person the same secret on every call, anyone can see which calls are theirs, though the code does not say who they are. That can be on purpose, for example to stop a second vote. If not, mix in something that changes, such as a round number.`;
+}
+
 // The report's lines, shared by the page and the markdown report.
 export function reportLines(report) {
-  const { share, prove, keepPrivate, inputs, unreadCircuits, unseenImports, warnings } = report;
+  const { share, prove, keepPrivate, inputs, trails, unreadCircuits, unseenImports, warnings } = report;
   const inputsThat = (status) => inputs.filter((i) => i.status === status);
   const orElse = (lines, empty) => (lines.length > 0 ? lines : [empty]);
   return {
     share: orElse([
       ...share.ledgerFields.map((f) => `Ledger field: ${f}`),
+      ...unique(trails.map(describeTrail)),
       ...inputsThat("public").map((i) => `${inputLabel(i)}: all or part of it becomes public, so it must not be a secret`),
       ...share.disclosedExpressions.map((e) => `Disclosed value: ${e}`),
     ], "Nothing found: no ledger fields and no disclose() calls."),

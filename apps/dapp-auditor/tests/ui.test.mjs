@@ -36,6 +36,7 @@ test("the two-file sample leaks only through the file it imports", () => {
   const { name, source, files } = TWO_FILE_SAMPLE;
   const r = auditContract(source, name, { files });
   assert.deepEqual(r.warnings.map((w) => `${w.kind}:${w.circuit}`), ["witness-disclosed:SampleRoster.leave"]);
+  assert.deepEqual(r.trails, [{ witness: "memberCode", circuits: ["join", "leave"] }]);
   assert.deepEqual(r.filesRead, ["SampleRoster.compact"]);
   assert.deepEqual(r.unseenImports, []);
 });
@@ -73,13 +74,13 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=9"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=9"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=10"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=10"/);
 });
 
 test("the page ships its 3D opening, built from the current sources", async () => {
   const html = await read("../index.html");
-  assert.match(html, /<script src="\.\/check-3d\.js\?v=9"><\/script>/);
-  assert.match(html, /src="\.\/opening\.js\?v=9"/);
+  assert.match(html, /<script src="\.\/check-3d\.js\?v=10"><\/script>/);
+  assert.match(html, /src="\.\/opening\.js\?v=10"/);
   assert.ok((await read("../scene.js")).slice(0, 160).includes(`(${sceneHash("sorter")})`), "Run npm ci && node build-tools.mjs in sites/world");
 });
