@@ -212,19 +212,21 @@ await choose(shops[0]);
 
 // ---- Your own email --------------------------------------------------------------
 
+const KEY_NOTE = "This check doesn’t compare the signature with the shop’s published key. Only the contract does that.";
+
 $("own").addEventListener("change", async () => {
   const [file] = $("own").files;
   $("own").value = "";
   if (!file) return;
   if (file.size > 5_000_000) { outcome("own-outcome", "That file is too big to be a receipt email.", true); return; }
   try {
-    const email = await readEmail(await file.text());
-    if (!email.bodyMatches) throw new EmailError(`This email says it is from ${email.shop}, but its text was changed after it was signed.`);
+    const email = await readEmail(new Uint8Array(await file.arrayBuffer()));
+    if (!email.bodyMatches) throw new EmailError(`The text of this email isn’t exactly what ${email.shop} signed. Somebody may have changed it, or your mail program did when it saved it. Try “Download original” or “Save as” instead of forwarding or copying it.`);
     try { readReceipt(email); } catch {
-      outcome("own-outcome", `This email carries a signature from ${email.shop}, so it is the right kind of email. SamePrice can’t prove it yet, because it isn’t in the fixed layout the proof needs.`);
+      outcome("own-outcome", `This is the right kind of email. It carries ${email.shop}’s own signature and its text still matches. SamePrice can’t prove it yet, because it isn’t in the fixed layout the proof needs. ${KEY_NOTE}`);
       return;
     }
-    outcome("own-outcome", `This is a receipt from ${email.shop} in a layout SamePrice can prove.`);
+    outcome("own-outcome", `This is a receipt from ${email.shop} in a layout SamePrice can prove. ${KEY_NOTE}`);
   } catch (error) {
     outcome("own-outcome", error instanceof EmailError ? error.message : "This file could not be read as an email.", true);
   }

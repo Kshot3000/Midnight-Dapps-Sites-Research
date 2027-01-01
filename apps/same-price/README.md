@@ -22,6 +22,8 @@ A receipt can be added once, and it answers each comparison and each claim once.
 
 Adding and answering are separate steps on purpose. A shop can work out the fingerprint of an email it sent, so it can tell that a receipt was added. It can't tell what was done with it afterwards.
 
+The page can also check a receipt email of your own. It looks for the shop's own signature, next to any from the service that sent the email, and compares the text with the hash in it. It doesn't look up the shop's published key, so it can't tell a forged signature.
+
 ## What it doesn't protect against
 
 - The organiser keeps the list of shops' keys, and could add a fake shop. Anyone can compare the list with the keys shops publish in DNS.

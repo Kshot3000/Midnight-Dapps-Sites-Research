@@ -24,6 +24,16 @@ test("unix line endings, folded headers and signatures added on the way change n
   assert.deepEqual(readEmail(`DKIM-Signature: v=1; a=rsa-sha256; d=relay.example; h=from; b=AAAA\r\nReceived: x\r\n${plain}`).signed, signed);
 });
 
+test("a company that signs twice, or signs for its subdomains, is recognised", () => {
+  const { signed } = readEmail(plain);
+  const modern = "DKIM-Signature: v=1; a=ed25519-sha256; c=relaxed/relaxed; d=harborfoods.example; s=e; h=from:subject; b=AAAA\r\n";
+  assert.deepEqual(readEmail(modern + plain).signed, signed);
+  const small = modern.replace("ed25519-sha256", "rsa-sha256").replace("b=AAAA\r", `b=${"A".repeat(171)}=\r`);
+  assert.deepEqual(readEmail(small + plain).signed, signed);
+  assert.equal(readEmail(plain.replace("harborfoods.example>", "us.harborfoods.example>")).company, "harborfoods.example");
+  assert.throws(() => readEmail(plain.replace("harborfoods.example>", "notharborfoods.example>")), /isn't who signed it\. The signature is from harborfoods\.example/);
+});
+
 test("emails that can't work say why", () => {
   assert.throws(() => readEmail("hello"), /not an email/);
   assert.throws(() => readEmail("From: a@b.example\r\n\r\nhi"), /no company signature/);
