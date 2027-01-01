@@ -50,5 +50,8 @@ jobs:
         with:
           compact-version: '0.37.0'
       - run: node tools/compile-all.mjs 0.37.0
+      - run: bash scripts/setup-compact-ci.sh 0.37.0
+        working-directory: ${{ github.workspace }}
+      - run: COMPACTC="$COMPACTC_037" npm run build:costs -- --check
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: npm run test:browser

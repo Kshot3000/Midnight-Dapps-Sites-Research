@@ -25,7 +25,7 @@ const opening = ["check-3d.js", "opening.js", "scene.js", "fonts"];
 const tools = {
   "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src", ...opening],
   "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src", ...opening],
-  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs", ...opening],
+  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "plan-ui.js", "src/browser-data.mjs", "src/costs.mjs", "src/plan.mjs", ...opening],
   moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
 };
 // Tools that need bundling first, copied from the app's dist/ to /tools/<app>/.
