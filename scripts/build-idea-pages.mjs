@@ -2,6 +2,7 @@ import { cp, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { projects } from "../apps/idea-lab/projects.mjs";
+import { addShareCards } from "./share-cards/meta.mjs";
 
 const packageData = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const credits = packageData.attribution;
@@ -262,7 +263,7 @@ function notBuilt(app, kind) {
     description: "This preview was built without the bundled simulators and tools.",
     base: "../../",
     slug: app,
-    body: `<section class="hero" aria-labelledby="title">
+    body: `<section class="hero" aria-labelledby="title" data-not-built>
       <h1 id="title">This preview has no ${kind}</h1>
       <p>Build the simulators and tools with <code>bash scripts/build-simulators.sh</code>, then run <code>npm run build:pages -- --with-compiled-simulators</code>.</p>
       <div class="actions"><a class="button" href="${repo}/blob/main/apps/${app}/README.md">Read the setup guide</a></div>
@@ -314,6 +315,7 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
     ...["index.html", "cloud.css", "cloud.mjs", "provider.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
+  await addShareCards(root, ["ideas", "tools", "nightsage", "blackbox"]);
 
   return projects.length;
 }
