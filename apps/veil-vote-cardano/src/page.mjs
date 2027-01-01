@@ -4,6 +4,7 @@ import snapshotUrl from "../data/preprod-333.json?url";
 import { TESTNET, stakeAddress } from "./cardano.mjs";
 import { CHOICES } from "./choices.mjs";
 import { LABELS, bars, make, number } from "./parts.mjs";
+import { drawRosettes } from "./guilloche.mjs";
 import { QUESTION, practiceSign, practiceWallet } from "./practice.mjs";
 import { questionId } from "./question.mjs";
 import { connect, findWallets } from "./wallet.mjs";
@@ -49,6 +50,24 @@ const ask = (job, input) => started.then(() => new Promise((resolve, reject) => 
 
 const stages = ["door", "booth", "count", "result"];
 const show = (stage) => stages.forEach((name) => { $(`stage-${name}`).hidden = name !== stage; });
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+// A folded, locked ballot flies from the paper into the slot of the box.
+function post() {
+  if (calm.matches) return;
+  const from = document.querySelector("#try .ballot").getBoundingClientRect(), slot = document.querySelector("#box .slot").getBoundingClientRect();
+  const slip = make("span", { className: "slip", ariaHidden: "true" });
+  document.body.append(slip);
+  const x = from.left + from.width / 2, y = Math.min(Math.max(from.top + from.height / 2, 120), innerHeight - 120), toX = slot.left + slot.width / 2, toY = slot.top + slot.height / 2;
+  const at = (left, top, more = "") => `translate(${left}px, ${top}px) translate(-50%, -50%) ${more}`;
+  slip.animate([
+    { transform: at(x, y, "scale(2.4, 3) rotate(-2deg)"), opacity: 0 },
+    { transform: at(x, y, "scale(1.5) rotate(3deg)"), opacity: 1, offset: .3 },
+    { transform: at(toX, toY - 90, "rotate(-5deg)"), offset: .72, easing: "ease-in" },
+    { transform: at(toX, toY - 40, "rotate(0) scaleY(1)"), clipPath: "inset(0 0 0 0)", offset: .82 },
+    { transform: at(toX, toY + 34, "rotate(0)"), clipPath: "inset(0 0 100% 0)" },
+  ], { duration: 1150, easing: "cubic-bezier(.3, .7, .2, 1)" }).finished.finally(() => slip.remove());
+}
 const say = (text, bad = false) => { $("status").textContent = text; $("status").classList.toggle("bad", bad); };
 const plain = (error) => error.message.replace(/^failed assert: /, "");
 
@@ -104,6 +123,7 @@ $("stage-booth").addEventListener("submit", (event) => {
     await ask("vote", choice);
     $("sealed-note").textContent = `You voted ${LABELS[choice]}. Look at the public record: one of those seven ballots is yours, and nothing there says which one or what’s in it.`;
     show("count");
+    post();
     say("Your vote is in.");
   });
 });
@@ -140,7 +160,7 @@ function showRecord({ signedIn, ballots, result }) {
   ];
   if (ballots.length) parts.push(
     make("h3", { textContent: "Ballots" }),
-    make("ul", {}, ...ballots.map(({ marker, sealed }) => row(marker, `${marker.slice(0, 8)} ${sealed.map((part) => part.slice(0, 5)).join(" ")}`,
+    make("ul", { className: "slips" }, ...ballots.map(({ marker, sealed }) => row(marker, `${marker.slice(0, 8)} ${sealed.map((part) => part.slice(0, 5)).join(" ")}`,
       make("span", {}, make("span", { className: "redacted", textContent: "abstain", ariaHidden: "true" }), make("span", { className: "visually-hidden", textContent: "locked" }))))),
   );
   if (result) parts.push(make("h3", { textContent: "Result" }), make("ul", {}, ...CHOICES.map((choice) => row(`result-${choice}`, LABELS[choice], make("span", { textContent: `${number(result[choice])} ADA` })))));
@@ -225,6 +245,7 @@ $("wrong-start").addEventListener("click", () => checker?.postMessage({ job: "wr
 // ---- Start ------------------------------------------------------------------------------------
 
 $("question").textContent = QUESTION;
+drawRosettes();
 function listWallets() {
   const wallets = findWallets();
   $("wallets").replaceChildren(...wallets.map((wallet) => {

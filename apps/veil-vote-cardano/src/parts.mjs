@@ -10,11 +10,11 @@ export const make = (tag, props = {}, ...children) => {
 };
 
 export function bars(totals) {
-  const total = Number(totals.yes + totals.no + totals.abstain) || 1;
+  const total = Number(totals.yes + totals.no + totals.abstain) || 1, most = Math.max(...CHOICES.map((choice) => Number(totals[choice]))) || 1;
   return make("div", { className: "bars" }, ...CHOICES.map((choice) => {
     const share = Number(totals[choice]) / total;
     const fill = make("span", { className: `fill ${choice}` });
-    fill.style.width = `${share * 100}%`;
+    fill.style.setProperty("--tall", Number(totals[choice]) / most);
     return make("div", { className: "bar" }, make("b", { textContent: LABELS[choice] }), make("span", { className: "track" }, fill),
       make("span", { className: "amount", textContent: `${number(totals[choice])} ADA, ${(share * 100).toFixed(1)}%` }));
   }));

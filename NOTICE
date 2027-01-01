@@ -56,6 +56,9 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   authors, under the MIT License (https://github.com/mrdoob/three.js).
 - apps/*/scene.js, apps/blackbox/ui/scene.js, sites/nightsage/scene.js and
   sites/hub/android-prover/scene.js bundles include three.js under the same terms.
+- apps/signed-nobody uses UnifrakturCook for its newspaper's name, copyright
+  j. 'mach' wust, under the SIL Open Font License 1.1 (from the npm package
+  @fontsource/unifrakturcook).
 - apps/dust-planner/fonts holds Unbounded, copyright The Unbounded Project
   Authors, and Hanken Grotesk, copyright The Hanken Grotesk Project Authors,
   both under the SIL Open Font License 1.1 (see the OFL files beside them).
