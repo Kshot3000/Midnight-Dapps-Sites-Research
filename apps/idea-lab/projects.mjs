@@ -16,11 +16,11 @@ export const projects = [
     id: 2,
     slug: "veilvote",
     name: "VeilVote",
-    summary: "Try a sample ballot check, or use the compiled simulator to run a whole vote as organizer, voter and helper.",
+    summary: "Try a sample ballot check, or open the page to practise a whole vote, or to hold a real one on testnet with your friends.",
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/README.md", label: "Run the compiled simulator locally" },
     publicOutput: "Voter list, ballot markers, each opened vote and the tally.",
     privatePlan: "The voter's secret, and which voter cast which ballot.",
-    next: "Let people vote from the page with a wallet, as VeilVote for Cardano already does. A voter can still prove how they voted, so this ballot doesn't stop vote buying.",
+    next: "Find a club or a team to make a real decision with it, and have someone outside the project audit the contract. A voter can still prove how they voted, so it doesn't stop vote buying.",
     examples: [
       example("First eligible ballot", { eligible: true, ballotMarker: "e1-v3", usedMarkers: ["e1-v2"], votingOpen: true }),
       example("Duplicate ballot", { eligible: true, ballotMarker: "e1-v3", usedMarkers: ["e1-v3"], votingOpen: true }),

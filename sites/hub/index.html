@@ -281,16 +281,17 @@
             <img class="app-art" src="./assets/worlds/veilvote.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="veilvote">VeilVote</h4>
-              <p>Hold a yes or no vote where ballots stay sealed until voting closes.</p>
+              <p>Ask your friends something and vote in secret, for real. Nobody opens a ballot, only the total comes out.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About VeilVote"><span>About</span></summary>
               <div class="more-body">
+                <p>Every vote goes in under a lock made from all the other voters’ keys. Once the last one is in, the locks cancel out and leave the total.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>The voter list and each opened vote</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Which voter cast which ballot</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people vote, which seats have voted, and the totals at the end</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>What anybody voted. Only people with the vote’s link can read the question and the names</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> voters can prove how they voted, so it can’t prevent vote buying.</p>
+                <p class="limit"><strong>Limit:</strong> if everyone says the same, or everybody else compares notes, the total gives you away. It can’t prevent vote buying either, and there’s no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="VeilVote testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote" aria-label="VeilVote source code">Source</a></p>
               </div>
             </details>
@@ -630,7 +631,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>On 1 January 2027 the current version of twelve contracts ran on Midnight’s Preview testnet with real proofs, in 205 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 January 2027 the current version of thirteen contracts ran on Midnight’s Preview testnet with real proofs, in 223 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -708,6 +709,12 @@
               <td data-label="Deployed in block">797,180</td>
               <td data-label="Address"><code>87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49</code></td>
               <td data-label="Rejected as designed">A second vote, a stranger, a late vote and a changed vote</td>
+            </tr>
+            <tr data-run="group-vote">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-vote">VeilVote, real vote</a></th>
+              <td data-label="Deployed in block">802,334</td>
+              <td data-label="Address"><code>ee7a3b7a35accd2f3c89a1c793e4cb8847b0ec15c2890dbdad4575a1dfdca25c</code> and 1 more</td>
+              <td data-label="Rejected as designed">Voting twice, voting from somebody else’s seat, a late vote and leaving somebody out early</td>
             </tr>
           </tbody>
         </table>

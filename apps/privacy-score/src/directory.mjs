@@ -194,14 +194,14 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/veilvote/simulator/",
     network: "Preview testnet",
     summary:
-      "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own or give a helper a code that opens it, which also shows the helper their vote. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with a made-up vote. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
+      "A secret vote for three to sixteen people on Preview (testnet), where no ballot is ever opened and only the total comes out. The page also has a practice vote that is a simulator, with a contract of its own. Both contracts completed a run there with made-up people. Caveats from its README: if everyone says the same or everybody else compares notes the total gives a vote away, one person can take two seats, and a voter can prove how they voted.",
     shares: [
-      { item: "the list of voter keys", sensitive: false },
-      { item: "each sealed ballot, its one-time marker and when it arrived", sensitive: false },
-      { item: "the vote in every opened ballot, and the count — a unanimous result reveals everyone's vote", sensitive: true },
+      { item: "how many seats and answers there are, and when voting ends", sensitive: false },
+      { item: "which seats have voted, and when", sensitive: false },
+      { item: "how many votes each answer got, once everyone has voted — a unanimous result reveals everyone's vote", sensitive: true },
     ],
-    proves: ["the voter is on the list and has not voted before, without showing which name is theirs"],
-    keepsPrivate: ["voter secret", "which listed voter cast a ballot", "the vote in any ballot that is never opened"],
+    proves: ["a vote is for one of the answers, and comes from a seat that had not voted before"],
+    keepsPrivate: ["what anybody voted", "the running count, until everyone has voted", "the question, the answers and the names, from everyone without the vote's link", "voter secret"],
     collectsOffChain: [],
   },
   {
