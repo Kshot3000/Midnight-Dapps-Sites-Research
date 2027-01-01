@@ -36,6 +36,7 @@ jobs:
       # The full compile, with proving keys, so a circuit that no longer fits fails here.
       - run: $COMPACTC_037 contract/veil-vote-cardano.compact managed/veil-vote-cardano
       - run: npm test
+      - run: npm run keys
       - run: npm run build
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: npm run test:browser

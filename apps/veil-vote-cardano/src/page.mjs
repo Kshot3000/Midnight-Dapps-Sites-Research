@@ -2,21 +2,15 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import run from "../live/last-run-preview.json";
 import snapshotUrl from "../data/preprod-333.json?url";
 import { TESTNET, stakeAddress } from "./cardano.mjs";
-import { CHOICES } from "./contract.mjs";
+import { CHOICES } from "./choices.mjs";
+import { LABELS, bars, make, number } from "./parts.mjs";
 import { QUESTION, practiceSign, practiceWallet } from "./practice.mjs";
 import { questionId } from "./question.mjs";
 import { connect, findWallets } from "./wallet.mjs";
 
 const $ = (id) => document.getElementById(id);
-const LABELS = { yes: "Yes", no: "No", abstain: "Abstain" };
 const PRETEND = 1000n;
-const number = (value) => Number(value).toLocaleString("en-US");
 const short = (text, head = 14, tail = 5) => `${text.slice(0, head)}…${text.slice(-tail)}`;
-const make = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
 
 // The ballot box in the opening is an extra. The page works the same without it.
 if (document.documentElement.classList.contains("has-3d")) {
@@ -59,7 +53,7 @@ const say = (text, bad = false) => { $("status").textContent = text; $("status")
 const plain = (error) => error.message.replace(/^failed assert: /, "");
 
 async function busy(text, work) {
-  const buttons = document.querySelectorAll(".ballot button");
+  const buttons = document.querySelectorAll("#try .ballot button");
   buttons.forEach((each) => { each.disabled = true; });
   say(text);
   try { await work(); } catch (error) { say(plain(error), true); } finally { buttons.forEach((each) => { each.disabled = false; }); }
@@ -132,17 +126,6 @@ $("restart").addEventListener("click", () => {
 });
 
 // ---- The public record -------------------------------------------------------------------
-
-function bars(totals) {
-  const total = Number(totals.yes + totals.no + totals.abstain) || 1;
-  return make("div", { className: "bars" }, ...CHOICES.map((choice) => {
-    const share = Number(totals[choice]) / total;
-    const fill = make("span", { className: `fill ${choice}` });
-    fill.style.width = `${share * 100}%`;
-    return make("div", { className: "bar" }, make("b", { textContent: LABELS[choice] }), make("span", { className: "track" }, fill),
-      make("span", { className: "amount", textContent: `${number(totals[choice])} ADA, ${(share * 100).toFixed(1)}%` }));
-  }));
-}
 
 const known = new Set();
 const row = (id, left, right) => {
@@ -257,3 +240,4 @@ for (const button of document.querySelectorAll("[data-copy]")) button.addEventLi
   try { await navigator.clipboard.writeText($(button.dataset.copy).textContent); $("copied").textContent = "Address copied"; button.textContent = "Copied"; setTimeout(() => { button.textContent = "Copy"; }, 1600); } catch { button.textContent = "Select and copy"; }
 });
 showNetwork();
+import("./open-vote.mjs").then(({ start }) => start());

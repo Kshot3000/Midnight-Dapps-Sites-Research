@@ -6,7 +6,10 @@ Cardano's governance votes are public, so anyone can see how somebody voted and 
 
 ## Try it
 
-Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). It runs the compiled contract in your browser, with your own Cardano wallet or a practice one. Your wallet signs a short text and can't move funds by doing so. No proof is made and nothing is sent.
+Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). There are two ways to vote.
+
+- **Practice.** The compiled contract runs in your browser, with your own Cardano wallet or a practice one. Your wallet signs a short text and can't move funds by doing so. No proof is made and nothing is sent.
+- **For real, on a test network.** A vote is open on Midnight's Preview network. You need a Midnight wallet set to Preview, such as 1AM or Lace. See [the open vote](#the-open-vote).
 
 ## How it works
 
@@ -27,6 +30,25 @@ Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). It runs t
 | Sign in (Ed25519, snapshot) | 232,811, or 237,301 for Lace | 2^18 |
 | Vote | 12,157 | 2^14 |
 | Everything else | under 2,500 | up to 2^12 |
+
+## The open vote
+
+[data/standing-vote.json](data/standing-vote.json) names a vote that anyone can take part in until its end date. Your browser makes the vote's proof itself (src/prover.worker.mjs, 9 MB of proving files), so your choice never reaches the wallet. The wallet adds the test fee and sends the finished transaction. The page remembers your ballot's public marker and never your choice.
+
+It is a demonstration, and differs from a real vote in two ways.
+
+- **You borrow a ticket.** The two sign-in proofs take a strong computer a few minutes, so we signed practice wallets in ahead of time and the page hands out their tickets. The ticket secrets come from a public number. So everyone can work out which practice ticket a ballot used, and a prankster could use them all up. In a real vote you make your own ticket and tell nobody.
+- **We hold all three keepers' keys.** That means we could open single ballots. In a real vote three separate people would hold them.
+
+On 2027-01-01 the Chrome release of 1AM (6.4.37), newly installed and empty, voted from the page in 61 seconds: 42 for the proof on four processor cores, the rest for the approval and the network. 1AM paid the test fee. Before that, two votes went through with a stand-in wallet ([live/page.mjs](live/page.mjs)). Lace hasn't been tried with this vote.
+
+[live/standing.mjs](live/standing.mjs) runs it. `VEILVOTE_SECRETS` names the file for the keepers' keys, which must stay outside this repository.
+
+```sh
+node standing.mjs open 2027-01-31T20:00:00Z
+node standing.mjs sign-in 5
+node standing.mjs count
+```
 
 ## Check a count yourself
 
@@ -59,9 +81,12 @@ Needs Node 24 and compactc 0.37.0.
 ```sh
 npm ci
 npm run compile:quick
+npm run keys
 npm test
 npm run build && npm run test:browser
 ```
+
+`npm run keys` makes the proving files for the vote circuit alone and puts them in `public/keys`.
 
 The tests sign with [Emurgo's CIP-8 library](https://www.npmjs.com/package/@emurgo/cardano-message-signing-nodejs) and check the same signature with the [Cardano Foundation's verifier](https://www.npmjs.com/package/@cardano-foundation/cardano-verify-datasignature), so the contract is not only tested against code of our own.
 

@@ -5,3 +5,4 @@ dist/
 midnight-level-db/
 .states/
 logs/
+public/keys/
