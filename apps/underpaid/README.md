@@ -43,7 +43,7 @@ The contract adds what that paper leaves to trust:
 - **Finish without someone.** If one person never adds their pay, there is no average. Start again without them. Only the last person to add can work out the others' sum before everybody else, and they could stop there.
 - **Hide your pay from your wallet.** In a real group the wallet makes the proofs, so it handles the number. A wallet that proves on a remote server shows it to that server. Set it to prove on your own computer if it can.
 - **Hide a small change.** Repeating a finished group with one person more or fewer gives that person's pay away.
-- **Keep your seat if you clear your browser.** Your pay and secrets are stored in the browser you joined with, unencrypted, and nowhere else.
+- **Keep your seat if you clear your browser.** Your pay and secrets are stored in the browser you joined with, unencrypted, and nowhere else. "Your groups" on the page lists them and can save a copy, locked with a password, that opens on another device. Nobody can reset that password, and a copy made before you joined a group doesn't hold your seat in it.
 - **Hide that you use it.** The invite is needed to join, but anyone can see that a group exists and when its members act.
 
 ## Build and test

@@ -1,12 +1,13 @@
 // Run `npm run build` first. Set UNDERPAID_SCREENSHOTS to keep pictures.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { newSeat, randomBytes, readGroup } from "../src/contract.mjs";
 import { toHex } from "../src/hex.mjs";
+import { pack } from "../src/keep.mjs";
 import { seatName } from "../src/names.mjs";
 import { inviteHash } from "../src/room.mjs";
 import { openSimulator } from "../src/simulator.mjs";
@@ -141,6 +142,44 @@ test("an invite link opens the group with the same names everyone else sees", as
   assert.ok(page.url().endsWith(options.hash), "the invite stays in the address");
   await later(guest.page);
   await guest.page.getByRole("heading", { name: "This group is closed" }).waitFor();
+});
+
+test("your groups are listed, and a locked copy brings them back on another device", async (t) => {
+  const world = await start([58_000, 71_500, 64_000, 90_000]);
+  const hash = inviteHash({ ...world, currency: "USD" });
+  const kept = pack({ ...world, currency: "USD", seat: world.people[1].seat, at: Date.UTC(2026, 11, 30, 18) });
+  const lost = pack({ invite: randomBytes(), opener: randomBytes(), currency: "USD" });
+  const first = await open(t, { contract: world.contract, storage: { [`underpaid:${toHex(world.id)}`]: JSON.stringify(kept), [`underpaid:${toHex(randomBytes())}`]: JSON.stringify(lost), "underpaid:broken": "{" } });
+  const name = seatName(world.group().seats[1].sealedPay);
+  const list = first.page.locator("#mine-list li");
+  await list.first().waitFor();
+  assert.equal(await list.count(), 1, "a group that never reached the network is not listed");
+  assert.match(await list.innerText(), new RegExp(`You’re ${name}[\\s\\S]*Dec 30, 2026, \\$20,000 to \\$500,000[\\s\\S]*Waiting for you to add your pay`));
+  await shoot(first.page, "your-groups");
+  await first.page.getByLabel("Choose a password").fill("correct horse battery");
+  const [download] = await Promise.all([first.page.waitForEvent("download"), press(first.page, "Save a copy")]);
+  const copy = await download.path();
+  await first.page.getByText("Saved to your downloads.").waitFor();
+  assert.ok(!(await readFile(copy, "utf8")).includes(kept.seat.secret));
+
+  // Another device: the link alone is not enough, and the copy is.
+  const { page } = await open(t, { contract: world.contract, hash, viewport: { width: 390, height: 844 } });
+  await page.getByRole("heading", { name: "This group is closed" }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Save a copy" }).isHidden());
+  const bring = async (password) => { await page.getByLabel("The file you saved").setInputFiles(copy); await page.getByLabel("Its password").fill(password); await press(page, "Open the copy"); };
+  await bring("correct horse batterx");
+  await page.getByText("That password doesn’t open this copy.").waitFor();
+  await bring("correct horse battery");
+  await page.getByText("Your groups are back.").waitFor();
+  await page.getByText(`Yours is ${name}.`).waitFor();
+  assert.ok(await page.getByText("Open above").isVisible());
+  await shoot(page, "your-groups-phone");
+
+  // And from the front page, the list leads back into the group.
+  await first.page.getByRole("link", { name: `Open the group: You’re ${name}` }).click();
+  await first.page.getByText(`Yours is ${name}.`).waitFor();
+  assert.ok(first.page.url().endsWith(hash));
+  assert.ok([...first.sent, ...await open(t).then(({ sent }) => sent)].every((text) => !text.includes(kept.seat.secret) && !text.includes(kept.invite)));
 });
 
 test("a link to a group that is not there says so", async (t) => {
