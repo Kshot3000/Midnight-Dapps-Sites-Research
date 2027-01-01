@@ -26,7 +26,8 @@ const contract = new Contract({
   issuerSecret: ({ privateState }) => [privateState, privateState.issuerSecret],
   holderSecret: ({ privateState }) => [privateState, privateState.holderSecret],
   holderPath: ({ privateState, ledger: publicState }, leaf) => {
-    const path = publicState.activeCredentials.findPathForLeaf(leaf);
+    // A cheat can bring a path it kept from before. The contract has to catch it.
+    const path = privateState.keptPath ?? publicState.activeCredentials.findPathForLeaf(leaf);
     if (!path) throw new Error("This simulated passport is unregistered or revoked. Ask the issuer to register your commitment.");
     return [privateState, path];
   },
@@ -88,7 +89,8 @@ export async function openSimulator() {
       return toHex(currentRequest.challenge);
     },
     // site is the address the holder is really on, whoever wrote the challenge.
-    async present(challenge, site) {
+    // cheat: { expiry, keptPath }, for trying a changed date or a pass that no longer works.
+    async present(challenge, site, { expiry = holderExpiry, keptPath } = {}) {
       if (!holderSecret) throw new Error("Create a simulated passport before presenting.");
       const normalized = challenge.toLowerCase();
       if (!currentRequest || normalized !== toHex(currentRequest.challenge)) {
@@ -97,7 +99,19 @@ export async function openSimulator() {
       if (holderExpiry === undefined) {
         throw new Error("This simulated passport is unregistered or revoked. Ask the issuer to register your commitment.");
       }
-      await call("present", [fromHex(normalized), holderExpiry, await verifierIdFor(site)], { holderSecret });
+      await call("present", [fromHex(normalized), expiry, await verifierIdFor(site)], { holderSecret, keptPath });
+    },
+    /** The way from this pass up to the root, as its owner could keep it. */
+    path() {
+      return ledger(state).activeCredentials.findPathForLeaf(pureCircuits.credentialLeaf(fromHex(holderCommitment), holderExpiry));
+    },
+    /** Someone who is not the issuer prints a pass. */
+    forge(commitment, expiresAtEpoch) {
+      return call("issue", [fromHex(commitment), BigInt(expiresAtEpoch)], { issuerSecret: randomBytes() });
+    },
+    /** What an answer to this challenge is recorded under, for one site. */
+    async answerFor(challenge, site) {
+      return toHex(pureCircuits.requestKey(await verifierIdFor(site), fromHex(challenge)));
     },
     checkChallenge() {
       if (!currentRequest) throw new Error("Issue a simulated challenge before checking it.");

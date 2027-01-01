@@ -403,15 +403,8 @@ async function verify() {
     if (process.env.HUB_EXPECT_COMPILED_SIMULATORS || await openPassport.count()) {
       await openPassport.click();
       await page.waitForURL(passportPage + "simulator/");
-      await page.getByRole("button", { name: "Holder", exact: true }).click();
-      await page.getByRole("button", { name: "Create simulated passport" }).click();
-      const commitment = await page.getByLabel("Commitment to share with issuer").inputValue();
-      assert.match(commitment, /^[0-9a-f]{64}$/);
-      await page.getByRole("button", { name: "Issuer", exact: true }).click();
-      await page.getByRole("button", { name: "Use holder commitment" }).click();
-      await page.getByLabel("Expires at epoch").fill("2");
-      await page.getByRole("button", { name: "Register commitment" }).click();
-      await page.getByRole("status").filter({ hasText: "Commitment registered" }).waitFor();
+      await page.getByRole("button", { name: "Get a pass", disabled: false }).click();
+      await page.getByRole("status").filter({ hasText: "It works for two nights" }).waitFor();
       assert.equal(await page.locator("#active").innerText(), "1");
       await page.screenshot({ path: path.join(previews, "nightpass-hosted-simulator.png"), fullPage: true });
       console.log("NightPass Pages: compiled runtime registered an expiring credential under the project subpath.");
