@@ -35,111 +35,55 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Run the whole auction yourself</h2>
-    <p class="try-note">Play the auctioneer, the bidders and somebody watching. Every rule here is checked by the real contract, running in your browser. The lot and the credits are made up. <span class="scope">Same-tab simulation.</span></p>
-    <noscript><p>Enable JavaScript to run the compiled browser simulator.</p></noscript>
-    <div id="workspace" hidden>
-      <section class="phase-bar" aria-label="Simulated auction phase">
-        <div><span class="caption">Auction phase</span><strong id="phase">Setup</strong></div>
-        <ol aria-label="Auction timeline">
-          <li data-phase="setup" aria-current="step">Setup</li>
-          <li data-phase="commit">Bidding</li>
-          <li data-phase="reveal">Opening</li>
-          <li data-phase="close">Close</li>
-        </ol>
-      </section>
-      <div class="roles" role="group" aria-label="Auction views">
-        <button type="button" aria-pressed="true" data-role="auctioneer">Auctioneer</button>
-        <button type="button" aria-pressed="false" data-role="bidder">Bidder</button>
-        <button type="button" aria-pressed="false" data-role="observer">Observer</button>
-      </div>
-      <div class="desk">
-        <div class="role-area">
-          <section class="panel" id="auctioneer" aria-labelledby="auctioneer-title">
-            <h2 id="auctioneer-title" tabindex="-1">Auctioneer</h2>
-            <form id="setup-form">
-              <p class="intro">Create a local auction with a private reserve and a fixed deposit ceiling of 100 demo credits per bid.</p>
-              <label for="reserve">Reserve in demo credits</label>
-              <input type="number" id="reserve" min="0" max="100" step="1" value="70" required>
-              <p class="disclosure">The ledger receives the reserve commitment, the deadlines and your public key for reading opened bids. The reserve amount, its nonce and your secret key stay in the auctioneer’s local state.</p>
-              <button class="button" type="submit">Create auction</button>
-            </form>
-            <div id="manage-auction" hidden>
-              <p id="manage-intro" class="intro"></p>
-              <p id="manage-disclosure" class="disclosure"></p>
-              <div class="inbox" id="inbox" hidden>
-                <h3>Opened bids only you can read</h3>
-                <p class="small">Decrypted from the simulated ledger with your secret key.</p>
-                <p id="inbox-empty">No bids opened yet.</p>
-                <ul class="ledger-list" id="inbox-list" aria-label="Opened bids, private to the auctioneer"></ul>
-              </div>
-              <div class="actions">
-                <button class="button" id="finalize" type="button" hidden>Finalize auction</button>
-                <button class="button" id="advance" type="button"></button>
-              </div>
-              <button class="button quiet" id="reset" type="button" hidden>Reset simulation</button>
-            </div>
-          </section>
-
-          <section class="panel" id="bidder" aria-labelledby="bidder-title" hidden>
-            <h2 id="bidder-title" tabindex="-1">Bidder</h2>
-            <p id="bidder-intro" class="intro">The auctioneer has to create an auction first.</p>
-            <form id="commit-form" hidden>
-              <label for="amount">Bid in demo credits</label>
+    <section class="evening" id="try" aria-labelledby="evening-title" tabindex="-1">
+      <div class="wrap">
+        <h2 class="try-title" id="evening-title">Take a seat in the saleroom</h2>
+        <p class="try-note">Bid against four made-up people for a made-up stone. Every rule is checked by the real contract, running in your browser.</p>
+        <noscript><p>Turn on JavaScript to hold a practice auction.</p></noscript>
+        <div class="house">
+          <div class="floor" id="floor" data-phase="bid">
+            <i class="beam" aria-hidden="true"></i>
+            <div class="lot" aria-hidden="true"><div id="stone"></div><p>Lot 1</p></div>
+            <div id="gavel" aria-hidden="true"></div>
+            <ol class="paddles" id="paddles" aria-label="The bids"></ol>
+          </div>
+          <div class="catalogue" id="evening-desk">
+            <p class="number" aria-hidden="true">1</p>
+            <h3>A piece of black obsidian</h3>
+            <form id="slip">
+              <label for="amount">Your bid, in demo credits</label>
               <input type="number" id="amount" min="1" max="100" step="1" placeholder="80" required>
-              <p class="disclosure">The ledger records your slot and commitment. Your amount and nonce stay off-ledger.</p>
-              <button class="button" type="submit">Commit demo bid</button>
+              <button type="submit" class="button" disabled>Seal my bid</button>
             </form>
-            <div id="cancel-panel" hidden>
-              <p class="disclosure">Cancelling records that there was no winner. Nobody forfeits, and no bid amount is published.</p>
-              <button class="button" id="cancel" type="button">Cancel the auction</button>
-            </div>
-            <div id="receipt-panel" class="receipt" hidden>
-              <label for="receipt-select">Local bidder receipt</label>
-              <select id="receipt-select"></select>
-              <dl class="facts">
-                <div><dt>Private bid amount</dt><dd id="receipt-amount"></dd></div>
-                <div><dt>Ledger status</dt><dd id="receipt-status"></dd></div>
-                <div><dt>Commitment</dt><dd><code id="receipt-commitment"></code></dd></div>
-              </dl>
-              <p id="open-disclosure" class="disclosure" hidden>Opening marks this slot public and records your amount encrypted for the auctioneer, checked by the same circuit. Nobody else can read it from the ledger.</p>
-              <button id="open-bid" class="button" type="button" hidden>Open selected bid</button>
-            </div>
-          </section>
-
-          <section class="panel" id="observer" aria-labelledby="observer-title" hidden>
-            <h2 id="observer-title" tabindex="-1">Observer</h2>
-            <p class="intro">Read public fields from the compiled simulator. This view displays the reserve commitment, bidder slots, opening flags and the result.</p>
-            <p id="ledger-empty">The ledger will appear after the auctioneer creates an auction.</p>
-            <div id="ledger-view" hidden>
-              <details>
-                <summary>Reserve commitment</summary>
-                <code id="reserve-digest"></code>
-              </details>
-              <p id="bids-empty">No commitments recorded.</p>
-              <ul class="ledger-list" id="ledger-bids" aria-label="Public bid commitments"></ul>
-              <p class="result" id="result" hidden></p>
-            </div>
-          </section>
-          <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+            <p class="feedback" id="evening-status" role="status"></p>
+            <button type="button" class="button" id="close-bidding" disabled hidden>Close the bidding</button>
+            <button type="button" class="button" id="bring-down" disabled hidden>Bring down the gavel</button>
+            <button type="button" class="button" id="another" disabled hidden>Hold another auction</button>
+            <details id="book" hidden><summary>Look in the auctioneer’s book</summary><ol id="book-list"></ol><p id="book-lowest"></p><p>Only the auctioneer’s key opens this page.</p></details>
+          </div>
         </div>
-        <aside class="summary panel" aria-labelledby="summary-title">
-          <h2 id="summary-title">Public overview</h2>
-          <dl class="facts">
-            <div><dt>Simulated time</dt><dd id="time">—</dd></div>
-            <div><dt>Commit deadline</dt><dd>60 s</dd></div>
-            <div><dt>Reveal deadline</dt><dd>120 s</dd></div>
-            <div><dt>Finalize deadline</dt><dd>180 s</dd></div>
-            <div><dt>Bid commitments</dt><dd id="count">0 / 8</dd></div>
-            <div><dt>Opened slots</dt><dd id="opened-count">0</dd></div>
-            <div><dt>Forfeited slots</dt><dd id="forfeited-count">0</dd></div>
-          </dl>
-          <p class="small">All roles share this tab’s memory. The simulator produces no proofs, moves no funds and connects to no network. <a href="#real">Hold a real auction</a> below.</p>
-        </aside>
+        <dl class="knows">
+          <div><dt>What the room knows</dt><dd id="room-knows">—</dd></div>
+          <div><dt>What the auctioneer knows</dt><dd id="desk-knows">—</dd></div>
+          <div><dt>What stays secret</dt><dd id="nobody-knows">—</dd></div>
+        </dl>
+        <p class="small">Same-tab simulation. The simulator produces no proofs, moves no funds and connects to no network. <a href="#real">Hold a real auction</a> below.</p>
       </div>
-    </div>
-    </div>
+    </section>
+
+    <section class="tricks" aria-labelledby="tricks-title">
+      <div class="wrap">
+        <h2 class="try-title" id="tricks-title">Try to rig the sale</h2>
+        <p class="try-note">As a bidder or as the auctioneer. Each trick gets a fresh room and the same contract.</p>
+        <ul class="rig">
+          <li data-cheat="swap"><div class="mallet" aria-hidden="true"></div><b class="verdict"></b><h3>Raise your bid later</h3><p>You wrote 50, heard the talk in the room, and say it was 81.</p><button type="button" class="button ghost" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="late"><div class="mallet" aria-hidden="true"></div><b class="verdict"></b><h3>Bid after the close</h3><p>Bidding has ended, and you hand in one more.</p><button type="button" class="button ghost" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="friend"><div class="mallet" aria-hidden="true"></div><b class="verdict"></b><h3>Let a friend win</h3><p>The auctioneer hides the highest bid.</p><button type="button" class="button ghost" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="silent"><div class="mallet" aria-hidden="true"></div><b class="verdict"></b><h3>Win and walk away</h3><p>You bid 99, then never open it.</p><button type="button" class="button ghost" disabled>Try it</button><p class="outcome" role="status"></p></li>
+          <li data-cheat="vanish"><div class="mallet" aria-hidden="true"></div><b class="verdict"></b><h3>Never finish the sale</h3><p>The auctioneer disappears with five bids on the desk.</p><button type="button" class="button ghost" disabled>Try it</button><p class="outcome" role="status"></p></li>
+        </ul>
+      </div>
+    </section>
 
     <section class="saleroom" id="real" aria-labelledby="real-title" tabindex="-1">
       <div class="wrap">
