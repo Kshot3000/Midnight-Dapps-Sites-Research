@@ -1,6 +1,6 @@
 // Run `npm run build` first. Set VEILVOTE_SCREENSHOTS to keep pictures.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
@@ -19,13 +19,13 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await server?.close(); });
 
-async function open(t, { wallet, ...options } = {}) {
+async function open(t, { wallet, state, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce", ...options });
   const errors = [], sent = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("request", (request) => { if (!/^(data|blob):/.test(request.url()) && !request.url().startsWith(url)) sent.push(request.url()); });
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
-  await page.route("https://indexer.preview.midnight.network/**", (route) => route.fulfill({ json: { data: { contract: null } }, headers: { "access-control-allow-origin": "*" } }));
+  await page.route("https://indexer.preview.midnight.network/**", (route) => route.fulfill({ json: { data: { contract: state ? { state } : null } }, headers: { "access-control-allow-origin": "*" } }));
   if (wallet) {
     // A stand-in with the standard wallet interface. It signs with Emurgo's library.
     const address = Buffer.from([wallet.tag, ...wallet.hash]);
@@ -80,6 +80,28 @@ test("saying no in the wallet changes nothing", async (t) => {
   await press(page, "Use Test Wallet");
   await page.getByText("You said no in the wallet, so nothing happened.").waitFor();
   assert.ok(await page.getByRole("button", { name: "Use a practice wallet" }).isEnabled());
+});
+
+for (const [name, size] of Object.entries({ desktop: {}, phone: { viewport: { width: 360, height: 780 } } })) {
+  test(`anyone can check the test network count (${name})`, { timeout: 240_000 }, async (t) => {
+    const { state } = JSON.parse(await readFile(new URL("./preview-state.json", import.meta.url), "utf8"));
+    const { page } = await open(t, { state, ...size });
+    await press(page, "Check this count yourself");
+    await page.getByText("and none was opened").waitFor();
+    await page.getByText("gives exactly that sum").waitFor();
+    await page.getByText("All three checks passed.").waitFor({ timeout: 200_000 });
+    assert.equal(await page.locator("#check-steps .good").count(), 3);
+    await press(page, "Add 1 ADA to No and check again");
+    await page.getByText("Refused. 48,001 ADA for No").waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size.viewport?.width ?? 1280);
+    await shoot(page, `checked-${name}`);
+  });
+}
+
+test("there is nothing to check while the test network can't be reached", async (t) => {
+  const { page } = await open(t);
+  await page.getByText("can’t be reached right now").waitFor();
+  assert.ok(await page.locator("#check").isHidden());
 });
 
 test("fits a phone", async (t) => {
