@@ -130,7 +130,7 @@ test("a caveat that an app's own README states always costs points", () => {
   assert.match(handsOff("renters-pass"), /payroll and screening companies.*landlord/);
   assert.match(handsOff("signed-nobody"), /mail server.*reader/);
   const sensitive = (id) => DIRECTORY.find((entry) => entry.id === id).shares.filter((share) => share.sensitive).map((share) => share.item).join(" ");
-  assert.match(sensitive("veil-vote"), /opened ballot/);
+  assert.match(sensitive("veil-vote"), /unanimous result/);
   assert.match(sensitive("blackbox"), /can be guessed/);
   assert.match(sensitive("same-price"), /the shop can work out/);
   assert.match(sensitive("renters-pass"), /share of the rent/);

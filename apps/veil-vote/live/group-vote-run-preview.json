@@ -1,0 +1,189 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T23:34:47.903Z",
+  "contracts": [
+    "ee7a3b7a35accd2f3c89a1c793e4cb8847b0ec15c2890dbdad4575a1dfdca25c",
+    "e96490f7375d7bfa6a98aeea0fdd132cf5fdbb3530e0becdf5f242168863b4f1"
+  ],
+  "source": "0c2fef1980e443f722465e455e85d88aabd672cc6ec99152f07cd3404a6b3041",
+  "circuits": {
+    "join": 6,
+    "vote": 7,
+    "release": 3
+  },
+  "steps": [
+    {
+      "what": "Ada asked three friends where to eat, with three answers, and took the first seat",
+      "contract": "ee7a3b7a35accd2f3c89a1c793e4cb8847b0ec15c2890dbdad4575a1dfdca25c",
+      "transaction": "bf76b1437935cba52bf453a777ffbd431ef9efef7f7fafa1d72fe99f245214f1",
+      "block": 802334
+    },
+    {
+      "what": "It is this page's contract, and nobody can change it",
+      "read": true
+    },
+    {
+      "what": "Ben took a seat",
+      "circuit": "join",
+      "transaction": "b22777890080213cc1ded6f664b7edcbc6632b121bcb2a7f694bb67c397d8068",
+      "block": 802338
+    },
+    {
+      "what": "Cleo took a seat",
+      "circuit": "join",
+      "transaction": "6382208fcce645c1e910608119c8f62715c071b71c96a960a32419a0c9a920ec",
+      "block": 802342
+    },
+    {
+      "what": "Nobody can vote before everyone is here",
+      "circuit": "vote",
+      "refused": "Not everybody has a seat yet"
+    },
+    {
+      "what": "Dev took the last seat",
+      "circuit": "join",
+      "transaction": "16fe4187f096be48199829787f78b17090e36278a0b3f348d7b5bf5e3bd54273",
+      "block": 802346
+    },
+    {
+      "what": "A fifth person doesn't fit",
+      "circuit": "join",
+      "refused": "Every seat is taken"
+    },
+    {
+      "what": "Dev voted",
+      "circuit": "vote",
+      "transaction": "23030fc608c09b06f0b8dd7387532a45fc62727e755aeab5b82b7be8f323f80b",
+      "block": 802350
+    },
+    {
+      "what": "Nobody votes twice",
+      "circuit": "vote",
+      "refused": "This seat has already voted"
+    },
+    {
+      "what": "Nobody can vote from somebody else's seat",
+      "circuit": "vote",
+      "refused": "This isn't your seat"
+    },
+    {
+      "what": "A vote can only be for one of the three answers",
+      "circuit": "vote",
+      "refused": "There is no such answer"
+    },
+    {
+      "what": "Ada voted",
+      "circuit": "vote",
+      "transaction": "72c1d36e36e6ed473da2a133b2431173247444160b91f1d641542ab267c63e95",
+      "block": 802354
+    },
+    {
+      "what": "Ben voted",
+      "circuit": "vote",
+      "transaction": "46ae4d424eb1802e3976af0d2759db375414c573ba5dee44e428df9a53c4a70c",
+      "block": 802358
+    },
+    {
+      "what": "With three of four votes in, there is no total to read",
+      "read": true
+    },
+    {
+      "what": "Cleo cast the last vote",
+      "circuit": "vote",
+      "transaction": "f6369006af5bce2b12cf681a69c36790612c12e0ad9d4ac67c453dab8b66a198",
+      "block": 802362
+    },
+    {
+      "what": "The total came out by itself: pizza 0, tacos 3, sushi 1. No ballot was opened",
+      "read": true
+    },
+    {
+      "what": "A second vote, where one person won't turn up",
+      "contract": "e96490f7375d7bfa6a98aeea0fdd132cf5fdbb3530e0becdf5f242168863b4f1",
+      "transaction": "cf08e6528264a101859b99e555508e90c6d93907ff5331ee3ea4a1f3ac824f13",
+      "block": 802366
+    },
+    {
+      "what": "Ben took a seat",
+      "circuit": "join",
+      "transaction": "979c9f7ea721b5882d836ed8c909b196688ce59bafac93988f5c6bdabc6b47b8",
+      "block": 802370
+    },
+    {
+      "what": "Cleo took a seat",
+      "circuit": "join",
+      "transaction": "875480fb403404109f60feb364f04161940657f845bd243374d6ab2950f7c821",
+      "block": 802374
+    },
+    {
+      "what": "Dev took a seat",
+      "circuit": "join",
+      "transaction": "58dc2507011474be9216d8e3fd08547a4326dc2ee690a3ca8d021edc5b8ebec8",
+      "block": 802378
+    },
+    {
+      "what": "Ada voted",
+      "circuit": "vote",
+      "transaction": "3aa76df0e5d9ead1e69b1a66d3091868e2fa1ce33bb699c32df438f4794052b7",
+      "block": 802382
+    },
+    {
+      "what": "Ben voted",
+      "circuit": "vote",
+      "transaction": "3b240b322ded6e04154f470074522fb3f37bfdf14ad8518c7970b1f3369b78f0",
+      "block": 802386
+    },
+    {
+      "what": "Cleo voted",
+      "circuit": "vote",
+      "transaction": "e14e04fc58d72165f21fd1a38dc869855937413c31513e5acaf361424056c35a",
+      "block": 802390
+    },
+    {
+      "what": "Nobody can be left out while they can still vote",
+      "circuit": "release",
+      "refused": "People can still vote"
+    },
+    {
+      "what": "It is too late to vote",
+      "circuit": "vote",
+      "refused": "Voting has ended"
+    },
+    {
+      "what": "Dev didn't vote, so Dev has no say in counting without Dev",
+      "circuit": "release",
+      "refused": "This seat didn't vote"
+    },
+    {
+      "what": "Ada agreed to count without Dev",
+      "circuit": "release",
+      "transaction": "4f77af1b79c1ee3ba9746ee99520928690492121c6ba3d12badc0712c2cff89f",
+      "block": 802461
+    },
+    {
+      "what": "Ben agreed to count without Dev",
+      "circuit": "release",
+      "transaction": "4d659b28c8878079b29ac62003d9c642a82755948ad00b8c772641a292dabbe9",
+      "block": 802465
+    },
+    {
+      "what": "Once is enough",
+      "circuit": "release",
+      "refused": "This seat has already done this"
+    },
+    {
+      "what": "With two of the three agreed, there is still no total",
+      "read": true
+    },
+    {
+      "what": "Cleo agreed too",
+      "circuit": "release",
+      "transaction": "bf3ac2f4a2da5b1b7972cf61e942c56d03cbbbd441f13fbcd3a849ec7457117e",
+      "block": 802469
+    },
+    {
+      "what": "The total of the three came out: yes 2, no 1",
+      "read": true
+    }
+  ]
+}

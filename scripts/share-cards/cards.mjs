@@ -68,7 +68,7 @@ export const cards = {
   veilvote: {
     name: "VeilVote", bg: "#ff6a3d", ink: "#26100a", size: 104,
     headline: "Secret votes.|Public|count.",
-    line: "Try both sides of a Midnight ballot.",
+    line: "Ask your friends. Only the total ever comes out.",
     alt: "Secret votes. Public count. A sealed ballot dropping into a ballot box.",
     art: `<g transform="rotate(-6 930 180)"><rect x="806" y="44" width="250" height="300" fill="#fff6ec"/><rect x="838" y="84" width="46" height="46" fill="none" stroke="#26100a" stroke-width="7"/><rect x="906" y="90" width="116" height="34" fill="#26100a"/><rect x="838" y="158" width="46" height="46" fill="none" stroke="#26100a" stroke-width="7"/><rect x="906" y="164" width="116" height="34" fill="#26100a"/></g>
       <path d="M700 292h464l36 60v278H664V352z" fill="#26100a"/><path d="M700 292h464l36 60H664z" fill="#4a2417"/><path d="M780 314h304l8 16H772z" fill="#120603"/><path d="M793 200l278-28 12 142H789z" fill="none"/>
