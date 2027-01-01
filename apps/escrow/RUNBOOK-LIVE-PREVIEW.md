@@ -30,6 +30,60 @@ the November results further down are for the first one. To repeat it, use
 [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 <!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 30 transactions, every circuit called at least once, and 9 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contracts: `c1dc8805f089cdfaded5b537d55681943b972bb54ba0b99c8366e0bf0a3765a1`, `3478ec18ac9d0e90fa6ae190ae61ea0998b74f5ebb2deec1b51a28e6958c3cc7`, `c323ec61b27b5b32bca638db40d3176f19fa7f39bff323d44ea58eaef48f7512`, `113ce35072d25f08ee6cd6a046c613984da17ba2abfa972f6074007d9b4e1c27`, `bd14cc9344abf550dbffc1289a5e86b9242853debe29513133e80559b62fe85c`, `834ea58ac4e873ba668cec219ccd6c9dba036777fc3c2e08d38c530baea48b07`, `396f77da7ad9012719425e6bb853237c2275cd6f10e5edc67927fcb634a5240a`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| A client hired a freelancer | New contract | `00efe776b2733cf84d31744c53db543458455c9de151c38b942f402e4abf9ea0e3`, block 797,381 |
+| Work can't be delivered before the client commits | `claimDelivery` | Refused: "Escrow is not funded" |
+| The client can't commit a different amount | `fund` | Refused: "does not match the committed amount" |
+| The client committed the amount, kept sealed | `fund` | `0017529d410c2586ca87d2fa9f9d669ba00a07f3bd52915323078d8b357bff2b69`, block 797,388 |
+| A stranger can't deliver | `claimDelivery` | Refused: "Freelancer authorization required" |
+| The freelancer delivered | `claimDelivery` | `0042494eb336087d622ecf6f127bb825c038cddf24c35c694535e89e08a3b37cec`, block 797,392 |
+| The freelancer can't accept their own work | `acceptRelease` | Refused: "Client authorization required" |
+| The client accepted | `acceptRelease` | `00876ebf774f454b495c5a2adb5f9cf0b813f03ef13c7608b73080fb8776e45711`, block 797,397 |
+| It can't be refunded after that | `freelancerRefund` | Refused: "nothing to refund" |
+| The first job ended released |  | Read from the public indexer |
+| A second job started | New contract | `00b4c016b54a16e99f11e52a049449c48f36a35e7b6cef6598b0bbf85b03db963e`, block 797,401 |
+| The client committed the amount | `fund` | `007c0c70a3cef7e01b35f892829e188ab24825d1746cd1110f9aa7357b03e18856`, block 797,405 |
+| The client offered to split it | `offerSplit` | `0020996e56c11d49d39350aa9e8046497a721c965680e1d3845ad45be944ddd366`, block 797,410 |
+| The client took the offer back | `withdrawSplit` | `00ff8073f7c0b5df9a7163f08425eca436adf6ac4a4c3fe7c43e39a5c5b508a03f`, block 797,415 |
+| The freelancer offered another split | `offerSplit` | `00e339e4fc2bd29ed6dde791de86c99593c4c36ce167c2d65df294e29dc895b358`, block 797,421 |
+| The client can't accept different terms | `acceptSplit` | Refused: "do not match the open offer" |
+| The client accepted it | `acceptSplit` | `00a25cca789e10ed01793ee6ef6e6512b3c69ebe6639a760144444110f300cfc84`, block 797,426 |
+| The second job ended split, and the shares stayed sealed |  | Read from the public indexer |
+| A third job started | New contract | `00e23cc327e1c31b92017d4dea28e0be51af1895854c2bffd5c479bdb0d23603c0`, block 797,430 |
+| The client committed the amount | `fund` | `0091a738d0ba8ece9c5b30c63ddf8dc545b421d766be80b5cd9c30a8d57a0b27a9`, block 797,434 |
+| The freelancer delivered | `claimDelivery` | `007c2062c7c9a086d65214ec9c8284a7296e2d93f4b1d6fbf2b32e9449ba6bd7a8`, block 797,438 |
+| The client disputed the work | `openDispute` | `00f029bb1f5f68ec7bde30036b6d8718061b696e1f395334844ddb6989f3d4a9a7`, block 797,442 |
+| A stranger can't decide it | `resolveDispute` | Refused: "Arbiter authorization required" |
+| The arbiter decided for the client | `resolveDispute` | `000f7b427228bbf2c0ecba08a9299706491750ad8148ccf3abf3a4798a58e817e0`, block 797,446 |
+| The third job ended refunded |  | Read from the public indexer |
+| A fourth job started | New contract | `001c8aeb3ac80ad170806391b53723e58239f14afc612bdcdbd3db098ce5e6c2ec`, block 797,450 |
+| The client committed the amount | `fund` | `007c0d1a1ba5da1cce85aab16b3fa04cf4fdd30270236ae06c1ca465647fe7a8d2`, block 797,454 |
+| The freelancer gave it back | `freelancerRefund` | `00f5038c9ada6695f1ef093f180f1c2d739b82ceec5f8e0278019c958503621a04`, block 797,458 |
+| The fourth job ended refunded |  | Read from the public indexer |
+| A fifth job started, due in minutes | New contract | `000dd577d5c1d6d2260ceaf0487859de0f497bd5981d6899d0828c111838472516`, block 797,462 |
+| The client committed the amount | `fund` | `00f365e620f09ed5f6f3860cf4c0b4882fc21ce657b195c394e64a4cc38310095d`, block 797,466 |
+| The client can't take it back early | `settleOverdue` | Refused: "has not passed" |
+| A sixth job started, reviewed in minutes | New contract | `00970195c8d62592bc30dcbc06ddeace6d223b83c118ffee90c15e218b23940013`, block 797,470 |
+| The client committed the amount | `fund` | `007ba687d4ee68ae00d5d738252907b05384bfe8186cbe809c2e0295d274c4e163`, block 797,474 |
+| The freelancer delivered | `claimDelivery` | `000aa16361aeb84f4f192085f39fa4631bc8806f392962bfe59bb5c5383ebf0d1f`, block 797,480 |
+| A seventh job started, decided in minutes | New contract | `009719888eefb565063da77a749d562686713c4d6302dc2fa36c8012dae4508be8`, block 797,484 |
+| The client committed the amount | `fund` | `0067ef67229aaab995316b57437a8a0af0691661e711cbdd769956f82e44e49c8e`, block 797,488 |
+| The freelancer delivered | `claimDelivery` | `0097c8524e749ae49451a5d79cae65571156d786b0f96226b62ceeb33a969519ab`, block 797,492 |
+| The freelancer asked for the arbiter | `openDispute` | `003da4475bcc0920a91fc06542c57a309e1ec50afc1c53b232283f467a88b3ded6`, block 797,497 |
+| It can't be settled while the arbiter has time | `settleOverdue` | Refused: "still has time to decide" |
+| Nothing was delivered, so anyone could refund it | `settleOverdue` | `00365e1073addb6d14eccaeded19f7daddd0b1433bca40e47ac62936925799bb37`, block 797,517 |
+| The fifth job ended refunded |  | Read from the public indexer |
+| The client never answered, so anyone could release it | `settleOverdue` | `008dc63318e84c1f7177b930e605e37b60ceadd1644dcb9a623fa8f9147b7cfeee`, block 797,547 |
+| The sixth job ended released |  | Read from the public indexer |
+| The arbiter never answered, so anyone could settle it | `settleOverdue` | `00842e242b64551d30ea54f5305ca51595a5f983361ce15e3d84a54e6b886b76b3`, block 797,577 |
+| The seventh job ended released, because the work was delivered |  | Read from the public indexer |
 <!-- /latest-run -->
 
 ## Stack (project matrix)

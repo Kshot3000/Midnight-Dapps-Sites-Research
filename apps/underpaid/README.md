@@ -64,9 +64,11 @@ The proving files for all six circuits come to 8 MB, small enough for the page t
 
 `live/run.mjs` deploys the contract and takes five people from joining to their average. `live/page.mjs` does the same with three browsers on the page itself.
 
-On December 31, 2026 both passed on Preview, with contract `aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660`. [`last-run-preview.json`](live/last-run-preview.json) and [`last-page-run-preview.json`](live/last-page-run-preview.json) list each step, and the first gives its transactions. A test wallet of ours stood in for the browser extension there. The released 1AM 6.4.37 and Lace 2.5.3 have each started a group and joined it from the page on a private network.
+Both passed on Preview with contract `aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660`. [`last-run-preview.json`](live/last-run-preview.json) and [`last-page-run-preview.json`](live/last-page-run-preview.json) list each step with its date, and the first gives its transactions. A test wallet of ours stood in for the browser extension there.
 
-1AM refuses a transaction for about a minute after the last one. The page waits a minute, asks again, and gives up after three. On January 1, 2027 that was checked against the contract on Preview with a real proof and a stand-in wallet that refused twice. Nothing was sent, and the released wallets haven't been tried with it yet.
+On January 1, 2027 the released 1AM 6.4.37, with [Moonshroud](../moonshroud/) 1.4.0 in front of it, took three people through the page on Preview: open a group, join, close the list, add their pay, read the average and speak up. All ten transactions went through. Lace 2.5.3 has started a group and joined it on a private network, before the page made its own proofs.
+
+1AM refuses a transaction for about a minute after the last one. The page waits a minute, asks again, and gives up after three. In the run above that meant approving some payments twice.
 
 ```sh
 docker run -d --network host midnightntwrk/proof-server:9.0.2
