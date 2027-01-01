@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { sceneHash } from "../sites/world/build-tools.mjs";
 import { complete, createConnection, defaultModel } from "../apps/nightsage/cloud/provider.mjs";
 import { buildIdeaPages } from "../scripts/build-idea-pages.mjs";
 
@@ -93,4 +94,20 @@ test("the Pages build publishes both studios and all Cloud Studio assets", async
   assert.match(await read("cloud/provider.mjs"), /chat\/completions/);
   assert.match(await read("cloud/cloud.css"), /#provider-form input/);
   assert.match(await read("studio/studio.css"), /\.studio/);
+});
+
+test("NightSage ships its 3D opening, built from the current sources, with everything its pages load", async () => {
+  const at = (file) => new URL("../sites/nightsage/" + file, import.meta.url);
+  const page = await readFile(at("index.html"), "utf8");
+  for (const file of ["nightsage.css", "check-3d.js", "opening.js", "icon.svg"]) {
+    assert.ok(page.includes(`"./${file}`), file);
+    await readFile(at(file));
+  }
+  for (const css of ["../sites/nightsage/nightsage.css", "../apps/nightsage/design/studio.css"]) {
+    const fonts = [...(await readFile(new URL(css, import.meta.url), "utf8")).matchAll(/fonts\/([\w-]+\.woff2)/g)];
+    assert.equal(fonts.length, 2, css);
+    for (const [, font] of fonts) await readFile(at("fonts/" + font));
+  }
+  const scene = await readFile(at("scene.js"), "utf8");
+  assert.ok(scene.slice(0, 160).includes(`(${sceneHash("beads")})`), "Run npm ci && node build-tools.mjs in sites/world");
 });
