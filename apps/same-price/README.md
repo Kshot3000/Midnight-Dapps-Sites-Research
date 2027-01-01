@@ -38,7 +38,7 @@ The page can also check a receipt email of your own. It looks for the shop's own
 
 The borrowed receipts' secrets come from a public number, so that you can use one. Everyone could work out which receipt gave which answer. With your own receipt only you would know its secret.
 
-On 2027-01-01 the Chrome release of 1AM (6.4.37), holding nothing, compared a price from the page in 53 seconds and joined the claim in 53 more. About 33 of each were the proof, on four processor cores. 1AM paid the test fees. Lace hasn't been tried with this page.
+On 2027-01-01 the Chrome release of 1AM (6.4.37), holding nothing, compared a price from the page in 53 seconds and joined the claim in 53 more. About 33 of each were the proof, on four processor cores. 1AM paid the test fees. The Chrome release of Lace (2.5.3), which pays from its own test DUST, took 59 seconds to compare and 72 to join. Trying it while others were answering turned up a bug, now fixed: a second borrowed receipt jumped back to the first.
 
 Each receipt answers a round once. [live/open.mjs](live/open.mjs) adds receipts and opens new rounds. `SAMEPRICE_SECRETS` names the file for the organiser's secret, which must stay outside this repository.
 

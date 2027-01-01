@@ -83,7 +83,7 @@ The tests run every change through Midnight's ledger library. The browser tests 
 
 The page was tried the same day in Chromium with the released 1AM 6.4.37 and Lace 2.5.3 extensions, on the private network. With each wallet it handed a contract from one key to three keyholders, then replaced a circuit's code with two signatures. Refusing in the wallet sent nothing.
 
-On 2027-01-01 the released 1AM 6.4.37, newly installed and empty, did the same on the public Preview testnet, with contract `4648a270dc01f64654337dd45cef6a1463cd24305d26474d8cee747a0ccb9ae9`. One key handed it to three keyholders. Two of them then signed new code, each in their own tab, with the proposal passed between them as a file. The chain had the change 23 seconds after the button was pressed, and 1AM paid the test fee. The first try showed that 1AM turns a second transaction down for about a minute, so the page now waits and asks again. Lace has not been tried with this page on Preview.
+On 2027-01-01 the released 1AM 6.4.37, newly installed and empty, did the same on the public Preview testnet, with contract `4648a270dc01f64654337dd45cef6a1463cd24305d26474d8cee747a0ccb9ae9`. One key handed it to three keyholders. Two of them then signed new code, each in their own tab, with the proposal passed between them as a file. The chain had the change 23 seconds after the button was pressed, and 1AM paid the test fee. The first try showed that 1AM turns a second transaction down for about a minute, so the page now waits and asks again. Later that day Lace 2.5.3 sent a third change to the same contract, new code with two signatures, in 30 seconds. It asks for its password twice and pays from its own test DUST.
 
 It needs Docker and compactc 0.37.0:
 
