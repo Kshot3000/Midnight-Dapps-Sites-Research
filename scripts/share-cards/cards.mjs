@@ -101,7 +101,7 @@ export const cards = {
   payroll: {
     name: "Private Payroll Proof", bg: "#cfc6ff", ink: "#1b1145", size: 104,
     headline: "Earns enough.|The rest|is private.",
-    line: "Prove pay on Midnight’s testnet.",
+    line: "Pay a team in private on Midnight. Try it with free test money.",
     alt: "Earns enough. The rest is private. A bar that clears the line marked needed, with its top hidden.",
     art: `<rect x="846" y="330" width="180" height="300" fill="#5a3df0"/><rect x="820" y="62" width="232" height="226" fill="#1b1145"/><text x="936" y="206" text-anchor="middle" font-size="96" font-weight="900" fill="#cfc6ff">?</text>
       <rect x="846" y="288" width="180" height="44" fill="#5a3df0"/><path d="M690 400h510" stroke="#1b1145" stroke-width="8" stroke-dasharray="22 14"/><text x="690" y="446" font-size="32" font-weight="700" fill="#1b1145">Needed</text><circle cx="1122" cy="490" r="52" fill="#0a8f5b"/>${tick(1122, 490, 54, "#fff")}`,

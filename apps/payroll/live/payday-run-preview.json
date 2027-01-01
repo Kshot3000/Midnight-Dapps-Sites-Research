@@ -1,0 +1,105 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T22:05:29.417Z",
+  "contracts": [
+    "0927b7f66ac2aa088418b36aff0164451694f662df7a32caefd58553b222d282"
+  ],
+  "source": "c3460ce47bb17bf028cdee69539a8021688b0b3b60e8b3dd3b7c7f173a8daf9d",
+  "circuits": {
+    "pay": 5,
+    "prove": 1
+  },
+  "steps": [
+    {
+      "what": "Took 10,000 test dollars",
+      "circuit": "take",
+      "transaction": "37f0fae0f9f1f923ea5704991ef7dc6a68006cb38011e74b85d739623295a177",
+      "block": 801553
+    },
+    {
+      "what": "Moonrise Bakery opened a payroll",
+      "contract": "0927b7f66ac2aa088418b36aff0164451694f662df7a32caefd58553b222d282",
+      "transaction": "a2724909a64b99eb95c42613f481872862dbbb7f25004298c24c14e5ddb94e09",
+      "block": 801557
+    },
+    {
+      "what": "It is this page's contract, and nobody can change it",
+      "read": true
+    },
+    {
+      "what": "Somebody else can't pay from it",
+      "circuit": "pay",
+      "refused": "Only the employer can pay"
+    },
+    {
+      "what": "A payday can't be backdated",
+      "circuit": "pay",
+      "refused": "more than fifteen minutes ago"
+    },
+    {
+      "what": "Payday: four people were paid in one transaction",
+      "circuit": "pay",
+      "transaction": "265a149ef8e6ea831b641439eefac8aaac3888891b3b357137e081eebc71d863",
+      "block": 801568
+    },
+    {
+      "what": "Sam got a bonus",
+      "circuit": "pay",
+      "transaction": "b9343e7a08267f2cc2720bb361dd8e5e026d67f5a033d5e133951d4d5a3cea96",
+      "block": 801574
+    },
+    {
+      "what": "Sam's browser found his two payslips, and Ada's only found hers",
+      "read": true
+    },
+    {
+      "what": "One payslip isn't enough for 500",
+      "circuit": "prove",
+      "refused": "don't add up to that much"
+    },
+    {
+      "what": "The same payslip can't count twice",
+      "circuit": "prove",
+      "refused": "A payslip counts only once"
+    },
+    {
+      "what": "Somebody else's payslip doesn't count",
+      "circuit": "prove",
+      "refused": "That payslip isn't yours"
+    },
+    {
+      "what": "Nobody can write a higher amount on a payslip",
+      "circuit": "prove",
+      "refused": "That payslip isn't yours"
+    },
+    {
+      "what": "A friend can't answer in Sam's name",
+      "circuit": "prove",
+      "refused": "That payslip isn't yours"
+    },
+    {
+      "what": "A payslip from before the date doesn't count",
+      "circuit": "prove",
+      "refused": "too old for this question"
+    },
+    {
+      "what": "Sam proved he was paid at least 500 in the last 30 days, with two payslips",
+      "circuit": "prove",
+      "transaction": "54acad68e8fda15a399abcd08ae1177cbc1fdf0b36932599f128e4e4be22630e",
+      "block": 801579
+    },
+    {
+      "what": "The answer can't be used again",
+      "circuit": "prove",
+      "refused": "already been answered"
+    },
+    {
+      "what": "The landlord finds a yes to exactly that question, and to no other amount or name",
+      "read": true
+    },
+    {
+      "what": "Every test dollar that was paid out arrived",
+      "read": true
+    }
+  ]
+}

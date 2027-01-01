@@ -102,7 +102,7 @@ export const projects = [
     summary: "Demonstrate a salary-threshold result using a fictional payroll attestation.",
     publicOutput: "Requested salary band and threshold result.",
     privatePlan: "Exact pay, employer identity and raw payroll document.",
-    next: "Find an employer or payroll company that signs pay records. The ones here are made up.",
+    next: "Find a real employer or payroll company to run a payroll with test money, and have someone outside the project audit the contract.",
     examples: [
       example("Current attestation meets threshold", { annualPay: 72000, minimum: 70000, currency: "USD", policyCurrency: "USD", current: true }),
       example("Expired attestation", { annualPay: 72000, minimum: 70000, currency: "USD", policyCurrency: "USD", current: false }),

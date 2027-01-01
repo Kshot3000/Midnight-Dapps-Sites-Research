@@ -1,0 +1,164 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// Payroll Proof, the part that really pays. One contract is one employer's payroll.
+//
+// `pay` does two things that cannot come apart: it moves private test dollars to an
+// employee's wallet, and it files a sealed payslip for that same amount. The contract
+// names the coin, so the network refuses the call unless a transaction with exactly
+// that coin comes along. `prove` lets the employee show a landlord that payslips with
+// their name on them add up to at least an amount since a date, and nothing more.
+//
+// Public: that a payslip was filed, when, and how many there are. Not public: who was
+// paid, how much, the name, and what a landlord asked.
+//
+// The contract cannot know whether a payroll belongs to a real employer. Anyone can
+// open one, so a landlord has to check the payroll's address with the employer.
+
+struct Payment {
+  to: ZswapCoinPublicKey,
+  holder: Field,
+  name: Field,
+  amount: Uint<64>,
+  nonce: Bytes<32>,
+  salt: Field
+}
+
+struct Payslip {
+  domain: Bytes<32>,
+  holder: Field,
+  name: Field,
+  amount: Uint<64>,
+  paidAt: Uint<64>,
+  serial: Uint<64>,
+  salt: Field
+}
+
+struct Question {
+  domain: Bytes<32>,
+  name: Field,
+  minimum: Uint<64>,
+  since: Uint<64>,
+  nonce: Bytes<32>
+}
+
+// One of up to six payslips in an answer. An unused place has used = false.
+struct Proof {
+  used: Boolean,
+  amount: Uint<64>,
+  paidAt: Uint<64>,
+  serial: Uint<64>,
+  salt: Field,
+  path: MerkleTreePath<10, Field>
+}
+
+// What everybody can see of a payslip: its date, and its contents locked so that
+// only the employee can open them.
+struct Filed {
+  paidAt: Uint<64>,
+  locked: Bytes<128>
+}
+
+// What the network hashes to name a coin that belongs to a wallet.
+struct CoinPreimage {
+  domain: Bytes<21>,
+  coin: ShieldedCoinInfo,
+  forWallet: Boolean,
+  owner: Bytes<32>
+}
+
+export sealed ledger token: Bytes<32>;
+export sealed ledger employer: Field;
+export sealed ledger title: Bytes<64>;
+export ledger payslips: HistoricMerkleTree<10, Field>;
+export ledger count: Counter;
+export ledger filed: Map<Uint<64>, Filed>;
+export ledger answers: Set<Field>;
+
+witness employerSecret(): Bytes<32>;
+witness payment(): Payment;
+witness holderSecret(): Bytes<32>;
+witness chosen(): Vector<6, Proof>;
+
+constructor(color: Bytes<32>, employerDigest: Field, name: Bytes<64>) {
+  token = disclose(color);
+  employer = disclose(employerDigest);
+  title = disclose(name);
+}
+
+export pure circuit employerKey(secret: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "payday:employer:v1"), secret]);
+}
+
+// The employee makes the secret and gives the employer only this. So the employer
+// can pay, but cannot answer a landlord in the employee's place.
+export pure circuit holderKey(secret: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "payday:holder:v1"), secret]);
+}
+
+export pure circuit nameKey(name: Bytes<64>): Field {
+  return transientHash<Bytes<64>>(name);
+}
+
+export pure circuit payslipLeaf(holder: Field, name: Field, amount: Uint<64>, time: Uint<64>, serial: Uint<64>, salt: Field): Field {
+  return transientHash<Payslip>(Payslip { domain: pad(32, "payday:payslip:v1"), holder: holder, name: name, amount: amount, paidAt: time, serial: serial, salt: salt });
+}
+
+// Names one question: about this person, this amount, since this date, asked once.
+// The landlord works the same number out and looks for exactly that one.
+export pure circuit questionKey(name: Field, minimum: Uint<64>, since: Uint<64>, nonce: Bytes<32>): Field {
+  return transientHash<Question>(Question { domain: pad(32, "payday:question:v1"), name: name, minimum: minimum, since: since, nonce: nonce });
+}
+
+circuit coinName(coin: ShieldedCoinInfo, owner: ZswapCoinPublicKey): Bytes<32> {
+  return persistentHash<CoinPreimage>(CoinPreimage { domain: pad(21, "midnight:zswap-cc[v1]"), coin: coin, forWallet: true, owner: owner.bytes });
+}
+
+export circuit pay(now: Uint<64>, locked: Bytes<128>): [] {
+  assert(disclose(employerKey(employerSecret()) == employer), "Only the employer can pay from this payroll");
+  const time = disclose(now);
+  assert(blockTimeGte(time), "The payday is in the future");
+  assert(blockTimeLt((time + 900) as Uint<64>), "The payday is more than fifteen minutes ago");
+  const serial = count.read();
+  assert(serial < 1024, "This payroll is full");
+  const p = payment();
+  assert(disclose(p.amount > 0), "A payment can't be empty");
+
+  // The same amount goes into the coin and into the payslip.
+  const coin = ShieldedCoinInfo { nonce: p.nonce, color: token, value: p.amount as Uint<128> };
+  createZswapOutput(disclose(coin), disclose(left<ZswapCoinPublicKey, ContractAddress>(p.to)));
+  kernel.claimZswapCoinSpend(disclose(coinName(coin, p.to)));
+  payslips.insert(disclose(payslipLeaf(p.holder, p.name, p.amount, time, serial, p.salt)));
+  filed.insert(serial, Filed { paidAt: time, locked: disclose(locked) });
+  count.increment(1);
+}
+
+circuit counted(proof: Proof, holder: Field, name: Field, since: Uint<64>): Uint<64> {
+  const leaf = payslipLeaf(holder, name, proof.amount, proof.paidAt, proof.serial, proof.salt);
+  const root = merkleTreePathRoot<10, Field>(proof.path);
+  assert(disclose(!proof.used || proof.path.leaf == leaf), "That payslip isn't yours");
+  assert(disclose(!proof.used || proof.paidAt >= since), "That payslip is too old for this question");
+  // An unused place still has to show a real root. The page repeats the first payslip's path there.
+  assert(payslips.checkRoot(disclose(root)), "That payslip isn't from this payroll");
+  return proof.used ? proof.amount : 0;
+}
+
+export circuit prove(name: Field, minimum: Uint<64>, since: Uint<64>, nonce: Bytes<32>): [] {
+  assert(disclose(minimum > 0), "The minimum must be more than nothing");
+  const holder = holderKey(holderSecret());
+  const p = chosen();
+  // Used places come first, in rising order, so no payslip can count twice.
+  assert(disclose(p[0].used), "No payslips chosen");
+  assert(disclose(!p[1].used || (p[0].used && p[0].serial < p[1].serial)), "A payslip counts only once");
+  assert(disclose(!p[2].used || (p[1].used && p[1].serial < p[2].serial)), "A payslip counts only once");
+  assert(disclose(!p[3].used || (p[2].used && p[2].serial < p[3].serial)), "A payslip counts only once");
+  assert(disclose(!p[4].used || (p[3].used && p[3].serial < p[4].serial)), "A payslip counts only once");
+  assert(disclose(!p[5].used || (p[4].used && p[4].serial < p[5].serial)), "A payslip counts only once");
+  const total = counted(p[0], holder, name, since) + counted(p[1], holder, name, since) + counted(p[2], holder, name, since)
+    + counted(p[3], holder, name, since) + counted(p[4], holder, name, since) + counted(p[5], holder, name, since);
+  assert(disclose(total >= minimum), "Your payslips don't add up to that much");
+  const key = disclose(questionKey(name, minimum, since, nonce));
+  assert(!answers.member(key), "This question has already been answered");
+  answers.insert(key);
+}

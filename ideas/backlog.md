@@ -11,7 +11,7 @@ Maintained by Muse (guide seat). Each idea names the Midnight primitives it actu
 | 3 | **Silent Gavel** (sealed-bid auction) — bids private until close, winner proven without revealing losing bids | Private state + ZK proof, shielded fees | Idea |
 | 4 | **Confidential Freelance Escrow** — a milestone moves through funding, delivery and release while the rate and the work stay private; the built version holds real test coins on Preview | Private state + ZK proof, selective disclosure | Idea |
 | 5 | **Eligibility-Without-KYC widget** — drop-in boolean proof (age / residency / licence) other sites can embed | Selective disclosure | Idea |
-| 6 | **Private Payroll Proof** — prove employment, tenure, or salary above a threshold without revealing employer or exact pay | Selective disclosure, private state | Idea |
+| 6 | **Private Payroll Proof** — prove employment, tenure, or salary above a threshold without revealing exact pay; the built version also pays people in private test coins on Preview | Selective disclosure, private state | Idea |
 | 7 | **"What Does This dApp See?"** — privacy auditor: a dApp's permissions/contract in, a plain-English share / prove / keep-private breakdown out | Tooling (off-chain), Midnight data model | Idea |
 | 8 | **Privacy Score Directory** — catalogue of Midnight dApps rated by what each app's own README says it shares, proves and hands off-chain | Tooling (off-chain) | Built for 14 apps in this repo (CLAUDE-SCORE-1, CLAUDE-SCORE-2, SCORE-APPS-1) |
 | 9 | **Compact Playground + Snippet Library** — tested Compact patterns for voting, credentials, auctions, escrow | Compact / ZK circuits | Idea |

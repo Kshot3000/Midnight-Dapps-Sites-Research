@@ -43,7 +43,7 @@ const presentation = {
   "silent-gavel": ["Commerce", "Commit a sealed bid, open it after bidding, and see the finalized result."],
   "freelance-escrow": ["Commerce", "Lock a freelancer’s pay in a contract until the work is done. Nobody else sees the amount."],
   "eligibility-widget": ["Credentials", "Give a website an eligibility answer with less disclosure."],
-  "private-payroll": ["Credentials", "Show that pay meets a threshold while keeping exact pay private."],
+  "private-payroll": ["Credentials", "Pay a team in private, and prove that pay is enough without showing it."],
   "dapp-privacy-auditor": ["Trust tools", "See which fields a dApp discloses in a sample session."],
   "privacy-directory": ["Trust tools", "Compare privacy claims and the evidence behind them."],
   "compact-playground": ["Developer tools", "Explore the patterns behind private Midnight applications."],

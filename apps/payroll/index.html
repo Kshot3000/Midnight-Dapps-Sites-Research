@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Show a landlord or lender that you earn enough without handing over your payslip. They get one yes or no. Try it in your browser.">
+  <meta name="description" content="Pay a team in private, and show a landlord that you earn enough without handing over your payslip. Try it with free test money on Midnight’s test network.">
   <meta name="theme-color" content="#1c36c9">
   <title>Payroll Proof · Show you earn enough, not how much</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M2%207h28v19H2z'%20fill%3D'%23fff'%2F%3E%3Cpath%20d%3D'm2%207%2014%2010L30%207'%20fill%3D'none'%20stroke%3D'%231c36c9'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M5%2018h11v5H5z'%20fill%3D'%23ffd84a'%2F%3E%3C%2Fsvg%3E">
@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">You earn enough. That’s all they need.</h1>
             <p class="intro">A landlord or lender asks if your pay, or your time in the job, reaches their minimum. They get a yes or a no, never the figures.</p>
-            <p class="go"><a class="button primary" href="#try">Write your own payslip</a></p>
+            <p class="go"><a class="button primary" href="#real">Hold a real payday</a> <a class="button" href="#try">Practise first</a></p>
           </div>
           <div class="still" aria-hidden="true"><b>Over 50,000?<i>Yes</i></b></div>
         </section>
@@ -100,13 +100,90 @@
       </div>
     </section>
 
+    <section class="payday" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Hold a real payday</h2>
+        <p class="mode-note">Pay your team in private test dollars on Midnight’s Preview test network. Everyone gets a sealed payslip for exactly what was paid, and can show a landlord it’s enough. Test dollars are free and worth nothing.</p>
+        <nav class="sides" id="pay-sides" aria-label="You are">
+          <button type="button" data-side="employer">I pay people</button>
+          <button type="button" data-side="employee">I get paid</button>
+          <button type="button" data-side="landlord">I need proof</button>
+        </nav>
+
+        <div id="pay-employer-side">
+          <form id="pay-open" hidden>
+            <p><label for="pay-title">Who’s paying?</label><input id="pay-title" type="text" maxlength="64" required autocomplete="off" placeholder="Moonrise Bakery"></p>
+            <p><button class="button primary">Open the payroll</button></p>
+            <p class="hint">This name is public. The people you pay, and how much, are not.</p>
+          </form>
+          <div id="pay-office" hidden>
+            <h3 id="pay-name"></h3>
+            <p class="purse"><span id="pay-purse"></span> <button type="button" class="button" id="pay-take">Get 10,000 test dollars</button></p>
+            <ol class="how"><li>Send your team the payroll’s link. <button type="button" class="button" id="pay-link">Copy the link</button></li><li><form id="pay-add"><label for="pay-code">They send back a pay code. Put it here.</label><span class="row"><input id="pay-code" type="text" required autocomplete="off" spellcheck="false" placeholder="pay-…"><button class="button">Add</button></span></form></li></ol>
+            <form id="pay-run" hidden>
+              <ul class="tray" id="pay-team"></ul>
+              <p><label for="pay-memo">A line for the payslip</label><input id="pay-memo" type="text" maxlength="40" autocomplete="off" placeholder="January pay"></p>
+              <p><button class="button primary big" id="pay-go"></button></p>
+              <p class="hint">Your wallet asks once for up to four people. Everybody can see that payslips were filed and when, but no names and no amounts. The key to this payroll is only in this browser.</p>
+            </form>
+          </div>
+        </div>
+
+        <div id="pay-employee-side" hidden>
+          <p class="lead" id="pay-nojob">Ask your employer for their payroll’s link and open it here.</p>
+          <div id="pay-question" class="question" hidden>
+            <p class="asked" id="pay-asked"></p>
+            <p class="hint">If you say yes, that’s all they learn: not how much you earned, and not how many payslips it took.</p>
+            <div class="actions" id="pay-answer"></div>
+          </div>
+          <h3 id="pay-employer"></h3>
+          <form id="pay-join" hidden>
+            <p><label for="pay-who">Your full name, as your landlord would write it</label><input id="pay-who" type="text" maxlength="64" required autocomplete="name"></p>
+            <p><button class="button primary">Copy my pay code</button></p>
+            <p class="hint">The code tells your employer where to send the money. Your payslips open only in this browser, so come back to it.</p>
+          </form>
+          <div id="pay-mine" hidden>
+            <p class="lead" id="pay-total"></p>
+            <ul class="slips" id="pay-slips"></ul>
+            <p><button type="button" class="button" id="pay-again">Copy my pay code again</button></p>
+          </div>
+        </div>
+
+        <div id="pay-landlord-side" class="two" hidden>
+          <form id="pay-ask">
+            <p><label for="pay-tenant">Who wants to rent from you?</label><input id="pay-tenant" type="text" maxlength="64" required autocomplete="off" placeholder="Sam Rivera"></p>
+            <p><label for="pay-least">What should they have been paid, at least?</label><input id="pay-least" type="number" min="1" max="1000000000" step="1" value="3000" required></p>
+            <fieldset><legend>Since when?</legend>
+              <label><input type="radio" name="pay-since" value="30" checked><span>30 days ago</span></label>
+              <label><input type="radio" name="pay-since" value="91"><span>3 months ago</span></label>
+              <label><input type="radio" name="pay-since" value="365"><span>A year ago</span></label>
+            </fieldset>
+            <p><button class="button primary">Copy the question as a link</button></p>
+            <p class="hint">You don’t need a wallet. They open the link, and send you back one with the answer.</p>
+          </form>
+          <div class="verdict" id="pay-verdict">
+            <div class="seen"><span id="pay-about"></span><b id="pay-yes"></b></div>
+            <p id="pay-check"></p>
+            <p id="pay-stranger"><strong>You didn’t ask this from this browser.</strong> Make sure it’s the question you asked, word for word.</p>
+          </div>
+          <div id="pay-askedlist" hidden><h3>You asked</h3><ul id="pay-questions"></ul></div>
+        </div>
+
+        <div id="pay-connect">
+          <div class="actions" id="pay-wallets"></div>
+          <p class="hint" id="pay-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+        </div>
+        <p class="feedback" id="pay-status" role="status"></p>
+      </div>
+    </section>
+
     <section class="wrap knows" aria-labelledby="knows-title">
       <h2 class="try-title" id="knows-title">Who knows what</h2>
       <dl>
-        <div><dt>The landlord</dt><dd>That someone with a signed payslip met the minimum. Not the pay, and not who answered: a friend who earns enough could answer for you.</dd></div>
-        <div><dt>Your employer</dt><dd>Your pay, as always. They sign it once and can’t answer for you. Nobody can look you up, because there is no passive employer feed and no viewing key.</dd></div>
-        <div><dt>Everyone else</dt><dd>A scrambled code for each payslip and each answer, when it happened, and whether it was about pay or time. If a contract belongs to one employer, that shows too.</dd></div>
-        <div><dt>Nobody</dt><dd>Whether the employer told the truth. The proof shows they signed these numbers. It can’t check their books.</dd></div>
+        <div><dt>The landlord</dt><dd>That you were paid at least that much since that date. Not how much, and not in how many payslips. On a real payday your name is sealed into the payslip, so a friend can’t answer for you. In the practice part, one could.</dd></div>
+        <div><dt>Your employer</dt><dd>Your pay, as always. They write the payslip, but they can’t answer for you. Nobody can look you up, because there is no passive employer feed and no viewing key.</dd></div>
+        <div><dt>Everyone else</dt><dd>The payroll’s name, how many payslips it filed and when, and that questions were answered. No names of people, no amounts, no questions.</dd></div>
+        <div><dt>Nobody</dt><dd>Whether the employer is real. On a real payday the contract files a payslip only together with the money it names. But anyone can open a payroll and pay a friend, so a landlord still has to ask the employer if it’s theirs.</dd></div>
       </dl>
     </section>
   </main>
