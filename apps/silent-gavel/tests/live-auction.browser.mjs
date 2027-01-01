@@ -8,6 +8,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { LIMIT, timetable } from "../src/rules.mjs";
+import { readContract } from "../src/chain.mjs";
 import { deploy, prepare } from "../src/send.mjs";
 import { handoffKey, randomScalar, reserveCommitment } from "../src/simulator.mjs";
 import { smallNetwork } from "./small-network.mjs";
@@ -63,11 +64,8 @@ test("a host and two bidders hold an auction, and only the winning price comes o
   await Promise.all([ann, ben].map(({ press }) => press("Connect Night Wallet")));
   // Both bids are made from the same state, so the network can only take one of them.
   await Promise.all([bid(ann, 431), bid(ben, 867)]);
-  const results = await Promise.all([ann, ben].map(async (who) => { await who.page.locator("#live-status").getByText(/Your bid is in and sealed|turned yours away/).waitFor(); return /turned/.test(await who.page.locator("#live-status").textContent()); }));
-  assert.deepEqual([...results].sort(), [false, true]);
-  const [second, amount] = results[0] ? [ann, 431] : [ben, 867];
-  await bid(second, amount);
-  await second.sees("Your bid is in and sealed.");
+  // The page of whoever came second makes a new proof by itself.
+  await Promise.all([ann, ben].map(({ sees }) => sees("Your bid is in and sealed.")));
   await host.page.locator('#live-seats [data-state="sealed"]').nth(1).waitFor();
   assert.doesNotMatch(await host.page.locator("#live-seats").textContent(), /431|867/);
   await Promise.all([host.shoot("20-live-bidding"), ann.shoot("21-live-bidding-phone")]);
@@ -91,7 +89,7 @@ test("a host and two bidders hold an auction, and only the winning price comes o
   await ann.page.locator('#live-seats [data-state="won"][data-mine]').waitFor();
   await Promise.all([host.shoot("22-live-sold"), ann.shoot("23-live-sold-phone")]);
 
-  assert.deepEqual([network.landed.length, network.refused.length], [5, 1]);
+  assert.equal(network.landed.length, 5);
   for (const { asked } of [host, ann, ben]) for (const request of asked) {
     assert.ok(request.url().startsWith(INDEXER), request.url());
     assert.deepEqual(Object.keys(request.postDataJSON().variables), ["address"]);
@@ -111,7 +109,7 @@ test("eight bidders who open their bids in the same second all get through", asy
     api: { balanceUnsealedTransaction: async (tx) => ({ tx }), submitTransaction: async (tx) => network.submit(tx) }, network: "preview", prover, onAddress: (made) => { address = made; },
     args: ["A lamp", auctionId, ...timetable(5, Math.floor(network.time() / 1000)), handoffKey(randomScalar()), BigInt(LIMIT), reserveCommitment(auctionId, 10n, random())],
   });
-  const step = (circuit, privateState, ...args) => prepare({ network: "preview", address, circuit, privateState, args, prover });
+  const step = async (circuit, privateState, ...args) => (await prepare(await readContract("preview", address), { network: "preview", address, circuit, privateState, args, prover })).unproven;
   const bids = Array.from({ length: 8 }, (_, slot) => ({ amount: BigInt(100 + slot), nonce: random() }));
   for (const bid of bids) network.submitUnproven(await step("commitBid", { bid }));
   network.advance(6.5 * 60_000);

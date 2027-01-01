@@ -24,7 +24,7 @@ export async function readContract(network, address, fetch = globalThis.fetch) {
 /** Waits until the chain shows what a sent transaction should have changed. */
 export async function waitFor(network, address, happened, { seconds = 180 } = {}) {
   for (const until = Date.now() + seconds * 1000; Date.now() < until;) {
-    try { const now = await readContract(network, address); if (happened(now.ledger)) return now.ledger; } catch (error) { if (error.final) throw error; /* Otherwise it isn’t there yet. */ }
+    try { const now = await readContract(network, address); if (happened(now.ledger)) return now.ledger; } catch { /* Not there yet. */ }
     await new Promise((resolve) => setTimeout(resolve, 3000));
   }
   throw new Error("The network hasn’t shown this yet. Look again in a few minutes before you send it another time.");

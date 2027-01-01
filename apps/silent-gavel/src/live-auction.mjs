@@ -13,6 +13,7 @@ const STEPS = {
   sending: "Approve the fee in your wallet. It never sees an amount.",
   waiting: "Your wallet is still finishing its last transaction. Trying again in a minute.",
   submitting: "Sent. Waiting for the network to confirm it.",
+  again: "Somebody else got in first. Making your proof again. If you’ve already approved one, your wallet will ask once more.",
 };
 // The contract's own rules, in words for the person they stop.
 const RULES = [
@@ -57,21 +58,8 @@ async function look() {
 }
 
 async function send(circuit, privateState, args, landed, thanks) {
-  const { call } = await import("./send.mjs"), before = auction.bidCount;
-  let unsure;
-  await call({ api, network: NETWORK, address, circuit, args, privateState, prover, onStep: (step) => say(STEPS[step]) }).catch((error) => {
-    // A wallet that couldn't confirm the send may still have sent it, or lost a race. The record knows.
-    if (error.step !== "send") throw error;
-    unsure = error;
-  });
-  let lostSince;
-  await chain.waitFor(NETWORK, address, (ledger) => {
-    if (landed(ledger)) return true;
-    // Two bids can land at the same moment. The network takes one and turns the other away.
-    if (circuit === "commitBid" && ledger.bidCount > before) lostSince ??= now();
-    if (lostSince && now() - lostSince > (unsure ? 15 : 40)) throw Object.assign(new Error("Somebody else’s bid landed at the same moment, so the network turned yours away. Send it again."), { final: true });
-    return false;
-  }, { seconds: unsure ? 45 : 180 }).catch((error) => { throw error.final ? error : unsure ?? error; });
+  const { call } = await import("./send.mjs");
+  await call({ api, network: NETWORK, address, circuit, args, privateState, landed, prover, onStep: (step) => say(STEPS[step]) });
   await look();
   say(thanks);
 }
