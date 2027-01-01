@@ -10,8 +10,8 @@ import {
   parseTransactions,
   plan,
   planNightNeeded,
-} from "./dust-model.js?v=3";
-import { bindAddressCheck } from "./address-check.js?v=3";
+} from "./dust-model.js?v=4";
+import { bindAddressCheck } from "./address-check.js?v=4";
 
 export const OUTPUT_PLACEHOLDER = "—";
 
