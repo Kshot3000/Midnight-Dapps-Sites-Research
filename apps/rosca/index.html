@@ -3,34 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Try the ROSCA rotating savings circle flow with the local Compact contract simulator.">
-  <meta name="theme-color" content="#0b0b0c">
-  <title>ROSCA · Rotating Savings Circle</title>
+  <meta name="description" content="Save with friends. Everyone pays in each round and one person takes the pot, until everybody has had it once. Try it in your browser.">
+  <meta name="theme-color" content="#cdb9ff">
+  <title>Savings Circle · Save together, take turns with the pot</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M5%2013h22c0%209-3.500%2015-11%2015S5%2022%205%2013z'%20fill%3D'%23f2602a'%2F%3E%3Cpath%20d%3D'M4%2010.500h24v4H4z'%20fill%3D'%232b1245'%2F%3E%3Ccircle%20cx%3D'16'%20cy%3D'5.500'%20r%3D'3.500'%20fill%3D'%231f8a53'%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="./src/rosca.css">
+  <script src="./check-3d.js"></script>
   <script type="module" src="./src/rosca.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to workspace</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
-        <span class="moon" aria-hidden="true"></span>
-        Midnight Dapps
-      </a>
-      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/rosca">Source &amp; setup</a>
+      <a class="wordmark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13h22c0 9-3.500 15-11 15S5 22 5 13z" fill="#f2602a"/><path d="M4 10.500h24v4H4z" fill="#2b1245"/><circle cx="16" cy="5.500" r="3.500" fill="#1f8a53"/></svg>Savings Circle</a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/rosca">Source</a></nav>
     </div>
   </header>
 
-  <main id="main" class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
-        <h1 id="title">ROSCA</h1>
-        <p class="intro">A rotating savings circle: three members each pay 10 units every round, one member takes the pot each round, and after three rounds everyone has received exactly once.</p>
-        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and moves no assets — contributions and pots are unit records. All results stay in this tab. Reload to start a new session.</p>
+  <main id="main" tabindex="-1">
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="title">
+          <div class="hero-copy">
+            <h1 id="title">Save with friends. Take turns with the pot.</h1>
+            <p class="intro">A savings circle is how families everywhere save without a bank. This one keeps the list, runs the draw, and shows everyone the same count.</p>
+            <p class="go"><a class="button primary" href="#try">Run a circle of three</a></p>
+          </div>
+          <div class="still" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        </section>
+        <p class="caption pay-words">Every round, all three put in 10.</p>
+        <p class="caption take-words">One of them takes the whole pot. Everyone’s secret numbers, added up, decide who.</p>
+        <p class="caption even-words">Three rounds later, everyone has had the pot exactly once.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-      <div class="eclipse" aria-hidden="true"></div>
-    </section>
+    </div>
+
+    <div class="wrap" id="try" tabindex="-1">
+    <h2 class="try-title">Run three rounds with Ada, Bo and Cy</h2>
+    <p class="mode-note">Local simulation. Open the circle, pay in, draw who gets the pot, and see what happens when somebody doesn’t pay. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and moves no assets: contributions and pots are unit records. All results stay in this tab, and a reload starts again.</p>
 
     <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
     <p id="boot-status" class="boot-status" role="status" hidden></p>
@@ -159,18 +170,20 @@
           <p id="payments-empty" class="hint">None yet.</p>
           <ul id="payments" class="payments"></ul>
         </section>
-        <section class="context-card privacy" aria-labelledby="privacy-title">
-          <h2 id="privacy-title">What the circuit reveals</h2>
-          <dl>
-            <dt>Private throughout</dt>
-            <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
-            <dt>Public on a deployed contract</dt>
-            <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, payout totals, any pot set aside and when it is collected, any notice to close, and which payments were returned after closing (by one-time code, not by slot).</dd>
-            <dt>Honest limits</dt>
-            <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Closing early returns only the current round's payments. What went into earlier pots stays with the members who received them, so a member who was never drawn can still lose money.</dd>
-          </dl>
-        </section>
       </aside>
+
+      <section class="context-card privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">What the circuit reveals</h2>
+        <dl>
+          <dt>Private throughout</dt>
+          <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
+          <dt>Public on a deployed contract</dt>
+          <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, payout totals, any pot set aside and when it is collected, any notice to close, and which payments were returned after closing (by one-time code, not by slot).</dd>
+          <dt>Honest limits</dt>
+          <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Closing early returns only the current round's payments. What went into earlier pots stays with the members who received them, so a member who was never drawn can still lose money.</dd>
+        </dl>
+      </section>
+    </div>
     </div>
   </main>
 

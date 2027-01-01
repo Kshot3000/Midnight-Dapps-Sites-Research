@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'apps/eligibility/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/eligibility.yml'
   push:
     branches: [main]
     paths:
       - 'apps/eligibility/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/eligibility.yml'
 
 permissions:

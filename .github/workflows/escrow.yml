@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'apps/escrow/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/escrow.yml'
   push:
     branches: [main]
     paths:
       - 'apps/escrow/**'
+      - 'sites/world/loop.mjs'
+      - 'sites/world/opening.mjs'
       - '.github/workflows/escrow.yml'
 
 permissions:
