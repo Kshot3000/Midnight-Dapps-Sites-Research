@@ -65,6 +65,8 @@ The proving files for all six circuits come to 8 MB, small enough for the page t
 
 On December 31, 2026 both passed on Preview, with contract `aa49d44abafef0a02570564b8c64fe989f8739b0fa28ac9037650c7804e32660`. [`last-run-preview.json`](live/last-run-preview.json) and [`last-page-run-preview.json`](live/last-page-run-preview.json) list each step, and the first gives its transactions. A test wallet of ours stood in for the browser extension there. The released 1AM 6.4.37 and Lace 2.5.3 have each started a group and joined it from the page on a private network.
 
+1AM refuses a transaction for about a minute after the last one. The page waits up to three minutes and asks again. On January 1, 2027 that was checked against the contract on Preview with a real proof and a stand-in wallet that refused twice. Nothing was sent, and the released wallets haven't been tried with it yet.
+
 ```sh
 docker run -d --network host midnightntwrk/proof-server:9.0.2
 compactc contract/underpaid.compact live/managed/underpaid

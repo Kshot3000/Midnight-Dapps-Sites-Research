@@ -10,6 +10,7 @@ import { CostModel } from "@midnightntwrk/midnight-js-protocol/v9";
 import { createMidnightProviders } from "@midnightntwrk/midnight-js-utils";
 import { Contract } from "../managed/underpaid/contract/index.js";
 import { witnesses } from "./contract.mjs";
+import { patient } from "./patience.mjs";
 
 // Reading a wallet's address needs Node's Buffer, which browsers don't have.
 globalThis.Buffer ??= Buffer;
@@ -36,14 +37,15 @@ function privateStates() {
   };
 }
 
-export async function openWithWallet(api, { address, indexer, indexerWS, proofs }) {
+export async function openWithWallet(api, { address, indexer, indexerWS, proofs, onWait }) {
+  const { wallet, run } = patient(api, { onWait });
   const zkConfigProvider = new FetchZkConfigProvider(proofs, { fetchFunc: (...args) => fetch(...args) });
   const providers = createMidnightProviders({
     privateStateProvider: privateStates(),
     publicDataProvider: indexerPublicDataProvider(indexer, indexerWS),
     zkConfigProvider,
-    proofProvider: await dappConnectorProofProvider(api, zkConfigProvider, CostModel.initialCostModel()),
-    ...await dappConnectorWalletProviders(api),
+    proofProvider: await dappConnectorProofProvider(wallet, zkConfigProvider, CostModel.initialCostModel()),
+    ...await dappConnectorWalletProviders(wallet),
     config: { networkId: NETWORK, ttlSeconds: 1800 },
   });
   const compiledContract = CompiledContract.make("Underpaid", Contract).pipe(CompiledContract.withWitnesses(witnesses), CompiledContract.withCompiledFileAssets("."));
@@ -53,7 +55,7 @@ export async function openWithWallet(api, { address, indexer, indexerWS, proofs 
     async call(circuit, privateState, ...args) {
       const privateStateId = `call-${calls += 1}`;
       const contract = await findDeployedContract(providers, { compiledContract, contractAddress: address, privateStateId, initialPrivateState: privateState });
-      try { return await contract.callTx[circuit](...args); } finally { await providers.privateStateProvider.forContract(address).remove(privateStateId); }
+      try { return await run(() => contract.callTx[circuit](...args)); } finally { await providers.privateStateProvider.forContract(address).remove(privateStateId); }
     },
   };
 }
