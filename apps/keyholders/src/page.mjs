@@ -30,9 +30,10 @@ let key = null;
 
 function showError(error) {
   const expected = [KeyholdersError, BuildError, ChainError].some((kind) => error instanceof kind);
-  if (!expected) console.error(error);
   // Wallets report refusals as plain objects with a reason.
   const wallet = error?.type === "DAppConnectorAPIError" ? `Your wallet did not go ahead: ${String(error.reason ?? error.code).slice(0, 200)}` : null;
+  if (wallet) console.warn(error);
+  else if (!expected) console.error(error);
   $("error").textContent = expected ? error.message : wallet ?? "Something went wrong. The browser console has the details.";
   $("toast").hidden = false;
 }
@@ -321,12 +322,14 @@ async function finish(lib) {
 
 async function sendThrough(lib, wallet) {
   let before;
-  $("send-note").textContent = "Check your wallet to approve.";
+  const onAsk = () => { $("send-note").textContent = "Check your wallet to approve. Unlock it first if it’s locked."; };
+  const onWait = () => { $("send-note").textContent = "Your wallet is still finishing its last transaction. Asking again in a minute, and it will want your approval again."; };
+  onAsk();
   try {
     const api = await connectWallet(wallet, proposal.network);
     // Look again: someone may have changed the contract while this was being signed.
     before = await readChain(lib);
-    await sendWithWallet(api, await lib.buildTransaction(proposal, before, proposal.network));
+    await sendWithWallet(api, await lib.buildTransaction(proposal, before, proposal.network), { onAsk, onWait });
   } catch (error) {
     $("send-note").textContent = SEND_NOTE;
     throw error;
@@ -425,10 +428,10 @@ for (const node of document.querySelectorAll(".phases .moon")) {
 $("practice-too").addEventListener("click", () => $("practice").click());
 
 // The scene in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./vault.mjs").then(({ openScene }) => openScene($("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 const heroMoon = drawMoon($("hero-moon"));

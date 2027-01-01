@@ -12,18 +12,14 @@ python3 -m http.server 4175 --bind 127.0.0.1
 
 [Open Midnight Ideas Lab](http://127.0.0.1:4175/apps/idea-lab/). Select a project and a scenario, then choose **Run scenario**. Open **Synthetic inputs** to see the fixture before comparing outcomes. Project links use URL fragments so teammates can reopen the same starter.
 
-## Build order
+## Where each one stands
 
-| Work | First evidence to collect |
-| --- | --- |
-| NightPass | Follow the NightAttest [Preview testnet run](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117) and the NightPass credential lifecycle. |
-| Silent Gavel | The [compiled simulator](../silent-gavel/README.md) checks the complete opened set, tie order, reserve, forfeiture, the encrypted handoff to the auctioneer and cancellation. The next evidence is a Preview (testnet) proof run of the current version. |
-| NightSage | Define the NightPass access claim and session receipt commitment. Inference stays off-chain. |
-| VeilVote, Freelance Escrow and ROSCA | Write the voting, release and contribution rules as state transitions. Start with duplicate, disputed and missing-participant cases. |
-| Eligibility Widget, Private Payroll and Eclipse | Define the attester, scope, expiration, revocation and requester binding for each credential. Reuse NightPass where the credential model fits. |
-| Privacy Auditor, Privacy Directory and Compact Playground | Define how to report missing evidence. Use review-approved Hermes cards for the runnable Compact examples. |
-| DUST Planner Pro | Reuse the existing local estimator and its documented model. |
-| MoonManifest, NightWard and Moonshroud | Use synthetic settlements, consent records and site requests. Require separate design decisions before bridge integration, real records, or native browser vault and wallet features. |
+| Work | State | What's left |
+| --- | --- | --- |
+| NightPass, VeilVote, Silent Gavel, Freelance Escrow, Eligibility, Private Payroll, ROSCA, NightWard | Compiled contracts with a simulator page. Each ran on Preview (testnet) on 2027-01-01, see `live/last-run-preview.json` in the app's folder. | The `next` line in [projects.mjs](projects.mjs) |
+| dApp Auditor, Privacy Score, Compact Playground, DUST Planner, Moonshroud | Browser tools you can use | The same |
+| NightSage | A demo | The same |
+| Eclipse, MoonManifest | Ideas, with no contract | The same |
 
 The scenarios run deterministic application rules in the browser. The fixtures are visible in the tab. Reloading resets the scenario selection and clears the result. They generate no proofs, store no credentials, handle no actual funds and make no network requests during evaluation. The proposed public outputs and private data are design targets for each project.
 

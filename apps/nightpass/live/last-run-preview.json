@@ -1,0 +1,99 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T14:42:00.457Z",
+  "contracts": [
+    "e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8"
+  ],
+  "source": "570dce5a2aebf581c7b0350da9304cc7058865e3a326c43da2529fbce7de5add",
+  "circuits": {
+    "issue": 2,
+    "revoke": 1,
+    "advanceEpoch": 2,
+    "present": 3
+  },
+  "steps": [
+    {
+      "what": "The issuer opened a passport office",
+      "contract": "e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8",
+      "transaction": "001991ac91531a56f8055993de4360d1e96939edc01eb8e1bb4a20e203f6a07863",
+      "block": 797107
+    },
+    {
+      "what": "Somebody else can't issue a passport",
+      "circuit": "issue",
+      "refused": "Issuer authorization required"
+    },
+    {
+      "what": "The issuer gave Alice a passport for one period",
+      "circuit": "issue",
+      "transaction": "00cc3d734a3d75a7273aa419c9c2c7890409fbda6dac55ae6087838f0dd9f6daa9",
+      "block": 797112
+    },
+    {
+      "what": "The issuer gave Bob a passport for five periods",
+      "circuit": "issue",
+      "transaction": "005b76ff08ee56e7b2053d0301b0f6e9331ddffe17d7c6a618e374cafb5c0a54d7",
+      "block": 797118
+    },
+    {
+      "what": "Alice answered the shop's question",
+      "circuit": "present",
+      "transaction": "009434c445b96ba0bee6b0db9ed0a9139a96223c4930581a5f370b5e972b234c4a",
+      "block": 797123
+    },
+    {
+      "what": "Her answer can't be used again",
+      "circuit": "present",
+      "refused": "already been used"
+    },
+    {
+      "what": "The same passport answered the club",
+      "circuit": "present",
+      "transaction": "000c7b78a6415408b17468fb6e6cc9ad554633c0b2d51c1f0decdea8009613ad5a",
+      "block": 797128
+    },
+    {
+      "what": "She can't claim a later expiry date",
+      "circuit": "present",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "A period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "008c1f2578981ec048252ff2f33eb58e20ea3731ab5eb8f8840fd3af2a7c867f0a",
+      "block": 797132
+    },
+    {
+      "what": "Another period passed",
+      "circuit": "advanceEpoch",
+      "transaction": "005f5fea5bfa90ea52bfefb9290afc9c647fda18079ed6323dc097bf98f9d1bae4",
+      "block": 797137
+    },
+    {
+      "what": "Alice's passport has expired",
+      "circuit": "present",
+      "refused": "Credential has expired"
+    },
+    {
+      "what": "Bob's passport still works",
+      "circuit": "present",
+      "transaction": "00f623cbe1a4f5cbc8c9478f659ffb137a32f1afbde2c4dff8045aae2f449aab16",
+      "block": 797142
+    },
+    {
+      "what": "The issuer took Bob's passport back",
+      "circuit": "revoke",
+      "transaction": "007179a2ca7aa7845697d6e4d6fe38016131e22f30ecb1d587f218762bfdd834c9",
+      "block": 797146
+    },
+    {
+      "what": "Bob can't use it any more",
+      "circuit": "present",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "The public data shows three answers, each tied to the site that asked",
+      "read": true
+    }
+  ]
+}

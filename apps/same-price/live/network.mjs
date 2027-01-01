@@ -21,11 +21,13 @@ export const environment = {
   faucet: undefined,
 };
 
-// WebSockets ignore the proxy settings of the machine unless told.
-if (PREVIEW && process.env.HTTPS_PROXY) {
-  const agent = new HttpsProxyAgent(process.env.HTTPS_PROXY);
+// WebSockets ignore the proxy settings of the machine unless told. Without the
+// indexer's compressed protocol, which unpacks every event on its own in
+// JavaScript, a wallet syncs in minutes instead of hours.
+if (PREVIEW) {
+  const agent = process.env.HTTPS_PROXY && new HttpsProxyAgent(process.env.HTTPS_PROXY);
   globalThis.WebSocket = class extends WebSocket {
-    constructor(url, protocols, options) { super(url, protocols, { ...options, agent }); }
+    constructor(url, protocols, options) { super(url, [protocols].flat().filter((name) => !name?.endsWith("+deflate")), agent ? { ...options, agent } : options); }
   };
 }
 
@@ -43,7 +45,10 @@ function seed() {
 export async function buildWallet() {
   const builder = FluentWalletBuilder.forEnvironment(environment).withSeed(seed());
   // Skips DUST history from before ledger 9, which is empty now.
-  if (PREVIEW) builder.config.skipLedgerV8DustHistory = true;
+  if (PREVIEW) {
+    builder.config.skipLedgerV8DustHistory = true;
+    builder.config.batchUpdates = { size: 1000, timeout: 100, spacing: 0 }; // The default of 10 events at a time is slow.
+  }
   const { wallet, seeds, keystore } = await builder.buildWithoutStarting();
   const provider = await MidnightWalletProvider.withWallet(pino({ level: "warn" }), environment, wallet, seeds, keystore);
   return { provider, address: String(keystore.getBech32Address()) };
@@ -53,7 +58,7 @@ export async function openWallet() {
   const { provider, address } = await buildWallet();
   await provider.start(!PREVIEW);
   if (PREVIEW) {
-    // A new wallet reads the whole public chain first, which takes about an hour.
+    // A new wallet reads the whole public chain first, which takes about 15 minutes.
     console.log(`Syncing ${address} with the Preview testnet.`);
     await new Promise((resolve, reject) => provider.wallet.state().subscribe({ next: ({ isSynced }) => isSynced && resolve(), error: reject }));
     if (await waitForFunds(provider.wallet, environment, false, provider.unshieldedKeystore) === 0n) throw new Error("That wallet holds no test NIGHT. Get some for its address from the Preview faucet.");

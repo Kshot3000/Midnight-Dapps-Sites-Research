@@ -20,12 +20,12 @@
   <main id="main" tabindex="-1">
     <div class="intro" id="hero">
       <div class="frame">
-        <canvas class="scene" aria-hidden="true"></canvas>
+        <canvas class="scene" data-pictures="words sealed sold" aria-hidden="true"></canvas>
         <section class="hero wrap" aria-labelledby="title">
           <div class="hero-copy">
             <h1 id="title">Bid in secret. Win in public.</h1>
             <p>In most auctions the whole room watches your number. Here every bid goes in sealed, and only the winning price is ever published.</p>
-            <p class="go"><a class="button" href="#try">Run a practice auction</a></p>
+            <p class="go"><a class="button" href="#real">Hold a real auction</a> <a class="button ghost" href="#try">Run a practice one</a></p>
           </div>
           <img id="lot-image" width="1200" height="800" alt="A piece of black obsidian, the made-up lot in this auction">
         </section>
@@ -135,11 +135,57 @@
             <div><dt>Opened slots</dt><dd id="opened-count">0</dd></div>
             <div><dt>Forfeited slots</dt><dd id="forfeited-count">0</dd></div>
           </dl>
-          <p class="small">All roles share this tab’s memory. The simulator produces no proofs, moves no funds and connects to no network.</p>
+          <p class="small">All roles share this tab’s memory. The simulator produces no proofs, moves no funds and connects to no network. <a href="#real">Hold a real auction</a> below.</p>
         </aside>
       </div>
     </div>
     </div>
+
+    <section class="saleroom" id="real" aria-labelledby="real-title" tabindex="-1">
+      <div class="wrap">
+        <div id="live-host">
+          <h2 class="try-title" id="real-title">Hold a real auction</h2>
+          <p class="try-note">Name what’s for sale, set a secret lowest price, and send the link to up to eight bidders. Each auction is its own contract on Midnight’s Preview test network, and nobody can change it once it’s open, you included. Bids are play money. <a href="#auction=99474320c00f77b87e325bd65878d99356ff98330e0c02953792b8eba879c628">See one that’s finished</a>.</p>
+          <div id="live-open" hidden>
+            <form id="live-form">
+              <p><label for="live-name">What’s for sale?</label><input id="live-name" type="text" maxlength="60" required autocomplete="off" placeholder="My grandfather’s watch"></p>
+              <p><label for="live-reserve">Your lowest price, kept secret</label><input id="live-reserve" type="number" min="0" max="1000000" step="1" value="100" required></p>
+              <fieldset><legend>How long is bidding open?</legend>
+                <label><input type="radio" name="live-minutes" value="5" checked><span>5 minutes</span></label>
+                <label><input type="radio" name="live-minutes" value="60"><span>1 hour</span></label>
+                <label><input type="radio" name="live-minutes" value="1440"><span>1 day</span></label>
+              </fieldset>
+              <button type="submit" class="button">Open the auction</button>
+              <p class="small">Afterwards bidders get as long again to open their bids, but at least 5 minutes. Then you close the auction. Your browser keeps the key that reads the bids, so come back to this one.</p>
+            </form>
+          </div>
+        </div>
+
+        <div id="live-auction" hidden>
+          <h2 class="try-title" id="live-lot"></h2>
+          <p class="stand"><strong id="live-phase"></strong> <span id="live-clock" role="timer"></span></p>
+          <p class="try-note" id="live-lead"></p>
+          <ol class="envelopes" id="live-seats" aria-label="Bids"></ol>
+          <form id="live-bid" hidden>
+            <p><label for="live-amount">Your bid, sealed before it leaves this page</label><input id="live-amount" type="number" min="1" max="1000000" step="1" required></p>
+            <button type="submit" class="button">Send sealed bid</button>
+          </form>
+          <p class="actions"><button type="button" class="button" id="live-reveal" hidden>Open my bid</button>
+            <button type="button" class="button" id="live-close" hidden>Bring down the gavel</button>
+            <button type="button" class="button" id="live-cancel" hidden>End it without a winner</button>
+            <button type="button" class="button ghost" id="live-share">Copy the link for bidders</button>
+            <a class="button ghost" href="#real">Hold your own</a></p>
+          <p class="small"><span id="live-role"></span> Contract <span id="live-address"></span></p>
+        </div>
+
+        <div id="live-connect">
+          <div id="live-wallets" class="actions"></div>
+          <p id="live-none" class="try-note">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+        </div>
+        <p class="feedback" id="live-status" role="status"></p>
+        <div id="live-mine" hidden><h3>Your auctions</h3><ul id="live-list"></ul></div>
+      </div>
+    </section>
   </main>
   <footer class="footer"><div class="wrap">
     <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>

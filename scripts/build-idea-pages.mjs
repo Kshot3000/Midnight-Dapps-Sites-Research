@@ -2,7 +2,8 @@ import { cp, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { projects } from "../apps/idea-lab/projects.mjs";
-import { addShareCards } from "./share-cards/meta.mjs";
+import { cards } from "./share-cards/cards.mjs";
+import { addShareCards, cardFor } from "./share-cards/meta.mjs";
 
 const packageData = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const credits = packageData.attribution;
@@ -20,12 +21,12 @@ const simulators = {
   veilvote: "veil-vote",
 };
 // What a static page needs for its 3D opening.
-const opening = ["check-3d.js", "opening.js", "scene.js", "fonts"];
+const opening = ["check-3d.js", "opening.js", "scene.js", "scene", "fonts"];
 // Static browser tools, copied from the app's own files to /tools/<app>/.
 const tools = {
   "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src", ...opening],
   "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src", ...opening],
-  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs", ...opening],
+  "compact-playground": ["index.html", "playground.css", "playground-ui.js", "plan-ui.js", "src/browser-data.mjs", "src/costs.mjs", "src/plan.mjs", ...opening],
   moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
 };
 // Tools that need bundling first, copied from the app's dist/ to /tools/<app>/.
@@ -37,22 +38,22 @@ const toolPages = {
   moonshroud: "moonshroud",
 };
 const presentation = {
-  nightpass: ["Credentials", "iris", "A private credential whose answer counts only for the site that asked."],
-  veilvote: ["Governance", "iris", "Sealed ballots, opened by each voter and counted in public."],
-  "silent-gavel": ["Commerce", "ice", "Commit a sealed bid, open it after bidding, and see the finalized result."],
-  "freelance-escrow": ["Commerce", "gold", "Track a milestone from funding to release. This version moves no tokens."],
-  "eligibility-widget": ["Credentials", "mint", "Give a website an eligibility answer with less disclosure."],
-  "private-payroll": ["Credentials", "ice", "Show that pay meets a threshold while keeping exact pay private."],
-  "dapp-privacy-auditor": ["Trust tools", "mint", "See which fields a dApp discloses in a sample session."],
-  "privacy-directory": ["Trust tools", "gold", "Compare privacy claims and the evidence behind them."],
-  "compact-playground": ["Developer tools", "ice", "Explore the patterns behind private Midnight applications."],
-  "dust-planner": ["Developer tools", "mint", "Estimate DUST generation, decay, and fee capacity."],
-  "rotating-savings": ["Commerce", "gold", "Coordinate contributions in a rotating savings circle."],
-  eclipse: ["Credentials", "iris", "Test whether a fictional credit credential meets a policy."],
-  moonmanifest: ["Commerce", "ice", "Model the approvals behind confidential trade settlement."],
-  nightward: ["Trust tools", "mint", "Check that a data request fits the scope of consent."],
-  moonshroud: ["Browser", "iris", "Review what a site is asking for before approving a proof."],
-  nightsage: ["Private AI", "mint", "Credential-gated AI sessions with a choice of where prompts are processed."],
+  nightpass: ["Credentials", "A private credential whose answer counts only for the site that asked."],
+  veilvote: ["Governance", "Sealed ballots, opened by each voter and counted in public."],
+  "silent-gavel": ["Commerce", "Commit a sealed bid, open it after bidding, and see the finalized result."],
+  "freelance-escrow": ["Commerce", "Track a milestone from funding to release. This version moves no tokens."],
+  "eligibility-widget": ["Credentials", "Give a website an eligibility answer with less disclosure."],
+  "private-payroll": ["Credentials", "Show that pay meets a threshold while keeping exact pay private."],
+  "dapp-privacy-auditor": ["Trust tools", "See which fields a dApp discloses in a sample session."],
+  "privacy-directory": ["Trust tools", "Compare privacy claims and the evidence behind them."],
+  "compact-playground": ["Developer tools", "Explore the patterns behind private Midnight applications."],
+  "dust-planner": ["Developer tools", "Estimate DUST generation, decay, and fee capacity."],
+  "rotating-savings": ["Commerce", "Coordinate contributions in a rotating savings circle."],
+  eclipse: ["Credentials", "Test whether a fictional credit credential meets a policy."],
+  moonmanifest: ["Commerce", "Model the approvals behind confidential trade settlement."],
+  nightward: ["Trust tools", "Check that a data request fits the scope of consent."],
+  moonshroud: ["Browser", "Review what a site is asking for before approving a proof."],
+  nightsage: ["Private AI", "Credential-gated AI sessions with a choice of where prompts are processed."],
 };
 
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -63,34 +64,46 @@ const status = ({ slug }) => {
   return slug === "nightsage" ? "Demo" : "Idea";
 };
 
-function shell({ title, description, theme = "ice", base, body, script = false, slug = "" }) {
+// Every idea wears the colours and the drawing of its own share card.
+const look = (slug) => cards[cardFor(`ideas/${slug}/`)];
+const colors = ({ bg, ink }) => `style="--bg:${bg};--ink:${ink}"`;
+// The drawings sit on the right half of a 1200 × 630 card.
+function picture({ art, photo }, base, box) {
+  return photo ? `<img class="art photo" src="${base}../${photo.file.replace("sites/hub/", "").replace("apps/blackbox/ui/", "blackbox/")}" alt="" loading="lazy">`
+    : `<svg class="art" viewBox="${box}" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${art}</svg>`;
+}
+const words = (headline) => escape(headline.replaceAll("|", " "));
+
+function shell({ title, description, base, body, opening, card = cards.ideas, script = false, slug = "" }) {
   return `<!doctype html>
 <!-- Generated by scripts/build-idea-pages.mjs. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171c3f">
+  <meta name="theme-color" content="${card.bg}">
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)} · Midnight Dapps</title>
   <link rel="icon" href="${base}../assets/favicon.png" type="image/png">
-  <link rel="stylesheet" href="${base}assets/ideas.css?v=3">
-  ${script ? `<script type="module" src="${base}assets/ideas.mjs?v=2"></script>` : ""}
+  <link rel="stylesheet" href="${base}assets/ideas.css?v=4">
+  ${script ? `<script type="module" src="${base}assets/ideas.mjs?v=3"></script>` : ""}
 </head>
-<body data-theme="${theme}" data-project="${slug}">
+<body data-project="${slug}">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header wrap">
-    <a class="brand" href="${base}"><span class="brand-mark" aria-hidden="true"></span>Midnight Dapps</a>
-    <nav aria-label="Site">
-      <a href="${base}" ${slug ? "" : 'aria-current="page"'}>All ideas</a>
-      <a href="${base}../">Home</a>
-      <a href="${repo}">GitHub</a>
-    </nav>
-  </header>
-  <main class="wrap" id="main" tabindex="-1">
+  <div class="opening" ${colors(card)}>
+    <header class="site-header wrap">
+      <a class="brand" href="${base}../">Midnight Dapps</a>
+      <nav aria-label="Site">
+        <a href="${base}" ${slug ? "" : 'aria-current="page"'}>All ideas</a>
+        <a href="${repo}">GitHub</a>
+      </nav>
+    </header>
+    ${opening}
+  </div>
+  <main id="main" tabindex="-1">
     ${body}
   </main>
-  <footer class="site-footer wrap">
+  <footer class="site-footer"><div class="wrap">
     <p>${credits.disclaimer} <a href="https://x.com/${credits.x.slice(1)}">${credits.x}</a></p>
     <details><summary>Support this project</summary>
       <dl>
@@ -98,21 +111,25 @@ function shell({ title, description, theme = "ice", base, body, script = false, 
         <div><dt>Midnight (shielded)</dt><dd><code>${credits.midnightShielded}</code></dd></div>
       </dl>
     </details>
-  </footer>
+  </div></footer>
 </body>
 </html>
 `;
 }
 
+// Sixteen moons, one in the colour of each idea.
+const moons = () => `<div class="moons" aria-hidden="true">${projects.map(({ slug }, i) =>
+  `<i style="--lit:${look(slug).bg};--i:${i}"></i>`).join("")}</div>`;
+
 function directory() {
-  const cards = projects.map((project) => {
-    const [category, theme, headline] = presentation[project.slug];
-    return `<li data-theme="${theme}">
-      <a class="idea-card" href="./${project.slug}/">
-        <span class="kind">${escape(category)} <span aria-hidden="true">/</span> ${status(project)}</span>
-        <h2>${escape(project.name)}</h2>
-        <p>${escape(headline)}</p>
-        <span class="card-link" aria-hidden="true">Explore idea →</span>
+  const posters = projects.map((project) => {
+    const card = look(project.slug);
+    return `<li>
+      <a class="idea-card" href="./${project.slug}/" ${colors(card)}>
+        ${picture(card, "./", "600 0 600 630")}
+        <h2>${escape(card.name)}</h2>
+        <p class="headline">${words(card.headline)}</p>
+        <p class="kind">${status(project)}</p>
       </a>
     </li>`;
   }).join("\n");
@@ -121,26 +138,32 @@ function directory() {
     title: "Midnight Ideas",
     description: `Explore all ${projects.length} Midnight Dapps ideas, from private credentials to sealed-bid auctions.`,
     base: "./",
-    body: `<section class="hero directory-hero" aria-labelledby="title">
-      <h1 id="title">Midnight Ideas</h1>
-      <p>Explore ${projects.length} Midnight projects, try their workflows, and see what’s ready to build.</p>
-    </section>
-    <section class="panel featured-demo" data-theme="mint" aria-labelledby="blackbox-demo-title">
+    opening: `<section class="hero directory-hero wrap" aria-labelledby="title">
       <div>
-        <span class="kind">Simulated demo · Preview testnet design</span>
-        <h2 id="blackbox-demo-title">BlackBox</h2>
-        <p>Explore threshold evidence escrow with fictional reports and local encryption.</p>
+        <h1 id="title">Midnight Ideas</h1>
+        <p class="lead">Explore ${projects.length} Midnight projects, try them in your browser, and see what’s left to build.</p>
       </div>
-      <div class="actions"><a class="button" href="../blackbox/">Open BlackBox simulator</a></div>
-    </section>
-    <ul class="ideas-grid" aria-label="All Midnight ideas">
-      ${cards}
-    </ul>`,
+      ${moons()}
+    </section>`,
+    body: `<ul class="ideas-grid" aria-label="All Midnight ideas">
+      ${posters}
+    </ul>
+    <section class="featured-demo" ${colors(cards.blackbox)} aria-labelledby="blackbox-demo-title">
+      ${picture(cards.blackbox, "./", "600 0 600 630")}
+      <div class="wrap">
+        <div>
+          <h2 id="blackbox-demo-title">BlackBox</h2>
+          <p>Explore threshold evidence escrow with fictional reports and local encryption.</p>
+          <p class="kind">Simulated demo · Preview testnet design</p>
+        </div>
+        <a class="button" href="../blackbox/">Open BlackBox simulator</a>
+      </div>
+    </section>`,
   });
 }
 
 function examplePanel(project) {
-  return `<section class="panel" aria-labelledby="runner-title">
+  return `<section aria-labelledby="runner-title">
     <h2 id="runner-title">Try a scenario</h2>
     <p>Runs locally with synthetic data. No wallet, zero-knowledge proof, or transaction is created.</p>
     <form id="scenario-form" class="interactive" hidden>
@@ -158,7 +181,7 @@ function examplePanel(project) {
 }
 
 function auctionPanel() {
-  return `<section class="auction" aria-label="Silent Gavel auction preview">
+  return `<section class="auction wrap" aria-label="Silent Gavel auction preview">
     <figure class="lot">
       <img src="../assets/obsidian-study.webp" width="1200" height="800" alt="An angular piece of polished black obsidian on a stone plinth under blue studio light.">
       <figcaption>
@@ -167,7 +190,7 @@ function auctionPanel() {
         <span>Fictional lot · generated artwork</span>
       </figcaption>
     </figure>
-    <section class="panel bid-panel" aria-labelledby="bid-title">
+    <section class="bid-panel" aria-labelledby="bid-title">
       <div class="auction-status"><span id="phase">Bidding open</span><span><strong id="bid-count">2</strong> sample bids</span></div>
       <h2 id="bid-title">Try the quick bid demo</h2>
       <p>This simplified simulation picks a sample winner when you close bidding. The compiled simulator adds a bid opening window and forfeits unopened bids.</p>
@@ -203,7 +226,7 @@ function auctionPanel() {
 function existingPanel(project, hostedSimulator) {
   const href = project.id === 10 ? "./planner/" : project.link.href;
   const label = project.id === 10 ? "Open DUST Planner" : project.link.label;
-  return `<section class="panel" aria-labelledby="available-title">
+  return `<section aria-labelledby="available-title">
     <h2 id="available-title">What you can try today</h2>
     <p>${escape(project.summary)}</p>
     <div class="actions">
@@ -214,46 +237,60 @@ function existingPanel(project, hostedSimulator) {
   </section>`;
 }
 
-function detail(project, index, includeSimulators) {
-  const [category, theme, headline] = presentation[project.slug];
+// The latest testnet run, from the app's own record.
+async function latestRun(slug) {
+  if (!simulators[slug]) return "";
+  const record = `apps/${simulators[slug]}/live/last-run-preview.json`;
+  const { date } = JSON.parse(await readFile(new URL(`../${record}`, import.meta.url), "utf8"));
+  const day = new Date(date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  return `<p>The contract ran on Midnight’s Preview testnet with real proofs on ${day}. <a href="${repo}/blob/main/${record}">See the run</a></p>`;
+}
+
+async function detail(project, index, includeSimulators) {
+  const [category, headline] = presentation[project.slug];
+  const card = look(project.slug);
   const silentGavel = project.slug === "silent-gavel";
   const hostedSimulator = includeSimulators && Boolean(simulators[project.slug]);
   const tool = toolPages[project.slug];
   const nextProject = projects[(index + 1) % projects.length];
+  const nextCard = look(nextProject.slug);
+  const actions = [
+    project.slug === "nightsage" && '<a class="button" href="../../nightsage/">Explore NightSage</a>',
+    simulators[project.slug] && project.examples && hostedSimulator && '<a class="button" href="./simulator/">Open compiled simulator</a>',
+    simulators[project.slug] && project.examples && `<a class="button quiet" href="${escape(project.simulatorGuide?.href ?? `${repo}/blob/main/apps/${simulators[project.slug]}/README.md`)}">Run the compiled simulator locally</a>`,
+    tool && `<a class="button" href="../../tools/${tool}/">Open the tool</a>`,
+  ].filter(Boolean);
   return shell({
     title: project.name,
     description: headline,
-    theme,
+    card,
     base: "../",
     slug: project.slug,
     script: Boolean(project.examples),
-    body: `<section class="hero" aria-labelledby="title">
-      <a class="back" href="../">← All ideas</a>
-      <p class="kind">${escape(category)} <span aria-hidden="true">/</span> ${status(project)}</p>
+    opening: `${silentGavel ? "" : picture(card, "../", "600 0 600 630")}
+    <section class="hero wrap" aria-labelledby="title">
+      <p class="kind">${escape(category)}, ${status(project).toLowerCase()}</p>
       <h1 id="title">${escape(project.name)}</h1>
-      <p>${escape(headline)}</p>
-      ${project.slug === "nightsage" ? '<div class="actions"><a class="button" href="../../nightsage/">Explore NightSage</a></div>' : ""}
-      ${simulators[project.slug] && project.examples ? `<div class="actions">
-        ${hostedSimulator ? '<a class="button" href="./simulator/">Open compiled simulator</a>' : ""}
-        <a class="button quiet" href="${escape(project.simulatorGuide?.href ?? `${repo}/blob/main/apps/${simulators[project.slug]}/README.md`)}">Run the compiled simulator locally</a>
-      </div>` : ""}
-      ${tool ? `<div class="actions"><a class="button" href="../../tools/${tool}/">Open the tool</a></div>` : ""}
+      <p class="lead">${escape(headline)}</p>
+      ${actions.length ? `<div class="actions">${actions.join("\n        ")}</div>` : ""}
     </section>
-    ${silentGavel ? auctionPanel() : ""}
-    <div class="detail-grid">
-      ${project.examples ? examplePanel(project) : existingPanel(project, hostedSimulator)}
-      <section class="panel notes" aria-labelledby="next-title">
-        <h2 id="next-title">Next milestone</h2>
-        <p>${escape(project.next)}</p>
+    ${silentGavel ? auctionPanel() : ""}`,
+    body: `<div class="wrap details">
+      <div class="detail-grid">
+        ${project.examples ? examplePanel(project) : existingPanel(project, hostedSimulator)}
         ${project.examples ? `<dl class="boundaries">
-          <div><dt>${silentGavel ? "Simulated ledger output" : "Proposed public output"}</dt><dd>${escape(project.publicOutput)}</dd></div>
-          <div><dt>${silentGavel ? "Off-ledger data" : "Proposed private data"}</dt><dd>${escape(project.privatePlan)}</dd></div>
+          <div><dt>${silentGavel ? "Simulated ledger output" : "Meant to be public"}</dt><dd>${escape(project.publicOutput)}</dd></div>
+          <div><dt>${silentGavel ? "Off-ledger data" : "Meant to stay private"}</dt><dd>${escape(project.privatePlan)}</dd></div>
         </dl>` : ""}
-      </section>
+        <section class="notes" aria-labelledby="next-title">
+          <h2 id="next-title">What’s next</h2>
+          <p>${escape(project.next)}</p>
+          ${await latestRun(project.slug)}
+        </section>
+      </div>
     </div>
     <nav class="next-page" aria-label="Explore more">
-      <a href="../">All ideas</a>
-      <a href="../${nextProject.slug}/">Next: ${escape(nextProject.name)} →</a>
+      <a href="../${nextProject.slug}/" ${colors(nextCard)}>${picture(nextCard, "../", "600 0 600 630")}<span>Next</span> ${escape(nextProject.name)}</a>
     </nav>`,
   });
 }
@@ -265,9 +302,10 @@ function notBuilt(app, kind) {
     description: "This preview was built without the bundled simulators and tools.",
     base: "../../",
     slug: app,
-    body: `<section class="hero" aria-labelledby="title" data-not-built>
+    body: "",
+    opening: `<section class="hero wrap" aria-labelledby="title" data-not-built>
       <h1 id="title">This preview has no ${kind}</h1>
-      <p>Build the simulators and tools with <code>bash scripts/build-simulators.sh</code>, then run <code>npm run build:pages -- --with-compiled-simulators</code>.</p>
+      <p class="lead">Build the simulators and tools with <code>bash scripts/build-simulators.sh</code>, then run <code>npm run build:pages -- --with-compiled-simulators</code>.</p>
       <div class="actions"><a class="button" href="${repo}/blob/main/apps/${app}/README.md">Read the setup guide</a></div>
     </section>`,
   });
@@ -305,12 +343,12 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
     ...projects.map(async (project, index) => {
       const route = join(ideas, project.slug);
       await mkdir(route, { recursive: true });
-      await writeFile(join(route, "index.html"), detail(project, index, includeSimulators));
+      await writeFile(join(route, "index.html"), await detail(project, index, includeSimulators));
     }),
     ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", ...opening].map((file) =>
       cp(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file), { recursive: true })),
-    ...["index.html", "nightsage.css"].map((file) =>
-      copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
+    ...["index.html", "nightsage.css", "icon.svg", ...opening].map((file) =>
+      cp(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file), { recursive: true })),
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
     cp(new URL("../apps/blackbox/ui/", import.meta.url), join(root, "blackbox"), { recursive: true }),

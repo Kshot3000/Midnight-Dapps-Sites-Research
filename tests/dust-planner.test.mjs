@@ -63,8 +63,8 @@ test("planner files exist as a static app with no build step", () => {
   ]) {
     assert.ok(existsSync(join(root, path)), path);
   }
-  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=4">/);
-  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=4">/);
+  assert.match(page, /<script defer type="module" src="\.\/planner\.js\?v=5">/);
+  assert.match(page, /<link rel="stylesheet" href="\.\/planner\.css\?v=5">/);
 });
 
 test("the planner footer has both exact donation addresses and the independence line", () => {
@@ -429,7 +429,7 @@ test("invalid input resets estimate outputs to the placeholder", () => {
 
 test("the planner has its own look, ships its 3D opening, and stays keyboard-usable", () => {
   assert.match(css, /\.has-3d \.scene/);
-  assert.match(page, /<script src="\.\/check-3d\.js\?v=4"><\/script>/);
+  assert.match(page, /<script src="\.\/check-3d\.js\?v=5"><\/script>/);
   assert.ok(read("apps/dust-planner/scene.js").slice(0, 160).includes(`(${sceneHash("dust")})`), "Run npm ci && node build-tools.mjs in sites/world");
   assert.match(page, /class="skip-link" href="#main"/);
   assert.match(page, /<main id="main" tabindex="-1">/);

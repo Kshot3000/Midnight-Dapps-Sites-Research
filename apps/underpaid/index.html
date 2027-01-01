@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#143325">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network wss://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Compare pay with your coworkers. Everyone sees the average, and nobody sees your salary.">
   <title>Underpaid · Midnight Dapps</title>
   <link rel="canonical" href="https://midnight.kshot.tech/tools/underpaid/">
@@ -34,7 +34,7 @@
   <main id="main" tabindex="-1">
     <div class="hero" id="hero">
       <div class="stage">
-      <canvas class="scene" aria-hidden="true"></canvas>
+      <canvas class="scene" data-pictures="words sealed average" aria-hidden="true"></canvas>
       <section class="opening" aria-labelledby="title">
         <div class="words">
           <h1 id="title">Are you underpaid?</h1>
@@ -149,7 +149,6 @@
         <li><h3>Check that people are honest</h3><p>Nobody can prove their salary here. Someone who types a wrong number makes the average wrong.</p></li>
         <li><h3>Protect you from everyone at once</h3><p>If every other person in the group shares their pay, they can work yours out. That is true of any average, so bigger groups are safer.</p></li>
         <li><h3>Finish without someone</h3><p>If one person never adds their pay, nobody gets an average. You would start a new group without them.</p></li>
-        <li><h3>Hide your pay from your wallet</h3><p>In a real group your wallet makes the proofs. Some wallets use their own server for that, and it would see your pay. Set yours to make proofs on your own computer if it can.</p></li>
         <li><h3>Hide a small change</h3><p>Don’t repeat a finished group with one person more or fewer. The two averages together would give that person’s pay away.</p></li>
         <li><h3>Hold up as evidence</h3><p>It has had no outside security audit and runs on a test network only.</p></li>
         <li><h3>Tell you your rights</h3><p>In the US, many employees have a legal right to talk about pay with coworkers. The <a href="https://www.nlrb.gov/about-nlrb/rights-we-protect/your-rights/your-rights-to-discuss-wages">National Labor Relations Board explains it</a>. Other countries differ.</p></li>

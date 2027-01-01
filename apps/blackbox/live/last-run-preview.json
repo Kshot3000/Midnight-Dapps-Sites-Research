@@ -1,0 +1,91 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T15:05:06.384Z",
+  "contracts": [
+    "c676c547f76e5fd4c6d5fe4c467a1e0945d12a638f50ff400788071f28378a0a"
+  ],
+  "source": "12813acd276f257b27e329479f48be914443bc992111f4f4f3cf6af591338139",
+  "circuits": {
+    "registerOrg": 1,
+    "submitReport": 4
+  },
+  "steps": [
+    {
+      "what": "The registry opened the contract",
+      "contract": "c676c547f76e5fd4c6d5fe4c467a1e0945d12a638f50ff400788071f28378a0a",
+      "transaction": "00362b194b6db547b99bd4e02acda2aea5728614f8810732238a960b4bbae0031c",
+      "block": 797348
+    },
+    {
+      "what": "Somebody else can't list a company",
+      "circuit": "registerOrg",
+      "refused": "Registry admin authorization required"
+    },
+    {
+      "what": "One person can't be enough to open a case",
+      "circuit": "registerOrg",
+      "refused": "Threshold must be at least 2"
+    },
+    {
+      "what": "The registry listed a company with four insiders, who made their own secrets",
+      "circuit": "registerOrg",
+      "transaction": "009d11c7ca5812b3dffe883ab3e0e04d02a7ef4ccb48c6bfa4644a77aedcf89c1a",
+      "block": 797353
+    },
+    {
+      "what": "A company can't be listed twice",
+      "circuit": "registerOrg",
+      "refused": "already registered"
+    },
+    {
+      "what": "Each insider checked that the public list holds them",
+      "read": true
+    },
+    {
+      "what": "The first insider reported an incident",
+      "circuit": "submitReport",
+      "transaction": "00ea4f136df75430ea3d0190dfd8b8f8b33226c9a4ae38812049c3b887f8e135e3",
+      "block": 797359
+    },
+    {
+      "what": "They can't back up their own report",
+      "circuit": "submitReport",
+      "refused": "already reported this incident"
+    },
+    {
+      "what": "Somebody from outside can't report",
+      "circuit": "submitReport",
+      "refused": "not a verified insider"
+    },
+    {
+      "what": "A second insider backed it up",
+      "circuit": "submitReport",
+      "transaction": "002ca71d9052fab1a88e07dad1cb07d47d358539350050705f66337bd875177b95",
+      "block": 797365
+    },
+    {
+      "what": "Two reports leave it locked",
+      "read": true
+    },
+    {
+      "what": "A third insider backed it up",
+      "circuit": "submitReport",
+      "transaction": "00d32c5737616ccb2299615a992c622b26c95e001a369c7735b5379b4865ebe688",
+      "block": 797370
+    },
+    {
+      "what": "Three reports unlocked it",
+      "read": true
+    },
+    {
+      "what": "The first insider reported something else, and nothing links the two",
+      "circuit": "submitReport",
+      "transaction": "0020a7f9f0dc0c0b19697ec02882445c4879d9be944e1236390c43e987c87d5c18",
+      "block": 797377
+    },
+    {
+      "what": "The public data shows two cases and four reports, and no insider",
+      "read": true
+    }
+  ]
+}

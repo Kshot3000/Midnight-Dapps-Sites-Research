@@ -1,0 +1,94 @@
+/* A stack of posters. On a big screen each one slides over the last. */
+@font-face { font-family: "Zalando Sans Expanded"; src: url("../assets/fonts/zalando-sans-expanded.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url("../assets/fonts/schibsted-grotesk.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+:root { --night: #050916; --lamp: #ffc65c; --gap: clamp(1.25rem, 4vw, 4rem); --display: "Zalando Sans Expanded", system-ui, sans-serif; background: var(--night); color: #eef0fb; font: 400 1.0625rem/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+main:focus { outline: none; }
+code { font: 400 .9em ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 3; padding: .6rem 1rem; background: var(--lamp); color: #050916; }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; padding: 1.4rem var(--gap); }
+.wordmark { display: inline-flex; align-items: center; gap: .6rem; font-weight: 650; text-decoration: none; }
+.wordmark span { width: 1.25rem; aspect-ratio: 1; border: 1.5px solid #fff; border-radius: 50%; background: linear-gradient(90deg, #fff 50%, transparent 50%); }
+
+h1, h2 { font-family: var(--display); text-wrap: balance; }
+h1 { max-width: 12ch; font-size: clamp(2.7rem, 8vw, 8.4rem); font-weight: 680; line-height: .92; letter-spacing: -.05em; }
+h2 { font-size: clamp(2rem, 3.9vw, 4.1rem); font-weight: 660; line-height: .98; letter-spacing: -.04em; }
+.intro { padding: clamp(3rem, 12vh, 8rem) var(--gap) clamp(3.5rem, 14vh, 9rem); }
+.intro p { max-width: 36rem; margin-top: 1.75rem; font-size: 1.25rem; line-height: 1.45; }
+
+.poster { position: relative; display: grid; align-items: center; overflow: clip; background: var(--ground); color: var(--ink); }
+.poster picture { position: absolute; inset: 0; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
+.words { position: relative; display: grid; gap: 1.1rem; max-width: min(33rem, 39vw); margin-left: var(--gap); padding-block: 3rem; }
+.words.high { align-self: start; max-width: 42rem; padding-top: clamp(3rem, 9vh, 6rem); }
+.words.high p { max-width: 34rem; }
+.words > p { font-size: 1.125rem; }
+.words .how, .words .run { font-size: 1rem; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .4rem; }
+.go { display: inline-flex; align-items: center; min-height: 3.1rem; padding: .6rem 1.4rem; background: var(--press, var(--lamp)); color: var(--on, #050916); font-weight: 680; text-decoration: none; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.go:hover { transform: translateY(-3px); }
+
+@media (min-width: 60rem) {
+  .poster { min-height: min(100vh, 62rem); min-height: min(100svh, 62rem); }
+}
+@media (min-width: 60rem) and (max-width: 80rem) {
+  .poster img { width: 107%; }
+  .words { max-width: 36vw; }
+}
+@media (min-width: 60rem) and (min-height: 46rem) {
+  .poster { position: sticky; top: 0; }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .poster img { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+      @keyframes rise { from { transform: translateY(14%) scale(1.08); } }
+    }
+  }
+}
+@media (max-width: 59.99rem) {
+  .poster { display: flex; flex-direction: column-reverse; }
+  .poster picture { position: static; width: 100%; }
+  .poster img { position: static; display: block; width: 100%; height: auto; aspect-ratio: 36 / 42; object-position: 50% 100%; }
+  .words, .words.high { max-width: 38rem; margin: 0; padding: 3.5rem var(--gap) 0; align-self: start; }
+}
+
+/* What a visitor can do right now: one line each, as big as a headline. */
+.self { position: relative; display: grid; gap: 3rem clamp(2rem, 6vw, 7rem); padding: clamp(4rem, 12vh, 9rem) var(--gap); background: var(--night); }
+.self > div { display: grid; gap: 1.25rem; align-content: start; max-width: 34rem; }
+.self p, .self ol { font-size: 1.125rem; }
+.self ol { display: grid; gap: .6rem; margin: 0; padding-left: 1.4rem; }
+.self li::marker { color: var(--lamp); font-weight: 680; }
+.self ul { align-self: center; border-bottom: 1px solid #39415f; }
+.self ul a { display: grid; gap: .35rem; padding-block: 1.35rem; border-top: 1px solid #39415f; text-decoration: none; transition: padding-left .25s cubic-bezier(.2, .8, .2, 1), color .25s; }
+.self ul a:hover { padding-left: 1rem; color: var(--lamp); }
+.self b { font-family: var(--display); font-size: clamp(1.5rem, 2.7vw, 2.75rem); font-weight: 640; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+.self span { color: #b4bedb; }
+@media (min-width: 60rem) { .self { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+/* The phone keeps the colours of its own page. */
+.phone { overflow: clip; display: grid; gap: 2rem; align-items: center; padding: 0 var(--gap); background: #d9f25a; color: #1c0a3d; }
+.phone > div { display: grid; gap: 1.25rem; max-width: 42rem; padding-block: clamp(3.5rem, 12vh, 9rem); }
+.phone p { font-size: 1.125rem; }
+.phone .run { font-size: 1rem; }
+.phone .go { background: #5a22c6; color: #fff; }
+.phone img { display: block; justify-self: center; width: min(100%, 34rem); height: auto; }
+@media (min-width: 60rem) { .phone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 59.99rem) { .phone > div { padding-bottom: 0; } }
+
+.plain { position: relative; padding: clamp(4rem, 10vh, 8rem) var(--gap); background: #e6ebf7; color: #0d1330; }
+.plain ul { display: grid; gap: 1.75rem 3rem; margin-block: 2.25rem; }
+.plain li b { display: block; margin-bottom: .3rem; font-size: 1.1875rem; }
+.plain > p { max-width: 42rem; }
+@media (min-width: 60rem) { .plain ul { grid-template-columns: repeat(3, 1fr); } }
+
+footer { position: relative; display: grid; gap: .5rem; padding: 2.5rem var(--gap) 3rem; background: var(--night); color: #b4bedb; }
+footer a { color: #eef0fb; }
+footer summary { width: fit-content; padding-block: .4rem; cursor: pointer; }
+footer dl { display: grid; gap: .75rem; max-width: 60rem; margin: .5rem 0; }
+footer dd { margin: 0; }

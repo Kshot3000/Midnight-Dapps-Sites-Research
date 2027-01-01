@@ -33,11 +33,11 @@
   <main id="main" tabindex="-1">
     <div class="intro" id="hero">
       <div class="frame">
-        <canvas class="scene" aria-hidden="true"></canvas>
+        <canvas class="scene" data-pictures="words locked keys totals" aria-hidden="true"></canvas>
         <section class="hero wrap" aria-labelledby="title">
           <h1 id="title">Your ADA counts. <br>Your vote stays secret.</h1>
           <p class="lead">Cardano’s governance votes are public, so anyone can see how you voted and lean on you for it. VeilVote checks your ADA with your own Cardano wallet, then counts your vote on Midnight without opening it.</p>
-          <p class="go"><a class="primary" href="#try">Cast a practice vote</a></p>
+          <p class="go"><a class="primary" href="#try">Cast a practice vote</a> <a href="#real">Or send a real one</a></p>
         </section>
         <p class="caption locked-words">Every ballot locks before it goes in. Nobody can read it, and it still counts.</p>
         <p class="caption keys-words">Two of three keepers turn their keys.</p>
@@ -86,6 +86,44 @@
       </div>
     </section>
 
+    <section class="wrap" id="real" aria-labelledby="real-title" tabindex="-1">
+      <h2 id="real-title">Now send one to Midnight</h2>
+      <p class="lead" id="real-lead">This ballot is open on Midnight’s Preview test network until <span id="real-until">voting closes</span>. Your browser locks your vote and proves it’s allowed. Your Midnight wallet pays the test fee and sends it.</p>
+      <div class="desk">
+        <div class="ballot">
+          <div class="ballot-head"><p>Test network ballot</p><p id="real-head">Opening…</p></div>
+          <h3 class="question" id="real-question"></h3>
+          <div class="stage" id="real-connect" hidden>
+            <div class="wallets" id="real-wallets"></div>
+            <p id="real-none">You need a Midnight wallet in this browser. Add <a href="https://1am.xyz/">1AM</a> or <a href="https://www.lace.io/">Lace</a> on a computer, switch it to Preview and reload this page. 1AM pays the test fee for you.</p>
+          </div>
+          <form class="stage" id="real-booth" hidden>
+            <fieldset><legend class="visually-hidden">Your vote on the test network</legend>
+              <label><input type="radio" name="real-choice" value="yes"><span class="box" aria-hidden="true"></span>Yes</label>
+              <label><input type="radio" name="real-choice" value="no"><span class="box" aria-hidden="true"></span>No</label>
+              <label><input type="radio" name="real-choice" value="abstain"><span class="box" aria-hidden="true"></span>Abstain</label>
+            </fieldset>
+            <button type="submit" class="primary">Seal it and send it</button>
+          </form>
+          <div class="stage" id="real-done" tabindex="-1" hidden>
+            <p>Your vote is on Midnight, locked, as ballot <code id="real-mine"></code>. It will be counted after voting closes on <span data-real-end></span>.</p>
+            <button type="button" class="plain" id="real-again">Vote with another ticket</button>
+          </div>
+          <div class="stage" id="real-over" hidden>
+            <p id="real-over-note"></p>
+            <div id="real-bars"></div>
+          </div>
+          <p class="status" id="real-status" role="status">Reading the contract…</p>
+        </div>
+        <div class="record">
+          <p class="tally"><strong id="real-ballots">–</strong> <span id="real-signed">locked ballots so far</span></p>
+          <ul id="real-list"></ul>
+          <p class="fine" id="real-more"></p>
+          <p class="fine">You vote with a ticket borrowed from one of our practice wallets, because signing in with your own ADA takes a strong computer. We hold all three keepers’ keys for this test, so we could open a ballot. In a real vote three separate people would hold them.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="wrap" aria-labelledby="how-title">
       <h2 id="how-title">How it stays honest without showing votes</h2>
       <ol class="how">
@@ -97,7 +135,7 @@
 
     <section class="net" aria-labelledby="net-title">
       <div class="wrap">
-        <h2 id="net-title">Counted on Midnight’s test network</h2>
+        <h2 id="net-title">A finished count you can check</h2>
         <p class="lead" id="net-status" role="status">Reading the contract…</p>
         <div id="net-bars"></div>
         <p class="fine" id="net-note" hidden></p>
@@ -124,7 +162,7 @@
         <li><h3>Hide that you took part</h3><p>Everyone can see which addresses signed in and with how much ADA. They can’t see what you chose.</p></li>
         <li><h3>Protect you from two dishonest keepers</h3><p>Two keepers working together could unlock single ballots. The amount on a ballot could then point to its owner.</p></li>
         <li><h3>Stop you selling your vote</h3><p>Someone who hands over their ballot’s secrets can prove how they voted.</p></li>
-        <li><h3>Take real votes from this page</h3><p>The sign-in proof needs a strong computer, so the test network run used a command line tool. A vote on this page is practice.</p></li>
+        <li><h3>Sign you in on the network</h3><p>The sign-in proof needs a strong computer. So on the test network you vote with a borrowed ticket, and your own ADA counts only in the practice vote.</p></li>
         <li><h3>Work with every wallet</h3><p>Script addresses can’t sign in, and hardware wallets haven’t been tried. The app has had no outside security audit.</p></li>
       </ul>
     </section>

@@ -19,20 +19,18 @@
   <link rel="icon" type="image/png" href="./assets/favicon.png">
   <link rel="preload" href="./assets/fonts/zalando-sans-expanded.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/hub.css?v=10">
+  <link rel="stylesheet" href="./assets/hub.css?v=13">
   <script>
     // Use the 3D layout only where a real graphics chip can draw it. Everyone else gets the same page as a list.
     try {
       const forced = location.search.includes("world=on");
-      if (forced || !navigator.connection?.saveData) {
-        const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: !forced });
-        const chip = gl?.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "";
-        if (gl && (forced || !/swiftshader|llvmpipe|software|basic render/i.test(chip))) document.documentElement.classList.add("has-world");
-        gl?.getExtension("WEBGL_lose_context")?.loseContext();
-      }
+      const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: !forced });
+      const chip = gl?.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "";
+      if (gl && (forced || !/swiftshader|llvmpipe|software|basic render/i.test(chip))) document.documentElement.classList.add("has-world");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {}
   </script>
-  <script defer src="./assets/hub.js?v=4"></script>
+  <script defer src="./assets/hub.js?v=5"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -59,6 +57,7 @@
         <p>Midnight lets an app check something about you without seeing the data behind it. Here are fourteen contracts you can try in your browser, plus tools for building your own.</p>
         <div class="actions">
           <a class="button" href="#catalogue">Browse the apps</a>
+          <a class="text-link" href="./showcase/">See the showcase</a>
           <a class="text-link" href="#android-prover">Get the Android prover</a>
         </div>
       </div>
@@ -133,7 +132,7 @@
           </div>
           <label class="sr-only" for="project-search">Search apps and tools</label>
           <input id="project-search" type="search" placeholder="Search" autocomplete="off">
-          <button type="button" class="view-toggle" id="view-toggle" aria-pressed="false" hidden>Show as a list</button>
+          <button type="button" class="view-toggle" id="view-toggle" aria-pressed="false" hidden>See them all at once</button>
         </div>
       </div>
       <p class="sr-only" id="result-count" role="status"></p>
@@ -144,336 +143,477 @@
 
       <div class="group contracts">
         <div class="wrap"><h3>Contracts to try</h3></div>
-        <p class="group-note wrap">All but the first VeilVote have also run on the Preview testnet. The simulators run the contract’s rules in your browser with made-up data. They need no wallet and create no proofs or transactions. Renter’s Pass and Underpaid can also send test transactions through a Preview wallet. None is ready for real use, and known limits are listed.</p>
-        <ul class="apps" role="list">
-          <li class="app" data-project="renters-pass" data-kind="try testnet">
+        <p class="group-note wrap">Play every part yourself with made-up data, no wallet needed. All of them have also run on the Preview testnet, and some let you do it there with your own test wallet. None is ready for real use, so each one lists its limits.</p>
+        <ul class="apps wall" role="list">
+          <li class="app poster" data-project="renters-pass" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/renters-pass.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="renters-pass">Renter’s Pass</h4>
               <p>Prove to a landlord that you earn enough and have no recent evictions, without handing over payslips.</p>
-              <p class="limit"><strong>Limit:</strong> the payslips and screening reports are made up. No real company signs them yet.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>That a household qualifies, and how the rent is split</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Names, pay, employers and birthdays</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/renters-pass/">Open Renter’s Pass</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/renters-pass/live/last-run-preview.json" aria-label="Renter’s Pass testnet run">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/renters-pass" aria-label="Renter’s Pass source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Renter’s Pass"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>That a household qualifies, and how the rent is split</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Names, pay, employers and birthdays</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> the payslips and screening reports are made up. No real company signs them yet.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/renters-pass/live/last-run-preview.json" aria-label="Renter’s Pass testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/renters-pass" aria-label="Renter’s Pass source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/renters-pass/">Open Renter’s Pass</a></div>
           </li>
-          <li class="app" data-project="veil-vote-cardano" data-kind="try testnet">
+          <li class="app poster" data-project="veil-vote-cardano" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/veil-vote-cardano.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="veil-vote-cardano">VeilVote for Cardano</h4>
               <p>A secret ballot that counts ADA. Sign in with a Cardano wallet, and only the totals are ever opened.</p>
-              <p class="limit"><strong>Limit:</strong> votes on the page are practice. The testnet run used a command line tool.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>Who signed in, their ADA, and the totals</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>How anyone voted</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/veil-vote-cardano/">Open VeilVote for Cardano</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/live/last-run-preview.json" aria-label="VeilVote for Cardano testnet run">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote-cardano" aria-label="VeilVote for Cardano source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About VeilVote for Cardano"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>Who signed in, their ADA, and the totals</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>How anyone voted</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> your own ADA counts only in the practice vote. On the testnet you vote with a borrowed ticket.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/live/last-run-preview.json" aria-label="VeilVote for Cardano testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote-cardano" aria-label="VeilVote for Cardano source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/veil-vote-cardano/">Open VeilVote for Cardano</a></div>
           </li>
-          <li class="app" data-project="signed-nobody" data-kind="try testnet">
+          <li class="app poster" data-project="signed-nobody" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/signed-nobody.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="signed-nobody">Signed, Nobody</h4>
               <p>Report something from inside a company. The company’s own email signature proves you work there, and nobody learns who you are.</p>
-              <p class="limit"><strong>Limit:</strong> not for real reports yet. Only made-up companies are listed, and it hasn’t been audited.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>The company, who the report is for, and the sealed letters</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Who wrote it, and everything about their email</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/signed-nobody/">Open Signed, Nobody</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/signed-nobody/live/last-run-preview.json" aria-label="Signed, Nobody testnet run">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/signed-nobody" aria-label="Signed, Nobody source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Signed, Nobody"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>The company, who the report is for, and the sealed letters</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Who wrote it, and everything about their email</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> not for real reports yet. Only made-up companies are listed, and it hasn’t been audited.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/signed-nobody/live/last-run-preview.json" aria-label="Signed, Nobody testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/signed-nobody" aria-label="Signed, Nobody source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/signed-nobody/">Open Signed, Nobody</a></div>
           </li>
-          <li class="app" data-project="underpaid" data-kind="try testnet">
+          <li class="app poster" data-project="underpaid" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/underpaid.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="underpaid">Underpaid</h4>
               <p>Compare pay with your coworkers. Everyone sees the average, and nobody sees your salary.</p>
-              <p class="limit"><strong>Limit:</strong> real groups need a wallet on the Preview testnet, and nobody has to prove their pay is true.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>How many people joined, and their average pay</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>What each person is paid</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/underpaid/">Open Underpaid</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/underpaid/live/last-run-preview.json" aria-label="Underpaid testnet run">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/underpaid" aria-label="Underpaid source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Underpaid"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people joined, and their average pay</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>What each person is paid</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> real groups need a wallet on the Preview testnet, and nobody has to prove their pay is true.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/underpaid/live/last-run-preview.json" aria-label="Underpaid testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/underpaid" aria-label="Underpaid source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/underpaid/">Open Underpaid</a></div>
           </li>
-          <li class="app" data-project="same-price" data-kind="try testnet">
+          <li class="app poster" data-project="same-price" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/same-price.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="same-price">SamePrice</h4>
               <p>Find out if you paid more than other people for the same thing, using signed email receipts.</p>
-              <p class="limit"><strong>Limit:</strong> it works with made-up shops only. Real shops’ emails don’t fit the proof yet.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>How many people paid in each price range</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Who paid it, and their receipts</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/same-price/">Open SamePrice</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/same-price/live/last-run-preview.json" aria-label="SamePrice testnet run">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/same-price" aria-label="SamePrice source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About SamePrice"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people paid in each price range</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Who paid it, and their receipts</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> it works with made-up shops only. Real shops’ emails don’t fit the proof yet.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/same-price/live/last-run-preview.json" aria-label="SamePrice testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/same-price" aria-label="SamePrice source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/same-price/">Open SamePrice</a></div>
           </li>
-          <li class="app" data-project="nightpass" data-kind="try testnet">
+          <li class="app poster" data-project="nightpass" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/nightpass.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="nightpass">NightPass</h4>
               <p>Prove you hold a current credential without showing which one.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>That a current credential answered</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>The credential’s secret and contents</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/nightpass/simulator/" aria-label="Open the NightPass simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md" aria-label="NightPass testnet run, 29 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightpass" aria-label="NightPass source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About NightPass"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>That a current credential answered</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>The credential’s secret and contents</dd></div>
+                </dl>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="NightPass testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightpass" aria-label="NightPass source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/nightpass/simulator/" aria-label="Open the NightPass simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="silent-gavel" data-kind="try testnet">
+          <li class="app poster" data-project="silent-gavel" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/silent-gavel.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="silent-gavel">Silent Gavel</h4>
               <p>Run a sealed-bid auction that settles on the highest bid.</p>
-              <p class="limit"><strong>Limit:</strong> the auctioneer can read every opened bid.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>The winning price and number of bids</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Losing amounts and the reserve</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/silent-gavel/simulator/" aria-label="Open the Silent Gavel simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md" aria-label="Silent Gavel testnet run, 29 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel" aria-label="Silent Gavel source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Silent Gavel"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>The winning price and number of bids</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Losing amounts and the reserve</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> the auctioneer can read every opened bid.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Silent Gavel testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel" aria-label="Silent Gavel source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/silent-gavel/simulator/" aria-label="Open the Silent Gavel simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="veilvote" data-kind="try">
+          <li class="app poster" data-project="veilvote" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/veilvote.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="veilvote">VeilVote</h4>
               <p>Hold a yes or no vote where ballots stay sealed until voting closes.</p>
-              <p class="limit"><strong>Limit:</strong> voters can prove how they voted, so it can’t prevent vote buying. It hasn’t run on testnet yet.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>The voter list and each opened vote</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Which voter cast which ballot</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/veilvote/simulator/" aria-label="Open the VeilVote simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote" aria-label="VeilVote source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About VeilVote"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>The voter list and each opened vote</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Which voter cast which ballot</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> voters can prove how they voted, so it can’t prevent vote buying.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="VeilVote testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote" aria-label="VeilVote source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/veilvote/simulator/" aria-label="Open the VeilVote simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="escrow" data-kind="try testnet">
+          <li class="app poster" data-project="escrow" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/escrow.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="escrow">Freelance Escrow</h4>
-              <p>Take a milestone through funding, delivery, review and dispute. Both sides can agree a private split.</p>
-              <p class="limit"><strong>Limit:</strong> it records each stage but moves no tokens yet.</p>
+              <p>Take a milestone through funding, delivery, review and dispute.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>The stage and the deadlines</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>The agreed amount and the work</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/freelance-escrow/simulator/" aria-label="Open the Freelance Escrow simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/escrow/RUNBOOK-LIVE-PREVIEW.md" aria-label="Freelance Escrow testnet run, 29 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/escrow" aria-label="Freelance Escrow source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Freelance Escrow"><span>About</span></summary>
+              <div class="more-body">
+                <p>Both sides can agree a private split.</p>
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>The stage and the deadlines</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>The agreed amount and the work</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> it records each stage but moves no tokens yet.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/escrow/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Freelance Escrow testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/escrow" aria-label="Freelance Escrow source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/freelance-escrow/simulator/" aria-label="Open the Freelance Escrow simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="blackbox" data-kind="try testnet">
+          <li class="app poster" data-project="blackbox" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/blackbox.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="blackbox">BlackBox</h4>
               <p>Keep a whistleblower report sealed until enough insiders back it up.</p>
-              <p class="limit"><strong>Limit:</strong> it counts separate secrets, which might not be separate people.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>How many reports match</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Who reported, and the evidence</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./blackbox/" aria-label="Open the BlackBox simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md" aria-label="BlackBox testnet run, 29 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox" aria-label="BlackBox source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About BlackBox"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>How many reports match</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Who reported, and the evidence</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> it counts separate secrets, which might not be separate people.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="BlackBox testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox" aria-label="BlackBox source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./blackbox/" aria-label="Open the BlackBox simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="payroll" data-kind="try testnet">
+          <li class="app poster" data-project="payroll" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/payroll.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="payroll">Private Payroll Proof</h4>
-              <p>Prove your pay or time in a job clears a threshold. Your employer vouches for you but never gets the secret behind your credential.</p>
-              <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so an eligible friend could answer for someone. The testnet run used an earlier version.</p>
+              <p>Prove your pay or time in a job clears a threshold.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>That a verifier’s question was answered, and if it was about pay or time</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Exact pay and time in the job</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/private-payroll/simulator/" aria-label="Open the Private Payroll Proof simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md" aria-label="Private Payroll Proof testnet run, 30 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll" aria-label="Private Payroll Proof source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Private Payroll Proof"><span>About</span></summary>
+              <div class="more-body">
+                <p>Your employer vouches for you but never gets the secret behind your credential.</p>
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>That a verifier’s question was answered, and if it was about pay or time</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Exact pay and time in the job</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so an eligible friend could answer for someone.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Private Payroll Proof testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll" aria-label="Private Payroll Proof source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/private-payroll/simulator/" aria-label="Open the Private Payroll Proof simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="eligibility" data-kind="try testnet">
+          <li class="app poster" data-project="eligibility" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/eligibility.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="eligibility">Eligibility Without KYC</h4>
-              <p>Answer a site’s yes or no question on age, licence class or residency. Whoever vouches for you never gets the secret behind your credential.</p>
-              <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one visitor, so an eligible friend could answer for someone. The testnet run used an earlier version.</p>
+              <p>Answer a site’s yes or no question on age, licence class or residency.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>That a site’s question was answered</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>The attested value itself</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/eligibility-widget/simulator/" aria-label="Open the Eligibility Without KYC simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/eligibility/RUNBOOK-LIVE-PREVIEW.md" aria-label="Eligibility Without KYC testnet run, 29 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/eligibility" aria-label="Eligibility Without KYC source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Eligibility Without KYC"><span>About</span></summary>
+              <div class="more-body">
+                <p>Whoever vouches for you never gets the secret behind your credential.</p>
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>That a site’s question was answered</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>The attested value itself</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one visitor, so an eligible friend could answer for someone.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/eligibility/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Eligibility Without KYC testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/eligibility" aria-label="Eligibility Without KYC source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/eligibility-widget/simulator/" aria-label="Open the Eligibility Without KYC simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="nightward" data-kind="try testnet">
+          <li class="app poster" data-project="nightward" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/nightward.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="nightward">NightWard</h4>
-              <p>Check that a data request falls inside the consent someone gave. The person can take that consent back themselves, and the organization that recorded it can’t answer for them.</p>
-              <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so someone else with the same consent could answer. The testnet run used an earlier version.</p>
+              <p>Check that a data request falls inside the consent someone gave.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>That an asker’s request was answered, and a licence’s purpose, group and payment</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>The records and the donor’s identity</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/nightward/simulator/" aria-label="Open the NightWard simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md" aria-label="NightWard testnet run, 29 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward" aria-label="NightWard source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About NightWard"><span>About</span></summary>
+              <div class="more-body">
+                <p>The person can take that consent back themselves, and the organization that recorded it can’t answer for them.</p>
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>That an asker’s request was answered, and a licence’s purpose, group and payment</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>The records and the donor’s identity</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so someone else with the same consent could answer.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="NightWard testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward" aria-label="NightWard source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/nightward/simulator/" aria-label="Open the NightWard simulator">Open simulator</a></div>
           </li>
-          <li class="app" data-project="rosca" data-kind="try testnet">
+          <li class="app poster" data-project="rosca" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/rosca.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="rosca">Savings Circle</h4>
               <p>Run a rotating savings circle from joining to final payout.</p>
-              <p class="limit"><strong>Limit:</strong> entering a draw shows that a member is paid up, and whoever reveals last can still back out. The testnet run used an earlier version that showed who paid. It moves no tokens.</p>
             </div>
-            <dl class="split">
-              <div class="seen"><dt>On the ledger</dt><dd>How many members paid and who received</dd></div>
-              <div class="kept"><dt>Kept off it</dt><dd>Which member made each payment</dd></div>
-            </dl>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/rotating-savings/simulator/" aria-label="Open the Savings Circle simulator">Open simulator</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md" aria-label="Savings Circle testnet run, 30 November 2026">Testnet run</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/rosca" aria-label="Savings Circle source code">Source</a>
-            </div>
+            <details class="app-more">
+              <summary aria-label="About Savings Circle"><span>About</span></summary>
+              <div class="more-body">
+                <dl class="split">
+                  <div class="seen"><dt>On the ledger</dt><dd>How many members paid and who received</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Which member made each payment</dd></div>
+                </dl>
+                <p class="limit"><strong>Limit:</strong> entering a draw shows that a member is paid up, and whoever reveals last can still back out. It moves no tokens.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Savings Circle testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/rosca" aria-label="Savings Circle source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/rotating-savings/simulator/" aria-label="Open the Savings Circle simulator">Open simulator</a></div>
           </li>
-        </ul>
-      </div>
-
-      <div class="group wrap">
-        <h3>Tools</h3>
-        <ul class="tools" role="list">
-          <li class="tool" data-project="dust-planner" data-kind="try">
-            <h4 id="dust-planner">DUST Planner</h4>
-            <p>Paste an address to see whether its NIGHT is making DUST, then work out how much NIGHT covers your daily fees. DUST amounts are modelled, not read from a wallet.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./ideas/dust-planner/planner/">Open planner</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/dust-planner" aria-label="DUST Planner source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="upgrade-check" data-kind="try">
-            <h4 id="upgrade-check">Upgrade Check</h4>
-            <p>See whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. You can also look up who is able to change a contract before you use it, and save it to see later whether it changed. It doesn’t judge whether the code is safe.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/upgrade-check/">Open checker</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/upgrade-check" aria-label="Upgrade Check source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="keyholders" data-kind="try testnet">
-            <h4 id="keyholders">Keyholders</h4>
-            <p>Share control of a contract, so changing it takes several people’s signatures. Practice in your browser first. It changed a contract on the Preview testnet on December 25, 2026. Test networks only, and not audited.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/keyholders/">Open Keyholders</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/keyholders" aria-label="Keyholders source code">Source</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/keyholders/live/last-run-preview.json" aria-label="Keyholders testnet run">Testnet run</a>
-            </div>
-          </li>
-          <li class="tool" data-project="dapp-auditor" data-kind="try">
-            <h4 id="dapp-auditor">What Does This dApp See?</h4>
-            <p>Paste a Compact contract and read what it shares, proves and keeps private, and whether anyone can fake its owner check. It can miss problems, so don’t use it as a security audit.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/dapp-auditor/">Open auditor</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/dapp-auditor" aria-label="What Does This dApp See? source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="compact-playground" data-kind="try">
-            <h4 id="compact-playground">Compact Snippet Library</h4>
-            <p>Browse 54 contract patterns, 51 with code that compiles on toolchain 0.36.1.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/compact-playground/">Open library</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/compact-playground" aria-label="Compact Snippet Library source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="privacy-score" data-kind="try">
-            <h4 id="privacy-score">Privacy Score Directory</h4>
-            <p>See how the apps in this project score on what they collect and reveal. The scores are self-assessed.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/privacy-score/">Open directory</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/privacy-score" aria-label="Privacy Score Directory source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="moonshroud" data-kind="try">
-            <h4 id="moonshroud">Moonshroud</h4>
-            <p>Review what a site is asking your wallet for before you approve it. The review screen still uses sample requests and a simulated wallet. Moonshroud now also has a working browser extension. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/moonshroud/guard">Extension README</a>.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./tools/moonshroud/">Open review screen</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/moonshroud" aria-label="Moonshroud source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="nightsage" data-kind="try">
-            <h4 id="nightsage">NightSage</h4>
-            <p>Chat through your own AI provider account, or try a demo of access passes and session receipts.</p>
-            <div class="app-links">
-              <a class="button button-small" href="./nightsage/">Open NightSage</a>
-              <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightsage" aria-label="NightSage source code">Source</a>
-            </div>
-          </li>
-          <li class="tool" data-project="umbra" data-kind="testnet">
-            <h4 id="umbra">UMBRA</h4>
-            <p>A GPU coprocessor that computes on encrypted data, for results that depend on several people’s secrets. Its tally contract is on the Preview testnet.</p>
-            <div class="app-links">
-              <a class="button button-small" href="https://kshot3000.github.io/UMBRA/">Visit UMBRA</a>
-            </div>
-          </li>
-          <li class="tool" data-project="nocturnals" data-kind="try">
-            <h4 id="nocturnals">Nocturnals</h4>
-            <p>Browser playtest. A dark trading card game with six free starter decks. No wallet or account is required to play.</p>
-            <div class="app-links">
-              <a class="button button-small" href="https://nocturnals.kshot.tech/">Open Nocturnals</a>
-            </div>
-          </li>
-          <li class="tool" data-project="darklaunch" data-kind="try">
-            <h4 id="darklaunch">DarkLaunch</h4>
-            <p>Testnet only. A token launchpad for Midnight, still in development. It is starting on Midnight Preview with no real funds.</p>
-            <div class="app-links">
-              <a class="button button-small" href="https://darklaunch.kshot.tech/">Open DarkLaunch</a>
+          <li class="poster extra showcase-poster">
+            <img class="app-art" src="./assets/world-tall.webp" width="780" height="1688" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4><a href="./showcase/">The showcase</a></h4>
+              <p>Short on time? Start with our strongest apps and the testnet runs behind them.</p>
             </div>
           </li>
         </ul>
       </div>
 
-      <div class="group wrap">
-        <h3>Ideas</h3>
-        <p class="group-note">No contract yet. Each page has a short scenario to step through, and the <a href="./ideas/">ideas directory</a> covers every project.</p>
-        <ul class="ideas" role="list">
-          <li class="idea" data-project="eclipse" data-kind="idea">
-            <h4 id="eclipse"><a href="./ideas/eclipse/">Eclipse</a></h4>
-            <p>Show you meet a lender’s credit policy without handing over your finances.</p>
+      <div class="group">
+        <h3 class="wrap">Tools</h3>
+        <ul class="tools wall" role="list">
+          <li class="tool poster" data-project="dust-planner" data-kind="try">
+            <img class="app-art" src="./assets/worlds/dust-planner.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="dust-planner">DUST Planner</h4>
+              <p>Paste an address to see whether its NIGHT is making DUST, then work out how much NIGHT covers your daily fees.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About DUST Planner"><span>About</span></summary>
+              <div class="more-body">
+                <p>DUST amounts are modelled, not read from a wallet.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/dust-planner" aria-label="DUST Planner source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./ideas/dust-planner/planner/">Open planner</a></div>
           </li>
-          <li class="idea" data-project="moonmanifest" data-kind="idea">
-            <h4 id="moonmanifest"><a href="./ideas/moonmanifest/">MoonManifest</a></h4>
-            <p>Settle a trade between businesses while prices and suppliers stay confidential.</p>
+          <li class="tool poster" data-project="upgrade-check" data-kind="try">
+            <img class="app-art" src="./assets/worlds/upgrade-check.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="upgrade-check">Upgrade Check</h4>
+              <p>See whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About Upgrade Check"><span>About</span></summary>
+              <div class="more-body">
+                <p>You can also look up who is able to change a contract before you use it, and save it to see later whether it changed. It doesn’t judge whether the code is safe.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/upgrade-check" aria-label="Upgrade Check source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/upgrade-check/">Open checker</a></div>
+          </li>
+          <li class="tool poster" data-project="keyholders" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/keyholders.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="keyholders">Keyholders</h4>
+              <p>Share control of a contract, so changing it takes several people’s signatures.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About Keyholders"><span>About</span></summary>
+              <div class="more-body">
+                <p>Practice in your browser first. It changed a contract on the Preview testnet on December 25, 2026. Test networks only, and not audited.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/keyholders" aria-label="Keyholders source code">Source</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/keyholders/live/last-run-preview.json" aria-label="Keyholders testnet run">Testnet run</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/keyholders/">Open Keyholders</a></div>
+          </li>
+          <li class="tool poster" data-project="dapp-auditor" data-kind="try">
+            <img class="app-art" src="./assets/worlds/dapp-auditor.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="dapp-auditor">What Does This dApp See?</h4>
+              <p>Paste a contract and read what it shares, proves and keeps private.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About What Does This dApp See?"><span>About</span></summary>
+              <div class="more-body">
+                <p>It also says if anyone can fake the owner check. It can miss problems, so don’t use it as a security audit.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/dapp-auditor" aria-label="What Does This dApp See? source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/dapp-auditor/">Open auditor</a></div>
+          </li>
+          <li class="tool poster" data-project="compact-playground" data-kind="try">
+            <img class="app-art" src="./assets/worlds/compact-playground.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="compact-playground">Compact Snippet Library</h4>
+              <p>Browse 54 contract patterns, 51 with code to copy, and add up what a circuit costs to prove.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About Compact Snippet Library"><span>About</span></summary>
+              <div class="more-body">
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/compact-playground" aria-label="Compact Snippet Library source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/compact-playground/">Open library</a></div>
+          </li>
+          <li class="tool poster" data-project="privacy-score" data-kind="try">
+            <img class="app-art" src="./assets/worlds/privacy-score.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="privacy-score">Privacy Score Directory</h4>
+              <p>See how the apps in this project score on what they collect and reveal.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About Privacy Score Directory"><span>About</span></summary>
+              <div class="more-body">
+                <p>The scores are self-assessed.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/privacy-score" aria-label="Privacy Score Directory source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/privacy-score/">Open directory</a></div>
+          </li>
+          <li class="tool poster" data-project="moonshroud" data-kind="try">
+            <img class="app-art" src="./assets/worlds/moonshroud.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="moonshroud">Moonshroud</h4>
+              <p>Review what a site is asking your wallet for before you approve it.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About Moonshroud"><span>About</span></summary>
+              <div class="more-body">
+                <p>The review screen still uses sample requests and a simulated wallet. Moonshroud now also has a working browser extension.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/moonshroud" aria-label="Moonshroud source code">Source</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/moonshroud/guard">Extension README</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./tools/moonshroud/">Open review screen</a></div>
+          </li>
+          <li class="tool poster" data-project="nightsage" data-kind="try">
+            <img class="app-art" src="./assets/worlds/nightsage.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="nightsage">NightSage</h4>
+              <p>Chat through your own AI provider account, or try a demo of access passes and session receipts.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About NightSage"><span>About</span></summary>
+              <div class="more-body">
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightsage" aria-label="NightSage source code">Source</a></p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="./nightsage/">Open NightSage</a></div>
+          </li>
+          <li class="tool poster" data-project="umbra" data-kind="testnet">
+            <img class="app-art" src="./assets/worlds/umbra.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="umbra">UMBRA</h4>
+              <p>A GPU coprocessor that computes on encrypted data, for results that depend on several people’s secrets.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About UMBRA"><span>About</span></summary>
+              <div class="more-body">
+                <p>Its tally contract is on the Preview testnet.</p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="https://kshot3000.github.io/UMBRA/">Visit UMBRA</a></div>
+          </li>
+          <li class="poster extra prover-poster">
+            <img class="app-art" src="./assets/worlds/android-prover.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4><a href="./android-prover/">Midnight Prover</a></h4>
+              <p>Make the proofs on your own Android phone.</p>
+            </div>
+          </li>
+          <li class="tool poster" data-project="nocturnals" data-kind="try">
+            <img class="app-art" src="./assets/worlds/nocturnals.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="nocturnals">Nocturnals</h4>
+              <p>Browser playtest of a dark trading card game. No wallet or account is required to play.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About Nocturnals"><span>About</span></summary>
+              <div class="more-body">
+                <p>Six free starter decks are unlocked. Collectible NFTs are optional.</p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="https://nocturnals.kshot.tech/">Open Nocturnals</a></div>
+          </li>
+          <li class="tool poster" data-project="darklaunch" data-kind="try testnet">
+            <img class="app-art" src="./assets/worlds/darklaunch.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="darklaunch">DarkLaunch</h4>
+              <p>Testnet only. A token launchpad for Midnight.</p>
+            </div>
+            <details class="app-more">
+              <summary aria-label="About DarkLaunch"><span>About</span></summary>
+              <div class="more-body">
+                <p>Still in development. It is starting on Midnight Preview with no real funds.</p>
+              </div>
+            </details>
+            <div class="app-links"><a class="button button-small" href="https://darklaunch.kshot.tech/">Open DarkLaunch</a></div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <h3 class="wrap">Ideas</h3>
+        <p class="group-note wrap">No contract yet. Each page has a short scenario to step through, and the <a href="./ideas/">ideas directory</a> covers every project.</p>
+        <ul class="ideas wall" role="list">
+          <li class="idea poster" data-project="eclipse" data-kind="idea">
+            <img class="app-art" src="./assets/worlds/eclipse.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="eclipse"><a href="./ideas/eclipse/">Eclipse</a></h4>
+              <p>Show you meet a lender’s credit policy without handing over your finances.</p>
+            </div>
+          </li>
+          <li class="idea poster" data-project="moonmanifest" data-kind="idea">
+            <img class="app-art" src="./assets/worlds/moonmanifest.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
+            <div class="app-main">
+              <h4 id="moonmanifest"><a href="./ideas/moonmanifest/">MoonManifest</a></h4>
+              <p>Settle a trade between businesses while prices and suppliers stay confidential.</p>
+            </div>
           </li>
         </ul>
       </div>
@@ -517,7 +657,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>Nine contracts were deployed to Midnight’s Preview testnet in November 2026 and used with real proofs. Each name links to its run notes and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 January 2027 the current version of ten contracts ran on Midnight’s Preview testnet with real proofs, in 171 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -525,58 +665,64 @@
           </thead>
           <tbody>
             <tr data-run="nightattest">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightattest/RUNBOOK-LIVE-PREVIEW.md">NightAttest</a></th>
-              <td data-label="Deployed in block">311,698</td>
-              <td data-label="Address"><code>75ff2559ceb1b7f27eb39fd9f5a97b0c5018b78ffdf7fd7e2b5ba2bb9abb479c</code></td>
-              <td data-label="Rejected as designed">No rejection tested in this run</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightattest/RUNBOOK-LIVE-PREVIEW.md#latest-run">NightAttest</a></th>
+              <td data-label="Deployed in block">797,084</td>
+              <td data-label="Address"><code>87d6cdcc3dc8736a65ea1fdc8cb16e8343f031e741e4a5eb1ab6807c2e63c002</code></td>
+              <td data-label="Rejected as designed">A used answer, a stranger and a credential taken back</td>
             </tr>
             <tr data-run="nightpass">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md">NightPass</a></th>
-              <td data-label="Deployed in block">325,090</td>
-              <td data-label="Address"><code>168c0957fe188b537b0c8be849191fea3abfad7b251d2e7de8a59a679a2869e2</code></td>
-              <td data-label="Rejected as designed">An expired credential</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md#latest-run">NightPass</a></th>
+              <td data-label="Deployed in block">797,107</td>
+              <td data-label="Address"><code>e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8</code></td>
+              <td data-label="Rejected as designed">A used answer, a made-up expiry date and an expired passport</td>
             </tr>
             <tr data-run="blackbox">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md">BlackBox</a></th>
-              <td data-label="Deployed in block">327,584</td>
-              <td data-label="Address"><code>b378f089d3ba34948e070c4866654d0d01d5c4502880470775bf83c456b79d3a</code></td>
-              <td data-label="Rejected as designed">A second report by the same insider, and a non-member</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md#latest-run">BlackBox</a></th>
+              <td data-label="Deployed in block">797,348</td>
+              <td data-label="Address"><code>c676c547f76e5fd4c6d5fe4c467a1e0945d12a638f50ff400788071f28378a0a</code></td>
+              <td data-label="Rejected as designed">A second report by the same insider, and an outsider</td>
             </tr>
             <tr data-run="silent-gavel">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md">Silent Gavel</a></th>
-              <td data-label="Deployed in block">328,471</td>
-              <td data-label="Address"><code>3e74fab16273bd90f11515ea752467fce6463ab8678146bf80ecf471897ea4b2</code></td>
-              <td data-label="Rejected as designed">No rejection tested in this run. An earlier version of the contract</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run">Silent Gavel</a></th>
+              <td data-label="Deployed in block">800,044</td>
+              <td data-label="Address"><code>a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3</code> and 1 more</td>
+              <td data-label="Rejected as designed">A changed bid, a late bid and hiding the best bid</td>
             </tr>
             <tr data-run="eligibility">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/eligibility/RUNBOOK-LIVE-PREVIEW.md">Eligibility Without KYC</a></th>
-              <td data-label="Deployed in block">330,865</td>
-              <td data-label="Address"><code>a426ed227129848a9e2d7e136af076281c4fe747d72cd420acfab0ae2d1d4275</code></td>
-              <td data-label="Rejected as designed">A value under the threshold, and an expired credential. An earlier version of the contract</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/eligibility/RUNBOOK-LIVE-PREVIEW.md#latest-run">Eligibility Without KYC</a></th>
+              <td data-label="Deployed in block">799,894</td>
+              <td data-label="Address"><code>0c2c95bf38759f7c6089dd31aaf8d54ec850b8a46ca6d75980338ced804fcda4</code></td>
+              <td data-label="Rejected as designed">An age under the minimum, a made-up age and an expired credential</td>
             </tr>
             <tr data-run="escrow">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/escrow/RUNBOOK-LIVE-PREVIEW.md">Freelance Escrow</a></th>
-              <td data-label="Deployed in block">331,526</td>
-              <td data-label="Address"><code>4a1ae59a426c26e348ed9080471352ff95906d2a3ff35c9d17a11cede3b19c22</code></td>
-              <td data-label="Rejected as designed">A delivery claim before funding. An earlier version of the contract</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/escrow/RUNBOOK-LIVE-PREVIEW.md#latest-run">Freelance Escrow</a></th>
+              <td data-label="Deployed in block">797,381</td>
+              <td data-label="Address"><code>c1dc8805f089cdfaded5b537d55681943b972bb54ba0b99c8366e0bf0a3765a1</code> and 6 more</td>
+              <td data-label="Rejected as designed">A stranger, a changed amount, changed terms and settling too early</td>
             </tr>
             <tr data-run="nightward">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md">NightWard</a></th>
-              <td data-label="Deployed in block">332,343</td>
-              <td data-label="Address"><code>9a4e181493e21156453f9623b09c4b201d2b4944fd4b973aae97dc68c769402a</code></td>
-              <td data-label="Rejected as designed">An out-of-scope request, and expired consent</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run">NightWard</a></th>
+              <td data-label="Deployed in block">797,122</td>
+              <td data-label="Address"><code>1cd4ba40ad6e8c837a1b92ebb59549b3448347a04ade8adeffa560d2b0e010a5</code></td>
+              <td data-label="Rejected as designed">A use the donor didn’t agree to, and consent taken back or expired</td>
             </tr>
             <tr data-run="payroll">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md">Private Payroll Proof</a></th>
-              <td data-label="Deployed in block">333,560</td>
-              <td data-label="Address"><code>9c55e00f093cc15ea09f15d9506a63f95f67e626dd8efb531e7c0bd3e14d95fe</code></td>
-              <td data-label="Rejected as designed">A salary under the asked threshold, and an expired credential</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md#latest-run">Private Payroll Proof</a></th>
+              <td data-label="Deployed in block">797,084</td>
+              <td data-label="Address"><code>ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1</code></td>
+              <td data-label="Rejected as designed">Pay under the minimum, a made-up figure and an expired credential</td>
             </tr>
             <tr data-run="rosca">
-              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md">Savings Circle</a></th>
-              <td data-label="Deployed in block">334,279</td>
-              <td data-label="Address"><code>025080cd705b5a77d3bd8d0982103b6582cbfc120bde99e07d510a2b1d854eca</code></td>
-              <td data-label="Rejected as designed">A second contribution in the same round</td>
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md#latest-run">Savings Circle</a></th>
+              <td data-label="Deployed in block">797,327</td>
+              <td data-label="Address"><code>863e8660cdb359619d2d6cf9350103f8c26740411102ddca52b0cf65b08c5071</code> and 3 more</td>
+              <td data-label="Rejected as designed">Paying twice, entering a draw unpaid and taking somebody else’s pot</td>
+            </tr>
+            <tr data-run="veil-vote">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run">VeilVote</a></th>
+              <td data-label="Deployed in block">797,180</td>
+              <td data-label="Address"><code>87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49</code></td>
+              <td data-label="Rejected as designed">A second vote, a stranger, a late vote and a changed vote</td>
             </tr>
           </tbody>
         </table>

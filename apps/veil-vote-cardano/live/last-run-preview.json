@@ -1,56 +1,56 @@
 {
   "network": "preview",
-  "date": "2026-12-31T21:35:48.060Z",
-  "address": "b5c2ed5d886178fc8a88cce142e8168ed1a89d612e7c6beb921a0daa0770bdd5",
+  "date": "2027-01-01T18:14:41.055Z",
+  "address": "f47925e7bcba8824bd15ba0f6a87d66a20b7207338e551d87b32371f4e4202c3",
   "question": "Practice vote: should Cardano's big spending votes be secret ballots?",
   "realWallets": 26161,
   "practiceVoters": [
     [
-      "stake_test1uzt8t3dp0hfdjpr3h9xqf9ptf5mhznzzcv4t5s0jjlmglggn8a5e3",
+      "stake_test1up0fyp6ktnjxukwqcm5heatjaerk43ug2v5dayahpz64d4c2jvaq9",
       "1250"
     ],
     [
-      "stake_test1uqzszne76f4zve7l02gatks7hhfx4htz76anxkz45x6jmzgk2s8vf",
+      "stake_test1uqm7qj8kfg8pnmk7tukv4aqsgz2kqf9lpdc7fp7cselkvycktw9j3",
       "48000"
     ],
     [
-      "stake_test1uz6mck6u85m3ny6lqe2xkssgzggp4whh7my9g2f8chv6nxg3nqnqc",
+      "stake_test1urupe0q4kxc2u5l3zlz69j5c3qqmred4twhkzgkd60g4ymgdk0jnh",
       "310"
     ],
     [
-      "stake_test1uprxs4utuyqzc2vlqg3j0k84g620zujvxh6jdnexg292chqzr840y",
+      "stake_test1upcskpuezsr2tsmt9jpdh99v32j9pkj80jmfx9yckcllrnsa50qk2",
       "2400000"
     ],
     [
-      "stake_test1up7ay2x4rk0hyla2uep6gsafvvesykrdyk3zey96yyreylc7sr4l6",
+      "stake_test1uzl99eam4kczehg275eummza2fxyck57vy7ehe3sumjkudsvvsqj6",
       "75500"
     ]
   ],
   "steps": [
     {
       "step": "deployed",
-      "seconds": 24,
-      "tx": "93d3e6edef1e903310faed006a3c4fc286d088fe0d215df3c30bd11eea460ec4"
+      "seconds": 25,
+      "tx": "bb34c73f1884ae77b69d598d2d781475a48932eb53b649812f48d388d7710d3f"
     },
     {
       "step": "keeper 1 is ready",
       "seconds": 24,
-      "tx": "e53f652a7ab0710c1411ba48e130e8c8a05369df1fd33b435b78740c8fd4c975"
+      "tx": "6d8f4bd5d3cd60046e134f79b2a5f5f7e6ae0ea4bb058a883d6d45cba468a693"
     },
     {
       "step": "keeper 2 is ready",
       "seconds": 24,
-      "tx": "59af024d41b3d97b2f1c347126a929af3d1ad06561f989591d1d87514a4cd0c6"
+      "tx": "e11fea82ea057b2eef046c67b63974b25cca850bd2e61fdcf12be7cd2ab51b8b"
     },
     {
       "step": "keeper 3 is ready",
       "seconds": 24,
-      "tx": "190c8e412161743fc97c0759d70fa4262e897fb70e20d3351b5d337abd3ddf07"
+      "tx": "869b662efdae21667b412517c034e2e7e8b1e2fd31060bab3283c842cf642ab0"
     },
     {
-      "step": "voter 1: stake_test1uzt8t3d… proved its key",
-      "seconds": 100,
-      "tx": "b43b86233aa024243fc6f7fe24daf75bba6e5fa81a57d26272b75b4d21c4ec62"
+      "step": "voter 1: stake_test1up0fyp6… proved its key",
+      "seconds": 81,
+      "tx": "245902e30cf9bdd64b1fc75f9cf0944c017d41b703c9b1a70683b5c937d744cd"
     },
     {
       "step": "claiming more ADA than the snapshot shows is refused"
@@ -60,111 +60,111 @@
     },
     {
       "step": "voter 1: signed in with 1250 ADA",
-      "seconds": 135,
-      "tx": "679b8d9c4558ed39c7d5077997e38caf31f2274451e23749c2ccf4da7d498636"
+      "seconds": 100,
+      "tx": "96fc13e0ca866860e9c7133d8325de4a3704e168357c65eb5d1c87810657755f"
     },
     {
       "step": "voter 1: voted",
-      "seconds": 30,
-      "tx": "68a69846e3fb0a0ae6532b2e460a79bf0483fb079034b6e066908d904bb0fe61"
+      "seconds": 24,
+      "tx": "81c0fb3d8acc384950d44aa117b16c9e321b602507b8b5ea632eebc720bcd83f"
     },
     {
       "step": "voting twice is refused"
     },
     {
-      "step": "voter 2: stake_test1uqzszne… proved its key",
-      "seconds": 94,
-      "tx": "5cb099732677fa1078230b62dfa4c13ccc8939b6b382b6c9ccc44f495dd8cef8"
+      "step": "voter 2: stake_test1uqm7qj8… proved its key",
+      "seconds": 70,
+      "tx": "6776a8d508f5d645ff5b696f7fcf3ec7af7e49c5956de2d0dc6a99a6f1103e27"
     },
     {
       "step": "voter 2: signed in with 48000 ADA, signing like Lace",
-      "seconds": 129,
-      "tx": "4909c7b2be5a5d3562acec7926480701d776c9ccb2c0978f64c063290736569d"
+      "seconds": 100,
+      "tx": "85838472555530d0787953da7b8c13dae51f47454c0071cf211ce26141bfecdf"
     },
     {
       "step": "voter 2: voted",
-      "seconds": 28,
-      "tx": "10a05ac18204e1b4797af072f0b90e7f59e2a4529a750db136ed9596d3acf7dd"
+      "seconds": 29,
+      "tx": "66123e56ecd2f51eb816488e7a534e1aff80615eb6e610b76967adad450351d9"
     },
     {
-      "step": "voter 3: stake_test1uz6mck6… proved its key",
-      "seconds": 95,
-      "tx": "d2ee658a8ef989ca474aeff96ac7c43bb07062df6e2f9a4b4e4efd9b1d526878"
+      "step": "voter 3: stake_test1urupe0q… proved its key",
+      "seconds": 83,
+      "tx": "2f07a7b348c7a5a2518324bdfa0c04cb9ce40a0d2a3ebecc6e15e50c312fda11"
     },
     {
       "step": "voter 3: signed in with 310 ADA",
-      "seconds": 129,
-      "tx": "2badd7d8c3573bc3788f1cd534934d65184feaf6ad3ed16c08be70aa5930ccbe"
+      "seconds": 118,
+      "tx": "c059eed95cac16a0650ea398ae1dcf081f544371b5800341ce700258ea4bc4ca"
     },
     {
       "step": "voter 3: voted",
       "seconds": 30,
-      "tx": "161ce255d291b902bbc3850fa6382bcd1c588f7e1f20efffb68f2b830a49f7be"
+      "tx": "19ffdeb840cb8d73d9111c866cecef988f99f6abc363939acf1614ab79eb5f80"
     },
     {
-      "step": "voter 4: stake_test1uprxs4u… proved its key",
-      "seconds": 94,
-      "tx": "89318fa64b673379ff8da9e728752b9d8b8e2e7d39a85dc325a3951b550dfa2f"
+      "step": "voter 4: stake_test1upcskpu… proved its key",
+      "seconds": 81,
+      "tx": "055bab87847b76ba47d4f6483730f89ed9fecab79ce9d4598d3371c0df79cde2"
     },
     {
       "step": "voter 4: signed in with 2400000 ADA, signing like Lace",
-      "seconds": 130,
-      "tx": "0ee411946e06876b2233d0b44079f3b864b325d288b17ddb807fc168ad56583c"
+      "seconds": 101,
+      "tx": "d43af85e83b607d5ea8f40e2e360357eb1f10c0401efa58c52eccd2c02566eb1"
     },
     {
       "step": "voter 4: voted",
       "seconds": 29,
-      "tx": "dcc1f50bd0d75dae5187ec8d4c301f390442a6cfb1d3ef1d628e507c6bbcfc02"
+      "tx": "fc4a715e7c1e06acf69ddd32a45c87425804a8da7e5efd3bd5d508534bbd3ffc"
     },
     {
-      "step": "voter 5: stake_test1up7ay2x… proved its key",
-      "seconds": 88,
-      "tx": "d5716c0f6e9acbe431575b2171be5330cf32c108934c1d018a7bb3ebef8a1592"
+      "step": "voter 5: stake_test1uzl99ea… proved its key",
+      "seconds": 77,
+      "tx": "9e04f171273f63ffc723c189914784f6bc3989abfedf331f9ef6119e7f615d2f"
     },
     {
       "step": "voter 5: signed in with 75500 ADA",
-      "seconds": 113,
-      "tx": "b8ecd604e0808ba5fad10c353eb881c8cf4b9dd9e21f0873bcd28d5cd5f52055"
+      "seconds": 100,
+      "tx": "436e84955af2b9ffb4359afebd91b370cbc3b72e75c8bbc37398bc94e89ff524"
     },
     {
       "step": "voter 5: voted",
       "seconds": 29,
-      "tx": "407e11f536a8affc232dc413ed0a34f1196490a11cec1df9388b9fbc3d5e29d3"
-    },
-    {
-      "step": "a sealed ballot was added to the sum",
-      "seconds": 23,
-      "tx": "499d46e0d09394b9716ad43c5744ccb8b0b0809cd6799ed137de2deec9aa40d1"
+      "tx": "365c0a6077929a8bf7505978345754c3e0cfec6a0f96c97f06e393290b983323"
     },
     {
       "step": "a sealed ballot was added to the sum",
       "seconds": 24,
-      "tx": "d0d608f2c0ff9f1fb3cced50d06c9a14984d71a48b9ea4aac90731bef423612f"
+      "tx": "0f391c2f3d9bcf65548c5ab1a6196966f432a8fcf2926db462cb5cc47ba8f38f"
     },
     {
       "step": "a sealed ballot was added to the sum",
       "seconds": 24,
-      "tx": "93d257170a812bc0bff00d66baf314820d198a5e2897382e7913ca22d73233d5"
+      "tx": "813e4d70c38492d961f39c0982312332fc0c24520730a8b10f5ef7dce58154e5"
     },
     {
       "step": "a sealed ballot was added to the sum",
-      "seconds": 25,
-      "tx": "69295a5c982447a1fc94f3c0e9ecfc35d0af0b85c7c995d47253872889b485f6"
+      "seconds": 24,
+      "tx": "ed9bae05472d36b174bbe7de9437ff79f98bd205462dc7ce1af9ed6040823269"
+    },
+    {
+      "step": "a sealed ballot was added to the sum",
+      "seconds": 24,
+      "tx": "c0afae6bff1c36893f7097cedc1b9f693275a42802bfaa3ac029f2f79497005a"
     },
     {
       "step": "a sealed ballot was added to the sum",
       "seconds": 23,
-      "tx": "f9e40c2eadcec45679d880a2b66021841cca482443c04709085739932491e398"
+      "tx": "7db32fdb8788683de3b9cc1c13ed197715f684cf67df34a1ed5700d3ddf3044f"
     },
     {
       "step": "keeper 1 opened the totals",
       "seconds": 24,
-      "tx": "499c8e43558cba6fa7c428b049129e2312bc4dce781bc7c9beca592ae5a69c92"
+      "tx": "2288c322d517039f91303df2963e5306126bfed2552d49037be8b7ee5a295729"
     },
     {
       "step": "keeper 3 opened the totals",
       "seconds": 24,
-      "tx": "410ba4b851343f60a19ac190175a93e8f12bd84527c07ad29be1d624b3314e79"
+      "tx": "f9c9a291b245bbcb630e349363f0d94034e093fd29478ad597d672e87ed1810c"
     },
     {
       "step": "a wrong result is refused"
@@ -172,7 +172,7 @@
     {
       "step": "result published: 2401560 yes, 48000 no, 75500 abstain",
       "seconds": 23,
-      "tx": "231434d8b4353741f4278d8e08f35bf373df2e291e6ab137cc36ad3db5ca2fec"
+      "tx": "5c537fe124889ef17b9e697901735cc4c164afa8f3530826a8b66635ee5ebacc"
     }
   ]
 }

@@ -16,14 +16,24 @@ const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(
 const same = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 const inMinutes = (minutes) => new Date(Date.now() + minutes * 60_000);
 
+// What a call may use on the network. Somebody else's call can land between this
+// one's proof and its turn. Then there is more to write and less to clear away than
+// was worked out here, and a call that goes over its budget is dropped, fee and all.
+const withRoom = (transcript) => transcript && { ...transcript, gas: {
+  readTime: transcript.gas.readTime * 3n / 2n, computeTime: transcript.gas.computeTime * 3n / 2n, bytesWritten: transcript.gas.bytesWritten * 3n, bytesDeleted: 0n,
+} };
+
 // A wallet can take a while longer than this page to see that the last transaction
 // landed. 1AM refuses another one until then, so ask again instead of giving up.
-async function addFee(api, transaction, onStep, { patience = 180_000, pause = 5000 } = {}) {
+async function addFee(api, transaction, onStep, { patience = 180_000, pause = 15_000 } = {}) {
+  // Each try makes the person approve again. 1AM needs about a minute, so the first wait is that long.
+  let wait = 4 * pause;
   for (const until = Date.now() + patience; ;) {
     try { return await api.balanceUnsealedTransaction(transaction, { payFees: true }); } catch (error) {
       if (!isStillBusy(error) || Date.now() > until) throw new WalletFailure("fee", error);
       onStep("waiting");
-      await new Promise((resolve) => setTimeout(resolve, pause));
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      wait = pause;
     }
   }
 }
@@ -83,7 +93,7 @@ export async function call({ api, network, address, circuit, privateState, args,
   const { verifierKey } = await prover.lookupKey(circuit);
   if (!operation?.verifierKey || !same(operation.verifierKey, verifierKey)) throw new Error("This page and the contract on the network don't match. Reload the page.");
 
-  const prototype = new ledger9.ContractCallPrototype(address, circuit, operation, guaranteed, fallible, trace.privateTranscriptOutputs, trace.input, trace.output, ledger9.communicationCommitmentRandomness(), circuit);
+  const prototype = new ledger9.ContractCallPrototype(address, circuit, operation, withRoom(guaranteed), withRoom(fallible), trace.privateTranscriptOutputs, trace.input, trace.output, ledger9.communicationCommitmentRandomness(), circuit);
   const unproven = ledger9.Transaction.fromPartsRandomized(network, undefined, undefined, ledger9.Intent.new(inMinutes(30)).addCall(prototype));
   onStep("proving");
   await send(api, unproven, {

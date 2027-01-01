@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, globSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -105,11 +105,10 @@ const entries = [...hub.matchAll(/<li class="[^"]+" data-project="([^"]+)" data-
 
 test("the hub lists every app, tool and idea with the right status", () => {
   const slugs = (kind) => entries.filter(({ kinds }) => kinds.includes(kind)).map(({ slug }) => slug);
-  const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
-  const contracts = live.toSpliced(2, 0, "veilvote");
+  const contracts = ["nightpass", "silent-gavel", "veilvote", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
   assert.deepEqual(slugs("try"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage", "nocturnals", "darklaunch"]);
-  assert.deepEqual(slugs("testnet"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...live, "keyholders", "umbra"]);
+  assert.deepEqual(slugs("testnet"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "keyholders", "umbra", "darklaunch"]);
   const run = JSON.parse(read("apps/keyholders/live/last-run-preview.json"));
   assert.equal(run.network, "preview");
   assert.equal(run.steps.length, 8);
@@ -138,7 +137,7 @@ test("the hub lists every app, tool and idea with the right status", () => {
     for (const kind of kinds) assert.ok(hub.includes('data-filter="' + kind + '"'), slug + " needs a " + kind + " filter");
     if (!contracts.includes(slug)) continue;
     assert.match(html, /<dt>On the ledger<\/dt><dd>[^<]+<[\s\S]*<dt>Kept off it<\/dt><dd>[^<]+</, slug);
-    if (live.includes(slug)) assert.ok(html.includes("/apps/" + slug + "/RUNBOOK-LIVE-PREVIEW.md"), slug + " needs its testnet run");
+    assert.ok(html.includes("/apps/" + (slug === "veilvote" ? "veil-vote" : slug) + "/RUNBOOK-LIVE-PREVIEW.md#latest-run"), slug + " needs its testnet run");
   }
 });
 
@@ -153,16 +152,16 @@ test("contracts with an open High finding in their QA brief state the limit on t
 
 test("the testnet table matches the recorded Preview runs", () => {
   const rows = [...hub.matchAll(/<tr data-run="([^"]+)">([\s\S]*?)<\/tr>/g)];
-  const recorded = projectFiles(["apps/*/live-run-results-*.json"])
-    .map((path) => [path.split("/")[1], JSON.parse(read(path))])
-    .filter(([, run]) => run.contractAddress);
-  assert.deepEqual(rows.map(([, app]) => app).sort(), recorded.map(([app]) => app).sort());
-  for (const [app, run] of recorded) {
-    const row = rows.find(([, name]) => name === app)[2];
-    assert.equal(run.verified, true, app);
-    assert.ok(row.includes("<code>" + run.contractAddress + "</code>"), app + " contract address");
-    assert.ok(row.includes(">" + Number(run.deployBlockHeight).toLocaleString("en-US") + "</td>"), app + " block");
+  // Each of these has a scenario in scripts/testnet. tests/testnet-runs.test.mjs checks the records.
+  assert.deepEqual(rows.map(([, app]) => app).sort(), readdirSync(join(root, "scripts/testnet/apps")).map((file) => file.replace(".mjs", "")).sort());
+  let sent = 0;
+  for (const [, app, row] of rows) {
+    const { contracts: [address, ...more], steps } = JSON.parse(read("apps/" + app + "/live/last-run-preview.json"));
+    assert.ok(row.includes("<code>" + address + "</code>" + (more.length ? " and " + more.length + " more" : "") + "</td>"), app + " contract address");
+    assert.ok(row.includes(">" + steps[0].block.toLocaleString("en-US") + "</td>"), app + " block");
+    sent += steps.filter(({ transaction }) => transaction).length;
   }
+  assert.ok(hub.includes("with real proofs, in " + sent + " transactions."));
 });
 
 test("the example viewer shows the values recorded in the runs", () => {
@@ -243,19 +242,14 @@ test("local README links resolve and point to the hub and council", () => {
   assert.match(readme, /\]\(council\/board\.md\)/);
 });
 
-test("README pins the verified stack and the hub includes DUST testnet registration", () => {
-  for (const [component, version] of [
-    ["Compact toolchain", "0.36.1"],
-    ["Midnight.js", "5.0.1"],
-    ["Wallet SDK", "2.0.1"],
-    ["Proof server", "midnightntwrk/proof-server:9.0.2"],
-    ["Indexer", "4.4.101"],
-  ]) {
-    assert.ok(
-      readme.includes("| " + component + " | `" + version + "` |"),
-      "Missing " + component + " version " + version,
-    );
+test("README gives the versions the apps really use, and the hub includes DUST testnet registration", () => {
+  for (const [component, newer, earlier] of [["Compact toolchain", "0.37.0", "0.36.1"], ["Compact runtime", "0.22.0", "0.21.0"], ["Midnight.js", "6.0.0", "5.0.1"]]) {
+    assert.ok(readme.includes(`| ${component} | \`${newer}\` | \`${earlier}\` |`), component);
   }
+  const runtime = (path) => JSON.parse(read(path)).dependencies["@midnight-ntwrk/compact-runtime"];
+  for (const app of ["veil-vote-cardano", "signed-nobody", "underpaid", "renters-pass", "same-price"]) assert.equal(runtime(`apps/${app}/package.json`), "0.22.0", app);
+  assert.equal(runtime("scripts/testnet/package.json"), "0.21.0");
+  assert.ok(readme.includes("midnightntwrk/proof-server:9.0.2"));
   assert.match(hub, /Preview or Preprod testnet/);
   assert.match(hub, /Register tNIGHT for DUST generation/);
   assert.match(hub, /self-hosted for Preview and Blockfrost Midnight for Preprod/);

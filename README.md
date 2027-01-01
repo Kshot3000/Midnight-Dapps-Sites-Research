@@ -1,34 +1,34 @@
 # Midnight Dapps, Sites & Research
 
-I’m kshot. I build and publish open-source Midnight dApps, sites, and privacy research. The hub is my build queue and a record of what I can verify on the Preview and Preprod testnets.
+I’m kshot. I build open-source apps for [Midnight](https://midnight.network/), where a contract can check something about you without seeing the data behind it. **[See the showcase](https://midnight.kshot.tech/showcase/)** or [browse everything](https://midnight.kshot.tech/).
 
-## What I’m building
+[![Six private apps, tested on Midnight](sites/hub/assets/share/showcase.png)](https://midnight.kshot.tech/showcase/)
 
-- **Selective disclosure.** Prove one claim, such as meeting an age threshold, while keeping the underlying credential private.
-- **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
-- **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
+## Start with these six
 
-The [hub](sites/hub/) hosts nine contract simulators and a set of browser tools, and lists nine contracts with verified runs on the Preview testnet. Each entry shows what reaches the ledger, what stays off it, and any known limit. The testnet run notes are in each app’s `RUNBOOK-LIVE-PREVIEW.md`.
+Each has a page to try, a test suite, and a run with real proofs on Midnight’s Preview testnet.
 
-[Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
+| App | What it does | The interesting part | Run |
+| --- | --- | --- | --- |
+| [VeilVote for Cardano](apps/veil-vote-cardano/) | A secret ballot that counts ADA | Checks a Cardano wallet’s Ed25519 signature and BLAKE2b key hash in Compact, then adds votes while they’re encrypted | [Record](apps/veil-vote-cardano/live/last-run-preview.json) |
+| [Signed, Nobody](apps/signed-nobody/) | Report from inside a company without saying who you are | Checks the company’s own RSA signature on an email, and publishes nothing about that email | [Record](apps/signed-nobody/live/last-run-preview.json) |
+| [Underpaid](apps/underpaid/) | Coworkers see their average pay, and nobody sees a salary | Locks that cancel out once everyone has added their pay, so no key opens a single one | [Record](apps/underpaid/live/last-run-preview.json) |
+| [Renter’s Pass](apps/renters-pass/) | Show a landlord you qualify, without your payslips or your name | Proofs made in the browser. The released Lace and 1AM wallets have both gone through it | [Record](apps/renters-pass/live/last-run-preview.json) |
+| [SamePrice](apps/same-price/) | Find out if you paid more than other people | Checks the shop’s signature on your email receipt, which nobody sees | [Record](apps/same-price/live/last-run-preview.json) |
+| [Keyholders](apps/keyholders/) | Several people share control of a contract | Collects the signatures that Midnight.js doesn’t gather for you | [Record](apps/keyholders/live/last-run-preview.json) |
 
-The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to the Windows build and its hardware results. [Proof Station setup guide](apps/proof-station/README.md)
+These are test network apps with made-up companies, and nobody independent has audited them. Each app’s README says what it can’t protect you from.
 
-[DUST Planner Pro](apps/dust-planner/) checks whether the NIGHT at an address is registered to make DUST, and estimates DUST generation and decay. It does not connect to a wallet.
+## Tools for Midnight
 
-[Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. It also shows who can change a contract you are about to use, and later whether they did. It reads builds and public contract state. It does not sign or submit anything.
+- [Midnight Prover for Android](sites/hub/index.html#android-prover) makes proofs on a phone, with the official proof server. The hub links to the APK, the setup guide and the verification report.
+- [Proof Station](sites/hub/index.html#proof-station) does the same on Windows. [Setup guide](apps/proof-station/README.md)
+- [Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, who can change a contract you’re about to use, and later whether they did.
+- [Compact Playground](apps/compact-playground/) has 51 contract patterns to copy, and a planner that shows how many rows each piece of a circuit takes, from a hash to an Ed25519 signature.
+- [Field notes](https://midnight.kshot.tech/field-notes/) are what our testnet runs taught us about proofs, deployments, wallets and privacy, with the code behind each one.
+- [DUST Planner Pro](apps/dust-planner/) checks whether the NIGHT at an address is registered to make DUST, and estimates how much.
 
-[Renter's Pass](apps/renters-pass/) lets you show a landlord that you earn enough and have no recent evictions, without showing your pay, your employer or your name. You introduce yourself only after they invite you. Made-up payslips and test networks only.
-
-[VeilVote for Cardano](apps/veil-vote-cardano/) is a secret ballot that counts ADA. The contract checks a Cardano wallet's signature and stake, adds up votes while they are still encrypted, and only the totals are ever opened. Test networks only.
-
-[Signed, Nobody](apps/signed-nobody/) lets somebody report from inside a company without saying who they are. The contract checks the company's own signature on an email they sent, and nothing about that email is published. Made-up companies and test networks only.
-
-[Underpaid](apps/underpaid/) lets coworkers compare pay. Everyone sees the average, nobody sees a salary, and people paid less can prove it without giving their name. Test networks only.
-
-[SamePrice](apps/same-price/) tells you whether you paid more than other people for the same thing. The contract checks the shop's own signature on your email receipt, and nobody sees the receipt. Made-up shops and test networks only.
-
-[Keyholders](apps/keyholders/) lets several people share control of a contract, so a change goes through only when enough of them have signed it. Test networks only.
+The [hub](sites/hub/) also has simulators for nine more contracts. Each entry shows what reaches the ledger, what stays off it, and any known limit.
 
 ## Repository
 
@@ -41,23 +41,20 @@ The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to
 | [ideas/](ideas/) | The [build backlog](ideas/backlog.md) |
 | [council/](council/) | [Claims](council/board.md), specs, and [submission log](council/submissions.md) |
 
-## Verified Midnight stack
+## Midnight versions
 
-Exact pins for **Preview and Preprod testnets**. I checked these on 2026-11-23 against Midnight’s [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) and [ledger 9 upgrade notes](https://docs.midnight.network/relnotes/ledger-9). These pins apply to dApps. The hub is static HTML, CSS, and browser JavaScript.
+Midnight’s [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) lists the same client versions for Mainnet, Preview and Preprod, all on ledger 9 (checked on 2027-01-01). The six apps at the top use them. The ten earlier contracts still use the versions before, and every one of them ran on Preview again on 2027-01-01.
 
-| Component | Version |
-| --- | --- |
-| Compact devtools | `0.5.1` |
-| Compact toolchain | `0.36.1` |
-| Compact language | `0.28.0` |
-| Compact runtime | `0.21.0` |
-| Compact.js | `3.0.2` |
-| Midnight.js | `5.0.1` |
-| Wallet SDK | `2.0.1` |
-| DApp Connector API | `4.1.0` |
-| Proof server | `midnightntwrk/proof-server:9.0.2` |
-| Indexer | `4.4.101` |
-| Network ledger | `9.1.0.1` |
+| Component | Matrix and newer apps | Earlier contracts |
+| --- | --- | --- |
+| Compact toolchain | `0.37.0` | `0.36.1` |
+| Compact language | `0.29.0` | `0.28.0` |
+| Compact runtime | `0.22.0` | `0.21.0` |
+| Midnight.js | `6.0.0` | `5.0.1` |
+| Wallet SDK | `2.0.1` | `2.0.1` |
+| DApp Connector API | `4.1.0` | `4.1.0` |
+| Proof server | `midnightntwrk/proof-server:9.0.2` | the same |
+| Indexer | `4.4.200` | the same |
 
 ### dApp testnet checklist
 
@@ -69,7 +66,7 @@ Exact pins for **Preview and Preprod testnets**. I checked these on 2026-11-23 a
    docker run --rm -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2
    ```
 
-4. The planned indexer setup is self-hosted for Preview and Blockfrost Midnight for Preprod. Blockfrost Preprod requires a project token. I’ll supply that separately if a Preprod build needs it. [Network endpoints](https://docs.midnight.network/relnotes/network)
+4. Read the chain through the public indexer, or run your own. Blockfrost’s indexer for Preprod needs a project token. [Network endpoints](https://docs.midnight.network/relnotes/network)
 
 ## Preview and validate the hub
 

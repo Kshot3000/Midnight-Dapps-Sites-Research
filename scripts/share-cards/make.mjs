@@ -18,7 +18,7 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const name of names) {
   const { name: title, bg, ink, size, headline, line, art = "", photo } = cards[name];
   const picture = photo
-    ? `<img src="${await data(photo.file, "image/webp")}" alt="" style="left:${photo.left}px;width:${photo.width}px;--light:${photo.light ?? 1}"><i style="background:linear-gradient(90deg,${bg} ${photo.left}px,transparent 900px)"></i>`
+    ? `<img src="${await data(photo.file, "image/webp")}" alt="" style="left:${photo.left}px;width:${photo.width}px;--light:${photo.light ?? 1}"><i style="background:linear-gradient(90deg,${bg} ${photo.left}px,transparent ${photo.fade ?? 900}px)"></i>`
     : `<svg viewBox="0 0 1200 630" width="1200" height="630">${art}</svg>`;
   await page.setContent(`<!doctype html><style>
     @font-face { font-family: Schibsted; src: url(${font}); font-weight: 400 900; }

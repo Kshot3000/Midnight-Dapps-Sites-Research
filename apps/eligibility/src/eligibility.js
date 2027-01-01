@@ -1,8 +1,8 @@
 // The scene in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./fair.mjs").then(({ openScene }) => openScene(document.getElementById("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 
@@ -100,4 +100,9 @@ start().catch((error) => {
   const status = byId("boot-status");
   status.textContent = "Could not start the contract simulator. " + error.message;
   status.hidden = false;
+});
+
+import("./open-booth.mjs").then(({ start: openBooth }) => openBooth()).catch((error) => {
+  console.warn(error);
+  byId("real-status").textContent = "This part could not start. Reload the page to try again.";
 });

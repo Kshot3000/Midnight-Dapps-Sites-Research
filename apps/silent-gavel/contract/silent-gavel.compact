@@ -19,7 +19,13 @@ struct SealedAmount {
 struct Handoff {
   point: JubjubPoint,
   maskedAmount: Field,
-  digest: Bytes<32>
+  digest: Field
+}
+
+// The same amount, as the auctioneer reads it.
+struct OpenedBid {
+  amount: Uint<32>,
+  nonce: Field
 }
 
 struct SharedSecret {
@@ -34,6 +40,7 @@ struct Candidate {
   price: Uint<32>
 }
 
+export sealed ledger lot: Opaque<"string">;
 export sealed ledger auctionId: Bytes<32>;
 export sealed ledger commitDeadline: Uint<64>;
 export sealed ledger revealDeadline: Uint<64>;
@@ -57,9 +64,9 @@ export ledger clearingPrice: Uint<32>;
 witness bidOpening(): Opening;
 witness handoffScalar(): JubjubScalar;
 witness reserveOpening(): Opening;
-witness openedBids(): Vector<8, Opening>;
+witness openedBids(): Vector<8, OpenedBid>;
 
-constructor(tag: Bytes<32>, commitsEnd: Uint<64>, revealsEnd: Uint<64>,
+constructor(lotName: Opaque<"string">, tag: Bytes<32>, commitsEnd: Uint<64>, revealsEnd: Uint<64>,
             finalizeEnd: Uint<64>, sellerKey: JubjubPoint,
             fixedDeposit: Uint<32>, reserve: Bytes<32>) {
   const id = disclose(tag);
@@ -75,6 +82,7 @@ constructor(tag: Bytes<32>, commitsEnd: Uint<64>, revealsEnd: Uint<64>,
   assert(deposit > 0, "Deposit must be positive");
   assert(reserveHash != default<Bytes<32>>, "Reserve commitment must be nonzero");
 
+  lot = disclose(lotName);
   auctionId = id;
   commitDeadline = commitEnd;
   revealDeadline = revealEnd;
@@ -102,6 +110,11 @@ export pure circuit handoffKey(secret: JubjubScalar): JubjubPoint {
   return ecMulGenerator(secret);
 }
 
+// The three hashes below are Midnight's short ones. A standard hash in their place
+// makes every opening and the closing proof several times as big. Compact doesn't
+// promise that they stay the same from one network version to the next, which is
+// fine here: an auction's circuits are fixed when it opens, and it is over in days.
+//
 // Hash the coordinates, not the point: compactc 0.36.1 accepts a JubjubPoint
 // inside transientHash but then fails to generate the circuit's keys.
 pure circuit sharedSecret(domain: Bytes<32>, tag: Bytes<32>, shared: JubjubPoint): SharedSecret {
@@ -112,21 +125,19 @@ pure circuit handoffMask(tag: Bytes<32>, shared: JubjubPoint): Field {
   return transientHash<SharedSecret>(sharedSecret(pad(32, "silent-gavel:mask:v1"), tag, shared));
 }
 
-pure circuit handoffNonce(tag: Bytes<32>, shared: JubjubPoint): Bytes<32> {
-  return persistentHash<SharedSecret>(sharedSecret(pad(32, "silent-gavel:nonce:v1"), tag, shared));
+pure circuit handoffNonce(tag: Bytes<32>, shared: JubjubPoint): Field {
+  return transientHash<SharedSecret>(sharedSecret(pad(32, "silent-gavel:nonce:v1"), tag, shared));
 }
 
-pure circuit handoffCommitment(tag: Bytes<32>, amount: Uint<32>, nonce: Bytes<32>): Bytes<32> {
-  return persistentCommit<SealedAmount>(
-    SealedAmount { domain: pad(32, "silent-gavel:handoff:v1"), auction: tag, amount: amount },
-    nonce
-  );
+// The nonce already comes from this auction and this bid, so it ties the digest to both.
+pure circuit handoffCommitment(amount: Uint<32>, nonce: Field): Field {
+  return transientHash<[Bytes<32>, Field, Uint<32>]>([pad(32, "silent-gavel:handoff:v2"), nonce, amount]);
 }
 
 // The auctioneer runs this off-chain with their secret key to read an opened bid.
-export pure circuit readHandoff(tag: Bytes<32>, secret: JubjubScalar, handoff: Handoff): Opening {
+export pure circuit readHandoff(tag: Bytes<32>, secret: JubjubScalar, handoff: Handoff): OpenedBid {
   const shared = ecMul(handoff.point, secret);
-  return Opening {
+  return OpenedBid {
     amount: (handoff.maskedAmount - handoffMask(tag, shared)) as Uint<32>,
     nonce: handoffNonce(tag, shared)
   };
@@ -170,12 +181,12 @@ export circuit revealBid(index: Uint<8>): [] {
   handoffs.insert(slot, disclose(Handoff {
     point: point,
     maskedAmount: (opening.amount as Field) + handoffMask(auctionId, shared),
-    digest: handoffCommitment(auctionId, opening.amount, handoffNonce(auctionId, shared))
+    digest: handoffCommitment(opening.amount, handoffNonce(auctionId, shared))
   }));
   opened.insert(slot);
 }
 
-circuit considerBid(best: Candidate, slot: Uint<8>, opening: Opening, reserve: Uint<32>): Candidate {
+circuit considerBid(best: Candidate, slot: Uint<8>, opening: OpenedBid, reserve: Uint<32>): Candidate {
   if (slot >= bidCount) {
     return best;
   }
@@ -186,7 +197,7 @@ circuit considerBid(best: Candidate, slot: Uint<8>, opening: Opening, reserve: U
   // Read both before comparing amounts, so the ledger reads say nothing about them.
   const accepted = bids.lookup(slot);
   const digest = handoffs.lookup(slot).digest;
-  assert(disclose(handoffCommitment(auctionId, opening.amount, opening.nonce) == digest), "Finalizer must supply every accepted opening");
+  assert(disclose(handoffCommitment(opening.amount, opening.nonce) == digest), "Finalizer must supply every accepted opening");
   if (opening.amount >= reserve && opening.amount > best.price) {
     return Candidate { digest: accepted, price: opening.amount };
   }
@@ -209,7 +220,7 @@ export circuit finalize(): [] {
   // which opened slots to include. Strictly greater keeps the earlier slot on a tie.
   const slots: Vector<8, Uint<8>> = [0, 1, 2, 3, 4, 5, 6, 7];
   const winner = fold(
-    (best: Candidate, slot: Uint<8>, opening: Opening): Candidate => considerBid(best, slot, opening, reserve.amount),
+    (best: Candidate, slot: Uint<8>, opening: OpenedBid): Candidate => considerBid(best, slot, opening, reserve.amount),
     default<Candidate>, slots, openedBids()
   );
 

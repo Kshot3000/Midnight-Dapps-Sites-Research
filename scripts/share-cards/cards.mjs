@@ -27,6 +27,27 @@ export const cards = {
       <g font-size="30" fill="#1a1d47"><text x="34" y="62" font-weight="800">Who won the auction?</text><text x="34" y="128">Winning price</text><text x="406" y="128" text-anchor="end" font-weight="800">92</text><text x="34" y="190">Bids received</text><text x="406" y="190" text-anchor="end" font-weight="800">2</text></g>
       <g font-size="30" fill="#b9c0ec"><text x="34" y="302">Losing bid</text><text x="34" y="386">Reserve</text></g><rect x="246" y="272" width="160" height="42" fill="#ffc24d"/><rect x="246" y="356" width="160" height="42" fill="#ffc24d"/></g>`,
   },
+  showcase: {
+    name: "Midnight Dapps showcase", bg: "#050916", ink: "#eef0fb", size: 88,
+    headline: "Six private|apps, tested|on Midnight.",
+    line: "Testnet runs you can look up.",
+    photo: { file: "scripts/share-cards/showcase.webp", left: 590, width: 630, fade: 591 },
+    alt: "Six private apps, tested on Midnight. Pictures of a ballot box, a masked crowd, an adding machine, stacked cans, an apartment house and a moon with keys in it.",
+  },
+  "android-prover": {
+    name: "Midnight Prover for Android", bg: "#d9f25a", ink: "#1c0a3d", size: 104,
+    headline: "Your phone|can prove it.",
+    line: "A Midnight mainnet proof, made on a phone.",
+    photo: { file: "scripts/share-cards/android-prover.webp", left: 620, width: 580, fade: 621 },
+    alt: "Your phone can prove it. A phone in clear purple plastic shows 1.6 seconds, confirmed in mainnet block 3,754,184.",
+  },
+  "field-notes": {
+    name: "Midnight Dapps field notes", bg: "#e6ebf7", ink: "#0d1330", size: 96,
+    headline: "What|testnet|taught us.",
+    line: "Notes for people building on Midnight.",
+    alt: "What testnet taught us. Eight bars, from a BLAKE2b hash down to transientHash, for how much work each kind of check adds to a proof.",
+    art: `<g fill="#0d1330" font-size="28">${rows([[500, "BLAKE2b hash"], [174, "Ed25519 signature"], [87, "ECDSA signature"], [9, "keccak256"], [5, "Merkle path"], [4, "SHA-256"], [3, "Schnorr signature"], [2, "transientHash"]], ([w, name], i) => `<rect x="700" y="${84 + i * 60}" width="${w}" height="36"${i ? "" : ' fill="#ff6b2c"'}/><text x="${i ? 714 + w : 714}" y="${112 + i * 60}">${name}</text>`)}</g>`,
+  },
   ideas: {
     name: "Midnight Ideas", bg: "#f2efe6", ink: "#1a1d47", size: 92,
     headline: "What should we build on Midnight?",

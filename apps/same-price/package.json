@@ -10,6 +10,7 @@
   "scripts": {
     "compile": "compactc contract/same-price.compact managed/same-price",
     "compile:quick": "compactc --skip-zk contract/same-price.compact managed/same-price",
+    "keys": "node scripts/make-answer-keys.mjs",
     "receipts": "node scripts/make-receipts.mjs",
     "share-card": "node scripts/make-share-card.mjs",
     "dev": "vite",
@@ -21,6 +22,8 @@
     "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource-variable/spline-sans-mono": "^6.0.1",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/zkir-v3": "3.2.1",
     "three": "0.188.0"
   },
   "devDependencies": {

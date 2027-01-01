@@ -16,8 +16,9 @@ labelling as the NightAttest simulator slices. The live Preview
 (testnet) run for the underlying protocol is NightAttest's (PR #117,
 verified 2026-11-28). NightPass completed its own
 [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md) on 2026-11-29 with an
-earlier contract; the current one, which ties each answer to one site,
-has not been deployed.
+earlier contract, and [another](RUNBOOK-LIVE-PREVIEW.md#latest-run) on
+2027-01-01 with the contract as it is now, which ties each answer to one
+site: `e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8`.
 
 ## Three-role simulator UI (CLAUDE-NP-2)
 

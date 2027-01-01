@@ -137,7 +137,7 @@ test("compiled finalization rejects omitted, swapped, or modified admitted openi
   await sim.reveal(2n, high);
   sim.advanceTo(revealEnd);
   const [, first, second] = readOpenings(sim.ledger(), secret);
-  const invalid = [[, first], [, second, first], [, first, { ...second, amount: 50n }], [, low, high]];
+  const invalid = [[, first], [, second, first], [, first, { ...second, amount: 50n }], [, { ...first, nonce: 1n }, second]];
   for (const openings of invalid) {
     await assert.rejects(sim.finalize(reserve, openings), /every accepted opening/);
     assert.equal(sim.ledger().finalized, false);

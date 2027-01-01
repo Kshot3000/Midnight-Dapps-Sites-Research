@@ -2,10 +2,10 @@ import { BID_CAPACITY, handoffKey, openSimulator, randomScalar, readOpenings, re
 import lotImage from "../../../sites/hub/ideas/assets/obsidian-study.webp?url";
 
 // The auction room in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./stage.mjs").then(({ openStage }) => openStage(document.getElementById("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 
@@ -316,3 +316,8 @@ get("reset").addEventListener("click", () => {
 render();
 get("lot-image").src = lotImage;
 get("workspace").hidden = false;
+
+import("./live-auction.mjs").then(({ start }) => start()).catch((error) => {
+  console.warn(error);
+  get("live-status").textContent = "Real auctions could not start. Reload the page to try again.";
+});

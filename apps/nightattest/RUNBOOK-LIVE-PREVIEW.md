@@ -8,13 +8,36 @@ by reading the finalized contract state back through the Midnight-hosted
 Preview indexer. **The run verified.** Everything below is Preview
 testnet — no mainnet funds, no personal wallet.
 
-> **The recorded results below are for the earlier contract.** On 2026-12-26
+> **The November results below are for the earlier contract.** On 2026-12-26
 > the contract changed so that each answer is bound to the site that asked.
-> That contract needs a new deployment. The runner and the steps below match
-> the new contract, but **have not been run**.
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 Runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
 [`live-run-results-2026-11-28.json`](live-run-results-2026-11-28.json).
+
+<!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 5 transactions, every circuit called at least once, and 5 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `87d6cdcc3dc8736a65ea1fdc8cb16e8343f031e741e4a5eb1ab6807c2e63c002`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The issuer opened a workshop | New contract | `00dd1cce434a4014ace20076522d50b5b5037af0fc05e40f5931057cd78b54e873`, block 797,084 |
+| Somebody else can't issue a credential | `issue` | Refused: "Issuer authorization required" |
+| The issuer gave Alice a credential | `issue` | `0083242793f469fb9fc89e1994a08ad4f03591abc65a868e091835c7f03e192b90`, block 797,089 |
+| The issuer gave Bob a credential | `issue` | `00aeadd312e840f3de0fbcad7ee8d072172be48db4f4111bfc183887db63c1f99f`, block 797,093 |
+| The same credential can't be issued twice | `issue` | Refused: "already been issued" |
+| Alice answered the cafe's question | `present` | `00f1d92c0390bba63c6a326721b0204527d3f5bfd3e2952d0e593f0dd69d32e0c7`, block 797,098 |
+| Her answer can't be used again | `present` | Refused: "already been used" |
+| Somebody without a credential can't answer | `present` | Refused: "not in the current active tree" |
+| The issuer took Bob's credential back | `revoke` | `0017cf1690f01a1fe04d4fdcc8ecabe60052127bc94f4e807835822266ea97db5d`, block 797,103 |
+| Bob can't answer any more | `present` | Refused: "not in the current active tree" |
+| The public data counts Alice's answer for the cafe and not for the library |  | Read from the public indexer |
+<!-- /latest-run -->
 
 ## Stack (pinned, as run)
 

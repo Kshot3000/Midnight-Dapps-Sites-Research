@@ -3,82 +3,100 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b100e">
-  <meta name="description" content="Explore NightSage, a private AI session concept with Midnight-based access and session receipts.">
-  <title>NightSage · Private AI Sessions</title>
-  <link rel="stylesheet" href="./nightsage.css?v=1">
+  <meta name="theme-color" content="#a8c798">
+  <meta name="description" content="Chat with AI through your own provider account, straight from your browser. Plus a demo of planned private access and receipts on Midnight.">
+  <title>NightSage · A direct line to your AI</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./nightsage.css?v=2">
+  <script src="./check-3d.js"></script>
+  <script type="module" src="./opening.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="mast wrap">
-    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>NightSage</a>
-    <nav aria-label="Main navigation">
-      <a href="#how">How it works</a>
-      <a href="#privacy">Privacy</a>
-      <a href="#faq">FAQ</a>
-      <a href="./studio/">Session demo</a>
-    </nav>
-    <a class="button outline" href="./cloud/">Cloud Studio <span aria-hidden="true">→</span></a>
+  <header class="mast">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="./icon.svg" alt="" width="36" height="36">NightSage</a>
+      <nav aria-label="Main navigation">
+        <a href="#privacy">Privacy</a>
+        <a href="#how">Plans</a>
+        <a href="./cloud/">Cloud Studio</a>
+      </nav>
+    </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Midnight app concept</p>
-        <h1 id="hero-title">A private space<br>to <em>think.</em></h1>
-        <p class="lede">Chat with your own OpenRouter or hosted vLLM account. Explore the proposed Midnight access and receipts in the separate session demo.</p>
-        <div class="actions">
-          <a class="button" href="./cloud/">Open Cloud Studio <span aria-hidden="true">→</span></a>
-          <a href="./studio/">Try the session demo</a>
-        </div>
-        <p class="small">NightSage is free. Your cloud provider may charge your account for inference.</p>
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" data-pictures="words line reader forget" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="hero-title">
+          <div>
+            <h1 id="hero-title">A direct line to your AI</h1>
+            <p class="lede">Chat through your own OpenRouter or vLLM account. Your words go from your browser to your provider, with no NightSage server in between.</p>
+            <div class="actions">
+              <a class="button" href="./cloud/">Open Cloud Studio</a>
+              <a class="plain" href="./studio/">Try the session demo</a>
+            </div>
+          </div>
+          <svg class="still" viewBox="0 0 400 260" aria-hidden="true"><path d="M150 92Q215 150 272 168" fill="none" stroke="#fffdf4" stroke-width="7"/><path d="M36 20 156 62 138 126 4 142z" fill="#ef4b2c"/><ellipse cx="20" cy="81" rx="21" ry="63" transform="rotate(14 20 81)" fill="#fff6e0"/><path d="M276 138 392 120 400 240 268 200z" fill="#2b4de0"/><ellipse cx="391" cy="180" rx="19" ry="61" transform="rotate(-4 391 180)" fill="#fff6e0"/><g fill="#fffdf4"><rect x="176" y="104" width="30" height="30" rx="7" transform="rotate(32 191 119)"/><rect x="212" y="126" width="30" height="30" rx="7" transform="rotate(25 227 141)"/></g><g fill="#14261a" font-family="'Bagel Fat One', sans-serif" font-size="22" text-anchor="middle"><text x="191" y="127" transform="rotate(32 191 119)">H</text><text x="227" y="149" transform="rotate(25 227 141)">I</text></g></svg>
+        </section>
+        <p class="caption line-words">Your question goes straight to the AI account you choose.</p>
+        <p class="caption reader-words">That provider can read it, so pick one you trust.</p>
+        <p class="caption forget-words">Close the tab, and this page forgets your key and your chat.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-      <div class="hero-art" aria-hidden="true"><div class="aperture"></div></div>
-      <aside class="session-preview" aria-labelledby="preview-title">
-        <div class="preview-header"><span class="eyebrow">Session preview</span><span class="phase">Illustration</span></div>
-        <div class="preview-main">
-          <h2 id="preview-title">Start a session</h2>
-          <dl>
-            <div><dt>Access</dt><dd>NightPass credential</dd></div>
-            <div><dt>Processing</dt><dd>On your device</dd></div>
-            <div><dt>Receipt</dt><dd>Session terms only</dd></div>
-          </dl>
-          <a class="button outline" href="./studio/">Open simulated studio <span aria-hidden="true">→</span></a>
-        </div>
-      </aside>
+    </div>
+
+    <section class="section wrap" aria-labelledby="start-title">
+      <h2 id="start-title">Pick up a cup</h2>
+      <div class="ways">
+        <article class="real">
+          <h3>Cloud Studio</h3>
+          <p>Real chats with the model you choose. Bring an OpenRouter key, or the address of your own vLLM server.</p>
+          <p>NightSage is free. Your provider may charge your account.</p>
+          <a class="button" href="./cloud/">Start a real chat</a>
+        </article>
+        <article class="demo">
+          <h3>Session demo</h3>
+          <p>A walk through the planned Midnight version: show a pass, set your terms, chat and keep a receipt.</p>
+          <p>Everything in it is simulated, and the replies are canned.</p>
+          <a class="button" href="./studio/">Walk through it</a>
+        </article>
+      </div>
     </section>
-    <section id="how" class="section wrap" aria-labelledby="how-title">
-      <h2 id="how-title">From access to receipt.</h2>
-      <ol class="flow">
-        <li><span class="step">01</span><h3>Present NightPass</h3><p>Answer a fresh access challenge with a credential proof. The access service sees eligibility and session metadata.</p></li>
-        <li><span class="step">02</span><h3>Redeem a pass</h3><p>The planned shielded payment flow reduces what the ledger exposes. Timing and service metadata can still create links.</p></li>
-        <li><span class="step">03</span><h3>Choose where AI runs</h3><p>Send prompts to a configured backend or keep inference on your device, depending on the privacy mode.</p></li>
-        <li><span class="step">04</span><h3>Keep a receipt</h3><p>The planned receipt anchors a commitment to declared terms such as model, mode, and time. Conversation content stays out of the commitment.</p></li>
-      </ol>
-    </section>
+
     <section id="privacy" class="section wrap" aria-labelledby="privacy-title">
-      <h2 id="privacy-title">Know who can read your prompt.</h2>
-      <p class="section-lede">Four proposed modes. Each has a different processing and trust boundary.</p>
-      <div class="modes">
-        <article class="card"><h3>Anonymized</h3><p>A relay strips configured request metadata before forwarding to a provider. The provider receives prompt text and handles it under its own policy.</p></article>
-        <article class="card"><h3>Private</h3><p>A hosted backend needs plaintext to respond. Zero retention is a planned backend policy that needs independent verification.</p></article>
-        <article class="card local"><h3>Local</h3><p>Inference runs on your hardware. The model receives prompts on-device. Access and receipt traffic remain separate when enabled.</p></article>
-        <article class="card"><h3>Sealed</h3><p>Encrypt to an approved inference endpoint. That endpoint decrypts for computation. Endpoint isolation and attestation still need implementation and review.</p></article>
+      <h2 id="privacy-title">Know who can read your prompt</h2>
+      <p class="section-lede">Today, Cloud Studio sends your chat to your provider, which reads it and keeps it under its own rules. These four modes are proposals for what comes next.</p>
+      <dl class="modes">
+        <div><dt>Local</dt><dd>The model runs on your own hardware, so your prompts stay on your device. Access and receipt traffic is separate.</dd></div>
+        <div><dt>Anonymized</dt><dd>A relay strips configured request details before passing your prompt on. The provider still reads the text and handles it under its own policy.</dd></div>
+        <div><dt>Private</dt><dd>A hosted backend needs to read your prompt to answer it. Keeping nothing afterwards is a planned policy that needs independent checking.</dd></div>
+        <div><dt>Sealed</dt><dd>Your prompt is encrypted to one approved endpoint, which decrypts it to answer. Isolating and attesting that endpoint still has to be built and reviewed.</dd></div>
+      </dl>
+    </section>
+
+    <section id="how" class="section plan" aria-labelledby="how-title">
+      <div class="wrap">
+        <h2 id="how-title">What Midnight would add</h2>
+        <p class="section-lede">This part is a concept. You can see it in the session demo, and nothing in it touches a blockchain yet.</p>
+        <ol class="flow">
+          <li><h3>Show a NightPass</h3><p>Prove that you may come in by answering a fresh challenge. The access service learns that you qualify, and some session details.</p></li>
+          <li><h3>Use a session pass</h3><p>A shielded payment would show less on the ledger. Timing and service details can still create links.</p></li>
+          <li><h3>Choose where the AI runs</h3><p>Your own device or a backend you configure, depending on the privacy mode.</p></li>
+          <li><h3>Keep a receipt</h3><p>A commitment on Midnight to the terms you agreed, such as model, mode and time. Your conversation stays out of it.</p></li>
+        </ol>
+        <div class="pricing">
+          <p><strong>Pass ideas:</strong> one pass for a single timed session, or a bundle for repeat use. Prices and availability are undecided.</p>
+        </div>
       </div>
     </section>
-    <section id="pricing" class="section wrap" aria-labelledby="pricing-title">
-      <div class="pricing-head"><h2 id="pricing-title">Concept pricing</h2><p>Pass options for product design. Prices and availability are undecided.</p></div>
-      <div class="pricing">
-        <article><h3>Single session pass</h3><p>One access grant for a time-limited session.</p></article>
-        <article><h3>Session bundle</h3><p>A group of access passes for repeat use.</p></article>
-      </div>
-    </section>
+
     <section id="faq" class="section wrap" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions</h2>
       <div class="questions">
         <details><summary>Does the AI run on Midnight?</summary><p>Inference runs off-chain, either on your device or at a backend. Midnight is the planned layer for access proofs, shielded payments, and session-term commitments.</p></details>
-        <details><summary>Do I need a NightSage account?</summary><p>Cloud Studio uses your own provider key. The proposed Midnight access flow uses NightPass credentials and is available as a simulation.</p></details>
-        <details><summary>What does a session receipt tell me?</summary><p>A receipt can let you check that supplied terms match an anchored commitment. It cannot establish that a backend followed those terms or prove that inference happened by itself.</p></details>
-        <details><summary>What can I try today?</summary><p><a href="./cloud/">Cloud Studio</a> sends real chats to the provider you configure. The <a href="./studio/">simulated studio</a> walks through an example NightPass, canned chat and local receipt.</p></details>
+        <details><summary>Do I need a NightSage account?</summary><p>No. Cloud Studio uses your own provider key. The proposed Midnight access flow uses NightPass credentials and is available as a simulation.</p></details>
+        <details><summary>What happens to my provider key?</summary><p>This tab holds it in memory and sends it only to your provider with each message. Disconnecting or leaving the page discards it. Your provider keeps whatever its own policy says.</p></details>
+        <details><summary>What would a session receipt tell me?</summary><p>It could let you check that the terms you were shown match an anchored commitment. It cannot establish that a backend followed those terms, or prove by itself that inference happened.</p></details>
       </div>
     </section>
   </main>

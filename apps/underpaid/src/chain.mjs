@@ -4,16 +4,19 @@ import { ledger } from "../managed/underpaid/contract/index.js";
 import { fromHex } from "./hex.mjs";
 
 export const INDEXER = "https://indexer.preview.midnight.network/api/v4/graphql";
-export const INDEXER_WS = "wss://indexer.preview.midnight.network/api/v4/graphql/ws";
 
-export async function readContract(address, fetch = globalThis.fetch) {
+/** The contract as it is on chain now, with what a new transaction needs to know about the latest block. */
+export async function readChain(address, fetch = globalThis.fetch) {
   const response = await fetch(INDEXER, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ query: "query ($address: HexEncoded!) { contract(address: $address) { state } }", variables: { address } }),
+    body: JSON.stringify({ query: "query ($address: HexEncoded!) { block { timestamp ledgerParameters } contract(address: $address) { state } }", variables: { address } }),
     signal: AbortSignal.timeout(20_000),
   });
-  const state = (await response.json()).data?.contract?.state;
-  if (!state) throw new Error("The test network has no contract at this address.");
-  return ledger(ContractState.deserialize(fromHex(state)).data);
+  const { data } = await response.json();
+  if (!data?.contract?.state) throw new Error("The test network has no contract at this address.");
+  const bytes = fromHex(data.contract.state), state = ContractState.deserialize(bytes);
+  return { bytes, state, block: data.block, ledger: ledger(state.data) };
 }
+
+export const readContract = async (address, fetch) => (await readChain(address, fetch)).ledger;

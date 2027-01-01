@@ -74,8 +74,8 @@ test("client and freelancer run the lifecycle to a release, and release is termi
     await click(page, "Release to the freelancer");
     await message(page, "Delivery accepted.");
     assert.equal(await page.locator("#phase").textContent(), "Released");
-    await click(page, "Refund after delivery deadline");
-    await page.locator("#client-status", { hasText: "Escrow is not funded" }).waitFor({ state: "visible" });
+    await click(page, "Settle after a missed deadline");
+    await page.locator("#client-status", { hasText: "Escrow has nothing to settle" }).waitFor({ state: "visible" });
     assert.equal(await page.locator("#phase").textContent(), "Released");
     assert.deepEqual(errors, []);
     assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
@@ -113,11 +113,11 @@ test("a dispute is resolved only by the arbiter, and the timer refund path opens
     await page.reload();
     await page.getByRole("button", { name: "Create simulated escrow" }).waitFor();
     await createdFunded(page);
-    await click(page, "Refund after delivery deadline");
+    await click(page, "Settle after a missed deadline");
     await message(page, "Delivery deadline has not passed");
     await click(page, "Advance simulated time");
     await page.waitForFunction(() => document.getElementById("time").textContent === "100");
-    await click(page, "Refund after delivery deadline");
+    await click(page, "Settle after a missed deadline");
     await message(page, "Escrow refunded in the simulated ledger.");
     assert.equal(await page.locator("#phase").textContent(), "Refunded");
   } finally {
@@ -138,15 +138,15 @@ test("a dispute the arbiter ignores still ends, and late disputes are refused", 
     await click(page, "Claim delivery");
     await next("If they do not, it can release.");
     await role(page, "Client");
-    await click(page, "Settle undecided dispute");
+    await click(page, "Settle after a missed deadline");
     await message(page, "The arbiter still has time to decide");
     for (const time of ["100", "200", "300"]) {
       await click(page, "Advance simulated time");
       await page.locator("#time", { hasText: time }).waitFor();
     }
     await next("The arbiter ran out of time.");
-    await click(page, "Settle undecided dispute");
-    await message(page, "Escrow released in the simulated ledger, as if nobody had disputed.");
+    await click(page, "Settle after a missed deadline");
+    await message(page, "as if nobody had disputed. Escrow released in the simulated ledger.");
     assert.equal(await page.locator("#phase").textContent(), "Released");
     await screenshot(page, "05-simulated-undecided-dispute.png");
 

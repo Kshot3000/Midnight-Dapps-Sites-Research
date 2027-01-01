@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#cdb8ff">
   <meta name="description" content="Compact patterns for Midnight contracts, each with what stays private, what goes wrong, and code to copy. Read-only: nothing is compiled or proven in your browser.">
   <title>Compact Playground · Contract patterns to read and reuse</title>
-  <link rel="stylesheet" href="./playground.css?v=3">
+  <link rel="stylesheet" href="./playground.css?v=5">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 7h6v4h6V7h6v4h4v15H3V11h4z' fill='%23ff6a2b'/%3E%3C/svg%3E">
-  <script src="./check-3d.js?v=3"></script>
-  <script defer type="module" src="./opening.js?v=3"></script>
-  <script defer type="module" src="./playground-ui.js?v=3"></script>
+  <script src="./check-3d.js?v=5"></script>
+  <script defer type="module" src="./opening.js?v=5"></script>
+  <script defer type="module" src="./playground-ui.js?v=5"></script>
+  <script defer type="module" src="./plan-ui.js?v=5"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -19,6 +20,7 @@
       <a class="wordmark" href="#top"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M5 1h7v5h8V1h7v5h4v17H1V6h4z"/></svg>Compact Playground</a>
       <nav aria-label="Main navigation">
         <a href="#library">Library</a>
+        <a href="#plan">Costs</a>
         <a href="https://midnight.kshot.tech/">More apps</a>
         <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/compact-playground">Source</a>
       </nav>
@@ -28,7 +30,7 @@
   <main id="main" tabindex="-1">
     <div class="opening" id="hero">
       <div class="frame">
-        <canvas class="scene" aria-hidden="true"></canvas>
+        <canvas class="scene" data-pictures="words pieces warn build" aria-hidden="true"></canvas>
         <section class="hero wrap" aria-labelledby="hero-title">
           <div class="hero-copy">
             <h1 id="hero-title">Build a private app from small pieces</h1>
@@ -83,6 +85,10 @@
               <h4 id="traps-title">What can go wrong</h4>
               <ul class="detail-points" id="detail-traps"></ul>
             </section>
+            <div id="detail-cost" hidden>
+              <h4>What it costs to prove</h4>
+              <ul class="detail-points" id="detail-circuits"></ul>
+            </div>
             <h4>Language features</h4>
             <p id="detail-features"></p>
             <div class="source-head">
@@ -101,6 +107,28 @@
       </div>
     </section>
 
+    <section class="section" id="plan" aria-labelledby="plan-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="plan-title">Will it fit?</h2>
+          <p>A proof is worked out in a table, and every piece of your circuit takes up rows. When the table is full, the next one is twice as big. Its proving file doubles too, and the wait about doubles.</p>
+          <p>Add the pieces you need. One <code>persistentHash</code> takes as many rows as 78 <code>transientHash</code>es, so the choice matters.</p>
+        </div>
+        <div class="planner">
+          <div class="plan-pieces" id="plan-pieces"></div>
+          <div class="plan-total">
+            <div class="plan-box" id="plan-box" aria-hidden="true"></div>
+            <div aria-live="polite">
+              <p class="plan-rows" id="plan-rows"></p>
+              <p id="plan-size"></p>
+              <p id="plan-file"></p>
+            </div>
+            <p class="plan-scale">For scale, a vote in <a href="https://midnight.kshot.tech/tools/veil-vote-cardano/">VeilVote for Cardano</a> takes 12,157 rows, and a browser on four processor cores made that proof in about 40 seconds.</p>
+          </div>
+        </div>
+        <p class="plan-how">Measured with compactc 0.37.0. Each number includes reading hidden inputs and comparing the result. Five mixed circuits we compiled came out within 2 rows of this planner. Your own circuit will differ a little, so check it with the compiler. <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/compact-playground/tools/measure-costs.mjs">See how it’s measured</a></p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer" id="support">

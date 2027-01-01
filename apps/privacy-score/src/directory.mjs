@@ -44,11 +44,11 @@ export const DIRECTORY = [
     appPath: "apps/nightpass",
     evidence: "apps/nightpass/README.md",
     page: "https://midnight.kshot.tech/ideas/nightpass/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Reusable credential passport (the NightAttest protocol): an issuer registers an opaque commitment; the holder answers a site's fresh challenge, and the answer counts only for that site. The browser version is a simulator: no wallet, no network, no proof generation. An earlier version of the contract completed a run on Preview (testnet) on 2026-11-29; the current one has not been deployed.",
+      "Reusable credential passport (the NightAttest protocol): an issuer registers an opaque commitment; the holder answers a site's fresh challenge, and the answer counts only for that site. The browser version is a simulator: no wallet, no network, no proof generation. The contract itself completed a run on Preview (testnet) on 2027-01-01 with made-up people.",
     shares: [
-      { item: "credential commitment (an opaque hash on the simulated ledger)", sensitive: false },
+      { item: "credential commitment (an opaque hash)", sensitive: false },
       { item: "credential expiry epoch and the issuer-advanced epoch counter", sensitive: false },
       { item: "a hash of the site and its challenge after a successful presentation", sensitive: false },
     ],
@@ -61,9 +61,9 @@ export const DIRECTORY = [
     name: "NightAttest",
     appPath: "apps/nightattest",
     evidence: "apps/nightattest/README.md",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Workshop-pass credentials: the browser slice is a simulator (no proof bytes, no wallet, no transactions), and an earlier version of the contract completed a verified live run on Preview (testnet) on 2026-11-28; the current one, whose answers count only for the site that asked, has not been deployed. The issuer's eligibility check happens off-chain, before registration.",
+      "Workshop-pass credentials: the browser slice is a simulator (no proof bytes, no wallet, no transactions), and the contract itself completed a run on Preview (testnet) on 2027-01-01 with made-up people. The issuer's eligibility check happens off-chain, before registration.",
     shares: [
       { item: "credential commitment, its slot and whether it is active or revoked (the commitment is an opaque hash on-ledger)", sensitive: false },
       { item: "a hash of the site and its challenge after a successful presentation", sensitive: false },
@@ -91,9 +91,9 @@ export const DIRECTORY = [
     appPath: "apps/silent-gavel",
     evidence: "apps/silent-gavel/README.md",
     page: "https://midnight.kshot.tech/ideas/silent-gavel/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Sealed-bid auction: the browser version is a simulator (no proofs, no wallet, no assets moved), and an earlier version of the contract completed a verified live run on Preview (testnet) on 2026-11-29. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
+      "Sealed-bid auction. The page has a simulated part that sends nothing, and a part that opens real auctions on Preview (testnet) with play money, with the proofs made in the browser. The contract completed a run there on 2027-01-01. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
     shares: [
       { item: "winning commitment and winning price (public by design at finalization)", sensitive: false },
       { item: "bid count, slot and open/forfeit flags, phase timing, and each opened bid encrypted for the auctioneer", sensitive: false },
@@ -121,9 +121,9 @@ export const DIRECTORY = [
     appPath: "apps/eligibility",
     evidence: "apps/eligibility/README.md",
     page: "https://midnight.kshot.tech/ideas/eligibility-widget/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Answers a site's question, such as \"is this visitor at least 21?\", without giving the site the number behind it. An issuer attests the number once. The current contract runs only in a simulator; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a site that keeps asking with different minimums can narrow the number down, and an answer does not show who gave it.",
+      "Answers a site's question, such as \"is this visitor at least 21?\", without giving the site the number behind it. An issuer attests the number once. The page has a simulated part that sends nothing, and a part that answers with a borrowed practice card for real on Preview (testnet), with the proof made in the browser. The contract completed a run there on 2027-01-01 with made-up people. Caveats from its README: a site that keeps asking with different minimums can narrow the number down, and an answer does not show who gave it.",
     shares: [
       { item: "credential commitment (an opaque hash), its slot, expiry and whether it is active or revoked", sensitive: false },
       { item: "a one-time key for each answered request, and when it was answered — the key hides the site and the minimum", sensitive: false },
@@ -138,9 +138,9 @@ export const DIRECTORY = [
     appPath: "apps/payroll",
     evidence: "apps/payroll/README.md",
     page: "https://midnight.kshot.tech/ideas/private-payroll/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Shows a lender or landlord that pay or time in a job meets a minimum, without the exact figure. The current contract runs only in a simulator; an earlier version ran on Preview (testnet) on 2026-11-30. Caveats from its README: a verifier that keeps asking with different minimums can narrow the salary down, and an answer does not show who gave it.",
+      "Shows a lender or landlord that pay or time in a job meets a minimum, without the exact figure. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with made-up people. Caveats from its README: a verifier that keeps asking with different minimums can narrow the salary down, and an answer does not show who gave it.",
     shares: [
       { item: "credential commitment (an opaque hash), its slot, expiry and whether it is active or revoked", sensitive: false },
       { item: "a one-time key for each answered request, when it was answered, and whether it was about salary or tenure", sensitive: false },
@@ -156,9 +156,9 @@ export const DIRECTORY = [
     appPath: "apps/nightward",
     evidence: "apps/nightward/README.md",
     page: "https://midnight.kshot.tech/ideas/nightward/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Shows a data buyer or auditor that a donor's consent covers the use they asked about. The current contract runs only in a simulator with invented donors; an earlier version ran on Preview (testnet) on 2026-11-29. Caveats from its README: a consent proof is not legal compliance, and revoking consent cannot take back a copy that was already delivered.",
+      "Shows a data buyer or auditor that a donor's consent covers the use they asked about. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01, both with invented donors. Caveats from its README: a consent proof is not legal compliance, and revoking consent cannot take back a copy that was already delivered.",
     shares: [
       { item: "consent commitment (an opaque hash), its slot, end date, whether it is active, and whether the donor or the controller ended it", sensitive: false },
       { item: "a one-time key for each answered request, when it was answered and whether it was a check, an audit or a licence", sensitive: false },
@@ -174,9 +174,9 @@ export const DIRECTORY = [
     appPath: "apps/rosca",
     evidence: "apps/rosca/README.md",
     page: "https://midnight.kshot.tech/ideas/rotating-savings/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "A rotating savings circle (ROSCA): members pay in every round and one of them takes the pot. The current contract runs only in a simulator and moves no money; an earlier version, which showed who paid, ran on Preview (testnet) on 2026-11-30. Caveat from its README: with at most eight members the crowd to hide in is small, and a late payment followed by a draw entry makes the payer easy to guess.",
+      "A rotating savings circle (ROSCA): members pay in every round and one of them takes the pot. The page is a simulator, the contract completed a run on Preview (testnet) on 2027-01-01, and neither moves money. Caveat from its README: with at most eight members the crowd to hide in is small, and a late payment followed by a draw entry makes the payer easy to guess.",
     shares: [
       { item: "each member's slot and commitment (an opaque hash)", sensitive: false },
       { item: "the fixed contribution, how many paid each round, pot sizes, refunds, and which round a late payment is for", sensitive: false },
@@ -192,9 +192,9 @@ export const DIRECTORY = [
     appPath: "apps/veil-vote",
     evidence: "apps/veil-vote/README.md",
     page: "https://midnight.kshot.tech/ideas/veilvote/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own or give a helper a code that opens it, which also shows the helper their vote. It runs only in a simulator and has never been deployed. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
+      "Yes / no / abstain vote for a fixed list of voters. Ballots stay sealed until voting closes, then voters open their own or give a helper a code that opens it, which also shows the helper their vote. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with a made-up vote. Caveat from its README: a voter can prove how they voted, so vote buying and pressure are not prevented.",
     shares: [
       { item: "the list of voter keys", sensitive: false },
       { item: "each sealed ballot, its one-time marker and when it arrived", sensitive: false },
@@ -210,9 +210,9 @@ export const DIRECTORY = [
     appPath: "apps/escrow",
     evidence: "apps/escrow/README.md",
     page: "https://midnight.kshot.tech/ideas/freelance-escrow/simulator/",
-    network: "local simulator",
+    network: "Preview testnet",
     summary:
-      "Freelance job agreement that ends released, refunded or split by agreement, only ever one. It moves no tokens. The current contract, where a dispute can no longer freeze the job and either side can end one by giving in or agreeing a split, has run only in the simulator; an earlier version completed a verified run on Preview (testnet) on 2026-11-29 covering funding, delivery and release. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
+      "Freelance job agreement that ends released, refunded or split by agreement, only ever one. It moves no tokens. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with seven made-up jobs, one for each way a job can end. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
     shares: [
       { item: "escrow id and opaque hashes that stand for the client, freelancer, arbiter, agreed amount, split and work", sensitive: false },
       { item: "all three deadlines and every step: funded, delivered, disputed, split offered, released, refunded or split", sensitive: false },
@@ -229,7 +229,7 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/blackbox/",
     network: "Preview testnet",
     summary:
-      "Lets verified insiders report misconduct, and unlocks an incident once enough of them back it up. The page is a simulation, and the contract completed a verified run on Preview (testnet) on 2026-11-29 in which one program held every secret. Caveats from its README: a reporter is hidden only among the enrolled insiders, and timing, writing style and network traces can still give them away.",
+      "Lets verified insiders report misconduct, and unlocks an incident once enough of them back it up. The page is a simulation, and the contract completed a run on Preview (testnet) on 2027-01-01 in which one program held every secret. Caveats from its README: a reporter is hidden only among the enrolled insiders, and timing, writing style and network traces can still give them away.",
     shares: [
       { item: "each incident's tag — the organization, category and target behind it can be guessed", sensitive: true },
       { item: "each organization's insider-list hash, investigator-key hash and report threshold", sensitive: false },
@@ -250,7 +250,7 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/tools/same-price/",
     network: "Preview testnet",
     summary:
-      "Compares what people really paid for the same thing, using receipts that the shop's email server signed. The page is a practice version that sends nothing; the contract completed a run on Preview (testnet) on 2026-12-27 with made-up shops. Caveats from its README: real shops' emails don't fit the proof yet, and with only a few people, timing can hint at who answered.",
+      "Compares what people really paid for the same thing, using receipts that the shop's email server signed. The page has a practice part that sends nothing, and a part that compares a borrowed practice receipt for real on Preview (testnet), with the proof made in the browser. The contract completed a run there on 2026-12-27 with made-up shops. Caveats from its README: real shops' emails don't fit the proof yet, and with only a few people, timing can hint at who answered.",
     shares: [
       { item: "the shop and a fingerprint of the signed email — the shop can work out from it that your receipt was added", sensitive: true },
       { item: "each comparison's shop, item, month and price ranges, and how many people are in each range", sensitive: false },
@@ -317,8 +317,8 @@ export const DIRECTORY = [
       { item: "how many people said they are paid under the average, and by at least how much", sensitive: false },
     ],
     proves: ["the pay added is the pay that was sealed, and is within the group's limits", "someone in the group is paid at least that far under the average, without showing who"],
-    keepsPrivate: ["which envelope is yours, unless you say so", "that it was you who spoke up"],
-    collectsOffChain: ["your pay — your wallet makes the proofs, and one that proves on a remote server shows the number to that server"],
+    keepsPrivate: ["your pay — the page makes the proofs itself, so not even your wallet sees the number", "which envelope is yours, unless you say so", "that it was you who spoke up"],
+    collectsOffChain: [],
   },
   {
     id: "veil-vote-cardano",
@@ -328,7 +328,7 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/tools/veil-vote-cardano/",
     network: "Preview testnet",
     summary:
-      "A secret ballot that counts ADA, with a Cardano wallet as the sign-in. The page is a practice version that sends nothing; the contract completed a whole vote on Preview (testnet) on 2026-12-31. Caveats from its README: a voter can prove how they voted, so votes can be sold, and whoever deploys the contract could change its rules.",
+      "A secret ballot that counts ADA, with a Cardano wallet as the sign-in. The page has a practice version that sends nothing and an open vote on Preview (testnet), where you vote with a borrowed ticket and the makers hold all the keepers' keys. The contract completed a whole vote there on 2026-12-31. Caveats from its README: a voter can prove how they voted, so votes can be sold, and whoever deploys the contract could change its rules.",
     shares: [
       { item: "the stake address of everyone who signs in, and its ADA", sensitive: true },
       { item: "each encrypted ballot and its one-time marker", sensitive: false },

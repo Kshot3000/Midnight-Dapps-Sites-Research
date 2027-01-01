@@ -1,8 +1,9 @@
 import run from "../live/last-run-preview.json";
-import { INDEXER, INDEXER_WS, readContract } from "./chain.mjs";
+import { readContract } from "./chain.mjs";
 import { CLAIMS, readGroup, readGroups, seatNumber } from "./contract.mjs";
 import { fromHex, toHex } from "./hex.mjs";
 import { keepGroup, lockCopy, mergeGroups, openCopy, savedGroups, unpack } from "./keep.mjs";
+import { NETWORK, connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { seatName, sharedNames } from "./names.mjs";
 import { canClaim, CURRENCIES, money, MOST_PAY, standing, yearly } from "./pay.mjs";
 import { openPractice } from "./practice.mjs";
@@ -29,43 +30,44 @@ function say(id, text = "", bad = false) {
 const show = (id) => { $(id).focus({ preventScroll: true }); $(id).scrollIntoView({ block: "start" }); };
 
 // The adding machine in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./machine.mjs").then(({ openMachine }) => openMachine($("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 
 // ---- The wallet, for real groups ------------------------------------------------------
 
-let connected;
+let connected, prover;
 // Where to write while the wallet works: the line under the button that was pressed.
 let reply = "outcome";
-const stillBusy = () => say(reply, "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks.");
+const PROVING = "Making the proof on this device. It takes a few seconds, and then your wallet will ask you.";
+const PROGRESS = {
+  proving: PROVING,
+  sending: "Approve it in your wallet.",
+  waiting: "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks.",
+  submitting: "Sent. Waiting for the network to confirm it.",
+  again: "Someone else in the group got in first. Making your proof again. If you’ve already approved one, your wallet will ask once more.",
+};
 const backend = {
   ledger: () => readContract(run.address),
-  async call(...args) { return (await connected).call(...args); },
+  async call(circuit, privateState, args, landed) {
+    const api = await connected, { call } = await import("./send.mjs");
+    prover ??= (await import("./prover.mjs")).openProver();
+    await call({ api, network: NETWORK, address: run.address, circuit, privateState, args, landed, prover, onStep: (step) => say(reply, PROGRESS[step]) });
+  },
 };
-const wallets = () => Object.values(globalThis.midnight ?? {}).filter((wallet) => typeof wallet?.connect === "function");
-
 /** Connects a wallet once. Asks which when there are several, with buttons in `place`. */
 async function connect(place) {
   if (connected) return connected;
-  const found = wallets();
+  const found = findWallets();
   if (!found.length) throw new Expected("No Midnight wallet found in this browser. Add 1AM or Lace, set it to the Preview testnet and reload this page.");
   const wallet = found.length === 1 ? found[0] : await new Promise((resolve) => {
-    $(place).replaceChildren(...found.map((item) => el("button", { type: "button", className: "button", text: `Use ${String(item.name || "this wallet").slice(0, 40)}`, on: () => { $(place).replaceChildren(); resolve(item); } })));
+    $(place).replaceChildren(...found.map((item) => el("button", { type: "button", className: "button", text: `Use ${item.name}`, on: () => { $(place).replaceChildren(); resolve(item); } })));
     $(place).firstChild.focus();
   });
-  const attempt = (async () => {
-    let api;
-    try { api = await wallet.connect("preview"); } catch (cause) { throw new Expected("Your wallet did not connect. Set it to the Preview testnet and try again.", { cause }); }
-    const { networkId } = await api.getConfiguration();
-    if (networkId !== "preview") throw new Expected(`Your wallet is on ${networkId}. Switch it to the Preview testnet first.`);
-    if (typeof api.getProvingProvider !== "function") throw new Expected("This wallet can’t make proofs for web pages yet. Update it, or try another one.");
-    const { openWithWallet } = await import("./wallet.mjs");
-    return openWithWallet(api, { address: run.address, indexer: INDEXER, indexerWS: INDEXER_WS, proofs: new URL("./zk", location.href.split("#")[0]).href, onWait: stillBusy });
-  })();
+  const attempt = connectWallet(wallet);
   connected = attempt;
   attempt.catch(() => { connected = undefined; });
   return attempt;
@@ -108,8 +110,7 @@ const STEPS = {
     const unit = el("select", { "aria-label": "Paid by", id: "pay-unit" }, ...[["year", "a year"], ["month", "a month"], ["hour", "an hour"]].map(([value, text]) => el("option", { value, text })));
     return [
       el("h3", { text: "Seal your pay" }),
-      el("p", { className: "note", id: "pay-note", text: `Your basic pay before tax, for full-time hours. ${room.practice ? "It stays on this device." : "It never goes on the network. Your wallet makes the proof, so it handles the number."}` }),
-      ...(room.practice ? [] : [el("p", { className: "note", text: "Some wallets send this work to their own server, which would then see your pay. If yours has the choice, set it to make proofs on your own computer first." })]),
+      el("p", { className: "note", id: "pay-note", text: `Your basic pay before tax, for full-time hours. It stays on this device.${room.practice ? "" : " This page makes the proof, and your wallet only sees the finished one."}` }),
       el("form", { novalidate: "", on: (event) => { event.preventDefault(); act("Seal my pay", async () => {
         const pay = yearly(input.value, unit.value);
         const { lowest, highest } = room.group;
@@ -242,7 +243,7 @@ async function act(label, work) {
       say("outcome", "Connecting to your wallet…");
       reply = "outcome";
       await connect("wallets");
-      say("outcome", "Approve it in your wallet. Making the proof and sending it takes a minute or two.");
+      say("outcome", PROVING);
     }
     result = await work();
     await mine.refresh();
@@ -266,7 +267,7 @@ async function speak(percent) {
       say("speak-outcome", "Connecting to your wallet…");
       reply = "speak-outcome";
       await connect("wallets");
-      say("speak-outcome", mine.group.stage === "done" ? "Approve it in your wallet. This takes a minute or two." : "Your wallet will ask twice: once to put the average on the network, once to speak up.");
+      say("speak-outcome", mine.group.stage === "done" ? PROVING : "Your wallet will ask twice: once to put the average on the network, once to speak up.");
     }
     await mine.speakUp(percent);
     await mine.refresh();
@@ -416,7 +417,7 @@ $("open-form").addEventListener("submit", async (event) => {
     say("open-outcome", "Connecting to your wallet…");
     reply = "open-outcome";
     await connect("open-wallets");
-    say("open-outcome", "Approve it in your wallet. Making the proof and sending it takes a minute or two.");
+    say("open-outcome", PROVING);
     const next = await Room.open(backend, { lowest, highest, currency: $("open-money").value }, localStorage);
     history.pushState(null, "", inviteHash(next.mine));
     say("open-outcome");

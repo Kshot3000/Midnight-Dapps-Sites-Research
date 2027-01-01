@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050916">
+  <meta name="description" content="What building apps on Midnight’s test network taught us about proofs, deployments, wallets and privacy, with the code behind each note.">
+  <title>Field notes · Midnight Dapps</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Midnight Dapps">
+  <meta property="og:url" content="https://midnight.kshot.tech/field-notes/">
+  <meta property="og:title" content="Midnight Dapps field notes: What testnet taught us.">
+  <meta property="og:description" content="Notes for people building on Midnight.">
+  <meta property="og:image" content="https://midnight.kshot.tech/assets/share/field-notes.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="What testnet taught us. Eight bars, from a BLAKE2b hash down to transientHash, for how much work each kind of check adds to a proof.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://midnight.kshot.tech/field-notes/">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preload" href="../assets/fonts/zalando-sans-expanded.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./field-notes.css?v=1">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="wordmark" href="../"><span aria-hidden="true"></span>Midnight Dapps</a>
+    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research">Source on GitHub</a>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <div>
+        <h1>What testnet taught us</h1>
+        <p>Notes from building and testing apps on Midnight, for anyone else who’s building there. Each one links to the code or the run behind it. Checked on January 1, 2027.</p>
+      </div>
+      <figure>
+        <figcaption><b>What one check adds to a proof</b> Rows in the circuit. More rows take longer to prove.</figcaption>
+        <ul class="bars">
+          <li data-piece="stake-key"><span>A Cardano address’s BLAKE2b hash, written out in Compact</span><b>253,843</b><i style="--w: 100.000%"></i></li>
+          <li data-piece="ed25519"><span>An Ed25519 signature, such as a Cardano wallet’s</span><b>88,354</b><i style="--w: 34.807%"></i></li>
+          <li data-piece="ecdsa"><span>A secp256k1 ECDSA signature, such as a Bitcoin key’s</span><b>44,373</b><i style="--w: 17.480%"></i></li>
+          <li data-piece="keccak256"><span>keccak256 of 32 bytes</span><b>4,353</b><i style="--w: 1.715%"></i></li>
+          <li data-piece="merkle20"><span>Membership in a list, a 20-level Merkle path</span><b>2,457</b><i style="--w: 0.968%"></i></li>
+          <li data-piece="persistentHash32"><span>persistentHash of 32 bytes (SHA-256)</span><b>2,021</b><i style="--w: 0.796%"></i></li>
+          <li data-piece="schnorr"><span>A Jubjub Schnorr signature</span><b>1,456</b><i style="--w: 0.574%"></i></li>
+          <li data-piece="transientHash"><span>transientHash of two fields</span><b>26</b><i style="--w: 0.010%"></i></li>
+        </ul>
+        <p><a href="../tools/compact-playground/">Add up your own circuit in Compact Playground</a></p>
+      </figure>
+    </section>
+
+    <section class="group" aria-labelledby="proofs">
+      <h2 id="proofs">Proofs</h2>
+      <div>
+        <article>
+          <h3>A page can make its own proof</h3>
+          <p>The released 1AM wallet makes proofs on its own server on Preview. Whatever the contract keeps private goes there too. With Midnight’s <code>zkir-v3</code> package the page can prove by itself, and the wallet only adds the fee. VeilVote’s 11,197-row vote takes 43 seconds in Chromium on four processor cores.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/src/prover.worker.mjs">The worker that proves</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/underpaid/README.md">Why Underpaid changed</a></p>
+        </article>
+        <article>
+          <h3>Pack the proving key</h3>
+          <p>That vote’s proving key is 25 MB, and 6 MB after gzip. The page unpacks it with the browser’s own <code>DecompressionStream</code>. Don’t name the file <code>.gz</code>, because some servers unpack those themselves.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/scripts/make-vote-key.mjs">The script that packs it</a></p>
+        </article>
+        <article>
+          <h3>Don’t hash a Jubjub point directly</h3>
+          <p><code>transientHash&lt;JubjubPoint&gt;(p)</code> compiles with <code>--skip-zk</code>, and its tests pass. The full compile then stops with “cannot convert JubjubPoint to Native”. Hash the two coordinates instead. We saw this with compactc 0.36.1 and 0.37.0.</p>
+          <pre><code>transientHash&lt;Vector&lt;2, Field&gt;&gt;(
+  [jubjubPointX(p), jubjubPointY(p)])</code></pre>
+        </article>
+        <article>
+          <h3>Big proofs fill up the proof server</h3>
+          <p>Proof server 9.0.2 keeps big proving keys in memory. During a run with two kinds of 2<sup>18</sup>-row proofs it ran out on a 16 GB computer. Restarting it between them fixed that.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/live/standing.mjs">Where the script restarts it</a></p>
+        </article>
+      </div>
+    </section>
+    <section class="group" aria-labelledby="deploying">
+      <h2 id="deploying">Deploying</h2>
+      <div>
+        <article>
+          <h3>A contract has to fit in one block</h3>
+          <p>Every circuit adds a verifier key of about 2 KB to the deployment. Preview refused contracts with 13 and 14 circuits: “Transaction would exhaust the block limits”. Cut to 10 circuits, 20,442 bytes of keys, both went through. Neither the compiler nor a simulator warns you.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/scripts/testnet/README.md">The two contracts and their sizes</a></p>
+        </article>
+        <article>
+          <h3>A test wallet can sync in ten minutes</h3>
+          <p>A new wallet reads every DUST event on Preview, about 640,000 in January 2027. That took hours until we read bigger batches and turned off the indexer’s compressed protocol, which JavaScript unpacks one event at a time.</p>
+          <pre><code>batchUpdates = {
+  size: 1000, timeout: 100, spacing: 0 }</code></pre>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/scripts/testnet/wallet.mjs">The whole setup</a></p>
+        </article>
+        <article>
+          <h3>Midnight.js signs an update once</h3>
+          <p>The ledger lets a contract have several owners and ask for a number of their signatures. Midnight.js 6.0.0 and 7.0.0-rc.1 add one, always as the first owner. We collect the others outside it and build the transaction ourselves.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/keyholders/README.md">How Keyholders does it</a></p>
+        </article>
+      </div>
+    </section>
+    <section class="group" aria-labelledby="wallets">
+      <h2 id="wallets">Wallets</h2>
+      <div>
+        <article>
+          <h3>Give 1AM a minute between transactions</h3>
+          <p>1AM refuses a new transaction while the last one settles. Our page asked again every five seconds, and the person had to approve the same payment up to ten times. Now it waits a full minute first.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/renters-pass/README.md">The run that showed it</a></p>
+        </article>
+        <article>
+          <h3>Cardano wallets don’t all sign the same bytes</h3>
+          <p>Lace puts the address into the signed envelope, where Eternl leaves it out. A contract that checks the Ed25519 signature needs a circuit for each shape. VeilVote has <code>signIn</code> and <code>signInLace</code>.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/src/cardano.mjs">Both shapes</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/tests/lace-answer.json">A signature from released Lace</a></p>
+        </article>
+      </div>
+    </section>
+    <section class="group" aria-labelledby="privacy">
+      <h2 id="privacy">Privacy</h2>
+      <div>
+        <article>
+          <h3>A hash doesn’t hide something guessable</h3>
+          <p>Anyone can hash every salary or every age and compare. Mix in a random secret with <code>persistentCommit</code> or <code>transientCommit</code>, and never publish that secret.</p>
+          <p class="links"><a href="../tools/dapp-auditor/">Dapp Auditor finds these</a></p>
+        </article>
+        <article>
+          <h3>Never lock the same number twice with the same randomness</h3>
+          <p>Our ballot was meant to need two of three keepers. We locked each vote once per pair of keepers and reused one random number for all three locks. A single keeper could add two locks, subtract the third and read the vote. We found it in our own review. Now every ballot has one lock, and a test tries every small mix of its parts.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/README.md#why-it-takes-two-keepers">The mistake and the fix</a></p>
+        </article>
+        <article>
+          <h3><code>ownPublicKey()</code> says what the caller wants</h3>
+          <p>Whoever makes the proof picks the answer, so <code>assert(ownPublicKey() == owner)</code> stops nobody. Check a secret instead: store its hash, and have the owner prove they know what’s behind it.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/compact-patterns/b8-ownpublickey-antipattern.md">The pattern, and a safe version</a></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Built by kshot · <a href="https://x.com/kshot9000">@kshot9000</a> · <a href="https://github.com/Kshot3000">GitHub</a></p>
+    <details><summary>Support this work</summary>
+      <dl>
+        <div><dt>Cardano (ADA)</dt><dd><code>addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
+      </dl>
+    </details>
+    <p>Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+  </footer>
+</body>
+</html>

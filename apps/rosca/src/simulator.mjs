@@ -82,10 +82,10 @@ export async function openSimulator({
       return apply("startCircle", organizer);
     },
     contribute(who, amount) {
-      return apply("contribute", who, BigInt(amount));
+      return apply("contribute", who, ledger(state).round, BigInt(amount));
     },
-    payMissedRound(who, round, amount) {
-      return apply("payMissedRound", who, BigInt(round), BigInt(amount));
+    contributeTo(who, round, amount) {
+      return apply("contribute", who, BigInt(round), BigInt(amount));
     },
     now: () => time,
     advance(seconds) {
@@ -100,20 +100,14 @@ export async function openSimulator({
     draw(now = time) {
       return apply("draw", {}, BigInt(now));
     },
-    claim(who) {
-      return apply("claim", who);
+    claim(who, round = ledger(state).round) {
+      return apply("claim", who, BigInt(round));
     },
-    setPotAside() {
-      return apply("setPotAside", {});
-    },
-    claimSetAsidePot(who, round) {
-      return apply("claimSetAsidePot", who, BigInt(round));
+    moveOn() {
+      return apply("moveOn", {});
     },
     giveCloseNotice(who, now = time) {
       return apply("giveCloseNotice", who, BigInt(now));
-    },
-    closeCircle() {
-      return apply("closeCircle", {});
     },
     takeRefund(who) {
       return apply("takeRefund", who);

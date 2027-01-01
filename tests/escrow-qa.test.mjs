@@ -49,8 +49,9 @@ test("the brief names every exported circuit in the compiled contract and nothin
   const pure = [...contract().matchAll(/^export pure circuit (\w+)/gm)].map((m) => m[1]);
   // The brief audited 8; settleUndecidedDispute was added later to fix its F2, then
   // freelancerRefund so a dispute can end without the arbiter,
-  // then four circuits and one commitment for an agreed split.
-  assert.equal(impure.length, 14);
+  // then four circuits and one commitment for an agreed split. Preview refused the
+  // 14 in one deployment, so seven of them became three.
+  assert.equal(impure.length, 10);
   assert.equal(pure.length, 5);
   for (const name of [...impure, ...pure]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("8 impure circuits"));

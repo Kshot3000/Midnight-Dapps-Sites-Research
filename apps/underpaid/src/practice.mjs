@@ -13,7 +13,7 @@ const RANGE = { lowest: 1_000, highest: 5_000_000 };
  */
 export async function openPractice(after = async () => {}) {
   const contract = await openSimulator();
-  const backend = { call: contract.call, ledger: async () => contract.ledger() };
+  const backend = { call: (circuit, secrets, args) => contract.call(circuit, secrets, ...args), ledger: async () => contract.ledger() };
   const id = randomBytes(), opener = randomBytes(), invite = randomBytes();
   await contract.call("openGroup", { opener }, id, inviteKey(invite), BigInt(RANGE.lowest), BigInt(RANGE.highest));
   const crowd = [];

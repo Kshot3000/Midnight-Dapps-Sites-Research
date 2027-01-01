@@ -117,3 +117,17 @@ test("nothing overflows sideways on a phone, whichever pattern is open", async (
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), entry.id);
   }
 });
+
+test("the planner adds up pieces and moves to a bigger table", async (t) => {
+  const page = await openPlayground(t, { width: 390, height: 844 });
+  const rows = () => page.locator("#plan-rows").innerText();
+  assert.equal(await rows(), "2,161 rows");
+  await page.getByRole("button", { name: "One more: persistentHash of 32 bytes" }).click();
+  assert.equal(await rows(), "4,182 rows");
+  await page.getByText("a table of 8,192").waitFor();
+  await page.getByRole("button", { name: "One less: persistentHash of 32 bytes" }).click();
+  assert.equal(await rows(), "2,161 rows");
+  assert.ok(await page.getByRole("button", { name: "One less: persistentHash of 32 bytes" }).isDisabled());
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.ok((await page.locator("#detail-circuits").innerText()).includes("rows, in a table of"));
+});

@@ -4,12 +4,13 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
-> **The recorded results below are for the earlier contract.** On 2026-12-24
+> **The November results below are for the earlier contract.** On 2026-12-24
 > the contract changed so that each answer is bound to the verifier, the
 > fact and the threshold it asked about, and on 2026-12-27 so that
 > credentials are made from a holder key instead of the holder's secret.
-> That contract needs a new deployment. The runner and the steps below match the new contract, but
-> **have not been run**.
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 earlier going-live ladder runs (CLAUDE-LIVE-1 through CLAUDE-LIVE-5):
@@ -32,6 +33,33 @@ circuit-level witnesses. A proof shows the issuer **attested** the
 fact — it does not show the underlying payroll record was honest.
 Disclosure is holder-mediated only: there is no passive employer feed
 and no viewing key.
+
+<!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 8 transactions, every circuit called at least once, and 7 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The payroll office opened the contract | New contract | `00878a0e59fddb38333b5937d8f98635c9686712d8f6cc314be35038d8e0b27b49`, block 797,084 |
+| Somebody else can't vouch for pay | `issue` | Refused: "Issuer authorization required" |
+| The office vouched for Alice's pay and months, without publishing them | `issue` | `00cbd925d2bdd2d93e7367b1479d71cd79b6dea438f1a2552fce2b50c1d38d7938`, block 797,089 |
+| The office vouched for Bob's | `issue` | `00aef71fa9ca9217708250e908c35c85b12d12c71e1ef45b1f00a58b21b9dae583`, block 797,094 |
+| Alice proved she earns at least 60,000 | `presentCompensation` | `00545c33282ce16e884672b705ffa6e006fbebacbc0ef62d673fafc00e721e962c`, block 797,099 |
+| Her answer can't be used again | `presentCompensation` | Refused: "already been answered" |
+| Alice proved at least 24 months in the job | `presentTenure` | `002e2f38935470403e4b66d51f14c8b0d3d2801accfb81424d74ae89a429f249a8`, block 797,104 |
+| Bob can't prove he earns 60,000 | `presentCompensation` | Refused: "Salary does not meet the threshold" |
+| Bob can't lie about his pay either | `presentCompensation` | Refused: "not in the current active tree" |
+| Bob can't prove 24 months | `presentTenure` | Refused: "Tenure does not meet the threshold" |
+| The office took Bob's credential back | `revoke` | `0098931ff6ec5573e18bc0856ca0c3f5a920707ade7a3268abcd631c6ca8393709`, block 797,109 |
+| Bob can't use it any more | `presentTenure` | Refused: "not in the current active tree" |
+| A period passed | `advanceEpoch` | `0062f0f260d75139c3fcf220f5ae479985adaa92374318e85cb2eb348d2f833005`, block 797,113 |
+| Another period passed | `advanceEpoch` | `0081cea09e9cf95e7da5e9f94e0306feffa6974651d82c08cfc547359e4bac0422`, block 797,118 |
+| Alice's credential has expired | `presentTenure` | Refused: "Credential has expired" |
+| The public data shows a yes to 60,000, and not to any other number |  | Read from the public indexer |
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

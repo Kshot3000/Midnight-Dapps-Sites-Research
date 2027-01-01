@@ -1,8 +1,8 @@
 // The scene in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./marbles.mjs").then(({ openScene }) => openScene(document.getElementById("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 
@@ -40,6 +40,7 @@ async function start() {
   const simulator = await openSimulator();
   let busy = false;
   let endedDispute = false;
+  let overdue;
 
   function updateLedger() {
     const snap = simulator.snapshot();
@@ -86,7 +87,7 @@ async function start() {
 
   byId("create-escrow").addEventListener("click", run("client", async () => {
     await simulator.createEscrow();
-    for (const id of ["fund", "accept-release", "client-dispute", "refund-expired", "release-review", "settle-undecided", "advance-time"]) {
+    for (const id of ["fund", "accept-release", "client-dispute", "settle-overdue", "advance-time"]) {
       byId(id).disabled = false;
     }
     byId("create-escrow").disabled = true;
@@ -101,13 +102,14 @@ async function start() {
     + " Escrow released in the simulated ledger — it can no longer be refunded."));
   byId("client-dispute").addEventListener("click", run("client", () => simulator.clientDispute(),
     "Escrow disputed by the client. The arbiter has until the arbiter deadline to decide."));
-  byId("refund-expired").addEventListener("click", run("client", () => simulator.refundIfExpired(),
-    "Delivery deadline passed with no delivery claimed. Escrow refunded in the simulated ledger."));
-  byId("release-review").addEventListener("click", run("client", () => simulator.releaseAfterReview(),
-    "Review deadline passed with the delivery unchallenged. Escrow released in the simulated ledger."));
-  byId("settle-undecided").addEventListener("click", run("client", () => simulator.settleUndecidedDispute(),
-    () => "The arbiter did not decide in time. Escrow " + simulator.snapshot().phase.toLowerCase()
-    + " in the simulated ledger, as if nobody had disputed."));
+  byId("settle-overdue").addEventListener("click", run("client", async () => {
+    overdue = simulator.snapshot().phase;
+    await simulator.settleOverdue();
+  }, () => ({
+    Funded: "Delivery deadline passed with no delivery claimed.",
+    Delivered: "Review deadline passed with the delivery unchallenged.",
+    Disputed: "The arbiter did not decide in time, so it ends as if nobody had disputed.",
+  })[overdue] + " Escrow " + simulator.snapshot().phase.toLowerCase() + " in the simulated ledger."));
   byId("advance-time").addEventListener("click", run("client", () => simulator.advanceTime(),
     "Simulated time advanced."));
 

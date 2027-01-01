@@ -2,13 +2,15 @@
 set -euo pipefail
 
 # Compile and bundle every contract simulator the hub hosts, plus the bundled tools. Needs compactc on PATH.
-# The simulators evaluate the contract's rules and never prove, so the circuit keys
+# Most simulators evaluate the contract's rules and never prove, so the circuit keys
 # are skipped here. Each app's own workflow still does the full compile.
 cd "$(dirname "$0")/.."
 
 for app in nightpass silent-gavel escrow eligibility payroll rosca nightward veil-vote; do
   npm ci --prefix "apps/$app"
   compactc --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+  # Eligibility's page also answers for real, so it ships that circuit's proving files.
+  npm run keys --if-present --prefix "apps/$app"
   npm run build --prefix "apps/$app"
 done
 
@@ -19,15 +21,16 @@ npm ci --prefix apps/keyholders
 npm run build --prefix apps/keyholders
 
 # These need the newer compiler that Midnight.js 6 works with.
-for app in same-price veil-vote-cardano signed-nobody; do
+for app in same-price veil-vote-cardano signed-nobody underpaid; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+  # VeilVote, SamePrice and Underpaid make their small circuits' files this way, so their pages can send real answers.
+  npm run keys --if-present --prefix "apps/$app"
   npm run build --prefix "apps/$app"
 done
 
-# These pages also prove for real, through the visitor's wallet, so they ship the
-# circuits' proving files and need the full compile.
-for app in underpaid renters-pass; do
+# This page needs the full compile, because it ships all of its circuits' proving files.
+for app in renters-pass; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
   npm run keys --if-present --prefix "apps/$app"

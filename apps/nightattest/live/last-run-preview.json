@@ -1,0 +1,74 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T14:37:42.559Z",
+  "contracts": [
+    "87d6cdcc3dc8736a65ea1fdc8cb16e8343f031e741e4a5eb1ab6807c2e63c002"
+  ],
+  "source": "90ea8ca66628825b3e6fb426a72c6aded6136d1a5397ab873d80b6a663658f19",
+  "circuits": {
+    "issue": 2,
+    "revoke": 1,
+    "present": 1
+  },
+  "steps": [
+    {
+      "what": "The issuer opened a workshop",
+      "contract": "87d6cdcc3dc8736a65ea1fdc8cb16e8343f031e741e4a5eb1ab6807c2e63c002",
+      "transaction": "00dd1cce434a4014ace20076522d50b5b5037af0fc05e40f5931057cd78b54e873",
+      "block": 797084
+    },
+    {
+      "what": "Somebody else can't issue a credential",
+      "circuit": "issue",
+      "refused": "Issuer authorization required"
+    },
+    {
+      "what": "The issuer gave Alice a credential",
+      "circuit": "issue",
+      "transaction": "0083242793f469fb9fc89e1994a08ad4f03591abc65a868e091835c7f03e192b90",
+      "block": 797089
+    },
+    {
+      "what": "The issuer gave Bob a credential",
+      "circuit": "issue",
+      "transaction": "00aeadd312e840f3de0fbcad7ee8d072172be48db4f4111bfc183887db63c1f99f",
+      "block": 797093
+    },
+    {
+      "what": "The same credential can't be issued twice",
+      "circuit": "issue",
+      "refused": "already been issued"
+    },
+    {
+      "what": "Alice answered the cafe's question",
+      "circuit": "present",
+      "transaction": "00f1d92c0390bba63c6a326721b0204527d3f5bfd3e2952d0e593f0dd69d32e0c7",
+      "block": 797098
+    },
+    {
+      "what": "Her answer can't be used again",
+      "circuit": "present",
+      "refused": "already been used"
+    },
+    {
+      "what": "Somebody without a credential can't answer",
+      "circuit": "present",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "The issuer took Bob's credential back",
+      "circuit": "revoke",
+      "transaction": "0017cf1690f01a1fe04d4fdcc8ecabe60052127bc94f4e807835822266ea97db5d",
+      "block": 797103
+    },
+    {
+      "what": "Bob can't answer any more",
+      "circuit": "present",
+      "refused": "not in the current active tree"
+    },
+    {
+      "what": "The public data counts Alice's answer for the cafe and not for the library",
+      "read": true
+    }
+  ]
+}

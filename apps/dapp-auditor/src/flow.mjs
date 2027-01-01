@@ -24,6 +24,9 @@ const CARRYING = new Set([
   "curve25519PointX", "curve25519PointY", "ecNeg", "neg", "inv",
   "serialize", "deserialize",
 ]);
+// Hashes whose result does not point at one person: everyone in a Merkle tree
+// gets the same root, and a coin's next nonce is made to be used once.
+const ONE_FOR_MANY = new Set(["merkleTreePathRoot", "merkleTreePathRootNoLeafHash", "evolveNonce"]);
 // Signature checks answer yes or no, as a comparison does.
 const VERIFYING = new Set(["ed25519Verify", "jubjubSchnorrVerify", "secp256k1EcdsaVerify"]);
 // Calls that mix their inputs, so a secret random one covers the others.
@@ -235,7 +238,7 @@ export class Parser {
       if (op === "as" && CAST_PRECEDENCE >= least) {
         this.next();
         this.type();
-        this.span(left = { kind: "carry", items: [left] }, start);
+        this.span(left = { kind: "carry", items: [left], cast: true }, start);
       } else if (Object.hasOwn(PRECEDENCE, op ?? "") && PRECEDENCE[op] >= least) {
         this.next();
         left = this.span({ kind: "binary", op, left, right: this.binary(PRECEDENCE[op] + 1) }, start);
@@ -366,11 +369,28 @@ function canBeRandom(type, named, depth = 0) {
 //             disclose(), because a check on any of them can be faked:
 //             { salts, looked } holds the random leaves hashed along with it
 //             and whether it was only used to look something up on the ledger
-const TRACKED = ["raw", "unsure", "deps", "guess", "leaves", "thin", "salts", "masks", "callers"];
-const NOTHING = { ...Object.fromEntries(TRACKED.map((key) => [key, new Set()])), random: false, parts: null };
+// The last two find codes that connect one person's calls to each other.
+//   codes  — each hash it carries that is made from one random witness value
+//            and nothing that changes between calls: { recipe, witness }
+//   recipe — how it was made, if only from constants, ledger fields and
+//            witnesses called with no arguments; null if anything else went
+//            in. The same recipe gives the same value, as long as the
+//            witnesses answer the same and no call changes those fields.
+const TRACKED = ["raw", "unsure", "deps", "guess", "leaves", "thin", "salts", "masks", "callers", "codes"];
+const NOTHING = { ...Object.fromEntries(TRACKED.map((key) => [key, new Set()])), random: false, parts: null, recipe: null };
+const MAX_RECIPE = 2_000;
+// A ledger field in a recipe, marked so that no text in the source looks like one.
+const fieldMark = (id) => `\0${id}\0`;
+const fieldsIn = (recipe) => [...new Set([...recipe.matchAll(/\0([^\0]*)\0/g)].map((m) => m[1]))];
+// The recipe of a step made from these values, or null if one has none.
+function recipeOf(step, values) {
+  if (values.some((v) => v.recipe === null)) return null;
+  const recipe = `${step}(${values.map((v) => v.recipe).join(",")})`;
+  return recipe.length > MAX_RECIPE ? null : recipe;
+}
 function join(values, parts = null) {
   const merged = TRACKED.map((key) => [key, new Set(values.flatMap((v) => [...v[key]]))]);
-  return { ...Object.fromEntries(merged), random: values.some((v) => v.random), parts };
+  return { ...Object.fromEntries(merged), random: values.some((v) => v.random), parts, recipe: null };
 }
 // Stands for whatever unseen code may have mixed in. It never becomes public.
 const UNKNOWN_SALT = { source: null, path: "", random: true };
@@ -390,7 +410,9 @@ const obscure = (value) => ({
   thin: value.random ? new Set() : value.thin,
   salts: new Set([...value.salts, UNKNOWN_SALT]),
   masks: new Set(),
+  codes: new Set(),
   parts: null,
+  recipe: null,
 });
 // A hash protects what goes in only if part of it cannot be guessed.
 // Finding a covered value by trying takes every salt in the outer hash too.
@@ -404,6 +426,13 @@ const hash = (value) => {
   const callers = new Set([...value.callers].map((c) => ({ ...c, salts: new Set([...c.salts, ...value.salts]) })));
   return { ...conceal(value), callers, random: true, salts: value.salts, masks: new Set([...inner, ...maskWith(weak, value.salts)]) };
 };
+// A hash of one random witness value and constants is the same code each time.
+// Two random values make a commitment, which an app is meant to use once.
+function asCode(hashed, value, recipe) {
+  const once = value.salts.size === 1 && value.deps.size === 1 && value.thin.size === 0 && value.masks.size === 0
+    && [...value.leaves].every((leaf) => leaf.random);
+  return { ...hashed, recipe, codes: recipe !== null && once ? new Set([{ recipe, witness: [...value.deps][0] }]) : new Set() };
+}
 // Adding a private random value to a hash covers it, as in an encrypted amount.
 const blend = (values) => join(values.map((v, i) => {
   const others = values.filter((other, j) => j !== i && other.random);
@@ -428,24 +457,26 @@ function leafOf(known, source, path, random) {
 }
 
 // A private value of a known type, with its struct fields or tuple positions.
-function privateValue(source, type, named, leaves, path = "", depth = 0) {
+// `steady` says that the same code asks for it the same way each time.
+function privateValue(source, type, named, leaves, steady = false, path = "", depth = 0) {
   const known = named.get(type?.name) ?? type;
   const entries = depth > 2 ? null : known?.fields ?? known?.items?.map((t, i) => [String(i), t]);
   const random = canBeRandom(type, named);
   const parts = entries && new Map(entries.map(([key, t]) => (
-    [key, privateValue(source, t, named, leaves, path ? `${path}.${key}` : key, depth + 1)])));
+    [key, privateValue(source, t, named, leaves, steady, path ? `${path}.${key}` : key, depth + 1)])));
   const own = parts?.size > 0 ? join([...parts.values()]).leaves : new Set([leafOf(leaves, source, path, random)]);
   return {
     ...NOTHING,
     raw: new Set([source]), deps: new Set([source]), random, parts,
     leaves: own,
     salts: new Set([...own].filter((leaf) => leaf.random)),
+    recipe: steady ? `${source}().${path}` : null,
   };
 }
 
 function bind(env, pattern, value) {
   if (pattern.name) env.set(pattern.name, value);
-  else for (const [key, inner] of pattern.entries) bind(env, inner, value.parts?.get(key) ?? { ...value, parts: null });
+  else for (const [key, inner] of pattern.entries) bind(env, inner, value.parts?.get(key) ?? { ...value, parts: null, recipe: null });
 }
 
 // Each name a parameter binds, with its type where that is known.
@@ -468,7 +499,10 @@ function boundNames(pattern, named, type = pattern.type) {
 // public as well, here or in another circuit: { leaf, salts, circuit }.
 // `callerChecks` lists each circuit that decides something by ownPublicKey(),
 // with its first such check and the exported circuits that run it:
-// { circuit, node, callers }.
+// { circuit, node, callers }. `trails` lists each code made public that is
+// the same whenever the same person calls, with the exported circuits that
+// publish it: { witness, circuits, fixed }, where `fixed` names the ledger
+// fields mixed in that no call can change.
 export function followWitnesses({ program, onSink, onAssert }) {
   const { circuits, types, resolve, library } = program;
   const stack = [];
@@ -476,7 +510,15 @@ export function followWitnesses({ program, onSink, onAssert }) {
   const published = new Set();
   const publicMasks = new Map();
   const decisions = [];
+  const trails = new Map();
+  const sealed = new Set();
+  const changed = new Set(); // ledger fields that a call may change
   let steps = 0;
+
+  // What only the constructor sets stays the same once the contract is live.
+  const change = (field) => {
+    if (stack[0].exported && stack[0].name !== "constructor") changed.add(field);
+  };
 
   // The caller picks what ownPublicKey() answers, so nothing may depend on it.
   // Choosing by a ledger entry kept under that key is ordinary bookkeeping.
@@ -494,6 +536,13 @@ export function followWitnesses({ program, onSink, onAssert }) {
     for (const witness of value.unsure) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: false });
     for (const witness of value.guess) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: true, guess: true });
     if (kind === "unseen" || kind === "import") return;
+    // A contract is deployed once, so the constructor leaves no trail.
+    if (at.root.exported && at.root.name !== "constructor") {
+      for (const { recipe, witness } of value.codes) {
+        if (!trails.has(recipe)) trails.set(recipe, { witness, circuits: new Set() });
+        trails.get(recipe).circuits.add(at.root);
+      }
+    }
     // An input handed back to the caller who supplied it is not public.
     const isPublic = (leaf) => kind !== "return" || typeof leaf.source === "string";
     for (const leaf of value.leaves) if (isPublic(leaf)) published.add(leaf);
@@ -504,7 +553,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
   const narrow = (value, key) => {
     const smaller = (set) => new Set([...set].map((leaf) => (
       value.leaves.has(leaf) ? leafOf(leaves, leaf.source, leaf.path ? `${leaf.path}.${key}` : key, leaf.random) : leaf)));
-    return { ...value, leaves: smaller(value.leaves), salts: smaller(value.salts), parts: null };
+    return { ...value, leaves: smaller(value.leaves), salts: smaller(value.salts), parts: null, recipe: null };
   };
   const isPublished = ({ source, path }) => [...published].some((leaf) => leaf.source === source
     && (leaf.path === "" || leaf.path === path || path.startsWith(`${leaf.path}.`)));
@@ -561,7 +610,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
         if (step.kind === "name" && isUnseen(step, env)) sinkUnseen(all, node);
         return obscure(all);
       }
-      const elements = values.map((v) => ({ ...v, parts: null }));
+      const elements = values.map((v) => ({ ...v, parts: null, recipe: null }));
       if (name === "map") return join(targets.map((t) => apply(t, elements)));
       // Fold: run once from the starting value, then again with whatever
       // the first pass put into the running value.
@@ -583,7 +632,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
     const witness = decls.find((d) => d.kind === "witness");
     if (witness) {
       node.witness = witness.id;
-      return privateValue(witness.id, types.witnesses.get(witness.id), types.named, leaves);
+      return privateValue(witness.id, types.witnesses.get(witness.id), types.named, leaves, values.length === 0);
     }
     if (candidates.length > 0) {
       const fitting = candidates.filter((c) => c.params?.length === values.length);
@@ -591,9 +640,9 @@ export function followWitnesses({ program, onSink, onAssert }) {
       return results.length === 1 ? results[0] : join(results);
     }
     if (name === "ownPublicKey" && !unseen) return CALLER;
-    if (HIDING.has(name)) return hash(all);
+    if (HIDING.has(name)) return asCode(hash(all), all, ONE_FOR_MANY.has(name) ? null : recipeOf(name, values));
     if (BLENDING.has(name)) return obscure(blend(values));
-    if (CARRYING.has(name)) return all;
+    if (CARRYING.has(name)) return { ...all, recipe: recipeOf(name, values) };
     if (VERIFYING.has(name) && !unseen) return conceal(all);
     if (unseen) sinkUnseen(all, node);
     return unnamed(obscure(all));
@@ -602,25 +651,34 @@ export function followWitnesses({ program, onSink, onAssert }) {
   function evaluate(node, env) {
     if ((steps += 1) > MAX_STEPS) throw new Error("the contract is too large to follow");
     switch (node.kind) {
-      case "name": return env.get(node.name) ?? NOTHING;
+      case "name": {
+        if (env.has(node.name)) return env.get(node.name);
+        const field = resolve(stack.at(-1).scope, node.name).decls.find((d) => d.kind === "ledger");
+        if (!field) return NOTHING;
+        if (field.sealed) sealed.add(field.id);
+        return { ...NOTHING, recipe: fieldMark(field.id) };
+      }
       case "call": return call(node, env);
       case "carry": {
         const items = node.items.map((n) => evaluate(n, env));
         if (node.element) items[0] = narrow(items[0], "*");
-        return join(items);
+        return { ...join(items), recipe: node.cast ? recipeOf("as", items) : null };
       }
+      case "number": case "boolean": case "literal":
+        return { ...NOTHING, recipe: program.clean.slice(node.start, node.end) };
       case "sequence": return node.items.map((n) => evaluate(n, env)).at(-1);
       case "parts": {
         const items = node.items.map(({ key, value }) => [key, evaluate(value, env)]);
         const known = items.every(([key]) => key !== null);
-        return join(items.map(([, v]) => v), known ? new Map(items) : null);
+        const values = items.map(([, v]) => v);
+        return { ...join(values, known ? new Map(items) : null), recipe: known ? recipeOf(items.map(([key]) => key).join(), values) : null };
       }
       case "member": {
-        if (ledgerRoot(node, env)) return evaluate(node.object, env);
         const object = evaluate(node.object, env);
+        if (ledgerRoot(node, env)) return { ...object, recipe: recipeOf(`.${node.name}`, [object]) };
         // Says which kind of value it is, not whose.
         if (["is_left", "is_some"].includes(node.name)) return unnamed(object.parts?.get(node.name) ?? narrow(object, node.name));
-        return object.parts?.get(node.name) ?? narrow(object, node.name);
+        return object.parts?.get(node.name) ?? { ...narrow(object, node.name), recipe: recipeOf(`.${node.name}`, [object]) };
       }
       case "method": {
         const values = node.args.map((a) => evaluate(a, env));
@@ -630,13 +688,18 @@ export function followWitnesses({ program, onSink, onAssert }) {
           if (isUnseen(node, env)) sinkUnseen(join(values), node);
           return obscure(join([object, ...values]));
         }
+        if (node.name !== "read") change(field);
         for (const value of values) sink("ledger", value, node, field);
         const answer = conceal(join([object, ...values]));
-        return field === "kernel" ? unnamed(answer) : lookedUp(answer);
+        if (field !== "kernel") return { ...lookedUp(answer), recipe: node.name === "read" ? object.recipe : null };
+        // The contract's own address is the same on every call.
+        return { ...unnamed(answer), recipe: node.name === "self" ? "kernel.self()" : null };
       }
       case "assign": {
         const value = evaluate(node.value, env);
-        sink("ledger", value, node, ledgerRoot(node.target, env) ?? "a ledger field");
+        const field = ledgerRoot(node.target, env);
+        change(field);
+        sink("ledger", value, node, field ?? "a ledger field");
         return NOTHING;
       }
       case "conditional": {
@@ -714,5 +777,11 @@ export function followWitnesses({ program, onSink, onAssert }) {
     if (!callerChecks.has(circuit)) callerChecks.set(circuit, { circuit, node, callers: new Set() });
     if (root.exported) callerChecks.get(circuit).callers.add(root);
   }
-  return { unread, inputs, saltless, callerChecks: [...callerChecks.values()] };
+  // Code that was not read, or a contract importing this library, may change
+  // any field that is not sealed.
+  const allSeen = unread.length === 0 && !library && !changed.has(null);
+  const staysFixed = (field) => sealed.has(field) || (allSeen && !changed.has(field));
+  const lasting = [...trails].map(([recipe, trail]) => ({ ...trail, fixed: fieldsIn(recipe) }))
+    .filter(({ fixed }) => fixed.every(staysFixed));
+  return { unread, inputs, saltless, callerChecks: [...callerChecks.values()], trails: lasting };
 }

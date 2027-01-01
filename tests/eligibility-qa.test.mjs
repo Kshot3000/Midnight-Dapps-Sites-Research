@@ -56,7 +56,7 @@ test("the brief names every exported circuit and witness, and the attribute stay
   assert.ok(witnesses.includes("holderAttribute"));
   const signature = source.match(/^export circuit presentEligibility\(([^)]*)\)/m)[1];
   assert.doesNotMatch(signature, /attribute/i, "the attribute must not be a circuit argument");
-  for (const tag of ["eligibility:issuer:v1", "eligibility:holder:v1", "eligibility:credential:v2", "eligibility:leaf:v1", "eligibility:request:v1"]) {
+  for (const tag of ["eligibility:issuer:v1", "elig:holder:v2", "elig:cred:v3", "elig:leaf:v2", "elig:request:v2"]) {
     assert.ok(source.includes('"' + tag + '"'), tag + " domain tag");
     assert.ok(content.includes(tag));
   }

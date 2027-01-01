@@ -37,6 +37,31 @@ keeps private and what can go wrong, and copy code that compiles.
   renders with `textContent` only. Nothing is compiled or proven in
   the browser.
 
+## What a circuit costs
+
+The page's planner ("Will it fit?") adds up how many rows each piece of a circuit takes in
+a proof, and each pattern shows the rows its own circuits take. The numbers come from the
+compiler, not from a model:
+
+- `tools/pieces.mjs` lists the pieces. `tools/measure-costs.mjs` puts each one in a circuit
+  one, two and three times, lets the `zkir-v3` that comes with compactc 0.37.0 count the rows,
+  and writes `src/costs.mjs`. It makes no proving keys and takes about half a minute. CI runs it
+  again with `--check`.
+- `src/plan.mjs` adds the pieces up. Five mixed circuits compiled on 2027-01-01 came within
+  2 rows of it, up to 53,110 rows (`tests/plan.test.mjs`).
+
+| Piece | Rows |
+| --- | --- |
+| `transientHash` of two fields | 26 |
+| `persistentHash` of 32 bytes | 2,021 |
+| Merkle path, 20 levels | 2,457, or 570 with the leaf already hashed |
+| Jubjub Schnorr signature | 1,328 |
+| secp256k1 ECDSA signature | 44,373 |
+| Ed25519 signature, 32-byte message | 88,354 |
+
+Each number includes reading the hidden inputs and comparing the result. The size of a proving
+file is a range seen in 19 circuits of ours, and a browser's time depends on the computer.
+
 ## Honest scope
 
 - Snippets are **pattern cores trimmed to compile standalone** — they
@@ -65,6 +90,7 @@ purpose and now say so.
 
 ```sh
 npm run build:catalogue   # regenerate catalogue.json + snippets/ from the cards
+COMPACTC=/path/to/0.37.0/compactc npm run build:costs   # measure the rows again
 npm run build:browser     # regenerate src/browser-data.mjs for the page
 npm run test:snippets     # run 11 snippets in a simulator (needs compactc 0.36.1, npm ci)
 npm test                  # catalogue integrity tests + page guard tests

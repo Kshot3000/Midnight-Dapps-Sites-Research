@@ -207,36 +207,30 @@ circuit recordContribution(roundNumber: Uint<64>, nullifier: Bytes<32>): [] {
   roundContributions.insert(roundNumber, (count + 1) as Uint<8>);
 }
 
-export circuit contribute(amount: Uint<32>): [] {
+// Pays for the current round, or for an earlier one that the member missed.
+// Without late payment, a circle in which every unpaid member has missed a round
+// could never draw again. That round's pot was short by this amount, so the
+// units go to its receiver, not into the current pot. If that pot is still set
+// aside, they are added to it and counted as paid out when it is collected.
+// Which round is being paid is public; which member is paying is not.
+// One circuit for both, because every circuit adds its key to the deployment,
+// and Midnight refuses a deployment that is too large for one block.
+export circuit contribute(roundNumber: Uint<64>, amount: Uint<32>): [] {
   assert(started && !completed, "Circle is not in a contribution round");
   const secret = memberSecret();
   requireSomeMember(secret);
   const value = disclose(amount);
   assert(value == contributionUnits, "Contribution must equal the fixed circle amount");
-  const currentRound = round.read();
-  const nullifier = disclose(contributionNullifier(currentRound, secret));
-  assert(!spentNullifiers.member(nullifier), "Member has already contributed this round");
-  recordContribution(currentRound, nullifier);
-}
-
-// Pays for an earlier round that the member missed. Without this, a circle in
-// which every unpaid member has missed a round could never draw again. That
-// round's pot was short by this amount, so the units go to its receiver, not
-// into the current pot. If that pot is still set aside, they are added to it and
-// counted as paid out when it is collected. Which round is being paid is
-// public; which member is paying is not.
-export circuit payMissedRound(roundNumber: Uint<64>, amount: Uint<32>): [] {
-  assert(started && !completed, "Circle is not in a contribution round");
-  const secret = memberSecret();
-  requireSomeMember(secret);
-  const value = disclose(amount);
-  assert(value == contributionUnits, "Contribution must equal the fixed circle amount");
-  const missedRound = disclose(roundNumber);
-  assert(missedRound >= 1 && missedRound < round.read(), "Only an earlier round can be paid late");
-  const nullifier = disclose(contributionNullifier(missedRound, secret));
-  assert(!spentNullifiers.member(nullifier), "Member has already paid for that round");
-  recordContribution(missedRound, nullifier);
-  if (claimedRounds.member(missedRound)) {
+  const payingFor = disclose(roundNumber);
+  assert(payingFor >= 1 && payingFor <= round.read(), "Only this round or an earlier one can be paid for");
+  const nullifier = disclose(contributionNullifier(payingFor, secret));
+  if (payingFor == round.read()) {
+    assert(!spentNullifiers.member(nullifier), "Member has already contributed this round");
+  } else {
+    assert(!spentNullifiers.member(nullifier), "Member has already paid for that round");
+  }
+  recordContribution(payingFor, nullifier);
+  if (claimedRounds.member(payingFor)) {
     totalPaidOut = (totalPaidOut + (value as Uint<64>)) as Uint<64>;
   }
 }
@@ -391,39 +385,43 @@ circuit finishRound(slot: Uint<8>): [] {
   }
 }
 
-export circuit claim(): [] {
-  assert(started && !completed, "Circle is not in a payout round");
+// The drawn receiver takes the pot of this round, which opens the next one, or
+// the pot of an earlier round that was set aside. A pot that was set aside has
+// no deadline, and can still be taken after the circle has completed or closed
+// early. A pot that is neither taken nor set aside always belongs to the
+// current round of a running circle, because nothing else moves it on.
+export circuit claim(roundNumber: Uint<64>): [] {
   const slot = requireMember();
-  const currentRound = round.read();
-  assert(receiverByRound.member(currentRound), "This round has not been drawn yet");
-  assert(disclose(receiverByRound.lookup(currentRound) == slot), "Only this round's drawn receiver can claim");
-  assert(!claimedRounds.member(currentRound), "This round has already been claimed");
-
-  payOut(currentRound);
-  finishRound(slot);
+  const claimed = disclose(roundNumber);
+  assert(receiverByRound.member(claimed), "This round has not been drawn yet");
+  assert(receiverByRound.lookup(claimed) == slot, "Only that round's drawn receiver can claim");
+  assert(!claimedRounds.member(claimed), "This round has already been claimed");
+  payOut(claimed);
+  if (!setAsideRounds.member(claimed)) {
+    finishRound(slot);
+  }
 }
 
-// Anyone can move the circle on once the drawn receiver has had a full window
-// to claim. The receiver loses nothing: the pot is still theirs to collect, and
-// they are treated as paid, so they are not drawn again.
-export circuit setPotAside(): [] {
-  assert(started && !completed, "Circle is not in a payout round");
+// Anyone can move a stuck circle on once time has run out:
+// - the drawn receiver had a full window to claim: their pot is set aside and
+//   the next round opens. The receiver loses nothing: the pot is still theirs
+//   to collect, and they are treated as paid, so they are not drawn again;
+// - nobody was drawn and a notice to close has run out: the circle closes.
+//   Earlier pots are final: only payments for the round that never paid out
+//   can be returned.
+export circuit moveOn(): [] {
+  assert(started && !completed, "Circle is not running");
   const currentRound = round.read();
-  assert(receiverByRound.member(currentRound), "This round has not been drawn yet");
-  assert(blockTimeGte(claimsCloseAt.lookup(currentRound)), "The receiver still has time to claim");
-  setAsideRounds.insert(currentRound);
-  finishRound(receiverByRound.lookup(currentRound));
-}
-
-// Collects a pot that was set aside. It has no deadline, and it still works
-// after the circle has completed or been closed early.
-export circuit claimSetAsidePot(roundNumber: Uint<64>): [] {
-  const slot = requireMember();
-  const setAsideRound = disclose(roundNumber);
-  assert(setAsideRounds.member(setAsideRound), "No pot was set aside for that round");
-  assert(receiverByRound.lookup(setAsideRound) == slot, "Only that round's drawn receiver can claim");
-  assert(!claimedRounds.member(setAsideRound), "That pot has already been claimed");
-  payOut(setAsideRound);
+  if (receiverByRound.member(currentRound)) {
+    assert(blockTimeGte(claimsCloseAt.lookup(currentRound)), "The receiver still has time to claim");
+    setAsideRounds.insert(currentRound);
+    finishRound(receiverByRound.lookup(currentRound));
+  } else {
+    assert(closeNoticeEndsAt.member(currentRound), "No receiver has been drawn and no notice to close is open");
+    assert(blockTimeGte(closeNoticeEndsAt.lookup(currentRound)), "Members still have time to continue the circle");
+    closedEarly = true;
+    completed = true;
+  }
 }
 
 // Any member can start the clock on closing a stuck circle, without showing
@@ -440,17 +438,6 @@ export circuit giveCloseNotice(now: Uint<64>): [] {
     assert(blockTimeGte(commitsCloseAt.lookup(currentRound)), "Other members can still commit");
   }
   closeNoticeEndsAt.insert(currentRound, windowEnd(disclose(now)));
-}
-
-// Anyone can close once the notice has run out. Earlier pots are final: only
-// payments for the round that never paid out can be returned.
-export circuit closeCircle(): [] {
-  assert(started && !completed, "Circle is not in a contribution round");
-  const currentRound = round.read();
-  assert(closeNoticeEndsAt.member(currentRound), "No notice to close is open");
-  assert(blockTimeGte(closeNoticeEndsAt.lookup(currentRound)), "Members still have time to continue the circle");
-  closedEarly = true;
-  completed = true;
 }
 
 // Returns one payment to the member who made it. It publishes that payment's

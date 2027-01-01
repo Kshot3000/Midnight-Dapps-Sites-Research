@@ -7,7 +7,8 @@
 // Entry text and snippet source are rendered with textContent /
 // createElement only, so catalogue content can never inject markup.
 
-import { BROWSER_DATA } from "./src/browser-data.mjs?v=3";
+import { BROWSER_DATA } from "./src/browser-data.mjs?v=5";
+import { COSTS } from "./src/costs.mjs?v=5";
 
 const REPO = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/";
 const CATEGORIES = [
@@ -32,6 +33,8 @@ const featuresBox = document.querySelector("#detail-features");
 const privacyBox = document.querySelector("#detail-privacy");
 const trapsBox = document.querySelector("#detail-traps");
 const actionsBox = document.querySelector("#source-actions");
+const costBox = document.querySelector("#detail-cost");
+const circuitsBox = document.querySelector("#detail-circuits");
 const copyButton = document.querySelector("#copy-source");
 const downloadLink = document.querySelector("#download-source");
 const copyStatus = document.querySelector("#copy-status");
@@ -119,6 +122,9 @@ function showDetail(entry) {
   fillList(privacyBox, entry.privacy.split(" · "));
   fillList(trapsBox, points(entry.traps));
   richText(featuresBox, entry.features);
+  const circuits = COSTS.patterns[entry.id] ?? [];
+  costBox.hidden = circuits.length === 0;
+  fillList(circuitsBox, circuits.map(({ name, k, rows }) => `\`${name}\` takes ${rows.toLocaleString("en-US")} rows, in a table of 2^${k}.`));
   copyStatus.textContent = "";
   actionsBox.hidden = entry.source === null;
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
