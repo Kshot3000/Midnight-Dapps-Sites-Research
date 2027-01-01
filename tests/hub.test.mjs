@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { buildIdeaPages } from "../scripts/build-idea-pages.mjs";
+import { placeOf } from "../scripts/testnet/notes.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const hubDirectory = join(root, "sites/hub");
@@ -156,7 +157,7 @@ test("the testnet table matches the recorded Preview runs", () => {
   assert.deepEqual(rows.map(([, app]) => app).sort(), readdirSync(join(root, "scripts/testnet/apps")).map((file) => file.replace(".mjs", "")).sort());
   let sent = 0;
   for (const [, app, row] of rows) {
-    const { contracts: [address, ...more], steps } = JSON.parse(read("apps/" + app + "/live/last-run-preview.json"));
+    const { contracts: [address, ...more], steps } = JSON.parse(readFileSync(placeOf(app).run, "utf8"));
     assert.ok(row.includes("<code>" + address + "</code>" + (more.length ? " and " + more.length + " more" : "") + "</td>"), app + " contract address");
     assert.ok(row.includes(">" + steps.find(({ contract }) => contract).block.toLocaleString("en-US") + "</td>"), app + " block");
     sent += steps.filter(({ transaction }) => transaction).length;

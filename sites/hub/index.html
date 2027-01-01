@@ -339,17 +339,17 @@
             <img class="app-art" src="./assets/worlds/payroll.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="payroll">Private Payroll Proof</h4>
-              <p>Prove your pay or time in a job clears a threshold.</p>
+              <p>Pay a team in private, for real, with free test money. Then prove your pay is enough.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About Private Payroll Proof"><span>About</span></summary>
               <div class="more-body">
-                <p>Your employer vouches for you but never gets the secret behind your credential.</p>
+                <p>One approval pays up to four people, and each gets a sealed payslip for exactly what was paid.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>That a verifier’s question was answered, and if it was about pay or time</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Exact pay and time in the job</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>The payroll’s name, when payslips were filed, and that a question was answered</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Who was paid, how much, and what the landlord asked</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so an eligible friend could answer for someone.</p>
+                <p class="limit"><strong>Limit:</strong> anyone can open a payroll under any name, so a landlord has to ask the employer if it’s theirs. Test money only, and no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Private Payroll Proof testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll" aria-label="Private Payroll Proof source code">Source</a></p>
               </div>
             </details>
@@ -629,7 +629,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>On 1 January 2027 the current version of ten contracts ran on Midnight’s Preview testnet with real proofs, in 186 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 January 2027 the current version of eleven contracts ran on Midnight’s Preview testnet with real proofs, in 191 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -683,6 +683,12 @@
               <td data-label="Deployed in block">797,084</td>
               <td data-label="Address"><code>ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1</code></td>
               <td data-label="Rejected as designed">Pay under the minimum, a made-up figure and an expired credential</td>
+            </tr>
+            <tr data-run="payday">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md#latest-payday-run">Payroll Proof, real payday</a></th>
+              <td data-label="Deployed in block">801,557</td>
+              <td data-label="Address"><code>0927b7f66ac2aa088418b36aff0164451694f662df7a32caefd58553b222d282</code></td>
+              <td data-label="Rejected as designed">A stranger paying, a payslip counted twice, a raised amount and a friend’s payslip</td>
             </tr>
             <tr data-run="rosca">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md#latest-run">Savings Circle</a></th>

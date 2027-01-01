@@ -3,35 +3,39 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const [START, END] = ["<!-- latest-run -->", "<!-- /latest-run -->"];
+// Payroll has two contracts, so the second one's run has a place of its own.
+const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" } };
+/** Where a scenario's run is kept, and where it goes in the runbook. */
+export function placeOf(scenario) {
+  const { app, name, title } = OTHERS[scenario] ?? { app: scenario, name: "last-run", title: "Latest run" };
+  const mark = name === "last-run" ? "latest-run" : name;
+  return { title, mark, file: `${name}-preview.json`, run: new URL(`../../apps/${app}/live/${name}-preview.json`, import.meta.url), notes: new URL(`../../apps/${app}/RUNBOOK-LIVE-PREVIEW.md`, import.meta.url) };
+}
 
-export function describeRun({ date, contracts, steps }) {
+export function describeRun({ date, contracts, steps }, { title, mark, file } = placeOf()) {
   const day = new Date(date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
   const sent = steps.filter(({ transaction }) => transaction);
   const refused = steps.filter((step) => step.refused);
   const result = (step) => step.transaction ? `\`${step.transaction}\`, block ${step.block.toLocaleString("en-US")}`
     : step.refused ? `Refused: "${step.refused}"` : "Read from the public indexer";
-  return `${START}
-## Latest run
+  return `<!-- ${mark} -->
+## ${title}
 
-On ${day} the contract as it is now ran on the Preview **testnet** with real proofs: ${sent.length} transactions, every circuit called at least once, and ${refused.length} ${refused.length === 1 ? "thing" : "things"} it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [\`last-run-preview.json\`](live/last-run-preview.json), and [\`scripts/testnet\`](../../scripts/testnet/README.md) runs them again.
+On ${day} the contract as it is now ran on the Preview **testnet** with real proofs: ${sent.length} transactions, every circuit called at least once, and ${refused.length} ${refused.length === 1 ? "thing" : "things"} it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [\`${file}\`](live/${file}), and [\`scripts/testnet\`](../../scripts/testnet/README.md) runs them again.
 
 ${contracts.length === 1 ? "Contract" : "Contracts"}: ${contracts.map((address) => `\`${address}\``).join(", ")}
 
 | Step | Circuit | Result |
 | --- | --- | --- |
 ${steps.map((step) => `| ${step.what} | ${step.circuit ? `\`${step.circuit}\`` : step.contract ? "New contract" : ""} | ${result(step)} |`).join("\n")}
-${END}`;
+<!-- /${mark} -->`;
 }
 
-export async function writeNotes(app) {
-  const folder = new URL(`../../apps/${app}/`, import.meta.url);
-  const run = JSON.parse(await readFile(new URL("live/last-run-preview.json", folder), "utf8"));
-  const file = new URL("RUNBOOK-LIVE-PREVIEW.md", folder);
-  const text = await readFile(file, "utf8");
-  const start = text.indexOf(START), end = text.indexOf(END);
-  if (start < 0 || end < start) throw new Error(`${app}/RUNBOOK-LIVE-PREVIEW.md has no place marked ${START} … ${END}.`);
-  await writeFile(file, text.slice(0, start) + describeRun(run) + text.slice(end + END.length));
+export async function writeNotes(scenario) {
+  const place = placeOf(scenario), run = JSON.parse(await readFile(place.run, "utf8")), text = await readFile(place.notes, "utf8");
+  const start = text.indexOf(`<!-- ${place.mark} -->`), close = `<!-- /${place.mark} -->`, end = text.indexOf(close);
+  if (start < 0 || end < start) throw new Error(`The runbook has no place marked ${close} for ${scenario}.`);
+  await writeFile(place.notes, text.slice(0, start) + describeRun(run, place) + text.slice(end + close.length));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

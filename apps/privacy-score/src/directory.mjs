@@ -140,15 +140,15 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/private-payroll/simulator/",
     network: "Preview testnet",
     summary:
-      "Shows a lender or landlord that pay or time in a job meets a minimum, without the exact figure. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with made-up people. Caveats from its README: a verifier that keeps asking with different minimums can narrow the salary down, and an answer does not show who gave it.",
+      "Pays a team in shielded test coins on Preview (testnet) and shows a lender or landlord that someone was paid at least a minimum, without the exact figure. The page also has a practice part that is a simulator, with a contract of its own. Both contracts completed a run there on 2027-01-01 with made-up people. Caveats from its README: a verifier that keeps asking with different minimums can narrow the pay down, and anyone can open a payroll under any name.",
     shares: [
-      { item: "credential commitment (an opaque hash), its slot, expiry and whether it is active or revoked", sensitive: false },
-      { item: "a one-time key for each answered request, when it was answered, and whether it was about salary or tenure", sensitive: false },
-      { item: "whose contract it is — one run by a single employer points to that employer", sensitive: false },
+      { item: "a sealed payslip for each payment, or a credential commitment in the practice contract, and when it was filed", sensitive: false },
+      { item: "a one-time key for each answered request, and when it was answered", sensitive: false },
+      { item: "the name an employer gives its payroll", sensitive: false },
     ],
-    proves: ["the salary or tenure an issuer attested meets the minimum the verifier asked for"],
-    keepsPrivate: ["holder secret (the issuer never receives it)", "which credential answered", "Merkle path"],
-    collectsOffChain: ["exact salary and tenure — the employer or payroll provider that attests them knows both"],
+    proves: ["payslips with one name on them, filed together with the money they name, add up to the minimum the verifier asked for"],
+    keepsPrivate: ["holder secret (the employer never receives it)", "who was paid and how much", "which payslips answered"],
+    collectsOffChain: ["exact salary and tenure — the employer or payroll provider knows both"],
   },
   {
     id: "nightward",

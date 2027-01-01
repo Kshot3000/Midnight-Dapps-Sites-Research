@@ -6,6 +6,15 @@ cd "$(dirname "$0")"
 apps=("$@")
 [ ${#apps[@]} -gt 0 ] || apps=($(basename -s .mjs apps/*.mjs))
 for app in "${apps[@]}"; do
+  # These hold or move coins, so the page's own sender runs them, with the page's proving files.
+  case "$app" in escrow|payday)
+    folder="../../apps/${app/payday/payroll}"
+    npm ci --prefix "$folder"
+    compactc --skip-zk ../../apps/escrow/contract/test-dollars.compact "$folder/managed/test-dollars"
+    compactc --skip-zk "$folder/contract/$app.compact" "$folder/managed/$app"
+    npm run keys --prefix "$folder"
+    continue;;
+  esac
   contract="$app"
   if [ "$app" = blackbox ]; then
     # Its run uses the app's own code for the list of insiders.

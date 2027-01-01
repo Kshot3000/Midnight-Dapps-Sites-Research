@@ -3,21 +3,21 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { describeRun } from "../scripts/testnet/notes.mjs";
+import { describeRun, placeOf } from "../scripts/testnet/notes.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(root + path, "utf8");
 const apps = readdirSync(root + "scripts/testnet/apps").map((file) => file.replace(".mjs", ""));
-const contracts = { blackbox: "threshold-escrow" };
+const contracts = { blackbox: "blackbox/contract/threshold-escrow", payday: "payroll/contract/payday" };
 
-test("ten apps have a testnet run", () => {
-  assert.deepEqual(apps.sort(), ["blackbox", "eligibility", "escrow", "nightattest", "nightpass", "nightward", "payroll", "rosca", "silent-gavel", "veil-vote"]);
+test("eleven contracts have a testnet run", () => {
+  assert.deepEqual(apps.sort(), ["blackbox", "eligibility", "escrow", "nightattest", "nightpass", "nightward", "payday", "payroll", "rosca", "silent-gavel", "veil-vote"]);
 });
 
 for (const app of apps) {
   test(`${app}: the recorded Preview run used the contract as it is now, and every circuit in it`, () => {
-    const run = JSON.parse(read(`apps/${app}/live/last-run-preview.json`));
-    const source = read(`apps/${app}/contract/${contracts[app] ?? app}.compact`);
+    const run = JSON.parse(readFileSync(placeOf(app).run, "utf8"));
+    const source = read(`apps/${contracts[app] ?? `${app}/contract/${app}`}.compact`);
     assert.equal(run.network, "preview");
     assert.equal(run.source, createHash("sha256").update(source).digest("hex"), `${app} changed after its testnet run. Run it again with scripts/testnet/run.mjs.`);
 
@@ -31,6 +31,6 @@ for (const app of apps) {
     for (const address of run.contracts) assert.match(address, /^(?!0{64})[0-9a-f]{64}$/);
     assert.ok(run.steps.some(({ refused }) => refused), "the contract also refused something");
     assert.equal(run.steps.at(-1).read, true, "ends by reading the result back");
-    assert.ok(read(`apps/${app}/RUNBOOK-LIVE-PREVIEW.md`).includes(describeRun(run)), `Write the run into its runbook: node scripts/testnet/notes.mjs ${app}`);
+    assert.ok(readFileSync(placeOf(app).notes, "utf8").includes(describeRun(run, placeOf(app))), `Write the run into its runbook: node scripts/testnet/notes.mjs ${app}`);
   });
 }

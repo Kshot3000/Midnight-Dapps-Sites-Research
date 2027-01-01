@@ -49,6 +49,7 @@ export function serverProver(app) {
 /**
  * An app's contract for runApp, like loadContract in wallet.mjs, but sent the way the app's page sends it.
  * read: the app's readContract for an address. In `as`, `coin` is the coin that the contract pays from, if it does.
+ * For a sender that puts several calls in one transaction, `together` takes them as [secrets, circuit, ...args].
  */
 export async function loadForPage(provider, app, { contract, pure, sender, read }) {
   const api = await walletApi(provider), prover = serverProver(app), hex = (bytes) => Buffer.from(bytes).toString("hex");
@@ -64,6 +65,10 @@ export async function loadForPage(provider, app, { contract, pure, sender, read 
       return {
         address, prover, transaction: await lastAction(address),
         read: async () => (await read(address)).ledger,
+        together: async (calls) => {
+          const before = hex((await read(address)).bytes);
+          return send({ contract, address, calls: calls.map(([privateState, circuit, ...args]) => ({ circuit, privateState, args })), payees: [api.keys], read, landed: ({ bytes }) => hex(bytes) !== before });
+        },
         as: ({ coin, ...privateState }) => new Proxy({}, { get: (_, circuit) => circuit === "then" ? undefined : async (...args) => {
           const before = hex((await read(address)).bytes);
           return { public: await send({ contract, address, circuit, privateState, coin, args, read, landed: ({ bytes }) => hex(bytes) !== before }) };

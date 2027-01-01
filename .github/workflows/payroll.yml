@@ -6,6 +6,8 @@ on:
       - 'apps/payroll/**'
       - 'sites/world/loop.mjs'
       - 'sites/world/opening.mjs'
+      - 'apps/escrow/contract/test-dollars.compact'
+      - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/payroll.yml'
   push:
     branches: [main]
@@ -13,6 +15,8 @@ on:
       - 'apps/payroll/**'
       - 'sites/world/loop.mjs'
       - 'sites/world/opening.mjs'
+      - 'apps/escrow/contract/test-dollars.compact'
+      - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/payroll.yml'
 
 permissions:
@@ -31,14 +35,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8 # v1
-        with:
-          compact-version: '0.36.1'
-        env:
-          # Read-only. Without it the installer shares GitHub's anonymous rate limit.
-          GITHUB_TOKEN: ${{ github.token }}
+      - run: bash ../../scripts/setup-compact-ci.sh
       - run: npm ci
-      - run: npm run compile
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
+      - run: compactc contract/payroll.compact managed/payroll
+      - run: compactc contract/payday.compact managed/payday
+      - run: compactc --skip-zk ../escrow/contract/test-dollars.compact managed/test-dollars
+      # The tests and the page make real proofs with these.
+      - run: npm run keys
       - run: npm test
       - run: npm run build
       - run: npx --no-install playwright install --with-deps --only-shell chromium
