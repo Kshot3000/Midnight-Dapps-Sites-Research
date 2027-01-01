@@ -21,6 +21,7 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource-variable/spline-sans-mono": "^6.0.1",
+    "@fontsource/bangers": "^6.0.2",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@midnightntwrk/ledger-v9": "1.0.2",
     "@midnightntwrk/zkir-v3": "3.2.1",

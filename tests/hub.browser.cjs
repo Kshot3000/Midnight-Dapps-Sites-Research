@@ -81,6 +81,12 @@ async function verifyBlackBox(desktop, phone, origin) {
   const collectError = (error) => errors.push(error.message);
   phone.on("request", collect);
   phone.on("pageerror", collectError);
+  // A full-page screenshot resizes the window for a moment, so the browser may fetch the opening's wide pictures. That isn't the demo.
+  const shoot = async (name) => {
+    phone.off("request", collect);
+    await phone.screenshot({ path: path.join(previews, name), fullPage: true });
+    phone.on("request", collect);
+  };
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
   await credential.selectOption("non-member");
   await click(phone, "Verify sample credential");
@@ -108,7 +114,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await submitAs("insider-a", true);
   assert.equal(await phone.locator("#receipt-progress").innerText(), "2 of 3 — still sealed");
   assert.match(await phone.getByLabel("Receipt reference").inputValue(), /^BB-[A-F0-9]{16}$/);
-  await phone.screenshot({ path: path.join(previews, "blackbox-sealed-receipt-mobile.png"), fullPage: true });
+  await shoot("blackbox-sealed-receipt-mobile.png");
 
   await role(phone, "Investigator Portal");
   await click(phone, "Connect demo key");
@@ -126,7 +132,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await role(phone, "Transparency Monitor");
   assert.equal(await phone.locator("#monitor-thresholds").innerText(), "1");
   assert.equal(await phone.locator("#monitor img, #monitor input, #monitor select").count(), 0);
-  await phone.screenshot({ path: path.join(previews, "blackbox-monitor-mobile.png"), fullPage: true });
+  await shoot("blackbox-monitor-mobile.png");
 
   await role(phone, "Investigator Portal");
   assert.match(await phone.locator(".policy").innerText(), /policy-enforced/);
@@ -135,7 +141,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await images.first().waitFor();
   assert.equal(await images.count(), 3);
   await images.first().evaluate((image) => image.decode());
-  await phone.screenshot({ path: path.join(previews, "blackbox-investigator-mobile.png"), fullPage: true });
+  await shoot("blackbox-investigator-mobile.png");
   await click(phone, "Disconnect key");
   assert.equal(await images.count(), 0);
   assert.deepEqual(errors, []);

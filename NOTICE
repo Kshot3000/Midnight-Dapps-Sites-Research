@@ -59,6 +59,9 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
 - apps/signed-nobody uses UnifrakturCook for its newspaper's name, copyright
   j. 'mach' wust, under the SIL Open Font License 1.1 (from the npm package
   @fontsource/unifrakturcook).
+- apps/same-price uses Bangers for its sound effects, copyright The Bangers
+  Project Authors, under the SIL Open Font License 1.1 (from the npm package
+  @fontsource/bangers).
 - apps/dust-planner/fonts holds Unbounded, copyright The Unbounded Project
   Authors, and Hanken Grotesk, copyright The Hanken Grotesk Project Authors,
   both under the SIL Open Font License 1.1 (see the OFL files beside them).

@@ -54,8 +54,8 @@
       <h2 id="try-title">Try it</h2>
       <p class="note">The shops, people and prices are made up. The contract runs here in your browser, and nothing is sent anywhere.</p>
       <fieldset class="tabs" id="shops"><legend class="visually-hidden">Choose a receipt</legend></fieldset>
-      <div class="desk">
-        <div class="paper-side">
+      <div class="desk comic">
+        <div class="paper-side panel">
           <article class="paper" id="receipt" aria-label="Your receipt">
             <h3 id="paper-shop"></h3>
             <p id="paper-date"></p>
@@ -70,23 +70,32 @@
         </div>
 
         <ol class="steps">
-          <li id="step-add">
+          <li id="step-add" class="panel">
+            <div class="art" data-art="add" aria-hidden="true"><b class="pow">Real!</b><b class="pow no">Nope!</b></div>
+            <div class="box">
             <h3>Prove your receipt is real</h3>
             <p>The shop’s email server already signed it. The contract checks that signature without showing the receipt.</p>
             <button type="button" class="primary" id="add">Prove my receipt</button>
             <p class="outcome" id="add-outcome" role="status"></p>
+            </div>
           </li>
-          <li id="step-count">
+          <li id="step-count" class="panel">
+            <div class="art" data-art="count" aria-hidden="true"><b class="pow">Counted!</b></div>
+            <div class="box">
             <h3>Compare your price</h3>
             <p id="count-text"></p>
             <button type="button" class="primary" id="count" disabled>Compare my price</button>
             <p class="outcome" id="count-outcome" role="status"></p>
+            </div>
           </li>
-          <li id="step-claim">
+          <li id="step-claim" class="panel">
+            <div class="art" data-art="claim" aria-hidden="true"><b class="pow">Together!</b></div>
+            <div class="box">
             <h3>Speak up together</h3>
             <p id="claim-text"></p>
             <button type="button" class="primary" id="claim" disabled>Join without my name</button>
             <p class="outcome" id="claim-outcome" role="status"></p>
+            </div>
           </li>
         </ol>
       </div>
@@ -94,8 +103,11 @@
 
     <section class="answer" id="answer" aria-labelledby="answer-title" tabindex="-1" hidden>
       <div class="wrap">
-        <h2 id="answer-title"></h2>
-        <p class="lead" id="answer-note"></p>
+        <div class="verdict">
+          <div><h2 id="answer-title"></h2>
+          <p class="lead" id="answer-note"></p></div>
+          <div class="portrait" data-art="you" aria-hidden="true"></div>
+        </div>
         <div class="chart" id="chart"></div>
         <div class="claim-bar" id="claim-bar" hidden><p id="claim-count"></p><div class="slips" id="claim-slips" aria-hidden="true"></div></div>
       </div>
@@ -104,13 +116,13 @@
     <section class="wrap" aria-labelledby="see-title">
       <h2 id="see-title">Who sees what</h2>
       <div class="sees">
-        <div class="public"><h3>Everyone can see</h3><ul id="public-list"></ul></div>
-        <div class="private"><h3>Only you know</h3><ul id="private-list"></ul></div>
+        <div class="public panel"><h3>Everyone can see</h3><ul id="public-list"></ul></div>
+        <div class="private panel"><i class="eyes" aria-hidden="true"></i><h3>Only you know</h3><ul id="private-list"></ul></div>
       </div>
       <p class="note">The shop can recognise its own email, so it can tell that a receipt you got was added. It can’t tell whether you compared your price or joined a claim. When only a few people take part, the timing could still give a hint.</p>
     </section>
 
-    <section class="wrap" id="real" aria-labelledby="real-title" tabindex="-1">
+    <section class="wrap blue" id="real" aria-labelledby="real-title" tabindex="-1">
       <h2 id="real-title">Now do it on Midnight</h2>
       <p class="lead">This comparison is open on Midnight’s Preview test network. You borrow one of our practice receipts. Your browser proves which price range it falls in, and your Midnight wallet pays the test fee.</p>
       <div class="desk real">
@@ -165,11 +177,11 @@
 
     <section class="wrap" aria-labelledby="limits-title">
       <h2 id="limits-title">What it can’t do yet</h2>
-      <ul class="limits">
-        <li><h3>Read real shops’ emails</h3><p>The proof needs the price in the subject line and every receipt to have the same signed length. Real shops do neither, so today only the made-up shops work.</p></li>
-        <li><h3>Add your own receipt from this page</h3><p>That takes a 181 MB proving file, so receipts go in with a command line tool. Comparing and joining a claim work from here.</p></li>
-        <li><h3>Check the shop list for you</h3><p>One organiser keeps the list of shops’ keys. A dishonest one could add a fake shop.</p></li>
-        <li><h3>Hold up as evidence</h3><p>It has had no outside security audit and runs on a test network only.</p></li>
+      <ul class="limits comic">
+        <li class="panel"><h3>Read real shops’ emails</h3><p>The proof needs the price in the subject line and every receipt to have the same signed length. Real shops do neither, so today only the made-up shops work.</p></li>
+        <li class="panel"><h3>Add your own receipt from this page</h3><p>That takes a 181 MB proving file, so receipts go in with a command line tool. Comparing and joining a claim work from here.</p></li>
+        <li class="panel"><h3>Check the shop list for you</h3><p>One organiser keeps the list of shops’ keys. A dishonest one could add a fake shop.</p></li>
+        <li class="panel"><h3>Hold up as evidence</h3><p>It has had no outside security audit and runs on a test network only.</p></li>
       </ul>
     </section>
   </main>
