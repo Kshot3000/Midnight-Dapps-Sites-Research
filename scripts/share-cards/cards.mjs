@@ -34,6 +34,13 @@ export const cards = {
     photo: { file: "scripts/share-cards/showcase.webp", left: 590, width: 630, fade: 591 },
     alt: "Six private apps, tested on Midnight. Pictures of a ballot box, a masked crowd, an adding machine, stacked cans, an apartment house and a moon with keys in it.",
   },
+  "android-prover": {
+    name: "Midnight Prover for Android", bg: "#d9f25a", ink: "#1c0a3d", size: 104,
+    headline: "Your phone|can prove it.",
+    line: "A Midnight mainnet proof, made on a phone.",
+    photo: { file: "scripts/share-cards/android-prover.webp", left: 620, width: 580, fade: 621 },
+    alt: "Your phone can prove it. A phone in clear purple plastic shows 1.6 seconds, confirmed in mainnet block 3,754,184.",
+  },
   "field-notes": {
     name: "Midnight Dapps field notes", bg: "#e6ebf7", ink: "#0d1330", size: 96,
     headline: "What|testnet|taught us.",
