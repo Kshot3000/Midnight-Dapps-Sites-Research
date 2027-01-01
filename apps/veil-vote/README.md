@@ -2,7 +2,7 @@
 
 VeilVote is a yes / no / abstain vote for a fixed list of voters, written as a Compact contract for Midnight. A voter proves they are on the list without saying which name is theirs, and the ballot goes on the ledger sealed. After voting closes, each voter opens their own ballot, or has a helper open it, and the contract adds it to a public count.
 
-This is slice 1 and 2 of [backlog idea 2](../../ideas/backlog.md): the contract, its tests and a browser page. It is a simulation. The page and tests run the compiled contract against a simulated ledger. They generate no proofs, connect to no wallet or network, and move no funds. The contract itself completed a [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01, with real proofs and a made-up vote.
+This is slice 1 and 2 of [backlog idea 2](../../ideas/backlog.md): the contract, its tests and a browser page. It is a simulation. The page and tests run the compiled contract against a simulated ledger. They generate no proofs, connect to no wallet or network, and move no funds. On the page you ask four made-up friends a question, everyone drops a sealed pebble in an urn, and you can open one friend's ballot with their opening code. Six tricks show what the contract refuses. The contract itself completed a [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01, with real proofs and a made-up vote.
 
 ## Why it exists
 
