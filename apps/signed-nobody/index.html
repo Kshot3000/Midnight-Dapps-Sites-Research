@@ -20,12 +20,15 @@
   <meta property="og:image:alt" content="A typed letter whose signature is blacked out, next to the words: Speak up from the inside. Stay nobody.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232136c9'/%3E%3Cpath d='M6 9h13' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='16' width='20' height='8' fill='%230b0d14'/%3E%3C/svg%3E">
+  <script src="./check-3d.js"></script>
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/page.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="hero">
+  <div class="hero" id="hero">
+    <div class="stage">
+    <canvas class="crowd" aria-hidden="true"></canvas>
     <header class="top wrap">
       <a class="brand" href="./">Signed, <i aria-hidden="true"></i><span class="visually-hidden">Nobody</span></a>
       <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/signed-nobody">Source</a></nav>
@@ -42,6 +45,10 @@
         <div class="signature"><p>Signed,</p><p class="stamp">Sent from inside<br>harborfoods.example</p><b></b></div>
       </div>
     </section>
+    <p class="caption crowd-words">Somebody in this crowd wrote the letter they’re standing on.</p>
+    <p class="caption bar-words">The stamp proves they work there. The crowd is the only name you get.</p>
+    <button type="button" class="motion" hidden></button>
+    </div>
   </div>
 
   <main id="main" tabindex="-1">

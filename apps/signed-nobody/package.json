@@ -22,7 +22,8 @@
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",
     "@fontsource/courier-prime": "^6.0.1",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
-    "@noble/curves": "^2.5.2"
+    "@noble/curves": "^2.5.2",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "playwright": "1.62.1",
