@@ -9,12 +9,10 @@ import { consentFor, createDonorCredential } from "./donor-credential.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
-// Fixed simulated setup so the three role panels can share one widget:
-// Alice consented to purpose 1 ("AI training") / class 1 ("cohort A")
-// and Bob to purpose 2 ("clinical research") / class 2 ("cohort B").
-// Consent is valid through epoch 3 so the issuer's Advance epoch
-// control can walk a session past expiry.
-const WINDOW_END = 3n;
+// What a patient can agree to. The contract only sees the numbers.
+export const TRAIN_AI = 1, STUDY = 2;
+// A new yes counts for the night it is signed and the three after it.
+const NIGHTS_AFTER = 3;
 const LICENCE_PAYMENT = 250n;
 const ASKER = "https://research.example"; // Reserved name, not a real site.
 const CIRCUITS = { criteria: "presentCriteria", licence: "licence", audit: "presentAudit" };
@@ -38,41 +36,26 @@ const contract = new Contract({
   holderCriteriaClass: ({ privateState }) => [privateState, privateState.holderCriteriaClass],
   holderPath: ({ privateState, ledger: publicState }, leaf) => {
     const path = privateState.path ?? publicState.activeConsents.findPathForLeaf(leaf);
-    if (!path) throw new Error("This donor has no active consent. Grant one in the Issuer panel, unless it was revoked or withdrawn.");
+    if (!path) throw new Error("No live consent on the list.");
     return [privateState, path];
   },
 });
 
 // Browser counterpart of src/simulator.mjs: same compiled contract and
 // the same role separation (each call carries only that role's secrets,
-// and the holder's purpose and criteria class travel as witnesses). Two demo donors are fixed for the session — Alice
-// (purpose 1 / class 1) and Bob (purpose 2 / class 2) — with random
-// secrets per session. The secrets and scope witnesses live only in
-// this tab's memory; the simulated ledger holds commitments, status
-// records, licences and accepted request keys. No proofs are generated
+// and the patient's purpose and class travel as witnesses). Secrets are
+// random and live only in this tab's memory. No proofs are generated
 // and nothing leaves this tab.
 export async function openSimulator() {
-  const issuerSecret = randomBytes();
+  const hospitalSecret = randomBytes();
   const deployed = await contract.initialState(
     createConstructorContext({}, coinPublicKey),
-    pureCircuits.issuerKey(issuerSecret),
+    pureCircuits.issuerKey(hospitalSecret),
   );
   let state = deployed.currentContractState.data;
   let pending = false;
-  let request = null; // Kept by the buyer or auditor. The donor only receives a copy.
-
-  const holders = {
-    alice: { ...createDonorCredential(), purpose: 1n, criteriaClass: 1n },
-    bob: { ...createDonorCredential(), purpose: 2n, criteriaClass: 2n },
-  };
-  // All the issuer ever holds about a donor: their key and the agreed scope.
-  const issuerFile = Object.fromEntries(Object.entries(holders).map(
-    ([name, { donorKey, purpose, criteriaClass }]) => [name, { donorKey, purpose, criteriaClass }],
-  ));
-  const commitments = {
-    alice: consentFor(issuerFile.alice.donorKey, issuerFile.alice),
-    bob: consentFor(issuerFile.bob.donorKey, issuerFile.bob),
-  };
+  let consent = null; // The patient's own copy, secret included.
+  let request = null; // Kept by the visitor. The patient only receives a copy.
 
   async function apply(circuit, privateState, ...args) {
     if (pending) throw new Error("Wait for the current simulated circuit call.");
@@ -92,98 +75,80 @@ export async function openSimulator() {
     }
   }
 
-  const asIssuer = () => ({ issuerSecret });
-  const asHolder = (holder) => ({
+  const asHospital = () => ({ issuerSecret: hospitalSecret });
+  const asPatient = (holder) => ({
     holderSecret: holder.secret,
     holderPurpose: holder.purpose,
     holderCriteriaClass: holder.criteriaClass,
   });
+  const night = () => Number(ledger(state).epoch) + 1;
 
-  // A donor's own software decides what it submits, so it can swap the
-  // scope. The asker's request does not change when it does.
+  // The patient's own software decides what it submits, so it can swap
+  // the scope. The visitor's request does not change when it does.
   function answer(privateState, { purpose, criteriaClass }) {
     const payment = request.kind === "licence" ? [request.payment] : [];
-    return apply(CIRCUITS[request.kind], privateState, request.askerId, purpose, criteriaClass, ...payment, request.nonce, WINDOW_END);
-  }
-
-  function requireRequest() {
-    if (!request) throw new Error("Nobody has asked yet. Open the Buyer–Auditor panel and choose New request.");
+    return apply(CIRCUITS[request.kind], privateState, request.askerId, purpose, criteriaClass, ...payment, request.nonce, consent.lastEpoch);
   }
 
   return {
-    windowEnd: Number(WINDOW_END),
-    asker: ASKER,
-    grant(name) {
-      return apply("grant", asIssuer(), commitments[name], WINDOW_END);
+    // The patient makes a secret and sends the hospital only a key made from it.
+    async sign(scope) {
+      const { secret, donorKey } = createDonorCredential();
+      const next = { secret, donorKey, scope, purpose: BigInt(scope), criteriaClass: BigInt(scope), lastEpoch: ledger(state).epoch + BigInt(NIGHTS_AFTER) };
+      next.commitment = consentFor(donorKey, next);
+      await apply("grant", asHospital(), next.commitment, next.lastEpoch);
+      consent = next;
     },
-    revoke(name) {
-      return apply("revoke", asIssuer(), commitments[name]);
-    },
-    // The issuer tries to answer as Alice with everything it holds: her
-    // key in place of her secret, her scope, and her real place in the
-    // tree. The contract must refuse, so an accepted answer is an error.
-    async answerAsAliceFromIssuer() {
-      requireRequest();
-      const { donorKey, purpose, criteriaClass } = issuerFile.alice;
-      const path = ledger(state).activeConsents.findPathForLeaf(pureCircuits.consentLeaf(commitments.alice, WINDOW_END));
-      if (!path) throw new Error("Alice has no active consent to misuse. Grant it first.");
-      if (request.purpose !== purpose) throw new Error("This request is not about Alice's scope. Make one for AI training with cohort A.");
-      try {
-        await answer({ ...asHolder({ secret: donorKey, purpose, criteriaClass }), path }, request);
-      } catch (error) {
-        if (error.message.includes("Path does not match the consent")) return;
-        throw error;
-      }
-      throw new Error("The contract accepted an answer made without Alice's secret.");
-    },
-    advanceEpoch() {
-      return apply("advanceEpoch", asIssuer());
-    },
-    async newRequest(kind, scope) {
+    async knock(kind, scope) {
       request = await createRequest(ASKER, kind, { purpose: scope, criteriaClass: scope, payment: LICENCE_PAYMENT });
     },
-    async present(name) {
-      requireRequest();
-      await answer(asHolder(holders[name]), request);
+    answer() {
+      return answer(asPatient(consent), request);
     },
-    // The donor whose consent does not cover the request answers about
-    // the scope their own consent does cover. Returns who tried it.
-    async presentOwnScope() {
-      requireRequest();
-      const name = holders.alice.purpose === request.purpose ? "bob" : "alice";
-      await answer(asHolder(holders[name]), holders[name]);
-      return name;
+    // Answers about what the patient did agree to, whatever was asked.
+    answerOwnScope() {
+      return answer(asPatient(consent), consent);
     },
-    // Only the donor's own secrets are used here, never the issuer's.
-    withdraw(name) {
-      return apply("withdraw", asHolder(holders[name]));
+    // The patient's place on the list now. It no longer fits once the list changes.
+    place() {
+      return ledger(state).activeConsents.findPathForLeaf(pureCircuits.consentLeaf(consent.commitment, consent.lastEpoch));
+    },
+    answerFrom(path) {
+      return answer({ ...asPatient(consent), path }, request);
+    },
+    // The hospital holds the key, the choice and the real place on the
+    // list, but never the secret. It sends the key in its place.
+    hospitalAnswers() {
+      return answer({ ...asPatient({ ...consent, secret: consent.donorKey }), path: this.place() }, request);
+    },
+    hospitalGrantsAgain() {
+      return apply("grant", asHospital(), consent.commitment, consent.lastEpoch);
+    },
+    // Only the patient's own secret is used here, never the hospital's.
+    takeBack() {
+      return apply("withdraw", asPatient(consent));
+    },
+    nextNight() {
+      request = null;
+      return apply("advanceEpoch", asHospital());
     },
     snapshot() {
       const publicState = ledger(state);
-      const status = (name) => {
-        try {
-          return publicState.consents.lookup(commitments[name]).active ? "Active" : "Ended";
-        } catch {
-          return "Not granted";
-        }
-      };
       return {
-        granted: Number(publicState.grantedCount),
-        presentations: Number(publicState.presentationCount),
-        audits: Number(publicState.auditCount),
-        licences: Number(publicState.licenceCount),
-        epoch: Number(publicState.epoch),
-        aliceKey: shortHex(issuerFile.alice.donorKey),
-        bobKey: shortHex(issuerFile.bob.donorKey),
-        alice: status("alice"),
-        bob: status("bob"),
+        night: night(),
+        consent: consent && {
+          scope: consent.scope,
+          lastNight: Number(consent.lastEpoch) + 1,
+          live: publicState.consents.lookup(consent.commitment).active && publicState.epoch <= consent.lastEpoch,
+          mark: shortHex(consent.commitment),
+        },
         request: request && {
           key: shortHex(requestKeyOf(request)),
           kind: request.kind,
           scope: Number(request.purpose),
-          payment: Number(request.payment ?? 0n),
           answered: isAnswered(publicState, request),
         },
+        counts: { checks: Number(publicState.presentationCount), audits: Number(publicState.auditCount), licences: Number(publicState.licenceCount) },
       };
     },
   };
