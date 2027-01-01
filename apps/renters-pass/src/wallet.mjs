@@ -1,4 +1,6 @@
 // Finds Midnight wallets in the browser through the standard DApp Connector.
+import { WalletFailure } from "./reasons.mjs";
+
 export const NETWORK = "preview";
 
 export function findWallets(host = globalThis) {
@@ -7,8 +9,11 @@ export function findWallets(host = globalThis) {
 }
 
 export async function connectWallet(wallet) {
-  const api = await wallet.connect(NETWORK);
-  const { networkId } = await api.getConfiguration();
+  let api, networkId;
+  try {
+    api = await wallet.connect(NETWORK);
+    ({ networkId } = await api.getConfiguration());
+  } catch (error) { throw new WalletFailure("connect", error); }
   if (networkId !== NETWORK) throw new Error(`Your wallet is on ${networkId}. Switch it to Preview, the test network, and try again.`);
   return api;
 }

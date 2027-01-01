@@ -47,6 +47,7 @@ In **Midnight test network** you can post a home and apply for it with your own 
 - The pass and the landlord's key are kept in this browser, unlocked. Clearing its data loses them unless you saved a copy. Nobody can reset the password on a copy.
 - What a landlord may ask, and which evictions they may count, differs from place to place. This is not legal advice.
 - The released Lace and 1AM have gone through the whole page on public Preview. 1AM paid the test fees itself, from an empty wallet. Lace needs test NIGHT, with DUST generation turned on. 1AM can take a minute to settle after each transaction, and the page waits for it.
+- When a wallet, the proof or the network stops something, the page says which one it was and whether anything was sent. Those messages were tried with stand-in wallets, not yet with the released Lace and 1AM.
 - No outside security audit. Test networks only.
 
 ## Build and test

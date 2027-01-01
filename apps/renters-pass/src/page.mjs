@@ -12,7 +12,7 @@ const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(
 const fromHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
 // The contract's code is large, so it loads after the page is on screen.
-const loading = Promise.all([import("./practice.mjs"), import("./contract.mjs"), import("./homes.mjs"), import("./records.mjs"), import("./words.mjs"), import("./chain.mjs"), import("./keep.mjs")])
+const loading = Promise.all([import("./practice.mjs"), import("./contract.mjs"), import("./homes.mjs"), import("./records.mjs"), import("./words.mjs"), import("./chain.mjs"), import("./keep.mjs"), import("./reasons.mjs")])
   .then((modules) => Object.assign({}, ...modules));
 let app;
 
@@ -34,8 +34,6 @@ const save = (id, part) => {
   saveAll(all);
 };
 
-const plain = (error) => String(error?.message ?? error).replace(/^failed assert: /, "").replace(/([^.!?])$/, "$1.");
-
 /** Runs one circuit, in memory or on the test network, and shows how it is going. An error that says unsent never left the wallet. */
 async function call(circuit, privateState, args, happened, say) {
   if (mode === "practice") { await practice.chain.call(circuit, privateState, ...args); return show(practice.chain.ledger()); }
@@ -52,7 +50,10 @@ async function call(circuit, privateState, args, happened, say) {
         else say({ proving: "Making the proof in your browser. This can take a minute.", waiting: "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks." }[step] ?? "Proof made. Approve it in your wallet.");
       },
     });
-  } catch (error) { throw Object.assign(new Error(error?.message ?? String(error)), { unsent: !submitting }); }
+  } catch (error) {
+    if (error.disconnected) await dropWallet();
+    throw Object.assign(error, { unsent: !submitting });
+  }
   say("Sent. Waiting for the network…");
   const ledger = await app.waitFor("preview", run.address, happened);
   show(ledger);
@@ -66,7 +67,7 @@ async function busy(status, text, work) {
   document.body.classList.add("busy");
   $("homes").disabled = true;
   say(text);
-  try { say((await work(say)) ?? ""); } catch (error) { say(error.refused ?? plain(error), true); } finally { working = false; $("homes").disabled = false; document.body.classList.remove("busy"); }
+  try { say((await work(say)) ?? ""); } catch (error) { say(error.refused ?? app.explain(error), true); } finally { working = false; $("homes").disabled = false; document.body.classList.remove("busy"); }
 }
 
 // ---- The renter --------------------------------------------------------------------
@@ -107,7 +108,7 @@ $("step-apply").addEventListener("submit", (event) => {
       await call("apply", app.stateOf(renter), [home.id, BigInt(shares[0])], (ledger) => ledger.applications.member(marker), say);
     } catch (error) {
       const refused = /^failed assert/.test(error?.message);
-      if (refused) error.refused = `Refused. ${plain(error)} Nothing was sent, so the landlord can’t tell that you tried.`;
+      if (refused) error.refused = `Refused. ${app.explain(error)} Nothing was sent, so the landlord can’t tell that you tried.`;
       if (refused || error.unsent) {
         if (before) remember(before); else forget();
       }
@@ -397,6 +398,13 @@ async function setMode(next) {
 
 // ---- Wallets --------------------------------------------------------------------------------
 
+/** The wallet hung up, so offer to connect again instead of asking it forever. */
+function dropWallet() {
+  wallet = undefined;
+  $("post").disabled = true;
+  return listWallets();
+}
+
 async function listWallets() {
   const { findWallets, connectWallet } = await import("./wallet.mjs");
   if (wallet) return;
@@ -405,11 +413,12 @@ async function listWallets() {
     const button = make("button", { type: "button", className: "plain", textContent: `Connect ${each.name}` });
     button.addEventListener("click", async () => {
       button.disabled = true;
+      $("wallets").querySelector(".bad")?.remove();
       try {
         wallet = await connectWallet(each);
         $("wallets").replaceChildren(make("p", { textContent: `${each.name} connected on Preview.` }));
         $("post").disabled = false;
-      } catch (error) { button.disabled = false; $("wallets").append(make("p", { className: "bad", textContent: plain(error) })); }
+      } catch (error) { button.disabled = false; $("wallets").append(make("p", { className: "bad", textContent: app.explain(error) })); }
     });
     return button;
   }) : [make("p", { textContent: "No Midnight wallet found. Add 1AM or Lace to this browser, switch it to Preview and reload. 1AM pays the test fees for you. Lace needs free test tokens first." })]));
@@ -441,7 +450,7 @@ $("restart").addEventListener("click", () => {
   busy($("status"), "", async () => { practice = await app.openPractice(); await pickHome(Number(document.querySelector("[name=home]:checked").value)); });
 });
 for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", () => copy(button, $(button.dataset.copy).textContent));
-for (const radio of document.querySelectorAll("[name=mode]")) radio.addEventListener("change", () => setMode(radio.value).catch((error) => { $("status").textContent = plain(error); $("status").classList.add("bad"); }));
+for (const radio of document.querySelectorAll("[name=mode]")) radio.addEventListener("change", () => setMode(radio.value).catch((error) => { $("status").textContent = app.explain(error); $("status").classList.add("bad"); }));
 
 const HOMES = [["Studio on Alder Street", 1250], ["One-bedroom on Quay Road", 1850], ["Three-bedroom on Mill Lane", 3300]];
 $("homes").append(...HOMES.map(([name, rent], index) => {
@@ -457,7 +466,7 @@ try {
   if (linked) document.querySelector("[name=mode][value=testnet]").checked = true;
   await setMode(linked ? "testnet" : "practice");
 } catch (error) {
-  $("status").textContent = app ? plain(error) : "This browser could not run the contract. Try a current Chrome, Firefox or Safari.";
+  $("status").textContent = app ? app.explain(error) : "This browser could not run the contract. Try a current Chrome, Firefox or Safari.";
   $("status").classList.add("bad");
 }
 if (app) showNetwork();

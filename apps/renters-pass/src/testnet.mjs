@@ -6,6 +6,7 @@ import * as ledger9 from "@midnightntwrk/ledger-v9";
 import { Contract } from "../managed/renters-pass/contract/index.js";
 import { fromHex, readContract } from "./chain.mjs";
 import { witnesses } from "./contract.mjs";
+import { WalletFailure, isStillBusy } from "./reasons.mjs";
 
 export const CIRCUITS = ["apply", "introduce", "invite", "list", "withdraw"];
 const NOBODY = "00".repeat(32);
@@ -17,11 +18,10 @@ const inMinutes = (minutes) => new Date(Date.now() + minutes * 60_000);
 
 // A wallet can take a while longer than this page to see that the last transaction
 // landed. 1AM refuses another one until then, so ask again instead of giving up.
-const STILL_BUSY = /already pending|isn['’]t spendable yet/i;
 async function addFee(api, transaction, onStep, { patience = 180_000, pause = 5000 } = {}) {
   for (const until = Date.now() + patience; ;) {
     try { return await api.balanceUnsealedTransaction(transaction, { payFees: true }); } catch (error) {
-      if (!STILL_BUSY.test(String(error?.message ?? error)) || Date.now() > until) throw error;
+      if (!isStillBusy(error) || Date.now() > until) throw new WalletFailure("fee", error);
       onStep("waiting");
       await new Promise((resolve) => setTimeout(resolve, pause));
     }
@@ -30,10 +30,14 @@ async function addFee(api, transaction, onStep, { patience = 180_000, pause = 50
 
 // The fee is added by the wallet, so this transaction has none yet.
 async function send(api, unproven, prover, onStep = () => {}) {
-  const proven = await unproven.prove(prover, ledger9.CostModel.initialCostModel());
+  // The ledger words a failed proof in its own way, so keep what the prover said.
+  let stopped;
+  const noting = (work) => async (...input) => { try { return await work(...input); } catch (error) { stopped = error; throw error; } };
+  const proven = await unproven.prove({ lookupKey: noting(prover.lookupKey), check: noting(prover.check), prove: noting(prover.prove) }, ledger9.CostModel.initialCostModel())
+    .catch((error) => { throw stopped ?? error; });
   const { tx } = await addFee(api, toHex(proven.serialize()), onStep);
   onStep("submitting");
-  await api.submitTransaction(tx);
+  try { await api.submitTransaction(tx); } catch (error) { throw new WalletFailure("send", error); }
 }
 
 /**
