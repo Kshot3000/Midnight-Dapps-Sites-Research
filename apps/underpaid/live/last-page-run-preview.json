@@ -1,6 +1,6 @@
 {
   "network": "preview",
-  "date": "2027-01-01T15:14:36.164Z",
+  "date": "2027-01-01T15:28:24.027Z",
   "steps": [
     {
       "step": "group started from the page",
@@ -8,7 +8,7 @@
     },
     {
       "step": "browser 1 joined",
-      "seconds": 31
+      "seconds": 25
     },
     {
       "step": "browser 2 joined",
@@ -16,11 +16,11 @@
     },
     {
       "step": "browser 3 joined",
-      "seconds": 29
+      "seconds": 31
     },
     {
       "step": "list closed",
-      "seconds": 31
+      "seconds": 24
     },
     {
       "step": "browser 1 added their pay",
@@ -32,11 +32,11 @@
     },
     {
       "step": "browser 3 added their pay",
-      "seconds": 29
+      "seconds": 30
     },
     {
       "step": "browser 1 opened the average on the network and spoke up",
-      "seconds": 58
+      "seconds": 56
     },
     {
       "step": "all three browsers read the same average"
