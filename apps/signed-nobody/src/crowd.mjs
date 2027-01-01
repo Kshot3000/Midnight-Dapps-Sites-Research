@@ -2,7 +2,7 @@
 // From above, the crowd is the black bar over the writer's name.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { motionButton, runScene } from "../../../sites/world/src/loop.mjs";
+import { motionButton, runScene } from "../../../sites/world/loop.mjs";
 
 const INK = 0x0b0d14, CARBON = 0x2136c9;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
