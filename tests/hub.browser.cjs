@@ -46,6 +46,35 @@ async function verifyDonationCopy(page, feedbackId) {
   }
 }
 
+// Three insiders, one box: it refuses to open early, and every cheat is turned away.
+async function playBlackBox(page) {
+  const said = page.locator("#stage-said"), open = page.locator("#stage-open"), photos = page.locator("#stage-photos img");
+  const press = async (who) => page.getByRole("button", { name: who }).click();
+  await page.locator("#stage-open:enabled").waitFor();
+  await press("Ben");
+  await said.filter({ hasText: "One report." }).waitFor();
+  await press("Ben");
+  await said.filter({ hasText: "Ben has reported this already. The count stays at 1." }).waitFor();
+  await press("Ana");
+  await said.filter({ hasText: "Two people" }).waitFor();
+  await open.click();
+  await said.filter({ hasText: "does nothing at 2 of 3" }).waitFor();
+  assert.equal(await photos.count(), 0);
+  await press("Cal");
+  await said.filter({ hasText: "Three of three" }).waitFor();
+  await open.click();
+  await said.filter({ hasText: "Open." }).waitFor();
+  assert.equal(await photos.count(), 3);
+  await page.locator("#stage-again").click();
+  await said.filter({ hasText: "Nobody has reported anything" }).waitFor();
+  assert.equal(await photos.count(), 0);
+  for (const trick of await page.locator("[data-trick]").all()) {
+    await trick.getByRole("button").click();
+    await trick.and(page.locator('[data-state="held"]')).waitFor();
+  }
+  assert.equal(await page.locator("[data-trick]").count(), 6);
+}
+
 async function verifyBlackBox(desktop, phone, origin) {
   const appUrl = new URL("blackbox/", origin).href;
   async function role(page, name) {
@@ -58,6 +87,8 @@ async function verifyBlackBox(desktop, phone, origin) {
   await desktop.goto(origin);
   await desktop.getByRole("link", { name: "Open the BlackBox simulator" }).click();
   await desktop.waitForURL(appUrl);
+  await playBlackBox(desktop);
+  await desktop.locator("#bench > summary").click();
   await desktop.getByLabel("Sample credential").waitFor();
   await desktop.screenshot({ path: path.join(previews, "blackbox-reporter-desktop.png"), fullPage: true });
 
@@ -68,6 +99,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await directoryDemo.getByRole("link", { name: "Open BlackBox simulator" }).tap();
   await phone.waitForURL(appUrl);
   const credential = phone.getByLabel("Sample credential");
+  await phone.locator("#bench > summary").tap();
   await credential.waitFor();
   const png = Buffer.from(await phone.evaluate(async () => {
     const { sampleImage } = await import("./evidence.mjs");

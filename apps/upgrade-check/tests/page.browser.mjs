@@ -158,7 +158,7 @@ test("a link opens straight on who controls a contract", async (t) => {
   await page.goto(`${url}#contract=${"ab".repeat(32)}`);
   assert.equal(await verdict(page), "Nobody can change this contract");
   assert.equal(await page.getByRole("link", { name: "Link to this answer" }).getAttribute("href"), `#contract=${"ab".repeat(32)}`);
-  await page.waitForFunction(() => document.activeElement.id === "result" && document.getElementById("result").getBoundingClientRect().top < innerHeight / 2);
+  await page.waitForFunction(() => document.activeElement.id === "result" && document.getElementById("lock").getBoundingClientRect().top >= 0 && document.getElementById("verdict").getBoundingClientRect().bottom < innerHeight);
   await shoot(page, "from-a-link");
   await page.evaluate(() => { location.hash = "#contract=%3Cb%3E"; });
   await page.getByText("A contract address is 64 hexadecimal characters.").waitFor();
@@ -214,4 +214,29 @@ test("fits a phone without sideways scrolling", async (t) => {
   await verdict(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await shoot(page, "phone");
+});
+
+test("the lock shows one pin for each circuit, and new pins fit only where somebody can change them", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(url);
+  const pins = (state) => page.locator(`#lock .pin.${state}`).count();
+  const settled = (state) => page.locator(`#lock[data-state="${state}"]`).waitFor();
+
+  await page.getByRole("button", { name: "nothing to do" }).click();
+  await settled("open");
+  assert.deepEqual([await pins("fits"), await pins("stuck"), await page.locator("#fit").isVisible()], [4, 0, false]);
+
+  await page.getByRole("button", { name: "contract is locked" }).click();
+  await settled("stuck");
+  await page.getByRole("button", { name: "Fit the new pins" }).click();
+  await page.getByText("They won’t go in.").waitFor();
+  assert.deepEqual([await pins("fits"), await pins("stuck")], [0, 3]);
+
+  await page.getByRole("button", { name: "keys changed" }).click();
+  await settled("stuck");
+  await page.getByRole("button", { name: "Fit the new pins" }).click();
+  await page.getByText("After 6 maintenance transactions like these").waitFor();
+  await settled("open");
+  assert.deepEqual([await pins("fits"), await pins("stuck")], [3, 0]);
 });

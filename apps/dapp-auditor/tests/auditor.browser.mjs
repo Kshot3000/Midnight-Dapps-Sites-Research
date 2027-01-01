@@ -57,7 +57,7 @@ async function openAuditor(t) {
 
 test("the credential sample audits clean: secrets stay private, no warnings", async (t) => {
   const page = await openAuditor(t);
-  await page.getByRole("button", { name: "Load the credential sample" }).click();
+  await page.getByRole("button", { name: "A membership card Keeps its secret to itself" }).click();
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("Witness: holderSecret()").waitFor({ state: "visible" });
   await page.getByText("Witness: issuerSecret()").waitFor({ state: "visible" });
@@ -69,21 +69,22 @@ test("the credential sample audits clean: secrets stay private, no warnings", as
 
 test("the leaky sample surfaces all three warning shapes", async (t) => {
   const page = await openAuditor(t);
-  await page.getByRole("button", { name: "Load the leaky sample" }).click();
-  await page.getByRole("button", { name: "Audit this contract" }).click();
+  await page.getByRole("button", { name: "A leaky draft Gives secrets away, on purpose" }).click(); // a sample goes straight onto the belt
   await page.getByText("[witness-disclosed]").waitFor({ state: "visible" });
   await page.getByText("[possible-raw-witness-to-ledger]").waitFor({ state: "visible" });
   await page.getByText("[guessable-hash]").waitFor({ state: "visible" });
   await page.getByText("[published-salt]").waitFor({ state: "visible" });
   assert.match(await page.locator("#verdict").textContent(), /^2 places where a private value can become public.*2 private values can be guessed from a public hash.*2 circuit inputs become public/);
   assert.match(await page.locator("#share-list").textContent(), /Input password of circuit unlock: all or part of it becomes public/);
+  // One parcel for each line lands in its bin.
+  await page.waitForFunction(() => [...document.querySelectorAll("#bins b")].map((b) => b.textContent).join() === "4,12,0,0");
   const privates = await page.locator("#private-list").textContent();
   assert.match(privates, /No witness stays fully private/);
 });
 
 test("the fake-owner sample says anyone can pass the owner check", async (t) => {
   const page = await openAuditor(t);
-  await page.getByRole("button", { name: "Load the fake-owner sample" }).click();
+  await page.getByRole("button", { name: "An owner anyone can play Its door check stops nobody" }).click();
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("[caller-can-be-faked]").waitFor({ state: "visible" });
   assert.match(await page.locator("#verdict").textContent(), /^1 circuit checks who is calling in a way anyone can fake\./);
@@ -97,7 +98,7 @@ test("an empty paste is an inline error, not a crash", async (t) => {
 
 test("the two-file sample names the leak in the imported file, and the missing file once it is removed", async (t) => {
   const page = await openAuditor(t);
-  await page.getByRole("button", { name: "Load the two-file sample" }).click();
+  await page.getByRole("button", { name: "A club in two files The leak is in the second one" }).click();
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("Imported files read too: SampleRoster.compact").waitFor({ state: "visible" });
   assert.match(await page.locator("#warning-list").textContent(), /memberCode\(\) reaches disclose\(code\) in circuit SampleRoster\.leave/);
@@ -153,7 +154,7 @@ test("a library file chosen on its own is opened and its public inputs are named
   assert.equal(await page.getByLabel("File to audit").inputValue(), "SampleRoster.compact");
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText(/This file is made to be imported/).waitFor({ state: "visible" });
-  await page.getByRole("button", { name: "Load the credential sample" }).click();
+  await page.getByRole("button", { name: "A membership card Keeps its secret to itself" }).click();
   await page.getByRole("button", { name: "Audit this contract" }).click();
   assert.equal(await page.locator("#library-note").isVisible(), false);
 });

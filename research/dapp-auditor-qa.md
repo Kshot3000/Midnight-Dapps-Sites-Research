@@ -43,7 +43,7 @@ Method: the GROK-10 / GROK-14 / GROK-26 / GROK-43 method ([`blackbox-qa.md`](bla
 | # | Check (where) | Result |
 | --- | --- | --- |
 | H1 | Not a safety guarantee: README 19-28, `index.html:7, 36, 40, 97, 105`, `src/auditor.mjs:164, 184`, `auditor-ui.js:68` | PASS |
-| H2 | Samples labelled as samples: buttons "Load the credential sample" / "Load the leaky sample" (`index.html:65-66`); names `sample-credential.compact` / `sample-leaky.compact`; `src/samples.mjs:1-4` "small, synthetic, and written for this tool … Neither is a shipped contract" | PASS (notes: F4, F5 — not stated that neither compiles) |
+| H2 | Samples labelled as samples: the crates stand under "Four samples written for this page, or your own contract." (`index.html`); names `sample-credential.compact` / `sample-leaky.compact`; `src/samples.mjs:1-4` "small, synthetic, and written for this tool … Neither is a shipped contract" | PASS (notes: F4, F5 — not stated that neither compiles) |
 | H3 | No analysed dApp endorsed or condemned beyond the check: the page judges only pasted text; the clean-report line limits itself to "the two checked leak shapes" | PASS on the page; F2 is a false condemnation the code itself produces for NightWard |
 | H4 | Live status: no deployment, Preview (testnet) run or live data claimed anywhere | PASS |
 | H5 | Simulated / testnet labels: no simulated ledger exists; no Preview or Preprod mention on any app surface | PASS (n/a) |

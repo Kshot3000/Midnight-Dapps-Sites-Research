@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#ffdf94">
   <meta name="description" content="A directory of this repository's own Midnight apps, scored by what they share, prove, keep private and hand off-chain. Self-assessed from each app's README — not a third-party audit. Runs entirely in your browser.">
   <title>Privacy Score Directory · What each of our apps gives away</title>
-  <link rel="stylesheet" href="./directory.css?v=6">
+  <link rel="stylesheet" href="./directory.css?v=7">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f58ba0'/%3E%3Crect x='7' y='5' width='18' height='22' fill='%233b1236'/%3E%3Crect x='7' y='5' width='18' height='13' fill='%2314808a'/%3E%3C/svg%3E">
-  <script src="./check-3d.js?v=6"></script>
-  <script defer type="module" src="./opening.js?v=6"></script>
-  <script defer type="module" src="./directory-ui.js?v=6"></script>
+  <script src="./check-3d.js?v=7"></script>
+  <script defer type="module" src="./opening.js?v=7"></script>
+  <script defer type="module" src="./directory-ui.js?v=7"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -43,37 +43,38 @@
       </div>
     </div>
 
-    <div class="wrap honest">
-      <p><strong>Self-assessed from each app's README — not a third-party audit.</strong> Runs entirely in your browser — nothing is uploaded. No wallet, no network, no chain. No external dApp is rated yet, because rating someone else's product needs their evidence.</p>
-      <p>Preview and Preprod are testnets, and every entry that depends on one says so. An app whose contract changed after its testnet run counts as a simulator until the current version has run there.</p>
-    </div>
-
-    <section class="section" id="directory" aria-labelledby="directory-title">
+    <section class="house" id="directory" aria-labelledby="directory-title">
       <div class="wrap">
-        <div class="section-intro">
-          <h2 id="directory-title">Every score</h2>
-          <p>Best score first. Open “Why this score” on a card to see exactly where the points went, so anyone can recompute a score by hand from the entry's own declarations.</p>
-        </div>
-
-        <div class="filter-bar">
-          <div class="field">
-            <label for="network-filter">Network</label>
+        <div class="street">
+          <p class="honest"><strong>Self-assessed from each app's README — not a third-party audit.</strong> Runs entirely in your browser — nothing is uploaded. No wallet, no network, no chain.</p>
+          <div class="filter-bar">
+            <label for="network-filter">Show</label>
             <select id="network-filter" name="networkFilter"></select>
+            <p class="result-count" id="result-count" aria-live="polite"></p>
           </div>
-          <p class="result-count" id="result-count" aria-live="polite"></p>
         </div>
-
-        <div class="card-grid" id="directory-cards"></div>
+        <h2 class="roof" id="directory-title">Look inside</h2>
+        <div class="wall" id="directory-cards"></div>
         <p class="results-empty" id="results-empty" hidden>No entry runs on that network yet.</p>
       </div>
+      <div class="pavement"></div>
     </section>
 
-    <section class="section" id="rubric" aria-labelledby="rubric-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <h2 id="rubric-title">The rubric</h2>
-          <p>Deliberately crude. Its job is to make the trade-offs visible and comparable, not to pretend a single number is an audit. An A does not show that an app is private or safe.</p>
-        </div>
+    <section class="wrap yours" id="rubric" aria-labelledby="rubric-title">
+      <div class="yours-copy">
+        <h2 id="rubric-title">What would yours get?</h2>
+        <p class="lede">Every app starts at 100 with the blind right down. Tell us what yours does.</p>
+        <div class="does" id="does"></div>
+        <p class="tally" id="tally" role="status"></p>
+        <ol class="steps" id="yours-steps"></ol>
+        <button type="button" class="button" id="yours-clear" hidden>Start again</button>
+      </div>
+      <div class="yours-window" id="yours-window" aria-hidden="true"></div>
+    </section>
+
+    <section class="wrap small-print" aria-label="How we score">
+      <details class="fine"><summary>The rubric in full</summary>
+        <p>Deliberately crude. Its job is to make the trade-offs visible and comparable, not to pretend a single number is an audit. An A does not show that an app is private or safe.</p>
         <ul class="how-list">
           <li><strong>Start at 100.</strong></li>
           <li><strong>−15</strong> for each thing the dApp hands to a server, an operator or other software off-chain, where someone else may be able to read it.</li>
@@ -84,7 +85,11 @@
           <li>Floor 0. Grades: <strong>A</strong> ≥ 90, <strong>B</strong> ≥ 75, <strong>C</strong> ≥ 60, <strong>D</strong> ≥ 40, <strong>F</strong> &lt; 40.</li>
         </ul>
         <p class="how-note">Where an app's README states a caveat — Silent Gavel's finalizer reading every opened bid, NightAttest's issuer checking eligibility off-chain, BlackBox's administrator knowing who is enrolled, VeilVote's opened ballots, the company's mail server keeping the email behind a Signed, Nobody report, the two keepers who could open a VeilVote for Cardano ballot together, Proof Station's database login kept in Docker's settings, the Android prover's payload going to a user-configured server — the caveat is <strong>scored, not hidden</strong>.</p>
-      </div>
+      </details>
+      <details class="fine"><summary>Which apps are here, and what “testnet” means</summary>
+        <p>No external dApp is rated yet, because rating someone else's product needs their evidence. Every score can be worked out again by hand from the entry's own lines.</p>
+        <p>Preview and Preprod are testnets, and every entry that depends on one says so. An app whose contract changed after its testnet run counts as a simulator until the current version has run there.</p>
+      </details>
     </section>
   </main>
 
