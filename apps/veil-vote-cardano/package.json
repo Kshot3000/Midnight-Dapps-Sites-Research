@@ -10,6 +10,7 @@
   "scripts": {
     "compile": "compactc contract/veil-vote-cardano.compact managed/veil-vote-cardano",
     "compile:quick": "compactc --skip-zk contract/veil-vote-cardano.compact managed/veil-vote-cardano",
+    "keys": "node scripts/make-vote-key.mjs",
     "snapshot": "node scripts/make-snapshot.mjs",
     "share-card": "node scripts/make-share-card.mjs",
     "dev": "vite",
@@ -21,6 +22,8 @@
     "@fontsource-variable/libre-franklin": "^6.0.2",
     "@fontsource-variable/spline-sans-mono": "^6.0.2",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/zkir-v3": "3.2.1",
     "@noble/curves": "^2.2.0",
     "@noble/hashes": "^2.2.0",
     "three": "0.188.0"

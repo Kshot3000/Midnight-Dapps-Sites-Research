@@ -1,36 +1,32 @@
 # Midnight Dapps, Sites & Research
 
-I’m kshot. I build and publish open-source Midnight dApps, sites, and privacy research. The hub is my build queue and a record of what I can verify on the Preview and Preprod testnets.
+I’m kshot. I build open-source apps for [Midnight](https://midnight.network/), where a contract can check something about you without seeing the data behind it. **[See the showcase](https://midnight.kshot.tech/showcase/)** or [browse everything](https://midnight.kshot.tech/).
 
-## What I’m building
+[![Six private apps, tested on Midnight](sites/hub/assets/share/showcase.png)](https://midnight.kshot.tech/showcase/)
 
-- **Selective disclosure.** Prove one claim, such as meeting an age threshold, while keeping the underlying credential private.
-- **Private state with public verification.** Compact circuits use private inputs off-chain and the ledger verifies proofs against public inputs. Each design identifies its public outputs and ledger writes. [Compact privacy guide](https://docs.midnight.network/guides/build-a-private-smart-contract)
-- **Shielded fees.** Registered NIGHT generates DUST. The shielded fee spend hides the DUST input. Fee amounts, public transaction data, and timing can still be visible. [DUST guide](https://docs.midnight.network/guides/manage-dust)
+## Start with these six
 
-New here? The [showcase](https://midnight.kshot.tech/showcase/) has the six strongest apps, each with its testnet run.
+Each has a page to try, a test suite, and a run with real proofs on Midnight’s Preview testnet.
 
-The [hub](sites/hub/) hosts nine contract simulators and a set of browser tools, and lists nine contracts with verified runs on the Preview testnet. Each entry shows what reaches the ledger, what stays off it, and any known limit. The testnet run notes are in each app’s `RUNBOOK-LIVE-PREVIEW.md`.
+| App | What it does | The interesting part | Run |
+| --- | --- | --- | --- |
+| [VeilVote for Cardano](apps/veil-vote-cardano/) | A secret ballot that counts ADA | Checks a Cardano wallet’s Ed25519 signature and BLAKE2b key hash in Compact, then adds votes while they’re encrypted | [Record](apps/veil-vote-cardano/live/last-run-preview.json) |
+| [Signed, Nobody](apps/signed-nobody/) | Report from inside a company without saying who you are | Checks the company’s own RSA signature on an email, and publishes nothing about that email | [Record](apps/signed-nobody/live/last-run-preview.json) |
+| [Underpaid](apps/underpaid/) | Coworkers see their average pay, and nobody sees a salary | Locks that cancel out once everyone has added their pay, so no key opens a single one | [Record](apps/underpaid/live/last-run-preview.json) |
+| [Renter’s Pass](apps/renters-pass/) | Show a landlord you qualify, without your payslips or your name | Proofs made in the browser. The released Lace and 1AM wallets have both gone through it | [Record](apps/renters-pass/live/last-run-preview.json) |
+| [SamePrice](apps/same-price/) | Find out if you paid more than other people | Checks the shop’s signature on your email receipt, which nobody sees | [Record](apps/same-price/live/last-run-preview.json) |
+| [Keyholders](apps/keyholders/) | Several people share control of a contract | Collects the signatures that Midnight.js doesn’t gather for you | [Record](apps/keyholders/live/last-run-preview.json) |
 
-[Midnight Prover for Android](sites/hub/index.html#android-prover) is a client for the official proof server. The hub links to the sideload APK, setup guide, and emulator verification report.
+These are test network apps with made-up companies, and nobody independent has audited them. Each app’s README says what it can’t protect you from.
 
-The hub’s [Proof Station section](sites/hub/index.html#proof-station) links to the Windows build and its hardware results. [Proof Station setup guide](apps/proof-station/README.md)
+## Tools for Midnight
 
-[DUST Planner Pro](apps/dust-planner/) checks whether the NIGHT at an address is registered to make DUST, and estimates DUST generation and decay. It does not connect to a wallet.
+- [Midnight Prover for Android](sites/hub/index.html#android-prover) makes proofs on a phone, with the official proof server. The hub links to the APK, the setup guide and the verification report.
+- [Proof Station](sites/hub/index.html#proof-station) does the same on Windows. [Setup guide](apps/proof-station/README.md)
+- [Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, who can change a contract you’re about to use, and later whether they did.
+- [DUST Planner Pro](apps/dust-planner/) checks whether the NIGHT at an address is registered to make DUST, and estimates how much.
 
-[Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, and whether anyone can still install them. It also shows who can change a contract you are about to use, and later whether they did. It reads builds and public contract state. It does not sign or submit anything.
-
-[Renter's Pass](apps/renters-pass/) lets you show a landlord that you earn enough and have no recent evictions, without showing your pay, your employer or your name. You introduce yourself only after they invite you. Made-up payslips and test networks only.
-
-[VeilVote for Cardano](apps/veil-vote-cardano/) is a secret ballot that counts ADA. The contract checks a Cardano wallet's signature and stake, adds up votes while they are still encrypted, and only the totals are ever opened. Test networks only.
-
-[Signed, Nobody](apps/signed-nobody/) lets somebody report from inside a company without saying who they are. The contract checks the company's own signature on an email they sent, and nothing about that email is published. Made-up companies and test networks only.
-
-[Underpaid](apps/underpaid/) lets coworkers compare pay. Everyone sees the average, nobody sees a salary, and people paid less can prove it without giving their name. Test networks only.
-
-[SamePrice](apps/same-price/) tells you whether you paid more than other people for the same thing. The contract checks the shop's own signature on your email receipt, and nobody sees the receipt. Made-up shops and test networks only.
-
-[Keyholders](apps/keyholders/) lets several people share control of a contract, so a change goes through only when enough of them have signed it. Test networks only.
+The [hub](sites/hub/) also has simulators for nine more contracts. Each entry shows what reaches the ledger, what stays off it, and any known limit.
 
 ## Repository
 

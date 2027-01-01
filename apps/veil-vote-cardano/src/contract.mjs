@@ -3,7 +3,7 @@
 import { pureCircuits } from "../managed/veil-vote-cardano/contract/index.js";
 
 export const { ballotMarker, rollEntry, snapshotLine, snapshotNode, ticketFor } = pureCircuits;
-export const CHOICES = ["yes", "no", "abstain"];
+export { CHOICES } from "./choices.mjs";
 
 const FIELD = 52435875175126190479447740508185965837690552500527637822603658699938581184513n;
 const ONES = (1n << 64n) - 1n;
