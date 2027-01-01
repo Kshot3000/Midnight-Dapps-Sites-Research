@@ -108,7 +108,7 @@ test("the hub lists every app, tool and idea with the right status", () => {
   const live = ["nightpass", "silent-gavel", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
   const contracts = live.toSpliced(2, 0, "veilvote");
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
-  assert.deepEqual(slugs("try"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
+  assert.deepEqual(slugs("try"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage", "nocturnals", "darklaunch"]);
   assert.deepEqual(slugs("testnet"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...live, "keyholders", "umbra"]);
   const run = JSON.parse(read("apps/keyholders/live/last-run-preview.json"));
   assert.equal(run.network, "preview");
