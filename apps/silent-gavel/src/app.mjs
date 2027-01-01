@@ -1,6 +1,14 @@
 import { BID_CAPACITY, handoffKey, openSimulator, randomScalar, readOpenings, reserveCommitment } from "./simulator.mjs";
 import lotImage from "../../../sites/hub/ideas/assets/obsidian-study.webp?url";
 
+// The auction room in the opening is an extra. The page works the same without it.
+if (document.documentElement.classList.contains("has-3d")) {
+  import("./stage.mjs").then(({ openStage }) => openStage(document.getElementById("hero"))).catch((error) => {
+    console.warn("The 3D opening did not start.", error);
+    document.documentElement.classList.remove("has-3d");
+  });
+}
+
 const deposit = 100n;
 const commitDeadline = 60;
 const revealDeadline = 120;

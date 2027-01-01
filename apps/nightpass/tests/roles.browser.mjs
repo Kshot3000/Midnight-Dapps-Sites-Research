@@ -168,3 +168,22 @@ test("a narrow viewport keeps roles keyboard-accessible and attribution text exa
     await page.close();
   }
 });
+
+test("the 3D opening draws, and the words stay reachable", async (t) => {
+  // Drawn in software here. Visitors without a graphics chip get the plain opening instead.
+  const drawn = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  t.after(() => drawn.close());
+  const page = await drawn.newPage({ viewport: { width: 900, height: 600 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (/THREE|not valid/.test(message.text())) errors.push(message.text()); });
+  await page.goto(`${url}?world=on`);
+  await page.locator("#hero.ready").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Play motion" }).isVisible(), true);
+  await page.evaluate(() => { const hero = document.getElementById("hero"); scrollTo(0, hero.offsetHeight - innerHeight); });
+  await page.locator('#hero[data-part="copycat"]').waitFor();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("link", { name: "Try it from all three sides" }).click();
+  await page.waitForFunction(() => Math.abs(document.getElementById("try").getBoundingClientRect().top) < 60);
+  assert.deepEqual(errors, []);
+});
