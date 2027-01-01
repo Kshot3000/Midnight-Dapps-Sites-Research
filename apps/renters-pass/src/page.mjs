@@ -412,7 +412,7 @@ async function listWallets() {
       } catch (error) { button.disabled = false; $("wallets").append(make("p", { className: "bad", textContent: plain(error) })); }
     });
     return button;
-  }) : [make("p", { textContent: "No Midnight wallet found. Add Lace or 1AM to this browser, switch it to Preview and reload." })]));
+  }) : [make("p", { textContent: "No Midnight wallet found. Add 1AM or Lace to this browser, switch it to Preview and reload. 1AM pays the test fees for you. Lace needs free test tokens first." })]));
 }
 
 // ---- The test network ----------------------------------------------------------------------------
