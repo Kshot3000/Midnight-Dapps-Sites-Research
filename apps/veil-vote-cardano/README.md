@@ -28,8 +28,22 @@ Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). There are
 | --- | --- | --- |
 | Prove a stake key (BLAKE2b) | 253,843 | 2^18 |
 | Sign in (Ed25519, snapshot) | 232,811, or 237,301 for Lace | 2^18 |
-| Vote | 12,157 | 2^14 |
+| Vote | 11,197 | 2^14 |
 | Everything else | under 2,500 | up to 2^12 |
+
+## Why it takes two keepers
+
+With the keepers' public keys A, B and C and a random number r that only the voter knows, each amount is locked as
+
+- `hint = r·G`
+- `spare = r·(A + B + C)`
+- `body = amount·G + r·(A + 2B + 3C)`
+
+A keeper can turn the hint into their own share, r·A, r·B or r·C. The spare and two shares give the mask on the body: `3·spare − 2rA − rB`, `2·spare − rA + rC` or `spare + rB + 2rC`. With one share, say r·A, the keeper is left with r·(B + C) and r·(2B + 3C). Working out one from the other is as hard as the decisional Diffie-Hellman problem on Jubjub, the same assumption ElGamal encryption rests on. Each keeper proves they hold their key before voting opens, so nobody can pick a key that cancels out the others.
+
+**Fixed on 2027-01-01.** The first version locked each amount once per pair of keepers, all three with the same r. That was wrong. One keeper could take their share off two of the locks, add those, subtract the third, and read the ballot. We found it in our own review. Every keeper key in those test votes was ours, and no real vote used that version. `tests/contract.test.mjs` now tries every small mix of a ballot's parts with one keeper's share. It reads a ballot of the first version, and nothing in this one.
+
+This is our own design built from standard parts, and nobody outside the project has reviewed it.
 
 ## The open vote
 
@@ -40,7 +54,7 @@ It is a demonstration, and differs from a real vote in two ways.
 - **You borrow a ticket.** The two sign-in proofs take a strong computer a few minutes, so we signed practice wallets in ahead of time and the page hands out their tickets. The ticket secrets come from a public number. So everyone can work out which practice ticket a ballot used, and a prankster could use them all up. In a real vote you make your own ticket and tell nobody.
 - **We hold all three keepers' keys.** That means we could open single ballots. In a real vote three separate people would hold them.
 
-On 2027-01-01 the Chrome release of 1AM (6.4.37), newly installed and empty, voted from the page in 61 seconds: 42 for the proof on four processor cores, the rest for the approval and the network. 1AM paid the test fee. Before that, two votes went through with a stand-in wallet ([live/page.mjs](live/page.mjs)). The same day the Chrome release of Lace (2.5.3) voted from the page too, in 75 seconds, paying the fee from its own test DUST. A new Lace wallet needs test NIGHT, and then about two minutes before it has enough DUST to register for more.
+On 2027-01-01 the Chrome release of 1AM (6.4.37), newly installed and empty, voted from the page in 64 seconds: 43 for the proof on four processor cores, the rest for the approval and the network. 1AM paid the test fee. Earlier that day the Chrome release of Lace (2.5.3) voted in 75 seconds on the contract's first version, through the same page, and paid the fee from its own test DUST. It hasn't been tried on the new contract yet. A new Lace wallet needs test NIGHT, and then about two minutes before it has enough DUST to register for more. [live/page.mjs](live/page.mjs) votes with a stand-in wallet.
 
 [live/standing.mjs](live/standing.mjs) runs it. `VEILVOTE_SECRETS` names the file for the keepers' keys, which must stay outside this repository.
 
@@ -98,7 +112,7 @@ Eternl (2.4.3.3) and Typhon (3.2.38) were set up too, but neither gives a site i
 
 ## Run on a real node
 
-On 2026-12-31 `live/run.mjs` ran a whole vote with real proofs on Midnight's public Preview testnet, in 27 transactions, with contract `b5c2ed5d886178fc8a88cce142e8168ed1a89d612e7c6beb921a0daa0770bdd5` ([record](live/last-run-preview.json)). Five voters signed in and voted, two of them signing the way Lace does, and the contract accepted 2,401,560 yes, 48,000 no and 75,500 abstain. Claiming extra ADA, reusing a signature for another ticket, voting twice and publishing a wrong total were refused on the computer, before anything was sent.
+On 2027-01-01 `live/run.mjs` ran a whole vote with real proofs on Midnight's public Preview testnet, in 27 transactions, with contract `f47925e7bcba8824bd15ba0f6a87d66a20b7207338e551d87b32371f4e4202c3` ([record](live/last-run-preview.json)). Five voters signed in and voted, two of them signing the way Lace does, and the contract accepted 2,401,560 yes, 48,000 no and 75,500 abstain. Claiming extra ADA, reusing a signature for another ticket, voting twice and publishing a wrong total were refused on the computer, before anything was sent.
 
 The list held 26,161 real wallets with test ADA staked on Cardano Preprod in epoch 333, plus five practice wallets the script made and voted with. One test wallet paid for every step, so the run shows the contract working, not people being hidden from each other. Signing in took about two proofs of a minute each on four processor cores. A first attempt stopped when the proof server ran out of memory. `VEILVOTE_RESTART_PROOF_SERVER` now restarts it between the big proofs.
 

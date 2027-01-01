@@ -56,7 +56,7 @@
       <div>
         <article>
           <h3>A page can make its own proof</h3>
-          <p>The released 1AM wallet makes proofs on its own server on Preview. Whatever the contract keeps private goes there too. With Midnight’s <code>zkir-v3</code> package the page can prove by itself, and the wallet only adds the fee. VeilVote’s 12,157-row vote takes 42 seconds in Chromium on four processor cores.</p>
+          <p>The released 1AM wallet makes proofs on its own server on Preview. Whatever the contract keeps private goes there too. With Midnight’s <code>zkir-v3</code> package the page can prove by itself, and the wallet only adds the fee. VeilVote’s 11,197-row vote takes 43 seconds in Chromium on four processor cores.</p>
           <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/src/prover.worker.mjs">The worker that proves</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/underpaid/README.md">Why Underpaid changed</a></p>
         </article>
         <article>
@@ -121,6 +121,11 @@
           <h3>A hash doesn’t hide something guessable</h3>
           <p>Anyone can hash every salary or every age and compare. Mix in a random secret with <code>persistentCommit</code> or <code>transientCommit</code>, and never publish that secret.</p>
           <p class="links"><a href="../tools/dapp-auditor/">Dapp Auditor finds these</a></p>
+        </article>
+        <article>
+          <h3>Never lock the same number twice with the same randomness</h3>
+          <p>Our ballot was meant to need two of three keepers. We locked each vote once per pair of keepers and reused one random number for all three locks. A single keeper could add two locks, subtract the third and read the vote. We found it in our own review. Now every ballot has one lock, and a test tries every small mix of its parts.</p>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/README.md#why-it-takes-two-keepers">The mistake and the fix</a></p>
         </article>
         <article>
           <h3><code>ownPublicKey()</code> says what the caller wants</h3>

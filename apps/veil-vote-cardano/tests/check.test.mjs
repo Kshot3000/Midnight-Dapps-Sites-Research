@@ -10,7 +10,7 @@ import { person, start } from "./helpers.mjs";
 const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 const people = [person(1, 1250n), person(2, 48_000n), person(3, 310n)];
 const lines = people.map(({ hash, ada }) => [bytesToHex(hash), String(ada)]);
-const moved = (ballot) => ({ answers: ballot.answers.map((answer, k) => k ? answer : { ...answer, byPair: [answer.byPair[1], answer.byPair[0], answer.byPair[2]] }) });
+const moved = (ballot) => ({ answers: ballot.answers.map((answer, k) => k ? answer : { ...answer, spare: answer.body, body: answer.spare }) });
 
 async function counted([first, second]) {
   const vote = await start(people);
