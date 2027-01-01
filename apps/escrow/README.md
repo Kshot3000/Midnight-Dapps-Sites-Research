@@ -2,7 +2,7 @@
 
 A client locks a freelancer's pay in a contract on Midnight. It leaves one way, once: to the freelancer, back to the client, or split the way both agreed. Nobody else can see the amount, and nobody can change the contract, the client and its author included.
 
-The page in this folder does this for real on Midnight's Preview **testnet**, with [test dollars](#test-dollars) that have no value, and has a practice part that runs the same contract in the browser with a simulated ledger and a clock you can move. The simulator creates no proofs, connects to no network and **moves no tokens**. Real money has never been in it, and nobody outside this project has audited it.
+The page in this folder does this for real on Midnight's Preview **testnet**, with [test dollars](#test-dollars) that have no value, and has a practice part that runs the same contract in the browser with a simulated ledger: a marble run where you play the client, the freelancer and the arbiter, and six tricks the contract refuses. The simulator creates no proofs, connects to no network and **moves no tokens**. Real money has never been in it, and nobody outside this project has audited it.
 
 Live: [midnight.kshot.tech/ideas/freelance-escrow/simulator/](https://midnight.kshot.tech/ideas/freelance-escrow/simulator/#real)
 

@@ -21,37 +21,9 @@ const DELIVERY_DEADLINE = 100;
 const REVIEW_DEADLINE = 200;
 const RESOLVE_DEADLINE = 300;
 
-// Plain-words answer to "what happens if nobody does anything?", read from the
-// public state. It mirrors the contract's deadline rules; it decides nothing.
-function nextStep(state, time) {
-  const phase = Number(state.phase);
-  if (phase === 0) {
-    return time < state.deliveryDeadline
-      ? "The client can fund it before " + state.deliveryDeadline + "."
-      : "The deadline to fund it has passed. Nothing is locked.";
-  }
-  if (phase === 1) {
-    return time < state.deliveryDeadline
-      ? "Refunds from " + state.deliveryDeadline + " unless delivery is claimed or someone disputes. The freelancer can refund, or both can agree a split, sooner."
-      : "Anyone can trigger the refund. It is too late to dispute.";
-  }
-  if (phase === 2) {
-    return time < state.reviewDeadline
-      ? "Releases from " + state.reviewDeadline + " unless someone disputes. The client can release, the freelancer refund, or both agree a split, sooner."
-      : "Anyone can trigger the release. It is too late to dispute.";
-  }
-  if (phase === 3) {
-    const ending = Number(state.disputedFrom) === 2 ? "release" : "refund";
-    return time < state.resolveDeadline
-      ? "The arbiter decides before " + state.resolveDeadline + ". If they do not, it can " + ending + ". Either side can give in sooner. Both can also agree a split."
-      : "The arbiter ran out of time. Anyone can trigger the " + ending + ".";
-  }
-  return "Finished. Nothing can change it.";
-}
-
 // Browser counterpart of src/simulator.mjs: same compiled contract and the
 // same role separation (each call carries only that role's secret), with a
-// fixed simulated setup so the three role panels can share one escrow.
+// fixed simulated setup so three people can share one escrow in one tab.
 // The amount (500, unitless) and its nonce stay in this tab's memory; the
 // ledger only ever holds their commitment. No tokens move, no proofs are
 // generated, and nothing leaves this tab.
@@ -68,11 +40,11 @@ export async function openSimulator() {
   let split; // The latest offered share. On the ledger it is locked; only the two sides can read it.
 
   // The contract checks only that the caller is the side that must act, so
-  // each call passes the secret of the panel it was pressed in and no other.
+  // each call passes the secret of the side that pressed and no other.
   const secretOf = (role) => (role === "client" ? { clientSecret } : { freelancerSecret });
 
   async function apply(circuit, privateState, ...args) {
-    if (!state) throw new Error("Create a simulated escrow first.");
+    if (!state) throw new Error("There is no job yet.");
     if (pending) throw new Error("Wait for the current simulated circuit call.");
     pending = true;
     try {
@@ -141,20 +113,31 @@ export async function openSimulator() {
     resolveDispute(release) {
       return apply("resolveDispute", { arbiterSecret }, release);
     },
+    // Cheats: each does somebody else's move with the only secret it has.
+    clientTakesBack() {
+      return apply("endEarly", { freelancerSecret: clientSecret }, true);
+    },
+    freelancerPaysSelf() {
+      return apply("endEarly", { clientSecret: freelancerSecret }, false);
+    },
+    clientPlaysArbiter() {
+      return apply("resolveDispute", { arbiterSecret: clientSecret }, false);
+    },
     async offerSplit(role, share) {
       if (share === 0) throw new Error("A split must leave both sides something");
       await apply("offerSplit", { ...secretOf(role), amountOpening: amount, splitShare: BigInt(share) }, role === "freelancer");
       split = BigInt(share);
     },
-    acceptSplit(role) {
-      return apply("acceptSplit", { ...secretOf(role), amountOpening: amount, splitShare: split });
+    // A share other than the offered one is a cheat, and the contract refuses it.
+    acceptSplit(role, share = split) {
+      return apply("acceptSplit", { ...secretOf(role), amountOpening: amount, splitShare: BigInt(share) });
     },
     // The contract has no circuit of its own for this: an offer of nothing takes the open one back.
     withdrawSplit(role) {
       return apply("offerSplit", { ...secretOf(role), amountOpening: amount, splitShare: 0n }, role === "freelancer");
     },
     advanceTime() {
-      if (!state) throw new Error("Create a simulated escrow first.");
+      if (!state) throw new Error("There is no job yet.");
       if (time < DELIVERY_DEADLINE) time = DELIVERY_DEADLINE;
       else if (time < REVIEW_DEADLINE) time = REVIEW_DEADLINE;
       else if (time < RESOLVE_DEADLINE) time = RESOLVE_DEADLINE;
@@ -168,7 +151,6 @@ export async function openSimulator() {
           deliveryDeadline: DELIVERY_DEADLINE,
           reviewDeadline: REVIEW_DEADLINE,
           resolveDeadline: RESOLVE_DEADLINE,
-          next: "Create the escrow to begin.",
           offerFrom: null,
           terms: null,
         };
@@ -181,7 +163,6 @@ export async function openSimulator() {
         deliveryDeadline: Number(publicState.deliveryDeadline),
         reviewDeadline: Number(publicState.reviewDeadline),
         resolveDeadline: Number(publicState.resolveDeadline),
-        next: nextStep(publicState, time),
         offerFrom,
         // Private to the two sides. Never read from the ledger.
         terms: offerFrom && { freelancer: Number(split), client: Number(amount.amount - split) },
