@@ -21,7 +21,7 @@ export function runScene({ canvas, watch = canvas, size, draw, maxRatio = 1.75, 
     last = now;
     if (gap < 250) slow += ((gap > 24 ? 1 : 0) - slow) * .03;
     if (slow > .7 && ratio > 1) { slow = 0; ratio = Math.max(1, ratio - .35); fit(true); }
-    const dt = Math.min(gap / 1000, .05);
+    const dt = Math.min(Math.max(gap, 0) / 1000, .05);   // the first frame can be stamped before it was asked for
     time += dt;
     draw(dt, time);
   }

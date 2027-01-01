@@ -30,6 +30,30 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 700; }
 .hero { padding-block: clamp(1.5rem, 5vw, 3.5rem) clamp(2rem, 4vw, 3rem); display: grid; gap: 1.5rem; }
 @media (min-width: 60rem) { .hero { grid-template-columns: 1.25fr 1fr; align-items: end; gap: 3rem; } }
 
+/* With a graphics chip, the opening is an engraved ballot box that you open by scrolling. */
+.scene, .caption, .motion, .go { display: none; }
+.has-3d .intro { height: 460svh; }
+.has-3d .frame { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.has-3d .scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .8s; }
+.has-3d .ready .scene { opacity: 1; }
+.has-3d .top { position: absolute; z-index: 1; inset: 0 0 auto; justify-content: flex-start; gap: .5rem 2.5rem; }
+.has-3d .hero { position: relative; display: block; padding-block: clamp(6rem, 17vh, 10rem) 0; }
+.has-3d .hero h1 { max-width: 9.5ch; font-size: clamp(2.4rem, min(6.2vw, 11.5svh), 5.8rem); line-height: .94; }
+.has-3d .hero .lead { max-width: min(28rem, 100%); margin-top: 1.4rem; font-size: 1.125rem; }
+.has-3d .go { display: block; margin-top: 1.5rem; }
+.go .primary { display: inline-flex; align-items: center; text-decoration: none; }
+.has-3d .ready .hero { transition: opacity .35s, visibility .35s; }
+.has-3d .ready:not([data-part="words"]) .hero { opacity: 0; visibility: hidden; }
+.has-3d .caption { position: absolute; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 12vh, 8rem); display: block; max-width: min(21rem, calc(100% - 5.5rem)); pointer-events: none; font-size: clamp(1.5rem, 2.9vw, 2.6rem); font-weight: 800; line-height: 1.03; letter-spacing: -.03em; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
+.has-3d [data-part="locked"] .locked-words, .has-3d [data-part="keys"] .keys-words, .has-3d [data-part="totals"] .totals-words { opacity: 1; transform: none; }
+.has-3d .motion:not([hidden]) { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--green); color: #fff; }
+.motion::before { content: ""; width: .75rem; height: .85rem; background: linear-gradient(90deg, currentColor 33%, transparent 33% 67%, currentColor 67%); }
+.motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+@media (max-width: 60rem) {
+  .has-3d .hero { padding-top: 6.25rem; } .has-3d .hero .lead { font-size: 1.0625rem; line-height: 1.45; } .has-3d .top { gap: .25rem 1.25rem; }
+  .has-3d .caption { left: 0; bottom: 0; width: 100%; max-width: none; padding: 2.8rem 5rem 1.4rem 1.25rem; background: linear-gradient(transparent, var(--paper) 2.2rem); }
+}
+
 button { font: inherit; cursor: pointer; }
 .primary, .plain, .wallet { min-height: 3rem; padding: .65rem 1.25rem; border-radius: .25rem; font-weight: 650; border: 2px solid var(--green); }
 .primary { background: var(--green); color: #fff; }

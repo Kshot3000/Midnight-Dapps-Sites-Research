@@ -18,6 +18,14 @@ const make = (tag, props = {}, ...children) => {
   return node;
 };
 
+// The ballot box in the opening is an extra. The page works the same without it.
+if (document.documentElement.classList.contains("has-3d")) {
+  import("./engraving.mjs").then(({ openEngraving }) => openEngraving($("hero"))).catch((error) => {
+    console.warn("The 3D opening did not start.", error);
+    document.documentElement.classList.remove("has-3d");
+  });
+}
+
 // ---- The contract, in a worker -----------------------------------------------------
 
 let worker, waiting, started, jobs = 0;

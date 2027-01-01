@@ -22,7 +22,8 @@
     "@fontsource-variable/spline-sans-mono": "^6.0.2",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@noble/curves": "^2.2.0",
-    "@noble/hashes": "^2.2.0"
+    "@noble/hashes": "^2.2.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@cardano-foundation/cardano-verify-datasignature": "1.0.11",
