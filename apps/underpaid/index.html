@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./src/style.css">
   <script src="./check-3d.js"></script>
   <script type="module" src="./src/page.mjs"></script>
+  <script type="module" src="./src/tricks.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -54,6 +55,10 @@
         <h2 id="room-title"></h2>
         <p class="lead" id="room-note"></p>
         <div class="desk" id="desk">
+          <div class="adder" id="adder" aria-hidden="true">
+            <div class="roll"><div class="tape" id="tape"></div></div>
+            <div id="machine"></div>
+          </div>
           <div class="panel" id="panel">
             <div id="step"></div>
             <p class="outcome" id="outcome" role="status"></p>
@@ -69,14 +74,33 @@
 
     <section class="answer" id="answer" aria-labelledby="answer-title" tabindex="-1" hidden>
       <div class="wrap">
-        <h2 id="answer-title"></h2>
-        <p class="lead" id="answer-note"></p>
-        <div class="bars" id="bars"></div>
+        <div class="verdicts">
+          <div>
+            <h2 id="answer-title"></h2>
+            <p class="lead" id="answer-note"></p>
+          </div>
+          <div class="bars" id="bars"></div>
+        </div>
         <h3 id="speak-title">Speak up together</h3>
         <p class="note">Prove you’re paid less than average without saying who you are. It gives the group a number nobody can dismiss as a rumour.</p>
-        <ul class="claims" id="claims"></ul>
+        <ul class="signs" id="claims"></ul>
         <p class="outcome" id="speak-outcome" role="status"></p>
         <button type="button" class="link" id="again" hidden>Start the practice again</button>
+      </div>
+    </section>
+
+    <section class="tricks" id="tricks" aria-labelledby="tricks-title">
+      <div class="wrap">
+        <h2 id="tricks-title">Try to cheat it</h2>
+        <p class="lead">As the boss, or as a coworker. Each try gets a fresh group and the same contract.</p>
+        <ul class="memos">
+          <li data-trick="early"><h3>Peek before the end</h3><p>Two of three are in, and you ask for their total.</p><div class="row"><button type="button" class="button" aria-label="Try it: Peek before the end">Try it</button><p class="verdict" aria-hidden="true"></p></div><p class="outcome" role="status"></p></li>
+          <li data-trick="inflate"><h3>Change your pay</h3><p>You sealed 58,000. Now you add 580,000.</p><div class="row"><button type="button" class="button" aria-label="Try it: Change your pay">Try it</button><p class="verdict" aria-hidden="true"></p></div><p class="outcome" role="status"></p></li>
+          <li data-trick="invent"><h3>Make up the average</h3><p>You’re the boss, and you type in a lower total.</p><div class="row"><button type="button" class="button" aria-label="Try it: Make up the average">Try it</button><p class="verdict" aria-hidden="true"></p></div><p class="outcome" role="status"></p></li>
+          <li data-trick="poor"><h3>Cry poor</h3><p>You’re the best paid, and you claim to be under the average.</p><div class="row"><button type="button" class="button" aria-label="Try it: Cry poor">Try it</button><p class="verdict" aria-hidden="true"></p></div><p class="outcome" role="status"></p></li>
+          <li data-trick="twice"><h3>Speak up twice</h3><p>One angry person tries to sound like two.</p><div class="row"><button type="button" class="button" aria-label="Try it: Speak up twice">Try it</button><p class="verdict" aria-hidden="true"></p></div><p class="outcome" role="status"></p></li>
+          <li data-trick="fake"><h3>Bring a fake coworker</h3><p>The list is closed, and you add someone on 5,000,000.</p><div class="row"><button type="button" class="button" aria-label="Try it: Bring a fake coworker">Try it</button><p class="verdict" aria-hidden="true"></p></div><p class="outcome" role="status"></p></li>
+        </ul>
       </div>
     </section>
 
