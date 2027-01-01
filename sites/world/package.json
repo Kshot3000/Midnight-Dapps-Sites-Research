@@ -1,0 +1,14 @@
+{
+  "name": "midnight-dapps-world",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The 3D night scene behind the hub, bundled into sites/hub/assets/world.js.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

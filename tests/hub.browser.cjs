@@ -270,6 +270,26 @@ async function verify() {
     assert.deepEqual(errors, []);
     console.log("Every app and tool on the hub opens.");
 
+    // The 3D scene needs a graphics chip, so this browser is told to draw it in software.
+    const drawn = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    try {
+      const night = await drawn.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: "reduce" });
+      night.on("pageerror", (error) => errors.push(error.message));
+      await night.goto(origin + "?world=on");
+      await night.locator(".world-ready").waitFor({ timeout: 60000 });
+      assert.equal(await night.locator(".walk .app").count(), await night.locator(".rail a").count());
+      await night.locator("#silent-gavel").scrollIntoViewIfNeeded();
+      await night.waitForTimeout(1500);
+      await night.screenshot({ path: path.join(previews, "hub-scene.png") });
+      await night.getByRole("button", { name: "Show as a list" }).click();
+      assert.equal(await night.locator(".walk").count(), 0);
+      assert.equal(await night.getByRole("button", { name: "Play motion" }).isVisible(), true);
+      assert.deepEqual(errors, []);
+    } finally {
+      await drawn.close();
+    }
+    console.log("3D scene: one stop for each app, no errors, and the list view swaps in.");
+
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const extents = await page.evaluate(() => ({

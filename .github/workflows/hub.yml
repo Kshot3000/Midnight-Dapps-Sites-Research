@@ -7,6 +7,7 @@ on:
       - 'sol/**'
     paths:
       - 'sites/hub/**'
+      - 'sites/world/**'
       - 'sites/nightsage/**'
       - 'apps/idea-lab/**'
       - 'apps/dust-planner/**'
