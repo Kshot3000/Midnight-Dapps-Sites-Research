@@ -72,7 +72,8 @@ code { font-family: var(--type); overflow-wrap: anywhere; }
   linear-gradient(var(--white) 0 0) 9% 79% / 48% 24% no-repeat, #fff3d6; }
 .envelope.you::before { background: #f5dba3; }
 
-.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; align-items: center; min-height: min(41rem, 84vh); padding: 2rem max(1.25rem, (100% - 72rem) / 2) 4.5rem; background: var(--green); color: var(--white); overflow: hidden; }
+.hero { background: var(--green); color: var(--white); overflow: hidden; }
+.opening { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; align-items: center; min-height: min(41rem, 84vh); padding: 2rem max(1.25rem, (100% - 72rem) / 2) 4.5rem; }
 .hero .lead { margin-block: 1.75rem 2.25rem; }
 .pile { position: relative; align-self: stretch; min-height: 24rem; }
 .pile .envelope { position: absolute; width: 62%; }
@@ -83,6 +84,29 @@ code { font-family: var(--type); overflow-wrap: anywhere; }
 .pile .envelope:nth-child(5) { left: 46%; top: 60%; rotate: 11deg; }
 .pile .envelope:nth-child(6) { left: 12%; top: 56%; rotate: -5deg; }
 .pile b { position: absolute; right: 8%; bottom: 9%; color: var(--red); font: 700 clamp(1.4rem, 2.6vw, 2.1rem)/1 var(--type); }
+.scene, .caption, .motion { display: none; }
+
+/* With a graphics chip, the opening is an adding machine that you feed by scrolling. */
+.has-3d .hero { height: 420svh; overflow: visible; }
+.has-3d .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.has-3d .scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .8s; }
+.has-3d .ready .scene { opacity: 1; }
+.has-3d .pile { display: none; }
+.has-3d .top:has(+ main > .hero:not([hidden])) { position: absolute; z-index: 1; inset: 0 0 auto; justify-content: flex-start; gap: 2.5rem; background: none; }
+.has-3d .opening { display: block; min-height: 0; padding-block: clamp(6rem, 17vh, 10rem) 0; }
+.has-3d .opening .words { max-width: 36rem; }
+.has-3d h1 { font-size: clamp(3.3rem, min(9vw, 17svh), 8.4rem); line-height: .86; }
+.has-3d .opening .lead { max-width: 29rem; margin-block: 1.5rem 1.75rem; }
+.has-3d .ready .opening { transition: opacity .35s, visibility .35s; }
+.has-3d .ready:not([data-part="words"]) .opening { opacity: 0; visibility: hidden; }
+.has-3d .caption { position: absolute; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 9vh, 6rem); display: block; max-width: min(25rem, calc(100% - 5.5rem)); font-size: clamp(1.5rem, 2.9vw, 2.5rem); font-weight: 850; line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
+.has-3d [data-part="sealed"] .sealed-words, .has-3d [data-part="average"] .average-words { opacity: 1; transform: none; }
+.has-3d .motion:not([hidden]) { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--manila); color: var(--green); }
+.motion::before { content: ""; width: .75rem; height: .85rem; background: linear-gradient(90deg, currentColor 33%, transparent 33% 67%, currentColor 67%); }
+.motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+.has-3d .top nav { white-space: nowrap; }
+.has-3d .opening .button:not(.primary) { background: var(--green); }
+@media (max-width: 60rem) { .has-3d .opening { padding-top: 5.5rem; } .has-3d .top:has(+ main > .hero:not([hidden])) { gap: 1.5rem; } .has-3d .top nav { gap: 1rem; } .has-3d .caption { left: 0; bottom: 0; width: 100%; max-width: none; padding: 1.1rem 5rem 1.4rem 1.25rem; background: var(--green); } }
 
 main > .wrap { width: 100%; padding: clamp(3.5rem, 7vw, 6rem) max(1.25rem, (100% - 72rem) / 2) 0; }
 .room { padding-block: clamp(3rem, 6vw, 5rem); }
@@ -173,7 +197,7 @@ summary { width: fit-content; margin-block: 1rem; padding: .5rem 0; font-weight:
 .copy:hover { background: var(--green-2); }
 
 @media (max-width: 60rem) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; min-height: 0; padding-bottom: 3rem; }
+  .opening { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; min-height: 0; padding-bottom: 3rem; }
   .pile { min-height: 0; aspect-ratio: 1.25; max-width: 30rem; }
   .pile .envelope { width: 56%; }
   .desk, .how { grid-template-columns: minmax(0, 1fr); }
