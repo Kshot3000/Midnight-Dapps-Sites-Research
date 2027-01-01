@@ -183,8 +183,14 @@ export async function deploy({ api, network, contract, args, prover, onAddress, 
 export async function inspect({ bytes, block, ledger }, { contract, address, coin, color, prover }) {
   const state = ledger9.ContractState.deserialize(bytes), circuits = Object.keys(contract.provableCircuits ?? contract.impureCircuits).sort();
   const wrong = new Error("This isn’t an untouched escrow from this page. Don’t start work for it, and ask for a new link.");
-  if (state.maintenanceAuthority.committee.length || state.operations().map(String).sort().join() !== circuits.join()) throw wrong;
-  for (const circuit of circuits) if (!same(state.operation(circuit)?.verifierKey ?? [], await prover.verifierKey(circuit))) throw wrong;
+  // With no keyholders and none asked for, the ledger takes changes from anyone.
+  if (state.maintenanceAuthority.committee.length || state.maintenanceAuthority.threshold < 1 || state.operations().map(String).sort().join() !== circuits.join()) throw wrong;
+  for (const circuit of circuits) {
+    // The whole slot is compared, because it can hold keys for other proof versions too.
+    const expected = new ledger9.ContractOperation();
+    expected.verifierKey = await prover.verifierKey(circuit);
+    if (!same(state.operation(circuit).serialize(), expected.serialize())) throw wrong;
+  }
   const { phase, freelancerDigest, splitFrom, clientCollected, freelancerCollected } = ledger;
   if (phase !== 1n || freelancerDigest || splitFrom === 2n || clientCollected || freelancerCollected || !same(ledger.token, color)) throw wrong;
   findCoin(ledger9.ZswapChainState.deserialize(fromHex(block.contractZswapState)), address, coin);

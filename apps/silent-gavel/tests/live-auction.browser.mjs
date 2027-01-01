@@ -8,7 +8,9 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { LIMIT, timetable } from "../src/rules.mjs";
-import { readContract } from "../src/chain.mjs";
+import * as ledger9 from "@midnightntwrk/ledger-v9";
+import { fromHex, readContract } from "../src/chain.mjs";
+import { NotGenuine, checkAuction } from "../src/genuine.mjs";
 import { deploy, prepare } from "../src/send.mjs";
 import { handoffKey, randomScalar, reserveCommitment } from "../src/simulator.mjs";
 import { smallNetwork } from "./small-network.mjs";
@@ -117,6 +119,60 @@ test("eight bidders who open their bids in the same second all get through", asy
   const opened = await Promise.all(bids.map((bid, slot) => step("revealBid", { bid, scalar: randomScalar() }, BigInt(slot))));
   for (const transaction of opened) network.submitUnproven(transaction);
   assert.deepEqual([network.landed.length, network.refused], [17, []]);
+});
+
+// A host can deploy any contract and send its link. Each of these would let them decide who wins.
+test("a look-alike auction is refused before anyone can bid", async (t) => {
+  const network = smallNetwork(), random = () => crypto.getRandomValues(new Uint8Array(32)), auctionId = random();
+  const verifierKey = (circuit) => readFile(new URL(`../public/keys/${circuit}.verifier`, import.meta.url));
+  const hosted = async (change = () => {}) => {
+    let address;
+    await deploy({
+      network: "preview", prover: { verifierKey }, onAddress: (made) => { address = made; },
+      args: ["A lamp", auctionId, ...timetable(5), handoffKey(randomScalar()), BigInt(LIMIT), reserveCommitment(auctionId, 10n, random())],
+      api: { balanceUnsealedTransaction: async (tx) => ({ tx }), async submitTransaction(tx) {
+        const sent = ledger9.Transaction.deserialize("signature", "proof", "pre-binding", fromHex(tx)).intents.values().next().value.actions[0].initialState;
+        change(sent);
+        const made = new ledger9.ContractDeploy(sent);
+        address = made.address;
+        network.submitUnproven(ledger9.Transaction.fromPartsRandomized("preview", undefined, undefined, ledger9.Intent.new(new Date(Date.now() + 600_000)).addDeploy(made)));
+      } },
+    });
+    return address;
+  };
+  const check = async (address, more = {}) => {
+    const found = await readContract("preview", address, async () => Response.json(network.answer(address)));
+    await checkAuction({ ...found, ledger: { ...record(found.ledger), ...more } }, verifierKey);
+  };
+  const record = ({ bidCount, bids, opened, forfeited, handoffs, depositUnits, commitDeadline, revealDeadline }) => ({ bidCount, bids, opened, forfeited, handoffs, depositUnits, commitDeadline, revealDeadline });
+  const held = (committee, threshold) => (state) => { state.maintenanceAuthority = new ledger9.ContractMaintenanceAuthority(committee, threshold, 0n); };
+  const swapped = (state) => {
+    const other = new ledger9.ContractOperation();
+    other.verifierKey = state.operation("cancelUnfinalized").verifierKey;
+    state.setOperation("finalize", other);
+  };
+
+  const real = await hosted(), open0 = Object.assign([0n], { member: () => true });
+  await check(real);
+  const keyholder = await hosted(held([ledger9.signatureVerifyingKey(ledger9.sampleSigningKey())], 1));
+  // Nobody holds a key here, but no signature is asked for either, so anyone could change the rules.
+  const unguarded = await hosted(held([], 0)), other = await hosted(swapped);
+  for (const address of [keyholder, unguarded, other]) await assert.rejects(check(address), NotGenuine);
+  await assert.rejects(check(real, { opened: open0 }), NotGenuine);
+  await assert.rejects(check(real, { depositUnits: 5n }), NotGenuine);
+  const { ledger } = await readContract("preview", real, async () => Response.json(network.answer(real)));
+  await assert.rejects(check(real, { revealDeadline: ledger.commitDeadline + 30n }), NotGenuine);
+
+  const fine = await open(t, network, { hash: `#auction=${real}` });
+  await fine.sees("nobody can change them");
+  assert.equal(await fine.page.getByRole("link", { name: "Check it yourself" }).getAttribute("href"), `https://midnight.kshot.tech/tools/upgrade-check/#contract=${real}`);
+  await fine.shoot("24-live-checked");
+  for (const address of [unguarded, other]) {
+    const fake = await open(t, network, { hash: `#auction=${address}`, viewport: { width: 375, height: 800 } });
+    await fake.sees("Don’t bid here.");
+    assert.deepEqual(await Promise.all(["#live-auction", "#live-host", "#live-connect"].map((id) => fake.page.locator(id).isVisible())), [false, false, false]);
+    if (address === other) await fake.shoot("25-live-look-alike-phone");
+  }
 });
 
 test("anyone can end an auction its host left", { timeout: 300_000 }, async (t) => {

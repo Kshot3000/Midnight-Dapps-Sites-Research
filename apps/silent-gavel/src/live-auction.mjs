@@ -1,6 +1,7 @@
 // Real auctions on Midnight's Preview network. Anyone with a Midnight wallet can
 // open one from this page, and whoever gets its link can bid.
 import { openBook } from "./book.mjs";
+import { NotGenuine, checkAuction } from "./genuine.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { explain } from "./reasons.mjs";
 import { LIMIT, clock, phaseOf, seatsOf, timetable } from "./rules.mjs";
@@ -28,7 +29,14 @@ const number = (value) => Number(value).toLocaleString("en-US");
 const now = () => Date.now() / 1000;
 const say = (text, bad = false) => { $("live-status").textContent = text; $("live-status").toggleAttribute("data-error", bad); };
 
-let api, prover, chain, address, auction, looked = 0, working = false, shown;
+/** The public half of a circuit, as this page would put it on the network. */
+async function verifierKey(circuit) {
+  const response = await fetch(new URL(`./keys/${circuit}.verifier`, document.baseURI));
+  if (!response.ok) throw new Error("The files for checking the contract could not be loaded.");
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+let api, prover, chain, address, auction, checked, looked = 0, working = false, shown;
 
 async function busy(text, work) {
   if (working) return;
@@ -51,8 +59,11 @@ const digestOf = ({ amount, nonce }) => bidCommitment(auction.auctionId, amount,
 const seats = () => seatsOf(auction, book.of(address).bids.map(digestOf));
 
 async function look() {
-  const here = address, { ledger } = await chain.readContract(NETWORK, here);
+  const here = address, found = await chain.readContract(NETWORK, here), { ledger } = found;
+  // Once is enough: what this looks for can't change afterwards.
+  if (checked !== here) await checkAuction(found, verifierKey);
   if (here !== address) return;
+  checked = here;
   auction = ledger;
   looked = now();
 }
@@ -94,7 +105,8 @@ function render() {
   const hosting = !address;
   $("live-host").hidden = !hosting;
   $("live-auction").hidden = hosting || !auction;
-  $("live-connect").hidden = Boolean(api);
+  // Without an auction to show, there is nothing to connect a wallet for.
+  $("live-connect").hidden = Boolean(api) || !hosting && !auction;
   $("live-open").hidden = !api;
   const mine = book.all().filter((each) => each.address !== address && each.lot);
   $("live-mine").hidden = !mine.length;
@@ -112,6 +124,7 @@ function render() {
   $("live-lead").textContent = LEADS[phase.name](phase);
   $("live-seats").replaceChildren(...places.map((place) => envelope(place, openings)));
   $("live-address").textContent = address;
+  $("live-proof").href = `https://midnight.kshot.tech/tools/upgrade-check/#contract=${address}`;
   $("live-role").textContent = own.host ? `You’re the host. Your lowest price is ${number(own.host.reserve.amount)}, and only this browser knows it.` : "";
   const waiting = places.filter(({ state, mine }) => state === "sealed" && mine >= 0);
   const show = { bid: phase.name === "bidding" && places.some(({ state }) => state === "empty"), reveal: phase.name === "opening" && waiting.length, close: phase.name === "closing" && own.host, cancel: phase.name === "abandoned" };
@@ -214,8 +227,10 @@ async function visit() {
   $("real").scrollIntoView({ behavior: "instant" });
   say("Looking for the auction…");
   try { await look(); say(""); } catch (error) {
+    if (wanted !== address) return; // They've gone on to another auction.
     console.warn(error);
-    say(/no contract/.test(error?.message) ? "There is no auction at this link on the test network. A new one can take a minute to show up." : "This auction can’t be read right now. Try again later.", true);
+    if (error instanceof NotGenuine) say("Don’t bid here. This isn’t the contract this page makes, so its host may have changed the rules, or could still do it. Ask for a new link.", true);
+    else say(/no contract/.test(error?.message) ? "There is no auction at this link on the test network. A new one can take a minute to show up." : "This auction can’t be read right now. Try again later.", true);
   }
   render();
 }

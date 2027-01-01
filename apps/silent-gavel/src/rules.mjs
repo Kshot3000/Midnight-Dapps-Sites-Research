@@ -3,6 +3,8 @@
 // minute early here and the next one starts half a minute late.
 export const SEATS = 8, LIMIT = 1_000_000;
 const EARLY = 60, LATE = 30;
+/** The shortest time, in seconds, that bidders get to open their bids. */
+export const OPENING = LATE + 5 * 60 + EARLY;
 
 export function phaseOf(auction, now) {
   const [bids, opens, closes] = [auction.commitDeadline, auction.revealDeadline, auction.finalizeDeadline].map(Number);
