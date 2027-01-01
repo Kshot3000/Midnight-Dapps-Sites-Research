@@ -30,23 +30,23 @@ is whether the threshold comparison passed for a given request.
 
 On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 8 transactions, every circuit called at least once, and 6 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
 
-Contract: `5f8bb2f5bdfd902653c4a27f06e3b1bb8a54da15ea85062fac12b581d38ffc4a`
+Contract: `0c2c95bf38759f7c6089dd31aaf8d54ec850b8a46ca6d75980338ced804fcda4`
 
 | Step | Circuit | Result |
 | --- | --- | --- |
-| The issuer opened the contract | New contract | `00ecc04c338e3601f0aa7b2c41979adae5fbf2902839c706240ec3e35720494a65`, block 797,355 |
+| The issuer opened the contract | New contract | `00ae104d2a7c0ad953067656979c7bf12ced3b429b1ac1ccfd4a77c841b862ad96`, block 799,894 |
 | Somebody else can't issue a credential | `issue` | Refused: "Issuer authorization required" |
-| The issuer vouched for Alice's age, 34, without publishing it | `issue` | `0012c0214eaf585d988dd91275209d99d639f223880dc3d6a7989dda1e43f5623c`, block 797,360 |
-| The issuer vouched for Bob's age, 19 | `issue` | `0082c0a5419cb138ae1d083d09806d4d3327c51361b5b0c47d92e3eb9807cca8aa`, block 797,367 |
-| Alice proved she is at least 21 | `presentEligibility` | `00bd2e9d92493618382dd235e8fca6fe92173689269250bc111101d5bbf0951ebd`, block 797,372 |
+| The issuer vouched for Alice's age, 34, without publishing it | `issue` | `00b5cc2b8c3f8f334eef79b72f24e498b125c1b219cf3af5bb7e59d92cf4d3c49b`, block 799,898 |
+| The issuer vouched for Bob's age, 19 | `issue` | `0030d9941cd4b64d0ad41549cfbce15dc893fce7c3b09d67394ea9705947d40eb7`, block 799,902 |
+| Alice proved she is at least 21 | `presentEligibility` | `008d0632ec176e62da63b814becb6cd07fe93e6eb39209094b8680d02c4637cb82`, block 799,906 |
 | Her answer can't be used again | `presentEligibility` | Refused: "already been answered" |
 | Bob can't prove he is at least 21 | `presentEligibility` | Refused: "does not meet the threshold" |
 | Bob can't lie about his age either | `presentEligibility` | Refused: "not in the current active tree" |
-| Bob proved he is at least 18 | `presentEligibility` | `00f89e995720068b553d479eb33143012cb83c2ed449cf50588f8c7c40eb6ea1a3`, block 797,379 |
-| The issuer took Bob's credential back | `revoke` | `000a12faa6547af10d3eba7a3fb54b8be6ab4ab088a1dda98a831de821eff83d66`, block 797,384 |
+| Bob proved he is at least 18 | `presentEligibility` | `00528369b74c4d9933c0341e97e67c43982d7d8c80f28fd5bbc0606b295812d7b5`, block 799,911 |
+| The issuer took Bob's credential back | `revoke` | `00ad1ada7a77c002a5ed707d40b0d2c7de2da789f2c1fdc8e834fb62d2e5586c18`, block 799,915 |
 | Bob can't use it any more | `presentEligibility` | Refused: "not in the current active tree" |
-| A period passed | `advanceEpoch` | `002ff826ebd57fd86a9b78ee82cfc2047e720210c545931e1ebacee91822403d86`, block 797,390 |
-| Another period passed | `advanceEpoch` | `003b74582cd2b4e2475409dbcc4957dc5edaa494ecfd5e80a0035839d6538e22e3`, block 797,394 |
+| A period passed | `advanceEpoch` | `001be15bb6879937d3995fdbdd2b57789c6b8bc294c9ff6175860f835ca3ce7882`, block 799,919 |
+| Another period passed | `advanceEpoch` | `00272d919f41d2951b3027490676858283b990e34ba58ae38c94f19a26501daa35`, block 799,923 |
 | Alice's credential has expired | `presentEligibility` | Refused: "Credential has expired" |
 | The public data shows a yes to 21, and not to any other number |  | Read from the public indexer |
 <!-- /latest-run -->

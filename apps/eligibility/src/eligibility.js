@@ -101,3 +101,8 @@ start().catch((error) => {
   status.textContent = "Could not start the contract simulator. " + error.message;
   status.hidden = false;
 });
+
+import("./open-booth.mjs").then(({ start: openBooth }) => openBooth()).catch((error) => {
+  console.warn(error);
+  byId("real-status").textContent = "This part could not start. Reload the page to try again.";
+});

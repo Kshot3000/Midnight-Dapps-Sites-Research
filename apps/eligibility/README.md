@@ -1,8 +1,8 @@
-# Eligibility-Without-KYC widget contract simulator
+# Eligibility-Without-KYC
 
 Eligibility answers the one question a relying site actually needs — *does this visitor meet our threshold?* — without collecting the underlying fact. An issuer attests a numeric attribute once (age, licence class, residency score) and it is bound into a credential commitment; the holder later answers the site's request by proving in a compiled Compact circuit that the attested attribute meets the threshold the site asked for. An answer to a lower threshold, or to another site, does not count. The attribute is a witness: it is never a circuit argument and never lands on the ledger. The only disclosed fact is the comparison result.
 
-The local simulator uses the Compact runtime against a simulated ledger. The contract as it is now also completed a [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01, with real proofs and made-up people. The simulator generates no proofs, connects to no wallet or network, and checks no real-world identity: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own process. The three-role simulator UI below runs the same contract in the browser; a production embeddable widget — a relying site's own page calling a deployed contract through a wallet — is later work.
+The local simulator uses the Compact runtime against a simulated ledger. The contract as it is now also completed a [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01, with real proofs and made-up people. The simulator generates no proofs, connects to no wallet or network, and checks no real-world identity: the issuer's attestation is the trust anchor, and this slice does not verify the issuer's own process. The three-role simulator UI below runs the same contract in the browser. Under it, [the page also works for real](#for-real-on-preview) on Midnight's Preview test network. A widget that other sites can embed is later work.
 
 Design base: the NightPass credential pattern (CLAUDE-NP-1 — commitment, Merkle-leaf expiry binding, revocation, fresh-challenge presentation) narrowed to a single threshold question. Background: the [feasibility brief](../../research/eligibility-widget-feasibility.md) and the [binding design brief](../../research/eligibility-binding-model.md), whose in-circuit option (C1) this contract implements.
 
@@ -27,9 +27,23 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 ```sh
 cd apps/eligibility
 npm run compile
+npm run keys
 npm run build
 npm run test:browser
 ```
+
+## For real, on Preview
+
+Under the simulator, the page asks a question on a contract that is open on Midnight's Preview testnet ([`data/open-contract.json`](data/open-contract.json)). You pick a limit and borrow one of eight practice cards. Your browser makes the proof, your Midnight wallet pays the test fee and sends it, and the sign on the page lights up once the contract has recorded the answer. The wallet gets a finished transaction. It never gets the card or its age. A card that is too young is turned down before anything is sent.
+
+The question can also go to a friend as a link. It holds the limit and the question's random number, which is what a site would hand its visitor. Your page watches the contract and lights up when they answer.
+
+- **Borrowed cards are public.** Their secrets come from a number in `data/open-contract.json`, so that everybody can use one. A card can answer as many questions as you like, and the contract records only the question's key, so even with the secrets nobody can tell which card answered. Your own card would have a secret that only you know ([For a holder and an issuer](#for-a-holder-and-an-issuer)).
+- **The transaction itself is public.** Its time is, and so is whatever your wallet shows when it pays a fee.
+- **The proof** has 12,123 rows, so it fits 2^14. It was 25,203 rows and 2^15 until the hashes took their fields directly, which halved the work for the browser. `npm run keys` makes the 9 MB of files it needs.
+- [`scripts/testnet/open-eligibility.mjs`](../../scripts/testnet/open-eligibility.mjs) deployed the contract and issued the cards. The issuer's secret is not in this repository.
+
+On 2027-01-01 the Chrome release of 1AM (6.4.37), holding nothing, answered from the page in 54 seconds: 35 for the proof on four processor cores, the rest for the approval and the network. Then it asked a new question, and the Chrome release of Lace (2.5.3) answered that one from the link in another browser, in 60 seconds. The first page lit up by itself. 1AM paid its own test fee, and Lace paid from its test DUST.
 
 ## How the check works in this slice
 
@@ -76,7 +90,7 @@ Make a new request for every visitor, check the request you kept rather than any
 - **The request key hides the question, not the timing.** The circuit discloses only the key, and the test reads the call's public transcript to check that the site, threshold and nonce are absent. This has not been checked on a network.
 - **The issuer cannot pose as the holder, but still knows them.** Holders make their own secret, so the issuer cannot answer for them with what it was sent. The issuer does know the attribute and which commitment belongs to which holder, and it can still issue a credential to anyone, itself included. A holder who loses the secret needs a new credential. In a real deployment this depends on the holder's own device or software making the secret; the browser demo creates both sides in one tab.
 - **Attestation is not verification.** The contract proves the attribute the *issuer attested* meets the threshold. Whether the issuer checked a real document is the issuer's off-chain process and is not claimed here.
-- **The page is a simulator.** It generates no proofs, connects no wallet and submits nothing. Preview and Preprod are testnets wherever a later live slice names them.
+- **The three-role part is a simulator.** It generates no proofs, connects no wallet and submits nothing. Only the part called "Now do it on Midnight" does. Preview and Preprod are testnets wherever a later live slice names them.
 
 ## Evidence
 
@@ -89,7 +103,7 @@ Make a new request for every visitor, check the request you kept rather than any
 | Attribute privacy | Compiled local simulator. The public ledger fields carry no attribute value after issue and presentation; only commitments, status records and accepted request keys are public. |
 | Expiry and revocation | Compiled local simulator. Presentation fails past the expiry epoch and after revocation; a self-extended expiry fails the leaf-path check; other holders are unaffected. |
 | Three-role simulator UI | Browser simulator over the same compiled contract: issuer / holder / relying-site panels, threshold met and unmet, a lowered minimum, replay rejection, revocation and expiry paths, exact attribution footer at desktop and mobile widths. |
-| Proving, live run | The current contract was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01: every circuit ran, and the refusals held. Contract `5f8bb2f5bdfd902653c4a27f06e3b1bb8a54da15ea85062fac12b581d38ffc4a`. An earlier one, without request binding or holder keys, was verified there on 2026-11-29. |
+| Proving, live run | The current contract was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01: every circuit ran, and the refusals held. Contract `0c2c95bf38759f7c6089dd31aaf8d54ec850b8a46ca6d75980338ced804fcda4`. An earlier one, without request binding or holder keys, was verified there on 2026-11-29. |
 
 Pattern references: [NightAttest](../nightattest/) (the credential core this generalises), [NightPass](../nightpass/) (CLAUDE-NP-1), [Compact pattern outline](../../research/compact-patterns-outline.md).
 

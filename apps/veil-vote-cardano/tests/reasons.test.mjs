@@ -66,3 +66,7 @@ test("a prover that breaks says so and the next try gets a new one", async (t) =
   assert.equal(await prover.prove(), "proof");
   assert.deepEqual(workers.map(({ ended }) => Boolean(ended)), [true, true, true, false]);
 });
+
+test("a wallet with a request still open says so", () => {
+  assert.match(explain(new WalletFailure("connect", new Error("Connection request already pending — please wait"))), /already has a request open/);
+});

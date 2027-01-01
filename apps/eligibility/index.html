@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">Old enough? Just say yes.</h1>
             <p class="intro">A site asks if you’re over its limit. It gets a yes or a no, and your real age stays with you.</p>
-            <p class="go"><a class="button primary" href="#try">Try the booth</a></p>
+            <p class="go"><a class="button primary" href="#try">Try the booth</a> <a class="button ghost" href="#real">Use it on Midnight</a></p>
           </div>
           <div class="still" aria-hidden="true"><b>21+</b></div>
         </section>
@@ -145,6 +145,45 @@
       </section>
     </div>
     </div>
+
+    <section class="real" id="real" aria-labelledby="real-head" tabindex="-1">
+      <div class="wrap">
+        <h2 class="try-title" id="real-head">Now do it on Midnight</h2>
+        <p class="mode-note">This one is on Midnight’s Preview test network. The sign asks a question. Your browser proves that a borrowed card is old enough, and your Midnight wallet pays the test fee.</p>
+        <div id="real-live" hidden>
+          <div class="ride">
+            <div class="asks">
+              <p class="sign" id="real-sign" data-lit="false"><b id="real-limit">21+</b><span id="real-word">Waiting</span></p>
+              <fieldset class="limits" id="real-limits">
+                <legend>What should it ask for?</legend>
+                <label><input type="radio" name="limit" value="18"><span>18</span></label>
+                <label><input type="radio" name="limit" value="21"><span>21</span></label>
+                <label><input type="radio" name="limit" value="25"><span>25</span></label>
+                <label><input type="radio" name="limit" value="65"><span>65</span></label>
+              </fieldset>
+              <button type="button" class="button" id="real-share">Send the question to a friend</button>
+              <button type="button" class="button" id="real-again" hidden>Ask another question</button>
+            </div>
+            <div class="answers">
+              <fieldset class="cards" id="real-cards"><legend>Borrow a card</legend></fieldset>
+              <p class="hint">An issuer has vouched for these eight made-up people. Only a locked copy of each card is on the network. Try one that’s too young as well.</p>
+              <div class="actions" id="real-connect">
+                <div id="real-wallets"></div>
+                <p id="real-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fee for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+              </div>
+              <div class="actions"><button type="button" class="button primary" id="real-answer" hidden>Answer</button></div>
+            </div>
+          </div>
+          <dl class="views">
+            <div><dt>What the sign learns</dt><dd id="real-seen">No answer yet</dd></div>
+            <div><dt>What everyone else sees</dt><dd id="real-key">Nothing</dd></div>
+            <div><dt>What stays with you</dt><dd>Which card it was, and the age on it</dd></div>
+          </dl>
+          <p class="hint"><span id="real-total"></span> Borrowed cards have public secrets, so that you can use one. Even so, nobody can tell which of them gave an answer. Your wallet’s transaction is public, like any other. Contract <span class="address" id="real-address"></span></p>
+        </div>
+        <p class="feedback" id="real-status" role="status">Looking at the contract…</p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">

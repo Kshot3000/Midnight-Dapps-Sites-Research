@@ -123,7 +123,7 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/eligibility-widget/simulator/",
     network: "Preview testnet",
     summary:
-      "Answers a site's question, such as \"is this visitor at least 21?\", without giving the site the number behind it. An issuer attests the number once. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with made-up people. Caveats from its README: a site that keeps asking with different minimums can narrow the number down, and an answer does not show who gave it.",
+      "Answers a site's question, such as \"is this visitor at least 21?\", without giving the site the number behind it. An issuer attests the number once. The page has a simulated part that sends nothing, and a part that answers with a borrowed practice card for real on Preview (testnet), with the proof made in the browser. The contract completed a run there on 2027-01-01 with made-up people. Caveats from its README: a site that keeps asking with different minimums can narrow the number down, and an answer does not show who gave it.",
     shares: [
       { item: "credential commitment (an opaque hash), its slot, expiry and whether it is active or revoked", sensitive: false },
       { item: "a one-time key for each answered request, and when it was answered — the key hides the site and the minimum", sensitive: false },
