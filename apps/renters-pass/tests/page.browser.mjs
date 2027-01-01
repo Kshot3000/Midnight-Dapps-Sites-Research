@@ -241,3 +241,24 @@ test("a wallet gets a finished transaction, proved in the page", { skip: !exists
   assert.ok(tx.length > 5000 && Buffer.from(tx, "hex").includes("midnight:transaction"));
   assert.deepEqual(problems, []);
 });
+
+test("the 3D opening draws, and a link to a home skips it", async (t) => {
+  // Drawn in software here. Visitors without a graphics chip get the plain opening instead.
+  const drawn = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  t.after(() => drawn.close());
+  const page = await drawn.newPage({ viewport: { width: 900, height: 600 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${url}?world=on`);
+  await page.waitForSelector("#hero.ready");
+  assert.ok(await page.getByRole("button", { name: "Play motion" }).isVisible());
+  await page.evaluate(() => { const hero = document.getElementById("hero"); scrollTo({ top: hero.offsetHeight - innerHeight, behavior: "instant" }); });
+  await page.waitForSelector('#hero[data-part="open"]');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.click("text=Try it with a made-up renter");
+  await page.waitForFunction(() => Math.abs(document.getElementById("try").getBoundingClientRect().top) < 60);
+  await page.goto("about:blank");
+  await page.goto(`${url}?world=on#home=nothing`);
+  await page.waitForFunction(() => !document.documentElement.classList.contains("has-3d"));
+  assert.deepEqual(errors, []);
+});

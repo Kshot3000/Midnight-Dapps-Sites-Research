@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'apps/same-price/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/same-price.yml'
   push:
     branches: [main]
     paths:
       - 'apps/same-price/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/same-price.yml'
 

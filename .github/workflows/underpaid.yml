@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'apps/underpaid/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/underpaid.yml'
   push:
     branches: [main]
     paths:
       - 'apps/underpaid/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/underpaid.yml'
 
