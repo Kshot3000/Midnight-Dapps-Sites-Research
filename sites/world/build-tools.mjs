@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const here = fileURLToPath(new URL("./", import.meta.url));
-export const scenes = { dust: "dust-planner", sorter: "dapp-auditor" };
+export const scenes = { dust: "dust-planner", sorter: "dapp-auditor", windows: "privacy-score" };
 // Each bundle carries a hash of its sources, so a test can tell when it is out of date.
 export function sceneHash(name) {
   const hash = createHash("sha256");

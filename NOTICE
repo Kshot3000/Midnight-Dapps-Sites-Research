@@ -60,6 +60,9 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   both under the SIL Open Font License 1.1 (see the OFL files beside them).
 - apps/dapp-auditor/fonts holds Big Shoulders, copyright The Big Shoulders
   Project Authors, and Hanken Grotesk, under the same license.
+- apps/privacy-score/fonts holds Josefin Sans, copyright The Josefin Sans
+  Project Authors, and Instrument Sans, copyright The Instrument Sans Project
+  Authors, under the same license.
 - Any other vendored or generated third-party material identified by its own
   headers, notices, lockfile entries, or upstream provenance remains under
   its own terms.

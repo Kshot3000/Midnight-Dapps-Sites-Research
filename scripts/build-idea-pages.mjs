@@ -24,7 +24,7 @@ const opening = ["check-3d.js", "opening.js", "scene.js", "fonts"];
 // Static browser tools, copied from the app's own files to /tools/<app>/.
 const tools = {
   "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src", ...opening],
-  "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src"],
+  "privacy-score": ["index.html", "directory.css", "directory-ui.js", "src", ...opening],
   "compact-playground": ["index.html", "playground.css", "playground-ui.js", "src/browser-data.mjs"],
   moonshroud: ["index.html", "shroud.css", "shroud-ui.js", "vault-ui.js", "src", "assets"],
 };
