@@ -8,7 +8,7 @@ Find out if you're underpaid, together with your coworkers. Everyone adds their 
 
 Open the [page](https://midnight.kshot.tech/tools/underpaid/). The practice group runs the real contract in your browser with five made-up coworkers. No proof is made and nothing is sent.
 
-You can also start a real group on Midnight's Preview testnet. Each person needs a Midnight wallet set to Preview, with free test tokens. The wallet makes the proofs and sends them.
+You can also start a real group on Midnight's Preview testnet. Each person needs a Midnight wallet set to Preview, with free test tokens. The page makes the proofs, and the wallet pays the fee and sends them.
 
 ## How it works
 
@@ -36,12 +36,13 @@ The contract adds what that paper leaves to trust:
 - Pay has to be within the group's limits, so one absurd number can't spoil the average.
 - Joining proves you know your key's secret number, so nobody can pick a key that cancels someone else's.
 
+The page makes the proofs itself, in a worker with Midnight's `zkir-v3`, so your pay never leaves the browser. The wallet only sees the finished proof. Until January 1, 2027 the wallet made them. 1AM does that on its own server on Preview, so the number went there, and that server failed on this contract.
+
 ## What it can't do
 
 - **Check honesty.** Nobody proves their salary. A wrong number makes the average wrong.
 - **Protect you from everybody else at once.** If every other person in the group shares their pay, they can work yours out. That is true of any average. The contract asks for at least three people, and more is safer.
 - **Finish without someone.** If one person never adds their pay, there is no average. Start again without them. Only the last person to add can work out the others' sum before everybody else, and they could stop there.
-- **Hide your pay from your wallet.** In a real group the wallet makes the proofs, so it handles the number. A wallet that proves on a remote server shows it to that server. Set it to prove on your own computer if it can.
 - **Hide a small change.** Repeating a finished group with one person more or fewer gives that person's pay away.
 - **Keep your seat if you clear your browser.** Your pay and secrets are stored in the browser you joined with, unencrypted, and nowhere else. "Your groups" on the page lists them and can save a copy, locked with a password, that opens on another device. Nobody can reset that password, and a copy made before you joined a group doesn't hold your seat in it.
 - **Hide that you use it.** The invite is needed to join, but anyone can see that a group exists and when its members act.
@@ -57,7 +58,7 @@ npm test
 npm run build && npm run test:browser
 ```
 
-The proving files for all six circuits come to 8 MB, small enough for the page to serve.
+The proving files for all six circuits come to 8 MB, small enough for the page to serve, with another 700 KB of public parameters that the full compile downloads.
 
 ## Run on a real node
 

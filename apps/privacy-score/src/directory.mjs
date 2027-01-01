@@ -317,8 +317,8 @@ export const DIRECTORY = [
       { item: "how many people said they are paid under the average, and by at least how much", sensitive: false },
     ],
     proves: ["the pay added is the pay that was sealed, and is within the group's limits", "someone in the group is paid at least that far under the average, without showing who"],
-    keepsPrivate: ["which envelope is yours, unless you say so", "that it was you who spoke up"],
-    collectsOffChain: ["your pay — your wallet makes the proofs, and one that proves on a remote server shows the number to that server"],
+    keepsPrivate: ["your pay — the page makes the proofs itself, so not even your wallet sees the number", "which envelope is yours, unless you say so", "that it was you who spoke up"],
+    collectsOffChain: [],
   },
   {
     id: "veil-vote-cardano",

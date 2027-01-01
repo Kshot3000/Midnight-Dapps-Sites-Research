@@ -11,17 +11,8 @@ const PAYS = ["58,000", "71,500", "64,000"];
 
 /** Runs in the page: a wallet whose answers come from this script. */
 function standIn() {
-  const pack = (bytes) => { let text = ""; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(text); };
-  const unpack = (text) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
   const plain = (name) => (...args) => globalThis.testWallet(name, args);
   const api = Object.fromEntries(["getConfiguration", "getShieldedAddresses", "balanceUnsealedTransaction", "submitTransaction"].map((name) => [name, plain(name)]));
-  api.getProvingProvider = async (material) => {
-    const send = async (name, preimage, location, binding) => {
-      const files = (await Promise.all([material.getZKIR(location), material.getProverKey(location), material.getVerifierKey(location)])).map(pack);
-      return globalThis.testWallet(name, [pack(preimage), location, binding === undefined ? null : String(binding), files]);
-    };
-    return { check: (preimage, location) => send("check", preimage, location), prove: async (preimage, location, binding) => unpack(await send("prove", preimage, location, binding)) };
-  };
   globalThis.midnight = { test: { name: "Test wallet", apiVersion: "4.1.0", connect: async () => api } };
 }
 
@@ -30,18 +21,9 @@ export async function runPage({ api }) {
   const { preview } = await import("../node_modules/vite/dist/node/index.js");
   const shots = process.env.UNDERPAID_SCREENSHOTS;
   if (shots) await mkdir(shots, { recursive: true });
-  const bytes = (text) => new Uint8Array(Buffer.from(text, "base64"));
   let queue = Promise.resolve();
-  const answer = async (name, args) => {
-    if (name !== "check" && name !== "prove") return api[name](...args);
-    const [preimage, location, binding, files] = args;
-    const [zkir, prover, verifier] = files.map(bytes);
-    const provider = await api.getProvingProvider({ getZKIR: async () => zkir, getProverKey: async () => prover, getVerifierKey: async () => verifier });
-    if (name === "check") return provider.check(bytes(preimage), location);
-    return Buffer.from(await provider.prove(bytes(preimage), location, binding === null ? undefined : BigInt(binding))).toString("base64");
-  };
   // One wallet cannot build two payments at once.
-  const testWallet = (name, args) => { const result = queue.then(() => answer(name, args)); queue = result.catch(() => {}); return result; };
+  const testWallet = (name, args) => { const result = queue.then(() => api[name](...args)); queue = result.catch(() => {}); return result; };
 
   const server = await preview({ root: new URL("..", import.meta.url).pathname, preview: { host: "127.0.0.1", port: 0 } });
   const url = `http://127.0.0.1:${server.httpServer.address().port}/`;

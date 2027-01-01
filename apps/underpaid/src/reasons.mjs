@@ -33,7 +33,7 @@ export function explain(error) {
   if (step === "fee" && isStillBusy(all)) return "Your wallet is still finishing your last transaction, so nothing was sent. Wait a minute and try again.";
   const known = REASONS.find(([pattern]) => pattern.test(all))?.[1];
   if (known) return known;
-  if (step === "proof") return "Your wallet couldn’t make the proof, so nothing was sent. Check that it is unlocked and can make proofs, then try again.";
+  if (step === "proof") return "Your browser couldn’t make the proof, so nothing was sent. Close other tabs or use a current Chrome, Firefox or Safari, then try again.";
   if (step === "fee") return "Your wallet couldn’t add the fee, so nothing was sent. Check that it is unlocked and up to date with Preview, then try again.";
   return "That didn’t go through. Someone may have acted at the same moment, so try again.";
 }

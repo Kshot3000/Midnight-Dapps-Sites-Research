@@ -111,7 +111,7 @@ test("a caveat that an app's own README states always costs points", () => {
     payroll: "70 C",
     blackbox: "50 D",
     "same-price": "80 B",
-    underpaid: "70 C",
+    underpaid: "85 B",
     "veil-vote-cardano": "65 C",
     "renters-pass": "50 D",
     "signed-nobody": "45 D",
@@ -126,7 +126,6 @@ test("a caveat that an app's own README states always costs points", () => {
   assert.match(handsOff("nightward"), /records/);
   assert.match(handsOff("escrow"), /arbiter/);
   assert.match(handsOff("blackbox"), /administrator.*investigator/);
-  assert.match(handsOff("underpaid"), /remote server/);
   assert.match(handsOff("veil-vote-cardano"), /two of the three keepers/);
   assert.match(handsOff("renters-pass"), /payroll and screening companies.*landlord/);
   assert.match(handsOff("signed-nobody"), /mail server.*reader/);
