@@ -14,13 +14,18 @@ const HIDING = new Set([
   "persistentHash", "transientHash", "persistentCommit", "transientCommit",
   "merkleTreePathRoot", "merkleTreePathRootNoLeafHash", "hashToCurve",
   "ecMulGenerator", "ecMul", "evolveNonce", "tokenType",
+  "keccak256", "sha512", "secp256k1EthereumAddress",
 ]);
 // Standard library calls that carry their input through to the result.
 const CARRYING = new Set([
   "pad", "some", "none", "left", "right", "slice",
   "degradeToTransient", "upgradeFromTransient", "constructJubjubPoint",
-  "jubjubPointX", "jubjubPointY",
+  "jubjubPointX", "jubjubPointY", "secp256k1PointX", "secp256k1PointY",
+  "curve25519PointX", "curve25519PointY", "ecNeg", "neg", "inv",
+  "serialize", "deserialize",
 ]);
+// Signature checks answer yes or no, as a comparison does.
+const VERIFYING = new Set(["ed25519Verify", "jubjubSchnorrVerify", "secp256k1EcdsaVerify"]);
 // Calls that mix their inputs, so a secret random one covers the others.
 const BLENDING = new Set(["ecAdd"]);
 const COMPARISONS = new Set(["==", "!=", "<", ">", "<=", ">="]);
@@ -309,7 +314,7 @@ export class Parser {
       this.expect(")");
       return inner;
     }
-    if (text === "[") return this.span({ kind: "parts", items: this.parts("]", false) }, start);
+    if (text === "[" || (text === "Bytes" && this.accept("["))) return this.span({ kind: "parts", items: this.parts("]", false) }, start);
     if (/^\d/.test(text)) return this.span({ kind: "number", text }, start);
     if (text[0] === '"') return this.span({ kind: "literal" }, start);
     if (text === "true" || text === "false") return this.span({ kind: "boolean" }, start);
@@ -453,7 +458,8 @@ function boundNames(pattern, named, type = pattern.type) {
 
 // Walk every circuit and report where private values end up. `program` comes
 // from readProgram(). `onSink` gets
-// { kind, circuit, root, witness, sure, guess, node, field } and `onAssert`
+// { kind, circuit, root, witness, sure, guess, node, field }, where kind
+// "import" is a library handing a value to the contract using it. `onAssert`
 // gets (circuit, private values). The result lists the inputs that were followed:
 // what callers hand to an exported circuit, or the deployer to the
 // constructor. The compiler treats those as private until disclosed. Pure
@@ -464,7 +470,7 @@ function boundNames(pattern, named, type = pattern.type) {
 // with its first such check and the exported circuits that run it:
 // { circuit, node, callers }.
 export function followWitnesses({ program, onSink, onAssert }) {
-  const { circuits, types, resolve } = program;
+  const { circuits, types, resolve, library } = program;
   const stack = [];
   const leaves = new Map();
   const published = new Set();
@@ -487,7 +493,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
     for (const witness of value.raw) onSink({ ...at, witness, sure: true });
     for (const witness of value.unsure) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: false });
     for (const witness of value.guess) if (!value.raw.has(witness)) onSink({ ...at, witness, sure: true, guess: true });
-    if (kind === "unseen") return;
+    if (kind === "unseen" || kind === "import") return;
     // An input handed back to the caller who supplied it is not public.
     const isPublic = (leaf) => kind !== "return" || typeof leaf.source === "string";
     for (const leaf of value.leaves) if (isPublic(leaf)) published.add(leaf);
@@ -588,6 +594,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
     if (HIDING.has(name)) return hash(all);
     if (BLENDING.has(name)) return obscure(blend(values));
     if (CARRYING.has(name)) return all;
+    if (VERIFYING.has(name) && !unseen) return conceal(all);
     if (unseen) sinkUnseen(all, node);
     return unnamed(obscure(all));
   }
@@ -693,7 +700,7 @@ export function followWitnesses({ program, onSink, onAssert }) {
     stack.push(circuit);
     try {
       const result = runBody(circuit.block, env);
-      if (circuit.exported && circuit.name !== "constructor") sink("return", result, circuit.block);
+      if (circuit.exported && circuit.name !== "constructor") sink(library ? "import" : "return", result, circuit.block);
     } catch {
       unread.push(circuit);
     }

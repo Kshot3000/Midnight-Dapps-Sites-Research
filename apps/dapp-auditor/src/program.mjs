@@ -320,12 +320,14 @@ export function readProgram(source, { files = [], path = "" } = {}) {
   for (const d of typeDecls) if (d.type) types.named.set(d.id, qualify(d.type, d.scope));
   for (const d of values) if (d.kind === "witness" && d.type) types.witnesses.set(d.id, qualify(d.type, d.scope));
 
-  // Only what the contract itself exports can be called from outside.
+  // Only what the contract itself exports can be called from outside. A file
+  // made to be imported is read as if a contract exported all it offers.
   const contract = units[0].root;
-  const callable = new Set([
-    ...[...contract.decls.values()].flat().filter((d) => d.exported),
-    ...[...contract.exportList].flatMap((name) => resolve(contract, name).decls),
-  ]);
+  const library = isLibrary(contract, circuits.filter((c) => c.scope === contract));
+  const callable = new Set((library ? modulesIn(contract) : [contract]).flatMap((scope) => [
+    ...[...scope.decls.values()].flat().filter((d) => d.exported),
+    ...[...scope.exportList].flatMap((name) => resolve(scope, name).decls),
+  ]));
   const qualifyPattern = (pattern, scope) => (pattern.type ? { ...pattern, type: qualify(pattern.type, scope) } : pattern);
   for (const circuit of circuits) {
     circuit.name = circuit.decl?.id ?? circuit.name;
@@ -345,18 +347,41 @@ export function readProgram(source, { files = [], path = "" } = {}) {
     ledgerFields: idsOf("ledger"),
     types,
     resolve,
+    library,
     unseenImports: unique(unseenImports),
     filesRead: unique(filesRead),
   };
 }
 
-// The files that can be audited by themselves: those with circuits or public
-// data outside any module, which is what an imported file cannot have.
+const modulesIn = (root) => [...root.decls.values()].flat().filter((d) => d.kind === "module").map((d) => d.inner);
+
+// A file made to be imported holds modules and, outside them, nothing that
+// could make it a contract.
+function isLibrary(root, ownCircuits) {
+  return modulesIn(root).length > 0 && ownCircuits.length === 0 && root.exportList.size === 0
+    && ![...root.decls.values()].flat().some((d) => ["ledger", "witness"].includes(d.kind));
+}
+
+function outline(source) {
+  const unit = { root: newScope(null, null), tokens: tokenize(prepareSource(source).code), textOf: () => '""' };
+  const circuits = [];
+  scan(unit, circuits);
+  return { unit, circuits };
+}
+
+// The files made to be imported, such as OpenZeppelin's.
+export function findLibraries(files) {
+  return files.filter(({ source }) => {
+    const { unit, circuits } = outline(source);
+    return isLibrary(unit.root, circuits.filter((c) => c.scope === unit.root));
+  });
+}
+
+// The files that are contracts: those with circuits or public data outside
+// any module, which is what an imported file cannot have.
 export function findContracts(files) {
   return files.filter(({ source }) => {
-    const unit = { root: newScope(null, null), tokens: tokenize(prepareSource(source).code), textOf: () => '""' };
-    const circuits = [];
-    scan(unit, circuits);
+    const { unit, circuits } = outline(source);
     return unit.root.imports.length + circuits.length > 0
       && ([...unit.root.decls.values()].flat().some((d) => ["circuit", "ledger"].includes(d.kind) && d.exported)
         || unit.root.exportList.size > 0 || circuits.some((c) => c.name === "constructor"));

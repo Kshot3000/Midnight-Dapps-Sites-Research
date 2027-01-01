@@ -73,6 +73,12 @@ there, the only added file with that name is used, so check the list in the
 report. If two have that name, neither is read and the import is reported as
 missing. An imported file must hold exactly one module, as Compact requires.
 
+A library file can also be audited on its own. It is read as if a contract
+exported every circuit it offers, so the inputs that become public are
+named. What a library circuit returns is up to the contract that imports it:
+a private value handed back is reported as `not-followed`, not as a leak. A
+value computed by a library's `pure` circuit is not followed on its own.
+
 From code: `auditContract(source, name, { files: [{ path, source }], path })`.
 
 ## Honesty boundary — read this first
@@ -103,9 +109,10 @@ it imports and works out what each name means (AUDIT-FILES-1).
 follows each witness value (AUDIT-FLOW-1) and circuit input
 (AUDIT-INPUTS-1) through them, and which hashes can be guessed
 (AUDIT-GUESS-1), and which salts are published (AUDIT-SALT-1). It also
-finds checks on `ownPublicKey()` (AUDIT-CALLER-1).
+finds checks on `ownPublicKey()` (AUDIT-CALLER-1), and reads library files
+on their own (AUDIT-LIBRARY-1).
 `tests/auditor.test.mjs` covers the classification rules on synthetic
-fixtures and runs the auditor against ten of this repo's own contracts,
+fixtures and runs the auditor against twelve of this repo's own contracts,
 with the exact warnings expected for each.
 
 **Slice 2 (CLAUDE-AUDIT-2)** — the paste-in web UI: `index.html` +

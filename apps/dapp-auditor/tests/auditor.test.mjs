@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { auditContract, formatReport, headline } from "../src/auditor.mjs";
-import { findContracts } from "../src/program.mjs";
+import { findContracts, findLibraries } from "../src/program.mjs";
 
 const LEAKY = `
 pragma language_version 0.28;
@@ -293,6 +293,8 @@ for (const [path, secrets, expected] of [
   ["nightward/contract/nightward", ["holderSecret", "holderPurpose", "holderCriteriaClass"], []],
   ["payroll/contract/payroll", ["holderSecret", "holderSalary"], []],
   ["veil-vote/contract/veil-vote", ["secretKey"], []],
+  ["same-price/contract/same-price", [], []],
+  ["veil-vote-cardano/contract/veil-vote-cardano", ["walletSignature", "ticketSecret", "choice"], []],
   ["rosca/contract/rosca", ["memberSecret"], ["witness-disclosed:memberSlot:requireMember", "witness-disclosed:drawSeed:revealDraw"]],
   ["silent-gavel/contract/silent-gavel", ["reserveOpening", "handoffScalar"], ["witness-disclosed:bidOpening:revealBid", "witness-disclosed:openedBids:finalize"]],
 ]) {
@@ -379,6 +381,46 @@ test("an imported file's own types decide what can be guessed", () => {
 test("files that can be audited by themselves are told from files made to be imported", () => {
   const contract = { path: "main.compact", source: `${PRAGMA}export circuit c(): [] { }` };
   assert.deepEqual(findContracts([file("Keys.compact", PUBLISHES), contract, { path: "empty.compact", source: "" }]), [contract]);
+});
+
+test("a library file is audited on its own, with the inputs its circuits make public", () => {
+  const lib = file("Keys.compact", `${SECRET}${PUBLISHES}
+    export circuit own(x: Bytes<32>): [] { assert(persistentHash<Bytes<32>>(x) == seen, "no"); }
+    circuit inner(y: Bytes<32>): [] { seen = disclose(y); }`);
+  const r = auditContract(lib.source);
+  assert.equal(r.library, true);
+  assert.deepEqual(statuses(r), ["put.x:public", "own.x:private"]);
+  assert.match(headline(r), /^No witness leak found\. 1 circuit input becomes public/);
+  assert.match(formatReport(r), /made to be imported/);
+  assert.equal(auditContract(`${HEADER}${lib.source}`).library, false);
+});
+
+test("a private value a library hands back is neither called private nor a leak", () => {
+  for (const given of ["secret()", "persistentHash<Uint<8>>(age())"]) {
+    const r = auditContract(file("Keys.compact", `${SECRET}witness age(): Uint<8>;\nexport circuit key(): Bytes<32> { return ${given}; }`).source);
+    assert.deepEqual(r.warnings.map((w) => w.kind), ["not-followed"]);
+    assert.ok(!r.keepPrivate.includes(r.warnings[0].witness));
+    assert.match(r.warnings[0].detail, /contract that imports this file/);
+    assert.match(headline(r), /need a check by hand/);
+  }
+  const hashed = auditContract(file("Keys.compact", `${SECRET}export circuit key(): Bytes<32> { return persistentHash<Bytes<32>>(secret()); }`).source);
+  assert.deepEqual(hashed.keepPrivate, ["secret"]);
+});
+
+test("library files are told from contracts", () => {
+  const lib = file("Keys.compact", PUBLISHES);
+  const contract = { path: "main.compact", source: `${lib.source}\n${PRAGMA}export circuit c(): [] { }` };
+  assert.deepEqual(findLibraries([lib, contract, { path: "empty.compact", source: "" }]), [lib]);
+});
+
+test("Bytes[...] values, signature checks and the newer hashes are read", () => {
+  const run = (body) => found(auditContract(`${PRAGMA}${SECRET}witness signature(): Ed25519Signature;
+    export ledger pub: Bytes<33>; export ledger short: Bytes<32>; export ledger key: Curve25519Point;
+    export circuit c(): [] { ${body} }`));
+  assert.deepEqual(run("pub = disclose(Bytes[7, ...secret()]);"), ["witness-disclosed:secret:c"]);
+  assert.deepEqual(run("short = disclose(persistentHash<Bytes<33>>(Bytes[7, ...secret()]));"), []);
+  assert.deepEqual(run('assert(disclose(ed25519Verify<32>(short, signature(), key)), "no");'), []);
+  assert.deepEqual(run("short = disclose(keccak256<Bytes<32>>(secret()));"), []);
 });
 
 const SALT_HEADER = `import CompactStandardLibrary;

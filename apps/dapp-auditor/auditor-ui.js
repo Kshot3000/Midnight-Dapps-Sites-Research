@@ -5,8 +5,8 @@
 // Report items are rendered with textContent only, so contract source
 // can never inject markup into the report.
 
-import { auditContract, headline, reportLines } from "./src/auditor.mjs";
-import { findContracts } from "./src/program.mjs";
+import { auditContract, headline, LIBRARY_NOTE, reportLines } from "./src/auditor.mjs";
+import { findContracts, findLibraries } from "./src/program.mjs";
 import { CLEAN_SAMPLE, LEAKY_SAMPLE, TWO_FILE_SAMPLE, FAKE_OWNER_SAMPLE } from "./src/samples.mjs";
 
 const form = document.querySelector("#auditor-form");
@@ -17,6 +17,7 @@ const resultsBox = document.querySelector("#results");
 const resultsEmpty = document.querySelector("#results-empty");
 const reportName = document.querySelector("#report-name");
 const verdict = document.querySelector("#verdict");
+const libraryNote = document.querySelector("#library-note");
 const filesReadLine = document.querySelector("#files-read");
 const fileInput = document.querySelector("#file-input");
 const folderInput = document.querySelector("#folder-input");
@@ -54,10 +55,16 @@ function showFiles() {
   filesStatus.textContent = files.size === 0 ? "" : `${files.size} ${files.size === 1 ? "file" : "files"} added.`;
   const picked = contractPick.value;
   const contracts = findContracts(list).map((f) => f.path);
-  contractPick.replaceChildren(new Option("The text in the box above", ""), ...contracts.map((path) => new Option(path, path)));
-  contractPick.value = contracts.includes(picked) ? picked : "";
-  contractChoice.hidden = contracts.length === 0;
-  return contracts;
+  const libraries = findLibraries(list).map((f) => f.path);
+  const choices = [...contracts, ...libraries];
+  contractPick.replaceChildren(
+    new Option("The text in the box above", ""),
+    ...contracts.map((path) => new Option(path, path)),
+    ...libraries.map((path) => new Option(`${path} (made to be imported)`, path)),
+  );
+  contractPick.value = choices.includes(picked) ? picked : "";
+  contractChoice.hidden = choices.length === 0;
+  return { contracts, libraries };
 }
 
 function openContract(path) {
@@ -80,10 +87,15 @@ async function addFiles(input) {
     return;
   }
   for (const [path, source] of added) files.set(path, source);
-  const contracts = showFiles();
+  const { contracts, libraries } = showFiles();
   // Open a chosen contract, unless that would replace something typed or pasted.
-  const first = contracts.find((path) => added.some(([p]) => p === path));
-  if (first && (sourceInput.value.trim() === "" || sourceInput.value === loadedText)) openContract(first);
+  // A library file is opened only into an empty box: it is usually added for
+  // the contract that is already there.
+  const firstOf = (paths) => paths.find((path) => added.some(([p]) => p === path));
+  const isEmpty = sourceInput.value.trim() === "";
+  const first = (isEmpty || sourceInput.value === loadedText ? firstOf(contracts) : undefined)
+    ?? (isEmpty ? firstOf(libraries) : undefined);
+  if (first) openContract(first);
 }
 
 function loadSample(sample) {
@@ -127,6 +139,8 @@ form.addEventListener("submit", (event) => {
 
   reportName.textContent = report.name;
   verdict.textContent = headline(report);
+  libraryNote.hidden = !report.library;
+  libraryNote.textContent = report.library ? LIBRARY_NOTE : "";
   filesReadLine.hidden = report.filesRead.length === 0;
   filesReadLine.textContent = `Imported files read too: ${report.filesRead.join(", ")}`;
   const lines = reportLines(report);

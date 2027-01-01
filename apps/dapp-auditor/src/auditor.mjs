@@ -116,7 +116,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
     throw new Error("Contract source must be a non-empty string");
   }
   const program = readProgram(source, { files, path });
-  const { clean, code, circuits, witnesses, ledgerFields, unseenImports, filesRead } = program;
+  const { clean, code, circuits, witnesses, ledgerFields, unseenImports, filesRead, library } = program;
 
   const warnings = [];
   const seen = new Set();
@@ -139,12 +139,15 @@ export function auditContract(source, name = "contract", { files = [], path = ""
       if (typeof witness === "object") {
         // Handing an input back to the caller who supplied it is not a leak,
         // and the compiler asks for no disclose() there.
-        if (leak.kind === "return") return;
+        if (leak.kind === "return" || leak.kind === "import") return;
         if (leak.guess) guessableInputs.add(witness);
         else (leak.sure ? publicInputs : unclearInputs).add(witness);
         return;
       }
-      if (leak.guess) warn("guessable-hash", circuit.name, witness, describe(leak, clean));
+      if (leak.kind === "import") {
+        warn("not-followed", circuit.name, witness,
+          `Circuit ${circuit.name} gives witness ${witness}(), or something made from it, to the contract that imports this file — check what that contract does with it.`);
+      } else if (leak.guess) warn("guessable-hash", circuit.name, witness, describe(leak, clean));
       else if (leak.sure) warn(KINDS[leak.kind], circuit.name, witness, describe(leak, clean));
       else {
         warn("not-followed", circuit.name, witness,
@@ -198,10 +201,13 @@ export function auditContract(source, name = "contract", { files = [], path = ""
     unreadCircuits: unread.map((c) => c.name),
     unseenImports,
     filesRead,
+    library,
     circuits: details,
     warnings,
   };
 }
+
+export const LIBRARY_NOTE = "This file is made to be imported, so it was read as if a contract offered every circuit in it. A contract that imports it may use only some of them, and decides what to do with what they return.";
 
 // One line that says how to take the report, for the top of it.
 export function headline({ warnings, inputs, unreadCircuits, unseenImports }) {
@@ -265,6 +271,7 @@ export function formatReport(report) {
     `# What does this dApp see? — ${report.name}`,
     "",
     ...(report.filesRead.length > 0 ? [`Imported files read too: ${report.filesRead.join(", ")}.`, ""] : []),
+    ...(report.library ? [LIBRARY_NOTE, ""] : []),
     "Static heuristic read of the Compact source. It does not compile or run the contract and is not a security proof.",
     "",
     ...section("It SHARES (public on the ledger)", lines.share),
