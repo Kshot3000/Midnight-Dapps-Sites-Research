@@ -19,71 +19,97 @@ tokens**: fund / release are contract state transitions only, not
 payments. One shared wallet submits every transaction; the client and
 freelancer identities are circuit-level witnesses.
 
-**Contract changed since November.** On 2026-12-26 the contract gained
-an arbiter deadline, limits on when a dispute can be opened, ways for
-either side to end one early, and splits both sides agree. On 2027-01-01
-Preview refused that version: its 14 circuits made the deployment too
-large for one block. Seven of them became three, and the 10 that are
-left fit. The [latest run](#latest-run) used that contract;
-the November results further down are for the first one. To repeat it, use
-[`scripts/testnet`](../../scripts/testnet/README.md), not
-[`live/run.mjs`](live/run.mjs), which stays as a record of November.
+**Everything above, and below the latest run, is about November.** Since
+January 1, 2027 the contract holds real test coins. The
+[latest run](#latest-run) used that contract and the page's own sender. To repeat it:
+
+```sh
+docker run -d --name proof-server -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2
+(cd apps/escrow && npm ci && npm run compile && npm run keys)
+cd scripts/testnet && npm ci
+TESTNET_SEED_FILE=/path/to/seed.json node run.mjs escrow
+```
+
+[`live/run.mjs`](live/run.mjs) doesn't fit this contract any more. It stays as
+a record of November.
 
 <!-- latest-run -->
 ## Latest run
 
-On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 30 transactions, every circuit called at least once, and 9 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 45 transactions, every circuit called at least once, and 13 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
 
-Contracts: `c1dc8805f089cdfaded5b537d55681943b972bb54ba0b99c8366e0bf0a3765a1`, `3478ec18ac9d0e90fa6ae190ae61ea0998b74f5ebb2deec1b51a28e6958c3cc7`, `c323ec61b27b5b32bca638db40d3176f19fa7f39bff323d44ea58eaef48f7512`, `113ce35072d25f08ee6cd6a046c613984da17ba2abfa972f6074007d9b4e1c27`, `bd14cc9344abf550dbffc1289a5e86b9242853debe29513133e80559b62fe85c`, `834ea58ac4e873ba668cec219ccd6c9dba036777fc3c2e08d38c530baea48b07`, `396f77da7ad9012719425e6bb853237c2275cd6f10e5edc67927fcb634a5240a`
+Contracts: `4075d3873e0628a0eafacfd7cc89337e055d1e5827813732985f6016f396d419`, `e3c31380e6c2fd9a5434a247e00ed2d90f0c4464a9023a5291014e4d713ffba4`, `ad8abe56ea59e3205e4d84dc28f3c35de4b95016a29f9ddc7408ab23151d88bc`, `052918764ff947c85a1385795f17fb8f424fa1d88c7d1850ed7954ccdc20a89f`, `b651c4269908a3854154cbe6ff26786682ff50077f240ebdc3ac8a468704a661`, `74354b7ed1a21847400bc076d045c71d48f795489e6d2e8421c23e1406e683ec`, `9ac5abbf3e88ac9e7ad54058af11cee738147e3681f9da8cf185e08ac555c1b4`
 
 | Step | Circuit | Result |
 | --- | --- | --- |
-| A client hired a freelancer | New contract | `00efe776b2733cf84d31744c53db543458455c9de151c38b942f402e4abf9ea0e3`, block 797,381 |
-| Work can't be delivered before the client commits | `claimDelivery` | Refused: "Escrow is not funded" |
-| The client can't commit a different amount | `fund` | Refused: "does not match the committed amount" |
-| The client committed the amount, kept sealed | `fund` | `0017529d410c2586ca87d2fa9f9d669ba00a07f3bd52915323078d8b357bff2b69`, block 797,388 |
+| Took 10,000 test dollars | `take` | `c1664c5323d11f4def1bf4353c726ba5d9c6cc21de3cd97a519e96e0b866e262`, block 801,029 |
+| A client hired a freelancer | New contract | `6ed9e8d2951df8e87e254ff5913b0516696d923ebb79a250f60819eba57ab94f`, block 801,033 |
+| Work can't be delivered before the money is in | `claimDelivery` | Refused: "Escrow is not funded" |
+| The client can't lock less than agreed | `fund` | Refused: "does not match the committed amount" |
+| The client locked 750 test dollars, a private coin | `fund` | `91f2667ae174d28723c2c04ca6e9d8621a76aa2b542bdf38400547ca0d1ffec7`, block 801,040 |
+| The freelancer checked that the money is really there and that nobody can change the contract |  | Read from the public indexer |
+| A stranger can't take the job | `join` | Refused: "This invitation is for another job" |
+| The freelancer took the job with the client's invitation | `join` | `bd4c868452b1350159d57156c7501f8381f7f2fbb4915010ea861a70d1d294d5`, block 801,044 |
+| The client can't call it off any more | `endEarly` | Refused: "no delivery to accept" |
 | A stranger can't deliver | `claimDelivery` | Refused: "Freelancer authorization required" |
-| The freelancer delivered | `claimDelivery` | `0042494eb336087d622ecf6f127bb825c038cddf24c35c694535e89e08a3b37cec`, block 797,392 |
-| The freelancer can't accept their own work | `acceptRelease` | Refused: "Client authorization required" |
-| The client accepted | `acceptRelease` | `00876ebf774f454b495c5a2adb5f9cf0b813f03ef13c7608b73080fb8776e45711`, block 797,397 |
-| It can't be refunded after that | `freelancerRefund` | Refused: "nothing to refund" |
-| The first job ended released |  | Read from the public indexer |
-| A second job started | New contract | `00b4c016b54a16e99f11e52a049449c48f36a35e7b6cef6598b0bbf85b03db963e`, block 797,401 |
-| The client committed the amount | `fund` | `007c0c70a3cef7e01b35f892829e188ab24825d1746cd1110f9aa7357b03e18856`, block 797,405 |
-| The client offered to split it | `offerSplit` | `0020996e56c11d49d39350aa9e8046497a721c965680e1d3845ad45be944ddd366`, block 797,410 |
-| The client took the offer back | `withdrawSplit` | `00ff8073f7c0b5df9a7163f08425eca436adf6ac4a4c3fe7c43e39a5c5b508a03f`, block 797,415 |
-| The freelancer offered another split | `offerSplit` | `00e339e4fc2bd29ed6dde791de86c99593c4c36ce167c2d65df294e29dc895b358`, block 797,421 |
+| The freelancer delivered, with a locked note | `claimDelivery` | `29cf2aaa5d728499f6b86f9938d2d85de2f1b0f90de3462aedf297e2b848e6c7`, block 801,048 |
+| The client read the note, and a stranger couldn't |  | Read from the public indexer |
+| The freelancer can't accept their own work | `endEarly` | Refused: "Client authorization required" |
+| Nobody can take the money before the job is over | `collect` | Refused: "The money is still locked" |
+| The client accepted the work | `endEarly` | `815a4d759ac57d362b873feb8f9389147d20138634b4634ed6f3b3f036d08ad2`, block 801,052 |
+| The client can't take the money back after that | `collect` | Refused: "went to the other side" |
+| The freelancer collected 750 test dollars | `collect` | `e546d9eeb30a5f7d1510a3e08eb72c0e8ac565e8203322048d3dd8b491425630`, block 801,059 |
+| It can't be collected twice | `collect` | Refused: "already collected" |
+| The first job ended paid |  | Read from the public indexer |
+| A second job started | New contract | `93185bb72e407c1ff79374d47cbf1b04c45cd6f6233692dfb070e83c39454153`, block 801,063 |
+| The client locked the money | `fund` | `56d6339611db9f7ba1d844a94501cb293c962bd8cda47e17f3c405a9cf484ce5`, block 801,069 |
+| The freelancer took the job with the client's invitation | `join` | `936104b0a02737be2ba3be298a5d60329a12f8ea3d19d03e2bf59abcc23e16f1`, block 801,073 |
+| The client offered to split it | `offerSplit` | `02beeb9a42b7f789ba2569df7c79892fd7494a80496b9dce607e069ecb33bc0e`, block 801,077 |
+| The client took the offer back | `offerSplit` | `6d631124f9e85b72b3c8a8a84cbbcd756e63acc2531a21039afcec49a22410f4`, block 801,081 |
+| The freelancer offered another split | `offerSplit` | `ed16c0629186c2f95ebcef4dcbaf6207da120f72a21573e4df5ee42ad86a82ca`, block 801,085 |
 | The client can't accept different terms | `acceptSplit` | Refused: "do not match the open offer" |
-| The client accepted it | `acceptSplit` | `00a25cca789e10ed01793ee6ef6e6512b3c69ebe6639a760144444110f300cfc84`, block 797,426 |
-| The second job ended split, and the shares stayed sealed |  | Read from the public indexer |
-| A third job started | New contract | `00e23cc327e1c31b92017d4dea28e0be51af1895854c2bffd5c479bdb0d23603c0`, block 797,430 |
-| The client committed the amount | `fund` | `0091a738d0ba8ece9c5b30c63ddf8dc545b421d766be80b5cd9c30a8d57a0b27a9`, block 797,434 |
-| The freelancer delivered | `claimDelivery` | `007c2062c7c9a086d65214ec9c8284a7296e2d93f4b1d6fbf2b32e9449ba6bd7a8`, block 797,438 |
-| The client disputed the work | `openDispute` | `00f029bb1f5f68ec7bde30036b6d8718061b696e1f395334844ddb6989f3d4a9a7`, block 797,442 |
+| The client accepted it | `acceptSplit` | `cd77034ae1cbaac2205988568442be930e0c8bca6263ddc268635bc630b42a5e`, block 801,089 |
+| The freelancer collected their share | `collect` | `0ed8c58941ec54bafc54e5c3cec51183d97751d261972239bdd8e1f92480926e`, block 801,095 |
+| The client collected the rest | `collect` | `2bcef2c75c5ada111998f8c27feaa506f784e32ac187fef3bb0735bfd4edd06c`, block 801,100 |
+| The second job ended split, and the shares stayed private |  | Read from the public indexer |
+| A third job started | New contract | `61f267c0a32ca0846d87c0d31935d170751ebcafe394d10feba4f409f6f21667`, block 801,104 |
+| The client locked the money | `fund` | `4da35983d1d0cdece7bbeebe0db8277857fe501f798b3f00a895d037b7d3161b`, block 801,110 |
+| The freelancer took the job with the client's invitation | `join` | `2dde259310e9e3f07bb210ba7fabe970c527d4bd598515345b66942c8bc22686`, block 801,114 |
+| The freelancer delivered | `claimDelivery` | `00ff61a57e589429cf52a5dd2132834a917de87ed1002d7e44e5b39b5c0d0b4a`, block 801,118 |
+| The client disputed the work | `openDispute` | `e2bebdb7666ad7f0cd27290b7f512390b67ac464d837c5ee1d06cb4f70cedf41`, block 801,122 |
 | A stranger can't decide it | `resolveDispute` | Refused: "Arbiter authorization required" |
-| The arbiter decided for the client | `resolveDispute` | `000f7b427228bbf2c0ecba08a9299706491750ad8148ccf3abf3a4798a58e817e0`, block 797,446 |
+| The arbiter decided for the client | `resolveDispute` | `2e644d25b988f4cea6ad837a3e650fa4aa370418c897bf8cefd369290ccbcbb4`, block 801,126 |
+| The client collected the money | `collect` | `ff435ccb19509f0c6c9b978c96df4c93cc43ea73a514f2a00528f3b9a5f1ab13`, block 801,132 |
 | The third job ended refunded |  | Read from the public indexer |
-| A fourth job started | New contract | `001c8aeb3ac80ad170806391b53723e58239f14afc612bdcdbd3db098ce5e6c2ec`, block 797,450 |
-| The client committed the amount | `fund` | `007c0d1a1ba5da1cce85aab16b3fa04cf4fdd30270236ae06c1ca465647fe7a8d2`, block 797,454 |
-| The freelancer gave it back | `freelancerRefund` | `00f5038c9ada6695f1ef093f180f1c2d739b82ceec5f8e0278019c958503621a04`, block 797,458 |
+| A fourth job started | New contract | `cf47b81bdf550e655c2569c1dc45bbc397669f6a3be9e79e7312e9e4bce881f2`, block 801,136 |
+| The client locked the money | `fund` | `99f7fbd5980d0545e2fe9d5d89d3f4689fa4887309b0d95d338d1cc5f6abd966`, block 801,142 |
+| Nobody had taken the job, so the client called it off | `endEarly` | `e279ad01ba1c266f32352016a3419e75c5f27df144388ccdcfda2aa643f1474e`, block 801,146 |
+| The client collected the money | `collect` | `10ba1235e101327e2c257a68ca9c2ea583bf7cf400f4022b06783e24e9ac7c23`, block 801,151 |
 | The fourth job ended refunded |  | Read from the public indexer |
-| A fifth job started, due in minutes | New contract | `000dd577d5c1d6d2260ceaf0487859de0f497bd5981d6899d0828c111838472516`, block 797,462 |
-| The client committed the amount | `fund` | `00f365e620f09ed5f6f3860cf4c0b4882fc21ce657b195c394e64a4cc38310095d`, block 797,466 |
-| The client can't take it back early | `settleOverdue` | Refused: "has not passed" |
-| A sixth job started, reviewed in minutes | New contract | `00970195c8d62592bc30dcbc06ddeace6d223b83c118ffee90c15e218b23940013`, block 797,470 |
-| The client committed the amount | `fund` | `007ba687d4ee68ae00d5d738252907b05384bfe8186cbe809c2e0295d274c4e163`, block 797,474 |
-| The freelancer delivered | `claimDelivery` | `000aa16361aeb84f4f192085f39fa4631bc8806f392962bfe59bb5c5383ebf0d1f`, block 797,480 |
-| A seventh job started, decided in minutes | New contract | `009719888eefb565063da77a749d562686713c4d6302dc2fa36c8012dae4508be8`, block 797,484 |
-| The client committed the amount | `fund` | `0067ef67229aaab995316b57437a8a0af0691661e711cbdd769956f82e44e49c8e`, block 797,488 |
-| The freelancer delivered | `claimDelivery` | `0097c8524e749ae49451a5d79cae65571156d786b0f96226b62ceeb33a969519ab`, block 797,492 |
-| The freelancer asked for the arbiter | `openDispute` | `003da4475bcc0920a91fc06542c57a309e1ec50afc1c53b232283f467a88b3ded6`, block 797,497 |
+| A fifth job started, due in minutes | New contract | `e86d2b243d9d02ebec14af41e26980e0aeaf7f82ada67601525e012bf2d17cd0`, block 801,155 |
+| The client locked the money | `fund` | `39b3b276e4714759b5ed15ee8a78762e15830f8b1d788fd2671cd083d956b20a`, block 801,160 |
+| The freelancer took the job with the client's invitation | `join` | `18357413d39a0f372ec436ad2ec93a1b980f8bbeecede395e0d7649c2aaecf39`, block 801,164 |
+| The client can't take the money back early | `settleOverdue` | Refused: "has not passed" |
+| A sixth job started, reviewed in minutes | New contract | `aa993c6c6ae2660cba5cbdf8fd0318890fb715bd61cea515711f439ceb96c3ba`, block 801,168 |
+| The client locked the money | `fund` | `f8c90a877804c2d68da30ef54a898be74a478c38376636dae613fa801c0a8e55`, block 801,174 |
+| The freelancer took the job with the client's invitation | `join` | `ccb49e261d0a9067c04b164f1ace26101cc0c7ac35f65f71bfc6cc31f26bfcfc`, block 801,178 |
+| The freelancer delivered | `claimDelivery` | `fdec597159041501884b4fe477b044d22f3c3ad7a6ced71bd87835d774c50d04`, block 801,182 |
+| A seventh job started, decided in minutes | New contract | `3cc850413e089955feacdb13f5371973003391ed80309d0f89d40e3a469e4f0b`, block 801,186 |
+| The client locked the money | `fund` | `8b55206fea368471c83d8e3fb1a539ff8322b2a2526daa194d48654e50db95c4`, block 801,191 |
+| The freelancer took the job with the client's invitation | `join` | `4fc9cf3bf0bbf419eb1be1bff86f7a165cc43da546d6b1ef4406b0dce4f68722`, block 801,195 |
+| The freelancer delivered | `claimDelivery` | `7ca5abe99bd7ae02292d05a2821438eba6ff6253ee389bb33035be58126dca22`, block 801,199 |
+| The freelancer asked for the arbiter | `openDispute` | `37c7cabe8f9c096cb97d9005a8400345ce7ccc96fbf5ecbacc4ccfb93126244d`, block 801,203 |
 | It can't be settled while the arbiter has time | `settleOverdue` | Refused: "still has time to decide" |
-| Nothing was delivered, so anyone could refund it | `settleOverdue` | `00365e1073addb6d14eccaeded19f7daddd0b1433bca40e47ac62936925799bb37`, block 797,517 |
+| Nothing was delivered, so anyone could send the money back | `settleOverdue` | `85e3685d60fb9b9687aec61c2c825d09689fb208987ef0241c3a8095a9f51156`, block 801,228 |
+| The client collected the money | `collect` | `d30c6db0eb0be7fa8a7af86e89ebcceab191becee01983faaa7a9c35020146c5`, block 801,235 |
 | The fifth job ended refunded |  | Read from the public indexer |
-| The client never answered, so anyone could release it | `settleOverdue` | `008dc63318e84c1f7177b930e605e37b60ceadd1644dcb9a623fa8f9147b7cfeee`, block 797,547 |
-| The sixth job ended released |  | Read from the public indexer |
-| The arbiter never answered, so anyone could settle it | `settleOverdue` | `00842e242b64551d30ea54f5305ca51595a5f983361ce15e3d84a54e6b886b76b3`, block 797,577 |
-| The seventh job ended released, because the work was delivered |  | Read from the public indexer |
+| The client never answered, so anyone could release the money | `settleOverdue` | `21f9b968fd13faf4f40a6238341f736f5cf919a766a6ff25d02c2ad290e553dc`, block 801,261 |
+| The freelancer collected the money | `collect` | `7ea706d06e1970098da6985513863e0a9e40f58878282553b1bc3c53a55229c1`, block 801,267 |
+| The sixth job ended paid |  | Read from the public indexer |
+| The arbiter never answered, so anyone could settle it | `settleOverdue` | `02738d2cf3ca419723272a436b0c8eb3e4fd9a22b2e4fb146cfc344b159ad16b`, block 801,296 |
+| The freelancer collected the money | `collect` | `b31973d06680c90881fb8ba91b7633355d6219fa5601d28eb608f6d6118a0ef4`, block 801,301 |
+| The seventh job ended paid, because the work was delivered |  | Read from the public indexer |
+| Every test dollar that went into the seven contracts came back out |  | Read from the public indexer |
 <!-- /latest-run -->
 
 ## Stack (project matrix)

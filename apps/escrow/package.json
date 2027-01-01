@@ -2,6 +2,10 @@
   "dependencies": {
     "@fontsource-variable/jost": "6.0.2",
     "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/zkir-v2": "2.2.0",
+    "@midnightntwrk/zkir-v3": "3.2.1",
+    "buffer": "6.0.3",
     "three": "0.188.0"
   },
   "engines": {
@@ -11,12 +15,13 @@
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
-    "compile": "compact compile +0.36.1 contract/escrow.compact managed/escrow",
+    "compile": "compact compile +0.36.1 contract/escrow.compact managed/escrow && compact compile +0.36.1 contract/test-dollars.compact managed/test-dollars",
     "test": "node --test tests/*.test.mjs",
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test:browser": "node --test tests/roles.browser.mjs"
+    "test:browser": "node --test tests/*.browser.mjs",
+    "keys": "node scripts/make-escrow-keys.mjs"
   },
   "type": "module",
   "devDependencies": {

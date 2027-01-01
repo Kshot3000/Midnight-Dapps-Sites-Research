@@ -17,7 +17,7 @@ export async function waitUntil(time) {
 
 export async function runApp(wallet, app) {
   const { default: scenario } = await import(`./apps/${app}.mjs`);
-  const contract = await loadContract(wallet, app, scenario.witnesses);
+  const contract = await (scenario.load ?? loadContract)(wallet, app, scenario.witnesses);
   const steps = [];
   const contracts = [];
   const used = {};
@@ -30,6 +30,7 @@ export async function runApp(wallet, app) {
     note({ what, contract: deployed.address, transaction: deployed.transaction.txId, block: Number(deployed.transaction.blockHeight) });
     return {
       address: deployed.address,
+      prover: deployed.prover,
       read: deployed.read,
       /** Somebody calls a circuit, and it ends up on the chain. */
       async does(what, secrets, circuit, ...args) {
@@ -49,7 +50,12 @@ export async function runApp(wallet, app) {
       },
     };
   };
-  await scenario.run({ deploy, pure: contract.pure, check: (what) => note({ what, read: true }) });
+  /** Somebody uses a contract that isn't the app's own. */
+  const uses = async (what, circuit, ...call) => {
+    const sent = await contract.other(...call);
+    note({ what, circuit, transaction: sent.txId, block: Number(sent.blockHeight) });
+  };
+  await scenario.run({ deploy, uses, wallet: contract.wallet, pure: contract.pure, check: (what) => note({ what, read: true }) });
 
   const circuits = Object.fromEntries(contract.circuits.map((name) => [name, used[name] ?? 0]));
   assert.ok(Object.values(circuits).every(Boolean), `Never used: ${Object.keys(circuits).filter((name) => !circuits[name])}`);
