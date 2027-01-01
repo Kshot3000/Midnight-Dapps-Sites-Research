@@ -73,6 +73,16 @@ async function busy(status, text, work) {
 // ---- The renter --------------------------------------------------------------------
 
 const steps = ["apply", "wait", "introduce", "done"];
+// The house in the opening is an extra. The page works the same without it.
+// A link to a home skips it and goes straight to that home.
+if (location.hash.length > 1) document.documentElement.classList.remove("has-3d");
+if (document.documentElement.classList.contains("has-3d")) {
+  import("./block.mjs").then(({ openBlock }) => openBlock($("hero"))).catch((error) => {
+    console.warn("The 3D opening did not start.", error);
+    document.documentElement.classList.remove("has-3d");
+  });
+}
+
 const step = (name) => steps.forEach((each) => { $(`step-${each}`).hidden = each !== name; });
 const yearsAgo = (years) => { const day = new Date(); day.setUTCFullYear(day.getUTCFullYear() - years); return day.toISOString().slice(0, 10); };
 const JOBS = ["Harbor Clinic", "Night Owl Café"];

@@ -85,14 +85,14 @@ label.button input { position: absolute; inset: 0; width: 100%; opacity: 0; curs
 .has-3d .opening .lead { max-width: 30rem; }
 .has-3d .ready .opening { transition: opacity .35s, visibility .35s; }
 .has-3d .ready:not([data-part="words"]) .opening { opacity: 0; visibility: hidden; }
-.has-3d .caption { position: absolute; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 9vh, 6rem); display: block; max-width: min(23rem, calc(100% - 5.5rem)); font-size: clamp(1.7rem, 3.3vw, 2.9rem); font-stretch: 78%; font-weight: 800; line-height: .98; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
+.has-3d .caption { position: absolute; pointer-events: none; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 9vh, 6rem); display: block; max-width: min(23rem, calc(100% - 5.5rem)); font-size: clamp(1.7rem, 3.3vw, 2.9rem); font-stretch: 78%; font-weight: 800; line-height: .98; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
 .has-3d .same-words { padding: .5rem .8rem .6rem 0; background: var(--label); }
 .has-3d .sorted-words { top: clamp(5rem, 13vh, 8rem); bottom: auto; }
 .has-3d [data-part="same"] .same-words, .has-3d [data-part="sorted"] .sorted-words { opacity: 1; transform: none; }
 .has-3d .motion:not([hidden]) { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: #fff; }
 .motion::before { content: ""; width: .75rem; height: .85rem; background: linear-gradient(90deg, currentColor 33%, transparent 33% 67%, currentColor 67%); }
 .motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
-@media (max-width: 60rem) { .has-3d .top { gap: 1.5rem; } .has-3d .top nav { gap: 1rem; } .has-3d .same-words { left: 0; bottom: 0; width: 100%; max-width: none; padding: 1rem 5rem 1.3rem 1.25rem; background: var(--label); } }
+@media (max-width: 60rem) { .has-3d .top { gap: 1.5rem; } .has-3d .top nav { gap: 1rem; } .has-3d .same-words { left: 0; bottom: 0; width: 100%; max-width: none; padding: 2.8rem 5rem 1.3rem 1.25rem; background: linear-gradient(transparent, var(--label) 2.2rem); } }
 
 main > .wrap { padding-block: clamp(3.5rem, 7vw, 6rem) 0; width: 100%; padding-inline: max(1.25rem, (100% - 72rem) / 2); }
 h2 + .note, h2 + .lead { margin-top: .9rem; }
