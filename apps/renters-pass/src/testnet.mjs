@@ -15,10 +15,23 @@ const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(
 const same = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 const inMinutes = (minutes) => new Date(Date.now() + minutes * 60_000);
 
+// A wallet can take a while longer than this page to see that the last transaction
+// landed. 1AM refuses another one until then, so ask again instead of giving up.
+const STILL_BUSY = /already pending|isn['’]t spendable yet/i;
+async function addFee(api, transaction, onStep, { patience = 180_000, pause = 5000 } = {}) {
+  for (const until = Date.now() + patience; ;) {
+    try { return await api.balanceUnsealedTransaction(transaction, { payFees: true }); } catch (error) {
+      if (!STILL_BUSY.test(String(error?.message ?? error)) || Date.now() > until) throw error;
+      onStep("waiting");
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
+  }
+}
+
 // The fee is added by the wallet, so this transaction has none yet.
 async function send(api, unproven, prover, onStep = () => {}) {
   const proven = await unproven.prove(prover, ledger9.CostModel.initialCostModel());
-  const { tx } = await api.balanceUnsealedTransaction(toHex(proven.serialize()), { payFees: true });
+  const { tx } = await addFee(api, toHex(proven.serialize()), onStep);
   onStep("submitting");
   await api.submitTransaction(tx);
 }
@@ -45,8 +58,8 @@ export async function deploy({ api, network, verifierKeys }) {
 
 /**
  * Runs one circuit against the chain's current state, proves it and sends it.
- * prover: { check, prove, lookupKey } from zkir-v3. onStep hears "proving", "sending" and, just before
- * it goes to the network, "submitting".
+ * prover: { check, prove, lookupKey } from zkir-v3. onStep hears "proving", "sending", "waiting" while the
+ * wallet is still busy and, just before it goes to the network, "submitting".
  * A call that the contract refuses throws here, before anything is sent.
  */
 export async function call({ api, network, address, circuit, privateState, args, prover, onStep = () => {} }) {

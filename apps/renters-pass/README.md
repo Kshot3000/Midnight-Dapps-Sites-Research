@@ -46,7 +46,7 @@ In **Midnight test network** you can post a home and apply for it with your own 
 - Applying twice from the same connection, or with an unusual share, can hint that two applications are yours.
 - The pass and the landlord's key are kept in this browser, unlocked. Clearing its data loses them unless you saved a copy. Nobody can reset the password on a copy.
 - What a landlord may ask, and which evictions they may count, differs from place to place. This is not legal advice.
-- No released wallet (Lace or 1AM) has been tried with the page yet, only a test wallet that follows the same connector standard.
+- The released Lace and 1AM have gone through the whole page on a private network, not yet on public Preview. 1AM can take a minute to settle after each transaction, and the page waits for it.
 - No outside security audit. Test networks only.
 
 ## Build and test
@@ -64,7 +64,9 @@ npm run build && npm run test:browser
 
 `live/run.mjs` posts two homes and plays everyone in them with real proofs: a renter with two jobs and an old eviction, a second renter who changes their mind, and three roommates. On 2026-12-31 it ran on Midnight's public Preview testnet in 15 transactions, with contract `0d279b6eef2ccf058541374f7d0d57b35405c327450466a4b1fe0a41d4b0a1dd` ([record](live/last-run-preview.json)). Too little pay, a recent eviction, a changed payslip, applying twice and introducing yourself before an invitation were all refused on the computer, before anything was sent.
 
-The same day `live/page.mjs` drove the page itself against that contract, in Chromium: a home was posted, too little pay was refused, and a renter applied, was invited and introduced themselves, with a reload in between. The proofs were made in the page. A test wallet stood in for the browser extension. No released wallet has been tried yet.
+The same day `live/page.mjs` drove the page itself against that contract, in Chromium: a home was posted, too little pay was refused, and a renter applied, was invited and introduced themselves, with a reload in between. The proofs were made in the page. A test wallet stood in for the browser extension.
+
+On 2027-01-01 the released Lace 2.5.3 and 1AM 6.4.37 each went through the page in Chromium on a private network with real proofs: posting a home, applying, inviting, introducing, then applying for a second home and taking that back. That run showed that 1AM refuses a new transaction while it is still settling the last one, so the page now asks again until it can.
 
 It needs a proof server for the wallet's fees. The app's own proofs are made in the script.
 

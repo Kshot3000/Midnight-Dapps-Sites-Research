@@ -49,7 +49,7 @@ async function call(circuit, privateState, args, happened, say) {
       api: wallet, network: "preview", address: run.address, circuit, privateState, args, prover,
       onStep: (step) => {
         if (step === "submitting") submitting = true;
-        else say(step === "proving" ? "Making the proof in your browser. This can take a minute." : "Proof made. Approve it in your wallet.");
+        else say({ proving: "Making the proof in your browser. This can take a minute.", waiting: "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks." }[step] ?? "Proof made. Approve it in your wallet.");
       },
     });
   } catch (error) { throw Object.assign(new Error(error?.message ?? String(error)), { unsent: !submitting }); }
