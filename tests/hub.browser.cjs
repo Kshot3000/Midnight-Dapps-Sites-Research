@@ -388,13 +388,11 @@ async function verify() {
     if (process.env.HUB_EXPECT_COMPILED_SIMULATORS || await openSimulator.count()) {
       await openSimulator.click();
       await page.waitForURL(auctionPage + "simulator/");
-      await page.getByRole("button", { name: "Create auction" }).click();
-      await page.getByRole("status").filter({ hasText: "Auction created" }).waitFor();
-      await page.getByRole("button", { name: "Bidder", exact: true }).click();
-      await page.getByLabel("Bid in demo credits").fill("92");
-      await page.getByRole("button", { name: "Commit demo bid" }).click();
-      await page.getByRole("status").filter({ hasText: "Bid commitment recorded" }).waitFor();
-      assert.equal(await page.locator("#count").innerText(), "1 / 8");
+      await page.getByRole("button", { name: "Seal my bid", disabled: false }).waitFor();
+      await page.getByLabel("Your bid, in demo credits").fill("92");
+      await page.getByRole("button", { name: "Seal my bid" }).click();
+      await page.getByText("Your 92 is sealed.").waitFor();
+      assert.equal(await page.locator("#paddles li").count(), 5);
       await page.screenshot({ path: path.join(previews, "silent-gavel-hosted-simulator.png"), fullPage: true });
       console.log("Silent Gavel Pages: compiled runtime loaded and committed a bid under the project subpath.");
     }

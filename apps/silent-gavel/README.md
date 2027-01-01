@@ -35,13 +35,13 @@ The winning price, bid count, slots, open/forfeit flags and timing are public. A
 
 The [Silent Gavel idea page](https://kshot3000.github.io/Midnight-Dapps-Sites-Research/ideas/silent-gavel/) has a quick demo and, in the release Pages build, a link to the compiled browser simulator. The quick demo picks a winner directly from sample bids. The compiled interface exercises opening, forfeiture and finalization against the simulated ledger.
 
-## Try the three roles in your browser
+## Take a seat in your browser
 
-After installing and compiling, run `npm run dev` in `apps/silent-gavel/` and open the localhost URL Vite prints. Create an auction as **Auctioneer**, add one or more sample bids as **Bidder**, then use the **Auctioneer** view to advance to opening. Choose a local receipt as **Bidder** and open its commitment. Advance to close and finalize from **Auctioneer**. The **Observer** view reads the result, commitments and flags from the simulated ledger.
+After installing and compiling, run `npm run dev` in `apps/silent-gavel/` and open the localhost URL Vite prints. Four made-up people have already bid for a made-up stone. Write your own number and seal it, close the bidding, then bring down the gavel. Every step runs on the real contract, on a simulated ledger.
 
-The roles share memory in one tab. The **Auctioneer** view lists the opened bids it decrypted from the simulated ledger. To see the way out, choose **Miss the finalize deadline** instead of finalizing, then cancel as **Bidder**. The observer sees public ledger fields only. Reloading or resetting clears the demo. The UI uses a manual simulated clock, so you can check the phase boundaries without waiting.
+The roles share memory in one tab. The page plays the auctioneer for you, and **Look in the auctioneer's book** shows every opened bid, because a real auctioneer learns them too. Under **Try to rig the sale** are five ways to cheat, each on a fresh copy of the contract: changing a sealed bid, bidding late, crowning a friend, winning without opening, and an auctioneer who never finishes. Reloading clears everything. The simulated clock jumps past each deadline, so you never wait.
 
-Run `npm run build` to produce the local static preview, then `npm run preview` to serve it. For browser tests, install Chromium with `npx --no-install playwright install --only-shell chromium` and run `npm run test:browser`. Add `--with-deps` on fresh Linux machines, or set `CHROMIUM_PATH` to use an installed Chromium. Set `SILENT_GAVEL_SCREENSHOTS` to save the desktop and mobile role previews.
+Run `npm run build` to produce the local static preview, then `npm run preview` to serve it. For browser tests, install Chromium with `npx --no-install playwright install --only-shell chromium` and run `npm run test:browser`. Add `--with-deps` on fresh Linux machines, or set `CHROMIUM_PATH` to use an installed Chromium. Set `SILENT_GAVEL_SCREENSHOTS` to save desktop and mobile screenshots.
 
 ## For real, on Preview
 
