@@ -54,8 +54,8 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
   1.1 (sites/hub/assets/fonts/zalando-sans-expanded-OFL.txt).
 - sites/hub/assets/world.js includes three.js, copyright 2010-2026 three.js
   authors, under the MIT License (https://github.com/mrdoob/three.js).
-- apps/*/scene.js, apps/blackbox/ui/scene.js and sites/nightsage/scene.js bundles include three.js
-  under the same terms.
+- apps/*/scene.js, apps/blackbox/ui/scene.js, sites/nightsage/scene.js and
+  sites/hub/android-prover/scene.js bundles include three.js under the same terms.
 - apps/dust-planner/fonts holds Unbounded, copyright The Unbounded Project
   Authors, and Hanken Grotesk, copyright The Hanken Grotesk Project Authors,
   both under the SIL Open Font License 1.1 (see the OFL files beside them).
@@ -72,6 +72,8 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
 - sites/nightsage/fonts holds Bagel Fat One, copyright The Bagel Fat Project
   Authors, and Onest, copyright The Onest Project Authors, under the same
   license.
+- sites/hub/android-prover/fonts holds Rubik, copyright The Rubik Project
+  Authors, under the same license.
 - Any other vendored or generated third-party material identified by its own
   headers, notices, lockfile entries, or upstream provenance remains under
   its own terms.

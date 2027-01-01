@@ -58,13 +58,15 @@ h2 { font-size: clamp(2rem, 3.9vw, 4.1rem); font-weight: 660; line-height: .98; 
   .words, .words.high { max-width: 38rem; margin: 0; padding: 3.5rem var(--gap) 0; align-self: start; }
 }
 
-.phone { position: relative; overflow: clip; display: grid; gap: 3rem; align-items: center; padding: clamp(4rem, 12vh, 9rem) var(--gap); background: var(--night); }
-.phone > div { display: grid; gap: 1.25rem; max-width: 42rem; }
+/* The phone keeps the colours of its own page. */
+.phone { overflow: clip; display: grid; gap: 2rem; align-items: center; padding: 0 var(--gap); background: #d9f25a; color: #1c0a3d; }
+.phone > div { display: grid; gap: 1.25rem; max-width: 42rem; padding-block: clamp(3.5rem, 12vh, 9rem); }
 .phone p { font-size: 1.125rem; }
-.phone .run { font-size: 1rem; color: #b4bedb; }
-.phone img { display: block; width: 100%; height: auto; mix-blend-mode: lighten; }
-@media (min-width: 60rem) { .phone { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .phone img { width: calc(100% + var(--gap)); } }
-@media (max-width: 59.99rem) { .phone img { order: -1; width: calc(100% + 2 * var(--gap)); margin-inline: calc(-1 * var(--gap)); } }
+.phone .run { font-size: 1rem; }
+.phone .go { background: #5a22c6; color: #fff; }
+.phone img { display: block; justify-self: center; width: min(100%, 34rem); height: auto; }
+@media (min-width: 60rem) { .phone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 59.99rem) { .phone > div { padding-bottom: 0; } }
 
 .plain { position: relative; padding: clamp(4rem, 10vh, 8rem) var(--gap); background: #e6ebf7; color: #0d1330; }
 .plain ul { display: grid; gap: 1.75rem 3rem; margin-block: 2.25rem; }

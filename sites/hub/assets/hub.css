@@ -277,6 +277,9 @@ html:not(.has-world) .site-footer { padding-top: clamp(3.5rem, 7vw, 6rem); scrol
   .runs tbody th { padding: 0; font-size: 1.1rem; }
   .runs td { padding: .45rem 0 0; }
   .runs td::before { content: attr(data-label); display: block; color: var(--lit-muted); font-size: .85rem; }
+  .runs td:nth-child(2)::before { display: inline; margin-right: .5rem; }
+  .runs td:nth-child(3) { display: flex; gap: .5rem; align-items: baseline; white-space: nowrap; }
+  .runs td:nth-child(3) code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 44rem) {
   .tools, .ideas, .nearby, .wallets { grid-template-columns: 1fr 1fr; }

@@ -41,23 +41,20 @@ The [hub](sites/hub/) also has simulators for nine more contracts. Each entry sh
 | [ideas/](ideas/) | The [build backlog](ideas/backlog.md) |
 | [council/](council/) | [Claims](council/board.md), specs, and [submission log](council/submissions.md) |
 
-## Verified Midnight stack
+## Midnight versions
 
-Exact pins for **Preview and Preprod testnets**. I checked these on 2026-11-23 against Midnight’s [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) and [ledger 9 upgrade notes](https://docs.midnight.network/relnotes/ledger-9). These pins apply to dApps. The hub is static HTML, CSS, and browser JavaScript.
+Midnight’s [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) lists the same client versions for Mainnet, Preview and Preprod, all on ledger 9 (checked on 2027-01-01). The six apps at the top use them. The ten earlier contracts still use the versions before, and every one of them ran on Preview again on 2027-01-01.
 
-| Component | Version |
-| --- | --- |
-| Compact devtools | `0.5.1` |
-| Compact toolchain | `0.36.1` |
-| Compact language | `0.28.0` |
-| Compact runtime | `0.21.0` |
-| Compact.js | `3.0.2` |
-| Midnight.js | `5.0.1` |
-| Wallet SDK | `2.0.1` |
-| DApp Connector API | `4.1.0` |
-| Proof server | `midnightntwrk/proof-server:9.0.2` |
-| Indexer | `4.4.101` |
-| Network ledger | `9.1.0.1` |
+| Component | Matrix and newer apps | Earlier contracts |
+| --- | --- | --- |
+| Compact toolchain | `0.37.0` | `0.36.1` |
+| Compact language | `0.29.0` | `0.28.0` |
+| Compact runtime | `0.22.0` | `0.21.0` |
+| Midnight.js | `6.0.0` | `5.0.1` |
+| Wallet SDK | `2.0.1` | `2.0.1` |
+| DApp Connector API | `4.1.0` | `4.1.0` |
+| Proof server | `midnightntwrk/proof-server:9.0.2` | the same |
+| Indexer | `4.4.200` | the same |
 
 ### dApp testnet checklist
 
@@ -69,7 +66,7 @@ Exact pins for **Preview and Preprod testnets**. I checked these on 2026-11-23 a
    docker run --rm -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2
    ```
 
-4. The planned indexer setup is self-hosted for Preview and Blockfrost Midnight for Preprod. Blockfrost Preprod requires a project token. I’ll supply that separately if a Preprod build needs it. [Network endpoints](https://docs.midnight.network/relnotes/network)
+4. Read the chain through the public indexer, or run your own. Blockfrost’s indexer for Preprod needs a project token. [Network endpoints](https://docs.midnight.network/relnotes/network)
 
 ## Preview and validate the hub
 

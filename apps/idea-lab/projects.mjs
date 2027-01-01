@@ -9,7 +9,7 @@ export const projects = [
     name: "NightPass",
     summary: "Issue an expiring credential, present against a fresh challenge, and test expiry or revocation in the NightPass simulator.",
     link: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/README.md", label: "Run the NightPass simulator locally" },
-    next: "Connect the browser app to a wallet. The contract, including expiry, ran on Preview (testnet) on 2026-11-29.",
+    next: "Connect the page to a wallet. For now it runs the real contract in a simulator.",
     evidence: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117", label: "NightAttest testnet evidence" },
   },
   {
@@ -20,7 +20,7 @@ export const projects = [
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/README.md", label: "Run the compiled simulator locally" },
     publicOutput: "Voter list, ballot markers, each opened vote and the tally.",
     privatePlan: "The voter's secret, and which voter cast which ballot.",
-    next: "Run the compiled contract on Preview (testnet) with real proofs. The simulator already covers the voter list, one ballot each and the public count.",
+    next: "Let people vote from the page with a wallet, as VeilVote for Cardano already does. A voter can still prove how they voted, so this ballot doesn't stop vote buying.",
     examples: [
       example("First eligible ballot", { eligible: true, ballotMarker: "e1-v3", usedMarkers: ["e1-v2"], votingOpen: true }),
       example("Duplicate ballot", { eligible: true, ballotMarker: "e1-v3", usedMarkers: ["e1-v3"], votingOpen: true }),
@@ -41,7 +41,7 @@ export const projects = [
     simulatorGuide: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/README.md", label: "Run the compiled simulator locally" },
     publicOutput: "Auction identifier, deadlines, deposit ceiling, bid commitments, opening and forfeiture flags, each opened bid encrypted for the auctioneer, and the winning commitment and clearing price.",
     privatePlan: "The reserve, losing amounts and bid nonces are not readable on the simulated ledger. The auctioneer decrypts the opened bids with their own key.",
-    next: "Run the current contract, with its encrypted handoff, on Preview (testnet), then design funded settlement. An earlier version ran on Preview (testnet) on 2026-11-29.",
+    next: "Have the auction move real test tokens. Today it records bids and the winning price only.",
     examples: [
       example("Highest bid meets the reserve", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 76 }, { ref: "SG-02", amount: 92 }] }),
       example("Equal bids, first accepted bid wins", { closed: true, reserve: 70, bids: [{ ref: "SG-01", amount: 92 }, { ref: "SG-02", amount: 92 }] }),
@@ -63,7 +63,7 @@ export const projects = [
     summary: "Check whether a funded milestone is ready for release.",
     publicOutput: "Opaque milestone reference and settlement state.",
     privatePlan: "Rate, work product and off-chain communication.",
-    next: "Specify who can confirm delivery and open or resolve a dispute. Model release and refund as mutually exclusive transitions.",
+    next: "Have the escrow hold test tokens. Today it keeps records only, and the arbiter can't order a split.",
     examples: [
       example("Funded milestone approved", { funded: true, deliveryAccepted: true, disputed: false, alreadyReleased: false }),
       example("Delivery disputed", { funded: true, deliveryAccepted: true, disputed: true, alreadyReleased: false }),
@@ -83,7 +83,7 @@ export const projects = [
     summary: "Evaluate one eligibility threshold for a requesting app.",
     publicOutput: "Requested policy, fresh challenge and eligibility result.",
     privatePlan: "Underlying credential value and holder witness.",
-    next: "Run the updated contract on Preview (testnet). It binds each answer to the site and threshold asked for; the 2026-11-29 run used the earlier version.",
+    next: "Find someone who can vouch for real ages, and connect the page to a wallet. The records here are made up.",
     examples: [
       example("Adult threshold met", { age: 21, minimum: 21, validCredential: true, freshChallenge: true }),
       example("Below the threshold", { age: 20, minimum: 21, validCredential: true, freshChallenge: true }),
@@ -102,7 +102,7 @@ export const projects = [
     summary: "Demonstrate a salary-threshold result using a fictional payroll attestation.",
     publicOutput: "Requested salary band and threshold result.",
     privatePlan: "Exact pay, employer identity and raw payroll document.",
-    next: "Specify the trusted issuer set, currency and pay period. Test mismatched currencies, expired attestations and threshold boundaries.",
+    next: "Find an employer or payroll company that signs pay records. The ones here are made up.",
     examples: [
       example("Current attestation meets threshold", { annualPay: 72000, minimum: 70000, currency: "USD", policyCurrency: "USD", current: true }),
       example("Expired attestation", { annualPay: 72000, minimum: 70000, currency: "USD", policyCurrency: "USD", current: false }),
@@ -121,7 +121,7 @@ export const projects = [
     summary: "Compare a declared disclosure list with a sample observed transcript.",
     publicOutput: "Unexpected disclosed field names and a coverage statement.",
     privatePlan: "The tool receives fixture field names only. Raw values and credentials stay outside the exercise.",
-    next: "Define an input format for permission declarations and recorded transcripts, with an explicit unknown status when an evidence source is missing.",
+    next: "Look beyond the contract. What an app's website and servers collect is still up to you to check.",
     examples: [
       example("All observed fields declared", { declared: ["challenge", "eligible"], observed: ["challenge", "eligible"] }),
       example("Extra field in transcript", { declared: ["challenge", "eligible"], observed: ["challenge", "eligible", "birthDate"] }),
@@ -142,7 +142,7 @@ export const projects = [
     summary: "Show an evidence grade for a fictional project listing.",
     publicOutput: "Evidence grade for one stated claim, source coverage and review status.",
     privatePlan: "Review records contain no user data or credential material.",
-    next: "Agree on a claim-level evidence rubric and reporting format before adding real entries. Keep unknowns visible and dated.",
+    next: "Get someone outside the project to check the scores. We rated our own apps.",
     examples: [
       example("Observed and documented disclosure", { docsAvailable: true, recordedTranscript: true, consistent: true }),
       example("Documentation only", { docsAvailable: true, recordedTranscript: false, consistent: false }),
@@ -158,8 +158,8 @@ export const projects = [
     slug: "compact-playground",
     name: "Compact Playground + Snippet Library",
     summary: "Turn compiled Compact patterns into runnable examples.",
-    link: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/research/compact-patterns-outline.md", label: "Open Hermes’s pattern outline" },
-    next: "Use HERMES-6’s review-approved cards as the first playground inputs. Show source, compile status, private witnesses and disclosed values for each example.",
+    link: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/compact-playground", label: "Open Hermes’s pattern outline" },
+    next: "Keep every pattern compiling as Midnight's compiler changes, and add what people ask for.",
   },
   {
     id: 10,
@@ -167,7 +167,7 @@ export const projects = [
     name: "DUST Planner Pro",
     summary: "Model DUST generation, decay and fee capacity from registered NIGHT.",
     link: { href: "../dust-planner/index.html", label: "Open the existing DUST Planner" },
-    next: "Run the existing calculator with registration on and off, then compare a hypothetical fee at day zero and at the generation cap.",
+    next: "Test the address check on mainnet. It needs a Blockfrost project ID there, and only Preview has been tried.",
   },
   {
     id: 11,
@@ -176,7 +176,7 @@ export const projects = [
     summary: "Check whether distinct members have completed a contribution round.",
     publicOutput: "Round reference and readiness status.",
     privatePlan: "Contributor links and individual contribution amounts.",
-    next: "Design a fair and auditable draw that can continue when a participant stops responding. Specify commitment deadlines and what a dispute exposes.",
+    next: "Have the circle hold test tokens. Today it records payments only, and a member who has been paid can stop paying.",
     examples: [
       example("All expected members contributed", { members: ["m1", "m2", "m3"], receipts: ["m1", "m2", "m3"] }),
       example("Duplicate receipt masks a missing member", { members: ["m1", "m2", "m3"], receipts: ["m1", "m1", "m3"] }),
@@ -197,7 +197,7 @@ export const projects = [
     summary: "Check a fictional credit credential for a first eligibility gate.",
     publicOutput: "Credit policy reference and eligibility result.",
     privatePlan: "Identity, exact score and underlying financial records.",
-    next: "Define a NightPass credit attester and expiry policy first. Keep any default-disclosure flow in the design phase until the team settles who can request it and how a borrower contests it.",
+    next: "Settle who could vouch for someone's credit, and how a borrower would contest a mistake. There is no contract yet.",
     examples: [
       example("Recognized attester, valid credential", { trustedAttester: true, current: true, score: 730, minimum: 700 }),
       example("Unknown attester", { trustedAttester: false, current: true, score: 730, minimum: 700 }),
@@ -215,7 +215,7 @@ export const projects = [
     summary: "Model a confidential settlement checklist with fictional trade data.",
     publicOutput: "Opaque settlement reference and policy-check result.",
     privatePlan: "Unit prices, supplier lists, margins and supporting documents.",
-    next: "Model settlement and reversal using synthetic fixtures. Treat asset movement and bridge integration as separate milestones.",
+    next: "Model settlement and reversal with made-up trade papers. There is no contract yet.",
     examples: [
       example("Fictional invoice and delivery match", { purchaserApproved: true, sellerApproved: true, deliveryConfirmed: true, policyMet: true }),
       example("Seller approval missing", { purchaserApproved: true, sellerApproved: false, deliveryConfirmed: true, policyMet: true }),
@@ -234,7 +234,7 @@ export const projects = [
     summary: "Check whether a synthetic data request matches the donor’s consent scope.",
     publicOutput: "Proposed consent policy reference and request scope result.",
     privatePlan: "Raw records, donor identity and the dataset contents.",
-    next: "Use synthetic records to test changes in purpose, expiry and revocation. Elicit legal and consent requirements before designing real data access.",
+    next: "Learn what the law asks for before any real health record is used. Every record here is made up.",
     examples: [
       example("Permitted research purpose", { requestedPurpose: "research", allowedPurposes: ["research"], current: true, revoked: false }),
       example("Secondary commercial use", { requestedPurpose: "advertising", allowedPurposes: ["research"], current: true, revoked: false }),
@@ -252,7 +252,7 @@ export const projects = [
     summary: "Exercise a site proof request and approval decision before native browser integration.",
     publicOutput: "Requested claim, exact requester origin, challenge and simulated decision.",
     privatePlan: "Browsing history, sign-ins, wallet material and the credential witness stay in the planned local profile boundary.",
-    next: "Build a Windows and Android navigation shell with a sample-data vault. Introduce wallet linking after testing origin and challenge binding with the sample request.",
+    next: "Get an outside security review, and try it with more wallets.",
     examples: [
       example("Matching site, fresh approved request", { activeOrigin: "https://workshop.example", requestOrigin: "https://workshop.example", freshChallenge: true, approved: true }),
       example("Request came from a different site", { activeOrigin: "https://workshop.example", requestOrigin: "https://other.example", freshChallenge: true, approved: true }),
@@ -273,7 +273,7 @@ export const projects = [
     summary: "Review the proposed access, processing and receipt checks for a private AI session. Inference stays off-chain.",
     publicOutput: "A proposed session-terms commitment and its ledger timing. The access service separately sees the eligibility result.",
     privatePlan: "Credential witnesses stay with the holder. Prompt visibility depends on the inference mode. Shielded payments limit public data, while service and timing metadata can still link activity.",
-    next: "Try the NightSage Studio design. The next implementation slice defines the access-pass and receipt boundaries with NightPass.",
+    next: "Try it with a real AI provider, and check the access pass on the network.",
     examples: [
       example("Valid credential, local tier, receipt anchored", { credentialValid: true, tier: "local", backendRetention: "zero", attestationAnchored: true }),
       example("Credential presentation failed", { credentialValid: false, tier: "local", backendRetention: "zero", attestationAnchored: true }),

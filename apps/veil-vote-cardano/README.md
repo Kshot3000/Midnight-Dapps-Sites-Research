@@ -40,7 +40,7 @@ It is a demonstration, and differs from a real vote in two ways.
 - **You borrow a ticket.** The two sign-in proofs take a strong computer a few minutes, so we signed practice wallets in ahead of time and the page hands out their tickets. The ticket secrets come from a public number. So everyone can work out which practice ticket a ballot used, and a prankster could use them all up. In a real vote you make your own ticket and tell nobody.
 - **We hold all three keepers' keys.** That means we could open single ballots. In a real vote three separate people would hold them.
 
-On 2027-01-01 the Chrome release of 1AM (6.4.37), newly installed and empty, voted from the page in 61 seconds: 42 for the proof on four processor cores, the rest for the approval and the network. 1AM paid the test fee. Before that, two votes went through with a stand-in wallet ([live/page.mjs](live/page.mjs)). Lace hasn't been tried with this vote.
+On 2027-01-01 the Chrome release of 1AM (6.4.37), newly installed and empty, voted from the page in 61 seconds: 42 for the proof on four processor cores, the rest for the approval and the network. 1AM paid the test fee. Before that, two votes went through with a stand-in wallet ([live/page.mjs](live/page.mjs)). The same day the Chrome release of Lace (2.5.3) voted from the page too, in 75 seconds, paying the fee from its own test DUST. A new Lace wallet needs test NIGHT, and then about two minutes before it has enough DUST to register for more.
 
 [live/standing.mjs](live/standing.mjs) runs it. `VEILVOTE_SECRETS` names the file for the keepers' keys, which must stay outside this repository.
 

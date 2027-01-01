@@ -194,24 +194,13 @@ async function verify() {
     const launchPage = await context.newPage();
     await launchPage.emulateMedia({ reducedMotion: "reduce" });
     await launchPage.goto(new URL(await launch.getAttribute("href"), origin).href);
-    assert.equal(await launchPage.getByRole("heading", { name: "Midnight Prover", exact: true }).count(), 1);
-    await launchPage.locator(".hero-art img").evaluate((image) => image.decode());
-    await launchPage.locator(".chip img").evaluate((image) => image.decode());
-    await launchPage.getByRole("link", { name: "Mainnet live on Android" }).click();
+    assert.equal(await launchPage.getByRole("heading", { level: 1, name: "Your phone can prove it" }).count(), 1);
+    await launchPage.getByRole("link", { name: "See the mainnet proof" }).click();
     assert.equal(new URL(launchPage.url()).hash, "#release");
+    await launchPage.getByRole("heading", { name: "Mainnet live on Android" }).waitFor();
     assert.equal(await launchPage.locator('a[href$=".apk"]').count(), 0);
-    await launchPage.locator(".captures img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
-    await launchPage.getByRole("button", { name: "Lattice", exact: true }).click();
-    assert.equal(await launchPage.locator("#field-equation").innerText(), "m(2, 0) + n(1, 1)");
-    const backdrop = launchPage.locator("#floating-curves");
-    const stillFrame = await backdrop.evaluate((canvas) => canvas.toDataURL());
-    await launchPage.getByRole("button", { name: "Play motion" }).click();
-    await launchPage.waitForFunction((previous) => document.getElementById("floating-curves").toDataURL() !== previous, stillFrame);
-    assert.equal(await launchPage.locator(".signal-in").evaluate((signal) => getComputedStyle(signal).animationName), "signal-in");
-    await launchPage.getByRole("button", { name: "Pause motion" }).click();
-    assert.equal(await launchPage.locator(".signal-in").evaluate((signal) => getComputedStyle(signal).animationName), "none");
-    await launchPage.getByRole("button", { name: "Elliptic curve", exact: true }).click();
-    assert.equal(await launchPage.locator("#field-equation").innerText(), "y² = x³ − x + 1");
+    await launchPage.locator(".screens").scrollIntoViewIfNeeded();
+    await launchPage.locator("main img:visible").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     await launchPage.screenshot({ path: path.join(previews, "midnight-prover-launch-desktop.png"), fullPage: true });
     await verifyDonationCopy(launchPage, "copy-status");
     await launchPage.close();
@@ -284,11 +273,16 @@ async function verify() {
       await night.getByRole("button", { name: "Show as a list" }).click();
       assert.equal(await night.locator(".walk").count(), 0);
       assert.equal(await night.getByRole("button", { name: "Play motion" }).isVisible(), true);
+      await night.goto(origin + "android-prover/?world=on");
+      await night.locator("#hero.ready").waitFor();
+      await night.evaluate(() => scrollTo({ top: document.querySelector("#hero").offsetHeight - innerHeight, behavior: "instant" }));
+      await night.locator('#hero[data-part="proof"]').waitFor();
+      await night.screenshot({ path: path.join(previews, "android-prover-3d.png") });
       assert.deepEqual(errors, []);
     } finally {
       await drawn.close();
     }
-    console.log("3D scene: one stop for each app, no errors, and the list view swaps in.");
+    console.log("3D: one stop for each app, the list view swaps in, the prover's phone ends on its proof, and no errors.");
 
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -318,7 +312,7 @@ async function verify() {
     await phoneAndroid.locator("img").evaluate((image) => image.decode());
     await phoneAndroid.screenshot({ path: path.join(previews, "android-prover-mobile.png") });
     await phoneAndroid.getByRole("link", { name: "Explore Midnight Prover" }).tap();
-    await phone.getByRole("link", { name: "View setup" }).tap();
+    await phone.getByRole("link", { name: "Set it up" }).tap();
     assert.equal(new URL(phone.url()).hash, "#setup");
     assert.equal(await phone.locator("#endpoint").innerText(), "http://127.0.0.1:6300");
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -470,8 +464,8 @@ async function verify() {
     assert.equal(await staticPage.locator("#viewer-tabs").isVisible(), false);
     assert.equal(await staticPage.getByRole("link", { name: "Download for Windows" }).isVisible(), true);
     await staticPage.getByRole("link", { name: "Explore Midnight Prover" }).click();
-    assert.equal(await staticPage.getByRole("link", { name: "Mainnet live on Android" }).isVisible(), true);
-    await staticPage.locator(".chip img").evaluate((image) => image.decode());
+    assert.equal(await staticPage.getByRole("heading", { name: "Mainnet live on Android" }).isVisible(), true);
+    await staticPage.locator(".still").evaluate((image) => image.decode());
     assert.equal(await staticPage.locator(".address code:visible").count(), 4);
     console.log("Fallbacks: blocked clipboard selects the complete address. The catalogue and addresses render without JavaScript.");
   } finally {
