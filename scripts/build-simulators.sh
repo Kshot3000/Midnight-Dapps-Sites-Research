@@ -21,17 +21,16 @@ npm ci --prefix apps/keyholders
 npm run build --prefix apps/keyholders
 
 # These need the newer compiler that Midnight.js 6 works with.
-for app in same-price veil-vote-cardano signed-nobody; do
+for app in same-price veil-vote-cardano signed-nobody underpaid; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
-  # VeilVote and SamePrice make their small circuits' files this way, so their pages can send real answers.
+  # VeilVote, SamePrice and Underpaid make their small circuits' files this way, so their pages can send real answers.
   npm run keys --if-present --prefix "apps/$app"
   npm run build --prefix "apps/$app"
 done
 
-# These pages also prove for real, through the visitor's wallet, so they ship the
-# circuits' proving files and need the full compile.
-for app in underpaid renters-pass; do
+# This page needs the full compile, because it ships all of its circuits' proving files.
+for app in renters-pass; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
   npm run keys --if-present --prefix "apps/$app"

@@ -1,39 +1,59 @@
-// What went wrong, in words.
+// What went wrong, in words for the person at the page.
 import { CopyError } from "./keep.mjs";
-import { WalletFailure, isStillBusy } from "./patience.mjs";
 
 /** An error whose message is written for the person reading the page. */
 export class Expected extends Error {}
 
+// 1AM refuses a new transaction while its last one is settling.
+const STILL_BUSY = /already pending|isn['’]t spendable yet/i;
+const NO_FUNDS = /insufficient|not enough|\bdust\b/i;
+const SAID_NO = /\b(rejected|declined|denied|cancell?ed)\b/i;
+/** The codes of Midnight's DApp Connector for a person who said no. */
+export const SAID_NO_CODES = ["Rejected", "PermissionRejected"];
+
+const answer = (error) => [error?.reason, error?.message ?? (typeof error === "string" ? error : "")].filter(Boolean).join(" ");
+export const isStillBusy = (error) => STILL_BUSY.test(answer(error));
+
+/**
+ * What a wallet answered instead of doing what it was asked.
+ * step: "connect", "fee" (nothing has been sent) or "send" (it may have been).
+ */
+export class WalletFailure extends Error {
+  constructor(step, cause) {
+    super(answer(cause) || "The wallet gave no reason.", { cause });
+    this.name = "WalletFailure";
+    this.step = step;
+    this.code = cause?.code;
+  }
+  get disconnected() { return this.code === "Disconnected"; }
+}
+
+function walletWords({ step, code, disconnected, message }) {
+  const unsent = step === "connect" ? "" : ", so nothing was sent";
+  if (SAID_NO_CODES.includes(code)) return step === "connect" ? "Your wallet did not connect. Allow this page in the wallet, then try again." : `Your wallet did not go ahead${unsent}.`;
+  if (step === "send") return `${disconnected ? "Your wallet disconnected while it was sending this." : "Your wallet could not confirm that it sent this."} If it went through, it shows here within a few minutes. If not, ${disconnected ? "connect again and retry" : "try again"}.`;
+  if (disconnected) return `Your wallet disconnected${unsent}. Connect it again.`;
+  if (step === "connect" && /pending/i.test(message)) return "Your wallet already has a request open. Unlock it, answer that request, then try again.";
+  if (step === "connect") return SAID_NO.test(message) ? "Your wallet did not connect. Allow this page in the wallet, then try again." : "Your wallet could not connect. Check that it is unlocked and set to Preview, the test network, then try again.";
+  if (STILL_BUSY.test(message)) return "Your wallet is still finishing your last transaction, so nothing was sent. Wait a minute and try again.";
+  if (NO_FUNDS.test(message)) return "Your wallet has too little test DUST for the fee, so nothing was sent. In Lace, get free test NIGHT, turn on DUST generation and give it some minutes. 1AM pays the test fees for you.";
+  if (SAID_NO.test(message)) return "Your wallet did not go ahead, so nothing was sent.";
+  return "Your wallet could not add the fee, so nothing was sent. Check that it is unlocked, set to Preview and up to date, then try again.";
+}
+
 const REASONS = [
   [/outside the range/, "That pay is outside the limits this group accepts."],
   [/closed to new people/, "The group closed before you could join."],
+  [/group is full/, "This group is full. It holds 100 people."],
   [/invite is not for this group/, "This invite doesn’t open this group. Ask for the link again."],
   [/already spoken up|already added/, "That is already done."],
   [/not the pay you sealed/, "That isn’t the pay you sealed when you joined."],
-  [/Insufficient|InsufficientFunds|dust/i, "Your wallet has too little test DUST for the fee. Hold test NIGHT from the Preview faucet and wait for it to make some."],
 ];
-const SAID_NO = ["Rejected", "PermissionRejected"];
 
 export function explain(error) {
   if (error instanceof Expected || error instanceof CopyError) return error.message;
-  const codes = [], parts = [];
-  let step;
-  for (let at = error; at && parts.length < 24; at = at.cause) {
-    if (at instanceof WalletFailure) { step = at.step; continue; }
-    // Midnight.js says "rejected" about every failure of a wallet or a proof.
-    if (at.name === "ProviderFailedError") continue;
-    codes.push(at.code);
-    parts.push(at.code ?? "", at.reason ?? "", at.message ?? String(at));
-  }
-  const all = parts.join(" ");
-  // After "send" the network may be the one that refused, unless the wallet says it was the person.
-  if (codes.some((code) => SAID_NO.includes(code)) || (step && step !== "send" && /Rejected|declined|denied/i.test(all))) return "Your wallet did not go ahead, so nothing was sent.";
   console.warn(error);
-  if (step === "fee" && isStillBusy(all)) return "Your wallet is still finishing your last transaction, so nothing was sent. Wait a minute and try again.";
-  const known = REASONS.find(([pattern]) => pattern.test(all))?.[1];
-  if (known) return known;
-  if (step === "proof") return "Your browser couldn’t make the proof, so nothing was sent. Close other tabs or use a current Chrome, Firefox or Safari, then try again.";
-  if (step === "fee") return "Your wallet couldn’t add the fee, so nothing was sent. Check that it is unlocked and up to date with Preview, then try again.";
-  return "That didn’t go through. Someone may have acted at the same moment, so try again.";
+  if (error instanceof WalletFailure) return walletWords(error);
+  const message = String(error?.message ?? error);
+  return REASONS.find(([pattern]) => pattern.test(message))?.[1] ?? message.replace(/^failed assert: /, "").replace(/([^.!?])$/, "$1.");
 }

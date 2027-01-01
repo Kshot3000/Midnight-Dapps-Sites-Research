@@ -1,21 +1,29 @@
-// Makes proofs in this browser, off the page's own thread. The secrets come in
-// from the page and go nowhere else.
+// Makes proofs in this browser, off the page's own thread. The keys are public
+// files. The secrets come in from the page and go nowhere else.
 import { check, prove } from "@midnightntwrk/zkir-v3";
 
+let base;
 const files = new Map();
-/** Midnight's public proving parameters, 2^k rows. */
-const getParams = (from) => (k) => {
-  if (!files.has(k)) files.set(k, (async () => {
-    const response = await fetch(new URL(`params-${k}`, from));
-    if (!response.ok) throw new Error("The proving parameters could not be loaded.");
-    return new Uint8Array(await response.arrayBuffer());
-  })().catch((error) => { files.delete(k); throw error; }));
-  return files.get(k);
+const file = (name) => {
+  if (!files.has(name)) files.set(name, (async () => {
+    const response = await fetch(new URL(name, base));
+    if (!response.ok) throw new Error("A key file could not be loaded.");
+    const body = name.endsWith(".packed") ? new Response(response.body.pipeThrough(new DecompressionStream("gzip"))) : response;
+    return new Uint8Array(await body.arrayBuffer());
+  })().catch((error) => { files.delete(name); throw error; }));
+  return files.get(name);
 };
-const jobs = { check, prove: (input, keys, binding) => prove(input, keys, binding) };
+const keys = {
+  async lookupKey(circuit) {
+    const [proverKey, verifierKey, ir] = await Promise.all([file(`${circuit}.prover.packed`), file(`${circuit}.verifier`), file(`${circuit}.bzkir`)]);
+    return { proverKey, verifierKey, ir };
+  },
+  getParams: (k) => file(`params-${k}`),
+};
+const jobs = { lookupKey: keys.lookupKey, check: (input) => check(input, keys), prove: (input, _circuit, binding) => prove(input, keys, binding) };
 
-addEventListener("message", async ({ data: { id, job, input, material, binding, from } }) => {
-  const keys = { lookupKey: async () => material, getParams: getParams(from) };
-  try { postMessage({ id, value: await jobs[job](input, keys, binding) }); } catch (error) { postMessage({ id, error: String(error?.message ?? error) }); }
+addEventListener("message", async ({ data: { id, job, input, from } }) => {
+  base = from;
+  try { postMessage({ id, value: await jobs[job](...input) }); } catch (error) { postMessage({ id, error: String(error?.message ?? error) }); }
 });
 postMessage({ ready: true });

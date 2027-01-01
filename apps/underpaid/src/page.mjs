@@ -1,8 +1,9 @@
 import run from "../live/last-run-preview.json";
-import { INDEXER, INDEXER_WS, readContract } from "./chain.mjs";
+import { readContract } from "./chain.mjs";
 import { CLAIMS, readGroup, readGroups, seatNumber } from "./contract.mjs";
 import { fromHex, toHex } from "./hex.mjs";
 import { keepGroup, lockCopy, mergeGroups, openCopy, savedGroups, unpack } from "./keep.mjs";
+import { NETWORK, connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { seatName, sharedNames } from "./names.mjs";
 import { canClaim, CURRENCIES, money, MOST_PAY, standing, yearly } from "./pay.mjs";
 import { openPractice } from "./practice.mjs";
@@ -38,35 +39,35 @@ if (document.documentElement.classList.contains("has-3d")) {
 
 // ---- The wallet, for real groups ------------------------------------------------------
 
-let connected;
+let connected, prover;
 // Where to write while the wallet works: the line under the button that was pressed.
 let reply = "outcome";
-const stillBusy = () => say(reply, "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks.");
-const PROVING = "Making the proof on this device. It can take half a minute, and then your wallet will ask you.";
-const askWallet = () => say(reply, "Approve it in your wallet. Sending it takes about a minute.");
+const PROVING = "Making the proof on this device. It takes a few seconds, and then your wallet will ask you.";
+const PROGRESS = {
+  proving: PROVING,
+  sending: "Approve it in your wallet.",
+  waiting: "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks.",
+  submitting: "Sent. Waiting for the network to confirm it.",
+  again: "Someone else in the group got in first. Making your proof again. If you’ve already approved one, your wallet will ask once more.",
+};
 const backend = {
   ledger: () => readContract(run.address),
-  async call(...args) { return (await connected).call(...args); },
+  async call(circuit, privateState, args, landed) {
+    const api = await connected, { call } = await import("./send.mjs");
+    prover ??= (await import("./prover.mjs")).openProver();
+    await call({ api, network: NETWORK, address: run.address, circuit, privateState, args, landed, prover, onStep: (step) => say(reply, PROGRESS[step]) });
+  },
 };
-const wallets = () => Object.values(globalThis.midnight ?? {}).filter((wallet) => typeof wallet?.connect === "function");
-
 /** Connects a wallet once. Asks which when there are several, with buttons in `place`. */
 async function connect(place) {
   if (connected) return connected;
-  const found = wallets();
+  const found = findWallets();
   if (!found.length) throw new Expected("No Midnight wallet found in this browser. Add 1AM or Lace, set it to the Preview testnet and reload this page.");
   const wallet = found.length === 1 ? found[0] : await new Promise((resolve) => {
-    $(place).replaceChildren(...found.map((item) => el("button", { type: "button", className: "button", text: `Use ${String(item.name || "this wallet").slice(0, 40)}`, on: () => { $(place).replaceChildren(); resolve(item); } })));
+    $(place).replaceChildren(...found.map((item) => el("button", { type: "button", className: "button", text: `Use ${item.name}`, on: () => { $(place).replaceChildren(); resolve(item); } })));
     $(place).firstChild.focus();
   });
-  const attempt = (async () => {
-    let api;
-    try { api = await wallet.connect("preview"); } catch (cause) { throw new Expected("Your wallet did not connect. Set it to the Preview testnet and try again.", { cause }); }
-    const { networkId } = await api.getConfiguration();
-    if (networkId !== "preview") throw new Expected(`Your wallet is on ${networkId}. Switch it to the Preview testnet first.`);
-    const { openWithWallet } = await import("./wallet.mjs");
-    return openWithWallet(api, { address: run.address, indexer: INDEXER, indexerWS: INDEXER_WS, proofs: new URL("./zk", location.href.split("#")[0]).href, onAsk: askWallet, onWait: stillBusy });
-  })();
+  const attempt = connectWallet(wallet);
   connected = attempt;
   attempt.catch(() => { connected = undefined; });
   return attempt;

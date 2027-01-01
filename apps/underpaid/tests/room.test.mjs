@@ -40,7 +40,7 @@ test("practice: five coworkers, and you complete the average", async () => {
 
 test("a real group: the invite link and what the browser keeps are enough to go on", async () => {
   const contract = await openSimulator();
-  const backend = { call: contract.call, ledger: async () => contract.ledger() };
+  const backend = { call: (circuit, secrets, args) => contract.call(circuit, secrets, ...args), ledger: async () => contract.ledger() };
   const shelves = [shelf(), shelf(), shelf()];
   const opened = await Room.open(backend, { lowest: 20_000, highest: 200_000, currency: "EUR" }, shelves[0]);
   const hash = inviteHash(opened.mine);

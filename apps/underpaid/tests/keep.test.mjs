@@ -45,7 +45,7 @@ test("opening a copy never replaces a seat that is in the group", () => {
 
 test("a group whose start seemed to fail can still be found and closed", async () => {
   const contract = await openSimulator(), store = shelf();
-  const backend = { ledger: async () => contract.ledger(), call: async (...args) => { await contract.call(...args); throw new Error("connection lost"); } };
+  const backend = { ledger: async () => contract.ledger(), call: async (circuit, secrets, args) => { await contract.call(circuit, secrets, ...args); throw new Error("connection lost"); } };
   await assert.rejects(Room.open(backend, { lowest: 20_000, highest: 200_000, currency: "EUR" }, store), /connection lost/);
   const [[key, kept]] = Object.entries(savedGroups(store));
   const room = new Room(backend, recall(readInvite(inviteHash(unpack(key, kept))), store), store);
@@ -55,7 +55,7 @@ test("a group whose start seemed to fail can still be found and closed", async (
 
 test("a seat moved to another device can still add its pay", async () => {
   const contract = await openSimulator(), shelves = [shelf(), shelf(), shelf(), shelf()];
-  const backend = { call: contract.call, ledger: async () => contract.ledger() };
+  const backend = { call: (circuit, secrets, args) => contract.call(circuit, secrets, ...args), ledger: async () => contract.ledger() };
   const { mine } = await Room.open(backend, { lowest: 20_000, highest: 200_000, currency: "USD" }, shelves[0]);
   const at = async (i) => { const room = new Room(backend, recall(readInvite(inviteHash(mine)), shelves[i]), shelves[i]); await room.refresh(); return room; };
   for (const i of [0, 1, 2]) await (await at(i)).join(40_000 + i);

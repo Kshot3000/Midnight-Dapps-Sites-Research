@@ -1,6 +1,6 @@
 // One group, as one person sees it. A backend runs the contract: in memory for
 // practice, or through a wallet on the test network.
-import { inviteKey, newSeat, randomBytes, readGroup, seatNumber } from "./contract.mjs";
+import { inviteKey, newSeat, randomBytes, readGroup, seatNumber, speakingMark } from "./contract.mjs";
 import { cleanGroups, keepGroup, keptGroup, pack, unpack } from "./keep.mjs";
 import { CURRENCIES } from "./pay.mjs";
 import { fromHex, toHex } from "./hex.mjs";
@@ -17,13 +17,19 @@ export class Room {
     const room = new Room(backend, mine, store);
     room.save(); // Before sending, so a closed tab does not lose the opener's secret.
     // Kept even if this fails: the group may reach the network after all.
-    await backend.call("openGroup", { opener: mine.opener }, mine.id, inviteKey(mine.invite), BigInt(lowest), BigInt(highest));
+    await room.#send("openGroup", { opener: mine.opener }, [inviteKey(mine.invite), BigInt(lowest), BigInt(highest)], Boolean);
     return room;
   }
 
   get number() { return this.group && this.mine.seat ? seatNumber(this.group, this.mine.seat) : -1; }
   get isOpener() { return Boolean(this.mine.opener); }
   get full() { return this.group.stage !== "seating" && this.group.added === this.group.seats.length; }
+
+  /** done(group, state): whether the group, as anyone can read it, shows that this step happened. */
+  #send(circuit, secrets, args, done) {
+    const landed = (state) => { const group = readGroup(state, this.mine.id); return Boolean(group) && done(group, state); };
+    return this.backend.call(circuit, secrets, [this.mine.id, ...args], landed);
+  }
 
   async refresh() {
     const group = readGroup(await this.backend.ledger(), this.mine.id);
@@ -39,14 +45,18 @@ export class Room {
     if (this.number >= 0) return;
     if (this.mine.seat?.pay !== BigInt(pay)) this.mine.seat = newSeat(pay);
     this.save();
-    await this.backend.call("join", { invite: this.mine.invite, seat: this.mine.seat }, this.mine.id);
+    await this.#send("join", { invite: this.mine.invite, seat: this.mine.seat }, [], (group) => seatNumber(group, this.mine.seat) >= 0);
   }
-  close() { return this.backend.call("closeSeats", { opener: this.mine.opener }, this.mine.id); }
-  add() { return this.backend.call("addPay", { seat: this.mine.seat }, this.mine.id, BigInt(this.number)); }
+  close() { return this.#send("closeSeats", { opener: this.mine.opener }, [], ({ stage }) => stage !== "seating"); }
+  add() {
+    const { number } = this;
+    return this.#send("addPay", { seat: this.mine.seat }, [BigInt(number)], ({ seats }) => seats[number].added);
+  }
   async speakUp(percent) {
     await this.refresh();
-    if (this.group.stage === "adding") await this.backend.call("openTotal", {}, this.mine.id, BigInt(this.total));
-    await this.backend.call("speakUp", { seat: this.mine.seat }, this.mine.id, BigInt(percent));
+    if (this.group.stage === "adding") await this.#send("openTotal", {}, [BigInt(this.total)], ({ stage }) => stage === "done");
+    const mark = speakingMark(this.mine.seat.secret, this.mine.id, BigInt(percent));
+    await this.#send("speakUp", { seat: this.mine.seat }, [BigInt(percent)], (_, { usedMarks }) => usedMarks.member(mark));
     (this.mine.spoke ??= []).push(percent);
     this.save();
   }
