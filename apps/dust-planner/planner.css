@@ -54,7 +54,7 @@ h1 { font-size: clamp(2.2rem, 5.3vw, 4.5rem); line-height: 1.02; }
 .motion::before { content: ""; width: .75rem; height: .85rem; background: linear-gradient(90deg, currentColor 33%, transparent 33% 67%, currentColor 67%); }
 .motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
 
-.honest { padding-top: clamp(2.5rem, 6vw, 4.5rem); } .honest p { max-width: 52rem; color: var(--muted); text-wrap: pretty; } .honest strong { color: var(--pale); }
+.honest { padding-bottom: 1.5rem; } .honest p { max-width: 52rem; color: var(--muted); text-wrap: pretty; } .honest strong { color: var(--pale); }
 .section { padding-block: clamp(3rem, 6vw, 5rem) 0; }
 .section-intro { margin-bottom: 1.6rem; }
 h2 { font-size: clamp(1.6rem, 3.1vw, 2.5rem); line-height: 1.08; }
@@ -104,6 +104,18 @@ h2 { font-size: clamp(1.6rem, 3.1vw, 2.5rem); line-height: 1.08; }
 .source-card p, .source-card li { color: var(--muted); } .source-card p { margin-top: .7rem; } .source-card ul { margin-top: .7rem; padding-left: 1.2rem; } .source-card li + li { margin-top: .6rem; }
 .param-grid { margin-top: 1.75rem; gap: 0 2rem; } .param { padding-block: 1rem; border-top: 1px solid var(--line); }
 .param dt { color: var(--gold); font-weight: 650; overflow-wrap: anywhere; } .param dd { margin-top: .25rem; overflow-wrap: anywhere; } .param .cite { display: block; margin-top: .35rem; color: var(--muted); font-size: .93rem; }
+
+/* The jar you can play with. */
+.jar { padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(1rem, 3vw, 2rem); background: linear-gradient(#0d0906, var(--background)); } .jar h2 { font-size: clamp(2rem, 4.9vw, 4rem); line-height: 1.02; }
+.jar-play { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.25rem clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+.jar-stage { position: relative; } #jar-canvas { display: block; width: 100%; height: min(70svh, 36rem); }
+.jar-read { position: absolute; left: 0; bottom: 1.5rem; max-width: 52%; } .jar-read p { color: var(--muted); line-height: 1.35; } .jar-read #jar-day { display: inline-block; padding: .25rem .8rem; border-radius: 99px; background: var(--raised); color: var(--pale); font-weight: 650; }
+.jar-read .jar-big { margin-top: .4rem; color: var(--gold); font: 700 clamp(1.9rem, 5vw, 4.4rem)/1 var(--head); letter-spacing: -.07em; } .jar-read #jar-cap { margin-top: .25rem; color: var(--text); font-size: 1.2rem; font-weight: 650; }
+.jar fieldset { display: grid; gap: 1.2rem; min-width: 0; margin: 0; padding: 0; border: 0; } .jar-amount label { font-size: 1.15rem; } .jar-amount strong { color: var(--gold); font: 700 1.3rem/1 var(--head); letter-spacing: -.05em; }
+.jar-amount input { display: block; width: 100%; height: 2.75rem; margin: 0; accent-color: var(--gold); } .jar-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .jar-buttons button { padding-inline: .8rem; } .jar-buttons #jar-hold { grid-column: 1 / -1; }
+#jar-note { min-height: 6.2em; margin-top: 1.2rem; font-size: 1.15rem; text-wrap: pretty; }
+@media (max-width: 50rem) { .jar-play { grid-template-columns: minmax(0, 1fr); } #jar-canvas { height: min(44svh, 24rem); } .jar-read { bottom: .5rem; max-width: 50%; } .jar-read #jar-fees { font-size: .95rem; } #jar-note { min-height: 4.7em; margin-top: 1rem; } }
+.fine { border-top: 1px solid var(--line); } .fine summary { padding-block: 1.1rem; color: var(--gold); font-weight: 650; cursor: pointer; } .fine .section-intro { margin-top: 1rem; }
 
 #support { margin-top: clamp(4rem, 9vw, 7rem); padding-bottom: 3rem; background: #0d0906; }
 .wallet-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .9rem; } .wallet h3 span { color: var(--muted); font: 500 1rem/1 var(--sans); letter-spacing: 0; }

@@ -1,6 +1,6 @@
 // Looks up whether the NIGHT at a public address is set up to make DUST, using
 // a Midnight indexer. Reads public data only: no wallet, no keys, no transactions.
-import { capSpecks, formatDust, formatNight, formatWait, generatedSpecks, generationPerSecond, SECONDS_PER_DAY, TIME_TO_CAP_SECONDS } from "./dust-model.js?v=5";
+import { capSpecks, formatDust, formatNight, formatWait, generatedSpecks, generationPerSecond, SECONDS_PER_DAY, TIME_TO_CAP_SECONDS } from "./dust-model.js?v=6";
 
 export class CheckError extends Error {}
 
