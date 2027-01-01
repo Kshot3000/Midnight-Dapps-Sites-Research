@@ -35,7 +35,7 @@
       <div class="words">
         <h1 id="title">Are you underpaid?</h1>
         <p class="lead">Ask your coworkers, without telling them your salary. Everyone adds their pay in a sealed envelope, and only the average ever comes out.</p>
-        <p class="buttons"><a class="button primary" href="#room">Try it with made-up coworkers</a><a class="button" href="#real">Start a real group</a></p>
+        <p class="buttons"><a class="button primary" href="#room">Try it with made-up coworkers</a><a class="button" href="#real">Start a real group</a><a class="button" href="#mine" id="to-mine" hidden>Your groups</a></p>
       </div>
       <div class="pile" aria-hidden="true"><i class="envelope"></i><i class="envelope"></i><i class="envelope"></i><i class="envelope"></i><i class="envelope"></i><i class="envelope you"><b>You</b></i></div>
     </section>
@@ -83,6 +83,28 @@
       <p class="note">The limits are public. They stop a typing mistake or a joke from spoiling the average, so keep them wide.</p>
       <p class="outcome" id="open-outcome" role="status"></p>
       <div class="buttons" id="open-wallets"></div>
+    </section>
+
+    <section class="wrap mine" id="mine" aria-labelledby="mine-title" tabindex="-1">
+      <h2 id="mine-title">Your groups</h2>
+      <p class="lead" id="mine-note" role="status"></p>
+      <ul class="claims" id="mine-list"></ul>
+      <div class="copies">
+        <form id="save-copy" hidden>
+          <h3>Save a locked copy</h3>
+          <p class="note">If this browser loses your envelope before you add your pay, nobody in the group gets an average. The copy holds your groups as they are now, so save a new one after you join another.</p>
+          <div class="field"><label for="save-password">Choose a password of 12 or more characters</label><input id="save-password" type="password" autocomplete="new-password" minlength="12" required></div>
+          <button class="button">Save a copy</button>
+        </form>
+        <form id="open-copy">
+          <h3>Open a copy on this device</h3>
+          <p class="note">Carry on here with groups you joined somewhere else.</p>
+          <div class="field"><label for="copy-file">The file you saved</label><input id="copy-file" type="file" accept=".json,application/json" required></div>
+          <div class="field"><label for="open-password">Its password</label><input id="open-password" type="password" autocomplete="off" required></div>
+          <button class="button">Open the copy</button>
+        </form>
+      </div>
+      <p class="outcome" id="copy-outcome" role="status"></p>
     </section>
 
     <section class="wrap" aria-labelledby="see-title">

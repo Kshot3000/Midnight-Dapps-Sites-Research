@@ -1,11 +1,10 @@
 // One group, as one person sees it. A backend runs the contract: in memory for
 // practice, or through a wallet on the test network.
 import { inviteKey, newSeat, randomBytes, readGroup, seatNumber } from "./contract.mjs";
+import { cleanGroups, keepGroup, keptGroup, pack, unpack } from "./keep.mjs";
 import { CURRENCIES } from "./pay.mjs";
 import { fromHex, toHex } from "./hex.mjs";
 import { readTotal } from "./total.mjs";
-
-const KEY = (id) => `underpaid:${id}`;
 
 export class Room {
   /** mine: { id, invite, currency, opener?, seat? } with bytes as Uint8Array. */
@@ -17,10 +16,8 @@ export class Room {
     const mine = { id: randomBytes(), invite: randomBytes(), opener: randomBytes(), currency };
     const room = new Room(backend, mine, store);
     room.save(); // Before sending, so a closed tab does not lose the opener's secret.
-    try { await backend.call("openGroup", { opener: mine.opener }, mine.id, inviteKey(mine.invite), BigInt(lowest), BigInt(highest)); } catch (error) {
-      store?.removeItem(KEY(toHex(mine.id)));
-      throw error;
-    }
+    // Kept even if this fails: the group may reach the network after all.
+    await backend.call("openGroup", { opener: mine.opener }, mine.id, inviteKey(mine.invite), BigInt(lowest), BigInt(highest));
     return room;
   }
 
@@ -55,11 +52,7 @@ export class Room {
   }
 
   save() {
-    const { id, invite, opener, seat, currency, spoke } = this.mine;
-    this.store?.setItem(KEY(toHex(id)), JSON.stringify({
-      invite: toHex(invite), currency, spoke, ...(opener && { opener: toHex(opener) }),
-      ...(seat && { seat: { secret: toHex(seat.secret), scalar: String(seat.scalar), pay: String(seat.pay) } }),
-    }));
+    if (this.store) keepGroup(this.store, toHex(this.mine.id), pack({ ...this.mine, at: this.mine.at ??= Date.now() }));
   }
 }
 
@@ -75,9 +68,8 @@ export function readInvite(hash) {
 
 /** What this browser kept about a group: your seat, your pay and the opener's secret. */
 export function recall(invited, store) {
+  const id = toHex(invited.id);
   let kept;
-  try { kept = JSON.parse(store.getItem(KEY(toHex(invited.id)))); } catch { /* damaged, so start fresh */ }
-  if (!kept) return { ...invited };
-  const seat = kept.seat && { secret: fromHex(kept.seat.secret), scalar: BigInt(kept.seat.scalar), pay: BigInt(kept.seat.pay) };
-  return { ...invited, spoke: kept.spoke, ...(kept.opener && { opener: fromHex(kept.opener) }), ...(seat && { seat }) };
+  try { kept = cleanGroups({ [id]: JSON.parse(keptGroup(store, id)) })[id]; } catch { /* damaged, so start fresh */ }
+  return { ...(kept && unpack(id, kept)), ...invited };
 }

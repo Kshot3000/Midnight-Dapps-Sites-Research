@@ -1,6 +1,8 @@
 import run from "../live/last-run-preview.json";
 import { INDEXER, INDEXER_WS, readContract } from "./chain.mjs";
-import { CLAIMS, readGroups } from "./contract.mjs";
+import { CLAIMS, readGroup, readGroups, seatNumber } from "./contract.mjs";
+import { fromHex, toHex } from "./hex.mjs";
+import { CopyError, keepGroup, lockCopy, mergeGroups, openCopy, savedGroups, unpack } from "./keep.mjs";
 import { seatName, sharedNames } from "./names.mjs";
 import { canClaim, CURRENCIES, money, MOST_PAY, standing, yearly } from "./pay.mjs";
 import { openPractice } from "./practice.mjs";
@@ -40,7 +42,7 @@ function explain(error) {
   const parts = [];
   for (let at = error; at && parts.length < 8; at = at.cause) parts.push(at.code ?? "", at.reason ?? "", at.message ?? String(at));
   const all = parts.join(" ");
-  if (error instanceof Expected) return error.message;
+  if (error instanceof Expected || error instanceof CopyError) return error.message;
   if (/Rejected|declined|denied/i.test(all)) return "Your wallet did not go ahead, so nothing was sent.";
   console.warn(error);
   return REASONS.find(([pattern]) => pattern.test(all))?.[1] ?? "That didn’t go through. Someone may have acted at the same moment, so try again.";
@@ -140,7 +142,8 @@ const STEPS = {
     const missing = 3 - room.group.seats.length;
     const parts = [
       el("h3", { text: "Invite the others" }),
-      el("p", { className: "note", text: "Send this link only to people who do the same job as you. Keep using this browser, because your sealed pay is stored in it." }),
+      el("p", { className: "note", text: "Send this link only to people who do the same job as you. Your sealed pay is stored only in this browser, and the group can’t finish without it." }),
+      el("p", { className: "note" }, el("a", { href: "#mine", text: "Save a copy" }), " in case you clear it or switch devices."),
       el("div", { className: "share" }, link, copy),
     ];
     if (room.isOpener) parts.push(missing > 0 ? el("p", { className: "outcome", text: `You need at least ${plural(missing, "more person", "more people")}.` }) : action("Close the list", async () => { await room.close(); return "Closed. Nobody else can join now."; }));
@@ -173,7 +176,7 @@ const STEPS = {
   },
   outside: () => [
     el("h3", { text: "This group is closed" }),
-    el("p", { className: "note", text: "Everyone who joined is on the list, and your envelope isn’t one of them. If you joined, open the link in the browser you used then." }),
+    el("p", { className: "note", text: "Everyone who joined is on the list, and your envelope isn’t one of them. If you joined, open the link in the browser you used then, or open the copy you saved." }),
   ],
   answer: () => [
     el("h3", { text: "The average is open" }),
@@ -255,6 +258,7 @@ async function act(label, work) {
   busy = false;
   if (mine !== room) return;
   say("outcome", result, bad);
+  if (!mine.practice) showMine();
   const now = render();
   if (now === "answer" && before !== "answer") show("answer");
 }
@@ -311,13 +315,96 @@ async function visit(invited) {
     if (!await next.refresh()) throw new Error("no such group");
   } catch {
     $("room-note").textContent = "This group can’t be read right now. Check the link, or try again in a minute.";
+    showMine();
     return;
   }
   $("desk").hidden = false;
   await enter(next);
+  showMine();
   if (phase(next) === "answer") show("answer");
 }
 setInterval(() => { if (room && !room.practice && !busy && !document.hidden) update().catch(() => {}); }, 10_000);
+
+// ---- Your groups, and a locked copy of them -------------------------------------------------
+
+/** Where a kept group stands, for the person who kept it. */
+function news(group, seat) {
+  const number = seat ? seatNumber(group, seat) : -1;
+  const sealed = group.seats.length, left = sealed - group.added;
+  if (group.stage === "seating") return number < 0 ? "You haven’t sealed your pay yet" : `${plural(sealed, "envelope")} sealed so far`;
+  if (number < 0) return "Closed without your envelope";
+  if (!group.seats[number].added) return "Waiting for you to add your pay";
+  return left ? `Waiting for ${plural(left, "person", "people")} to add their pay` : "The average is open";
+}
+
+async function showMine() {
+  let all = {};
+  try { all = savedGroups(localStorage); } catch { /* this browser keeps nothing */ }
+  const ids = Object.keys(all).sort((a, b) => (all[b].at ?? 0) - (all[a].at ?? 0));
+  $("save-copy").hidden = $("to-mine").hidden = !ids.length;
+  const note = (text) => { $("mine-note").textContent = text; };
+  if (!ids.length) { $("mine-list").replaceChildren(); return note("Groups you start or join are listed here, so you can come back to them."); }
+  let state;
+  try { state = await readContract(run.address); } catch { return note("Your groups are still saved, but the test network can’t be reached right now."); }
+  const rows = ids.flatMap((id) => {
+    const group = readGroup(state, fromHex(id));
+    if (!group) return []; // Started, but never reached the network.
+    const mine = unpack(id, all[id]);
+    const number = mine.seat ? seatNumber(group, mine.seat) : -1;
+    const name = number >= 0 ? `You’re ${seatName(group.seats[number].sealedPay)}` : mine.opener ? "You started it" : "Not joined";
+    const limits = `${money(group.lowest, mine.currency)} to ${money(group.highest, mine.currency)}`;
+    const here = room && !room.practice && toHex(room.mine.id) === id;
+    return [el("li", {},
+      el("span", {}, el("b", { text: name }), el("small", { text: `${mine.at ? `${new Date(mine.at).toLocaleDateString("en-US", { dateStyle: "medium" })}, ` : ""}${limits}` })),
+      el("span", { text: news(group, mine.seat) }),
+      here ? el("span", { className: "done", text: "Open above" }) : el("a", { className: "button", href: `${location.pathname}${inviteHash(mine)}`, "aria-label": `Open the group: ${name}, ${limits}`, text: "Open" }))];
+  });
+  $("mine-list").replaceChildren(...rows);
+  note(rows.length ? "Kept in this browser only." : "None of the groups saved in this browser are on the test network.");
+}
+
+async function copying(form, working, work) {
+  if (busy) return;
+  const button = form.querySelector("button");
+  busy = button.disabled = true;
+  say("copy-outcome", working);
+  let result, bad = false;
+  try { result = await work(); } catch (error) { bad = true; result = explain(error); }
+  busy = button.disabled = false;
+  say("copy-outcome", result, bad);
+}
+
+$("save-copy").addEventListener("submit", (event) => {
+  event.preventDefault();
+  copying(event.target, "Locking your copy…", async () => {
+    const file = await lockCopy(savedGroups(localStorage), $("save-password").value);
+    const href = URL.createObjectURL(new Blob([file], { type: "application/json" }));
+    el("a", { href, download: `underpaid-${new Date().toISOString().slice(0, 10)}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    event.target.reset();
+    return "Saved to your downloads. Nobody can reset the password, so keep it somewhere safe.";
+  });
+});
+$("open-copy").addEventListener("submit", (event) => {
+  event.preventDefault();
+  copying(event.target, "Opening your copy…", async () => {
+    const [file] = $("copy-file").files;
+    if (!file) throw new Expected("Pick the file you saved.");
+    const copy = await openCopy(await file.text(), $("open-password").value);
+    let state;
+    try { state = await readContract(run.address); } catch { throw new Expected("The test network can’t be reached right now. Try again in a minute."); }
+    const joined = (id, seat) => {
+      const group = readGroup(state, fromHex(id));
+      return Boolean(group) && seatNumber(group, { secret: fromHex(seat.secret), pay: BigInt(seat.pay) }) >= 0;
+    };
+    const all = mergeGroups(savedGroups(localStorage), copy, joined);
+    for (const id of Object.keys(copy)) keepGroup(localStorage, id, all[id]);
+    event.target.reset();
+    if (room && !room.practice) await visit(readInvite(location.hash) ?? room.mine);
+    else await showMine();
+    return "Your groups are back.";
+  });
+});
 
 // ---- Starting a real group ------------------------------------------------------------------
 
@@ -342,7 +429,7 @@ $("open-form").addEventListener("submit", async (event) => {
     busy = false;
     await visit(next.mine);
     show("room");
-  } catch (error) { say("open-outcome", explain(error), true); }
+  } catch (error) { say("open-outcome", explain(error), true); showMine(); }
   busy = false;
   $("open-button").disabled = false;
 });
@@ -372,8 +459,9 @@ async function route() {
   const invited = readInvite(location.hash);
   if (invited) return visit(invited);
   if (!room || !room.practice) await practice();
+  showMine();
 }
-globalThis.addEventListener("hashchange", route);
+globalThis.addEventListener("hashchange", async () => { await route(); if (readInvite(location.hash)) show("room"); });
 globalThis.addEventListener("popstate", route);
 await route();
 $("open-button").disabled = false;
