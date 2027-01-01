@@ -97,10 +97,14 @@ cannot tell that a `Bytes<32>` holds a name or a short password, and it
 does not notice a salt that is used twice, that your app hands out, that
 another contract publishes, or that a circuit takes as an input and a
 different circuit publishes. The "same code" check covers a hash
-of one random witness, called with no arguments, mixed only with fixed values
-and the contract's own address. It does not notice a code that mixes in a
-ledger value that never changes, an input that callers always repeat, or calls
-connected by amounts, timing or a wallet. It cannot tell a person's secret key
+of one random witness, called with no arguments, mixed only with fixed values,
+the contract's own address and ledger fields that no call can change: `sealed`
+ones, and ones that only the constructor sets. Fields that are not sealed do
+not count when part of the source could not be read, or in a library file,
+because other code may change them. Calling anything but `read()` on a field
+counts as a change. The check does not notice a field that could change but in
+practice never does, an input that callers always repeat, or calls connected
+by amounts, timing or a wallet. It cannot tell a person's secret key
 from a one-time key that your app makes fresh for each call, so it says "if".
 The caller check sees only `ownPublicKey()` in
 an `assert`, an `if` or a `? :`. It does not see a subtraction that fails
@@ -122,7 +126,8 @@ follows each witness value (AUDIT-FLOW-1) and circuit input
 (AUDIT-GUESS-1), and which salts are published (AUDIT-SALT-1). It also
 finds checks on `ownPublicKey()` (AUDIT-CALLER-1), and reads library files
 on their own (AUDIT-LIBRARY-1), and codes that connect one person's calls
-(AUDIT-TRAIL-1).
+(AUDIT-TRAIL-1), including codes mixed with a ledger value that never changes
+(AUDIT-TRAIL-2).
 `tests/auditor.test.mjs` covers the classification rules on synthetic
 fixtures and runs the auditor against twelve of this repo's own contracts,
 with the exact warnings expected for each.

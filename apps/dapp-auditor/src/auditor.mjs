@@ -202,7 +202,7 @@ export function auditContract(source, name = "contract", { files = [], path = ""
       .map((c) => ({ circuit: c.name, privateInputs: c.checkedInputs })),
     keepPrivate: witnesses.filter((w) => !flagged.has(w)),
     inputs,
-    trails: trails.map(({ witness, circuits: by }) => ({ witness, circuits: [...by].map((c) => c.name) })),
+    trails: trails.map(({ witness, circuits: by, fixed }) => ({ witness, circuits: [...by].map((c) => c.name), ...(fixed.length > 0 && { fixed }) })),
     unreadCircuits: unread.map((c) => c.name),
     unseenImports,
     filesRead,
@@ -240,11 +240,19 @@ function verdict({ warnings, inputs, unreadCircuits, unseenImports }) {
 
 const inputLabel = ({ circuit, name }) => (circuit === "constructor" ? `Input ${name}, set when the contract is deployed` : `Input ${name} of circuit ${circuit}`);
 
-function describeTrail({ witness, circuits }) {
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+function describeTrail({ witness, circuits, fixed = [] }) {
   const many = circuits.length > 1;
-  const names = many ? `${circuits.slice(0, -1).join(", ")} and ${circuits.at(-1)}` : circuits[0];
-  return `Same code every time: ${many ? `circuits ${names} make` : `circuit ${names} makes`} public a hash of witness ${witness}() and nothing that changes. If ${witness}() gives a person the same secret on every call, anyone can see which calls are theirs, though the code does not say who they are. That can be on purpose, for example to stop a second vote. If not, mix in something that changes, such as a round number.`;
+  const names = listed(circuits);
+  const mixed = fixed.length > 0 ? ` It is mixed with ${listed(fixed)} from the ledger, but no call can change ${fixed.length > 1 ? "those" : "that"}.` : "";
+  return `Same code every time: ${many ? `circuits ${names} make` : `circuit ${names} makes`} public a hash of witness ${witness}() and nothing that changes.${mixed} If ${witness}() gives a person the same secret on every call, anyone can see which calls are theirs, though the code does not say who they are. That can be on purpose, for example to stop a second vote. If not, mix in something that changes, such as a round number.`;
 }
+
+// One line per witness and circuits: a second code made with fixed ledger
+// fields adds nothing where a plain one already connects the same calls.
+const sameCalls = (a, b) => a.witness === b.witness && a.circuits.join() === b.circuits.join();
+const describeTrails = (trails) => unique(trails
+  .filter((t) => !t.fixed || !trails.some((other) => !other.fixed && sameCalls(t, other))).map(describeTrail));
 
 // The report's lines, shared by the page and the markdown report.
 export function reportLines(report) {
@@ -254,7 +262,7 @@ export function reportLines(report) {
   return {
     share: orElse([
       ...share.ledgerFields.map((f) => `Ledger field: ${f}`),
-      ...unique(trails.map(describeTrail)),
+      ...describeTrails(trails),
       ...inputsThat("public").map((i) => `${inputLabel(i)}: all or part of it becomes public, so it must not be a secret`),
       ...share.disclosedExpressions.map((e) => `Disclosed value: ${e}`),
     ], "Nothing found: no ledger fields and no disclose() calls."),

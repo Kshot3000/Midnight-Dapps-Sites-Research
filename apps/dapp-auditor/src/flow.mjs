@@ -372,12 +372,16 @@ function canBeRandom(type, named, depth = 0) {
 // The last two find codes that connect one person's calls to each other.
 //   codes  — each hash it carries that is made from one random witness value
 //            and nothing that changes between calls: { recipe, witness }
-//   recipe — how it was made, if only from constants and witnesses called with
-//            no arguments; null if anything else went in. The same recipe
-//            gives the same value, as long as the witnesses answer the same.
+//   recipe — how it was made, if only from constants, ledger fields and
+//            witnesses called with no arguments; null if anything else went
+//            in. The same recipe gives the same value, as long as the
+//            witnesses answer the same and no call changes those fields.
 const TRACKED = ["raw", "unsure", "deps", "guess", "leaves", "thin", "salts", "masks", "callers", "codes"];
 const NOTHING = { ...Object.fromEntries(TRACKED.map((key) => [key, new Set()])), random: false, parts: null, recipe: null };
 const MAX_RECIPE = 2_000;
+// A ledger field in a recipe, marked so that no text in the source looks like one.
+const fieldMark = (id) => `\0${id}\0`;
+const fieldsIn = (recipe) => [...new Set([...recipe.matchAll(/\0([^\0]*)\0/g)].map((m) => m[1]))];
 // The recipe of a step made from these values, or null if one has none.
 function recipeOf(step, values) {
   if (values.some((v) => v.recipe === null)) return null;
@@ -497,7 +501,8 @@ function boundNames(pattern, named, type = pattern.type) {
 // with its first such check and the exported circuits that run it:
 // { circuit, node, callers }. `trails` lists each code made public that is
 // the same whenever the same person calls, with the exported circuits that
-// publish it: { witness, circuits }.
+// publish it: { witness, circuits, fixed }, where `fixed` names the ledger
+// fields mixed in that no call can change.
 export function followWitnesses({ program, onSink, onAssert }) {
   const { circuits, types, resolve, library } = program;
   const stack = [];
@@ -506,7 +511,14 @@ export function followWitnesses({ program, onSink, onAssert }) {
   const publicMasks = new Map();
   const decisions = [];
   const trails = new Map();
+  const sealed = new Set();
+  const changed = new Set(); // ledger fields that a call may change
   let steps = 0;
+
+  // What only the constructor sets stays the same once the contract is live.
+  const change = (field) => {
+    if (stack[0].exported && stack[0].name !== "constructor") changed.add(field);
+  };
 
   // The caller picks what ownPublicKey() answers, so nothing may depend on it.
   // Choosing by a ledger entry kept under that key is ordinary bookkeeping.
@@ -639,7 +651,13 @@ export function followWitnesses({ program, onSink, onAssert }) {
   function evaluate(node, env) {
     if ((steps += 1) > MAX_STEPS) throw new Error("the contract is too large to follow");
     switch (node.kind) {
-      case "name": return env.get(node.name) ?? NOTHING;
+      case "name": {
+        if (env.has(node.name)) return env.get(node.name);
+        const field = resolve(stack.at(-1).scope, node.name).decls.find((d) => d.kind === "ledger");
+        if (!field) return NOTHING;
+        if (field.sealed) sealed.add(field.id);
+        return { ...NOTHING, recipe: fieldMark(field.id) };
+      }
       case "call": return call(node, env);
       case "carry": {
         const items = node.items.map((n) => evaluate(n, env));
@@ -656,8 +674,8 @@ export function followWitnesses({ program, onSink, onAssert }) {
         return { ...join(values, known ? new Map(items) : null), recipe: known ? recipeOf(items.map(([key]) => key).join(), values) : null };
       }
       case "member": {
-        if (ledgerRoot(node, env)) return evaluate(node.object, env);
         const object = evaluate(node.object, env);
+        if (ledgerRoot(node, env)) return { ...object, recipe: recipeOf(`.${node.name}`, [object]) };
         // Says which kind of value it is, not whose.
         if (["is_left", "is_some"].includes(node.name)) return unnamed(object.parts?.get(node.name) ?? narrow(object, node.name));
         return object.parts?.get(node.name) ?? { ...narrow(object, node.name), recipe: recipeOf(`.${node.name}`, [object]) };
@@ -670,15 +688,18 @@ export function followWitnesses({ program, onSink, onAssert }) {
           if (isUnseen(node, env)) sinkUnseen(join(values), node);
           return obscure(join([object, ...values]));
         }
+        if (node.name !== "read") change(field);
         for (const value of values) sink("ledger", value, node, field);
         const answer = conceal(join([object, ...values]));
-        if (field !== "kernel") return lookedUp(answer);
+        if (field !== "kernel") return { ...lookedUp(answer), recipe: node.name === "read" ? object.recipe : null };
         // The contract's own address is the same on every call.
         return { ...unnamed(answer), recipe: node.name === "self" ? "kernel.self()" : null };
       }
       case "assign": {
         const value = evaluate(node.value, env);
-        sink("ledger", value, node, ledgerRoot(node.target, env) ?? "a ledger field");
+        const field = ledgerRoot(node.target, env);
+        change(field);
+        sink("ledger", value, node, field ?? "a ledger field");
         return NOTHING;
       }
       case "conditional": {
@@ -756,5 +777,11 @@ export function followWitnesses({ program, onSink, onAssert }) {
     if (!callerChecks.has(circuit)) callerChecks.set(circuit, { circuit, node, callers: new Set() });
     if (root.exported) callerChecks.get(circuit).callers.add(root);
   }
-  return { unread, inputs, saltless, callerChecks: [...callerChecks.values()], trails: [...trails.values()] };
+  // Code that was not read, or a contract importing this library, may change
+  // any field that is not sealed.
+  const allSeen = unread.length === 0 && !library && !changed.has(null);
+  const staysFixed = (field) => sealed.has(field) || (allSeen && !changed.has(field));
+  const lasting = [...trails].map(([recipe, trail]) => ({ ...trail, fixed: fieldsIn(recipe) }))
+    .filter(({ fixed }) => fixed.every(staysFixed));
+  return { unread, inputs, saltless, callerChecks: [...callerChecks.values()], trails: lasting };
 }
