@@ -39,6 +39,96 @@ One shared wallet submits every transaction; the organizer / member
 identities are circuit-level witnesses.
 
 <!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 67 transactions, every circuit called at least once, and 11 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contracts: `863e8660cdb359619d2d6cf9350103f8c26740411102ddca52b0cf65b08c5071`, `f384a0818acb9bda83109e1928df4d0b15f15dcb1b551c2e476c657012c39317`, `38a273cc8930704b7bc93770fe11953274960ed216233ab4ccbc368f5de69895`, `ff9ac650dc8ddda8ef0211767dbb702ab1c183f572f18a6e4dada6358b1fd32b`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| The first circle was set up for 3 members | New contract | `00fb3029e855f742937808bbaadc60b5e3fa69927b0b43a8ea7fc6c591e02a969e`, block 797,327 |
+| Member 1 joined | `join` | `0073271e9e46584010f11106db7b29c585ba0c6b0e5f29f211e625072df4e8221a`, block 797,331 |
+| Member 2 joined | `join` | `00f2a168809b7233526b1ec33654379821e15bd8da9cc7f24dea530470c530b80b`, block 797,335 |
+| Member 3 joined | `join` | `0000f04e5208b9d936faa45183299aa6dc6540ffc282b00a8e4673d067b334bc5c`, block 797,339 |
+| The organizer started it | `startCircle` | `003df04a9493ed27d9a9bde96f5b38aaaefb8af9a651d10085218ef036844da6a0`, block 797,343 |
+| Member 1 paid in | `contribute` | `00348132e9f8b2c6d2692a5bb464227b66d0f1ba8ac7942ca0b4fc7bf185dc53b9`, block 797,348 |
+| Member 2 paid in | `contribute` | `002f1e2f48bc19b34afc78eddc6ae4ff01038d016fbdbe0fc9e7d4ddfe85a460e6`, block 797,353 |
+| Member 3 paid in | `contribute` | `008f9ad3f0d15f3bc7ec8e1e6148dfdaf067bee25fa6089aba295210e578a62993`, block 797,358 |
+| Nobody can pay twice in a round | `contribute` | Refused: "already contributed this round" |
+| Member 1 entered the draw with a sealed number | `commitDraw` | `000c8fcae27c9b3b5e48fb732b3ecf709bc67af9cc7088b324bea7847de720dc53`, block 797,369 |
+| Member 2 entered the draw with a sealed number | `commitDraw` | `00c6083b28cfa1d5073ac069a678eaf142b3a974a6f8633aae389a54dfda6ca640`, block 797,379 |
+| Member 3 entered the draw with a sealed number | `commitDraw` | `002e2563da084fddaa2b324692e3c085504271bf2845a9811ff25081cf997e8e9c`, block 797,391 |
+| Member 1 showed their number | `revealDraw` | `0011f40bc7f2f3adf64de834770cb5a82cdf84e677080e493afddcd02a6dfbe6d9`, block 797,397 |
+| Member 2 showed their number | `revealDraw` | `00a5eb3a6ce305324f8b2646faa8e3294f3de22ff5986c1100655c11ac6f71b2ac`, block 797,402 |
+| Member 3 showed their number | `revealDraw` | `005a3885019f1a48e5acdc34ec84deba964277ab0cf7998c4d5c6e4fce98b09de5`, block 797,407 |
+| The numbers picked who gets the pot | `draw` | `00b155415e4a3fe7fe986d3275fc261e56cdfb95a3df7a43e77758dedd6c5001a4`, block 797,423 |
+| Somebody else can't take the pot | `claim` | Refused: "Only that round's drawn receiver" |
+| Member 3 took the pot of 30 | `claim` | `008f1d1d171bf65de65ed90865fdf766cee0acc238599dd50c7c25ee2c7594c261`, block 797,427 |
+| Member 1 paid in | `contribute` | `000e14dd5b4ece2720d85288eb64206a90756a9931346a79b6b35e1421751ffe60`, block 797,432 |
+| Member 2 paid in | `contribute` | `000156ff52d3f9f9570992bb41df4969a3ad01f4127dc22532b4b635ad3c34da84`, block 797,437 |
+| Member 3 paid in | `contribute` | `00ae17a88374a75f6537cc04bd20f7c3607c7e499bd73dc6caa39ade15d2081a00`, block 797,442 |
+| Member 1 entered the draw with a sealed number | `commitDraw` | `0059a4b01422e0e0ca796d34c34aa7270145418a46f14f3bc1c2d29476748ffa08`, block 797,450 |
+| Member 2 entered the draw with a sealed number | `commitDraw` | `00b7ec0621cc777ecf2f6851df8d50e5fb82301ab6fb370b6f911b18f13042203a`, block 797,458 |
+| Somebody who was paid can't enter again | `commitDraw` | Refused: "already been paid" |
+| Member 1 showed their number | `revealDraw` | `00f79baf3258dc4a5277d4d3b1dac69f61569bd95971cf72a360e5f28287a88469`, block 797,463 |
+| Member 2 showed their number | `revealDraw` | `00e6e5e92bc09ef55273040919ffed693b74e4af746fd60f2d72a7f179e194e402`, block 797,468 |
+| The numbers picked who gets the pot | `draw` | `00aa04896817dbafdc1070a5f9c545ff3f78e6ad42bb834a67c68bb3c60b5725a3`, block 797,483 |
+| Member 2 took the pot of 30 | `claim` | `00b36919a9cd27925862c6e151aacbb8503365b9fa72c53bbdc22fd926f2a46312`, block 797,487 |
+| Member 1 paid in | `contribute` | `00712c60d929760a4cdf9a0d73342012ed538c05b0a079858502bc1a3000952598`, block 797,492 |
+| Member 2 paid in | `contribute` | `00d8b2ccadca233dd0f886aa19a6292d23cb67b84d7a62ef225eb5615ca8876f68`, block 797,497 |
+| Member 3 paid in | `contribute` | `00c555cbaea947ca00bfbe9f13eaeca7d577928e1b3cdb635bee1cc414465c6e60`, block 797,502 |
+| Member 1 entered the draw with a sealed number | `commitDraw` | `009230b63614618577d3e43531133b7b3abad6ccee998089f4878fb148d32090c6`, block 797,512 |
+| Member 1 showed their number | `revealDraw` | `00654da44c8ea5dedcdcb925100d5056761c081b9e3ab8619c39d6fa5634bf93c4`, block 797,523 |
+| The numbers picked who gets the pot | `draw` | `0029639ab15a142f6400a25b923c05ac53c9633ba78f3918864c541fcff085430a`, block 797,540 |
+| Member 1 took the pot of 30 | `claim` | `00909a97c8e7ceedb483c339c140ef8f65616f8d283812e0dcf8298ceb6cb9bde8`, block 797,544 |
+| Each member got the pot once, 90 in all, and the circle finished |  | Read from the public indexer |
+| The second circle was set up for 3 members | New contract | `004291f0d5c1f9dbd5092a82b7b82e32d9f817d715c4ea5bd2c81133855e5c2416`, block 797,548 |
+| Member 1 joined | `join` | `00fcdb6364496e481f70af29cd40b1010953c79bea5f9c60218aa9ed17bcfeb199`, block 797,552 |
+| Member 2 joined | `join` | `009fb0962b66adaaa591f2467ee59c22de5a7b5ac7cb6b7dd10dab4f3a9bebe363`, block 797,556 |
+| Member 3 joined | `join` | `00ad1e9a56c111a01b6b2cd1328160a7d6ddf210d7f96fe6e386ca0674f1042a42`, block 797,560 |
+| The organizer started it | `startCircle` | `003af050da3a6cab24d524682ff3b341fea772eb315e16555b480aa43656b420dd`, block 797,564 |
+| Member 1 paid in | `contribute` | `00dea260526872502552b1f39985ad237a3c96a852cf34663878330f1e1cfc9200`, block 797,568 |
+| Member 2 paid in | `contribute` | `0086c6c1da3ae61303cefedc9c0bd583b9caa65f4b678bfb01a1128bcbdfadac4c`, block 797,572 |
+| Member 1 entered the draw with a sealed number | `commitDraw` | `0031f10ec729063b515726f3d4f885dfafbd8e7fdea67d3a249e2b00b045182ac2`, block 797,581 |
+| Member 2 entered the draw with a sealed number | `commitDraw` | `000210a283839b96a3b895eb499b7ae860abcd87c35c9f3957177cb11b36521089`, block 797,589 |
+| Member 3 hasn't paid, so they can't enter | `commitDraw` | Refused: "must pay for it before entering the draw" |
+| The others can't rush past member 3 | `revealDraw` | Refused: "Other members can still commit" |
+| The third circle was set up for 2 members | New contract | `0094eba53cf9878be49db18ec68cda60fa2b97202a7e43744da23d937425bc584d`, block 797,593 |
+| Member 1 joined | `join` | `00048efe56e40cc11e89bc5e924f4fe337c877114fbedf307d6f368b548d8e564c`, block 797,597 |
+| Member 2 joined | `join` | `00e0f32b69ab09f3b0f80b0e575015e3fec1b8740b629e1146e416b087eb625f19`, block 797,601 |
+| The organizer started it | `startCircle` | `00672f191bed5126d3fb607692846eb1d45754fa399750e487cc9b95dadf5ff34c`, block 797,605 |
+| Member 1 paid in | `contribute` | `00bcdd8581d32072569cb461ad351282a199a4a8719e8f3c8cf48be1ce4bc3665a`, block 797,610 |
+| Member 2 paid in | `contribute` | `0033a77bd347a5147a339baffd1e82a21eb94abf877a66a6b00db200ea4bcd483c`, block 797,615 |
+| Member 1 entered the draw with a sealed number | `commitDraw` | `0044918975210aaddf6d6b48d368f51b946b30495cca8536405c39defe1d6e46b2`, block 797,623 |
+| Member 2 entered the draw with a sealed number | `commitDraw` | `00ad0d322324f659a2307ae7382ff833212cec98c33aad7815dcaed67b6de5c539`, block 797,631 |
+| Member 1 showed their number | `revealDraw` | `00ea90015de207115206466b6e1d04fc6432d4512043193fa8aecbe226ea8b66ed`, block 797,636 |
+| Member 2 showed their number | `revealDraw` | `00ff0ef83ab2bb19fe776af5bcca5e3ded35220f8dc34c7c63b7e69f90254a4c42`, block 797,641 |
+| The numbers picked who gets the pot | `draw` | `00205a6a4320cd43a5daee46778c167692599c641de8428c940ae85e91a9445285`, block 797,655 |
+| The pot can't be set aside while there's time to take it | `moveOn` | Refused: "still has time to claim" |
+| The fourth circle was set up for 2 members | New contract | `00e7a7b56c8385fa6982701571b3c6ed1372dd87669b5914c95e4a9ec40e2722a0`, block 797,659 |
+| Member 1 joined | `join` | `00ca816482107a38199c2aba79b499d7a8969fb54b61ff35d99960ff4fe4a2e59d`, block 797,663 |
+| Member 2 joined | `join` | `00af2a024e4c59a10c303c0ac56245b9a1d7c18a20e7bfe053fd47ed6dd756a69c`, block 797,667 |
+| The organizer started it | `startCircle` | `0051e7a0b09fd27984a7731346feae491f2f24012dd45422abcfbce1d4e036cd6f`, block 797,671 |
+| Member 1 paid in | `contribute` | `0086af73e3e418cf95599931b09f971e69bc4392975e5be8d39cca61dd7c778386`, block 797,676 |
+| Member 2 never paid, so member 1 gave notice | `giveCloseNotice` | `006d2380513d0a4e5ff659b4a1c9bf60c5e5b24ad90cb3cb5771cfdd3d5d340c3f`, block 797,680 |
+| It can't be closed during the notice | `moveOn` | Refused: "still have time to continue" |
+| Member 1 showed their number | `revealDraw` | `0045db336b2c5e8925a7812d78a1552a3b3d0cac86da6ece58c76c629b17bda085`, block 798,289 |
+| Member 2 showed their number | `revealDraw` | `00907f47e43086b7f28932018fa1f48a3cbd53f2492c668d3f8fcf6054eae5455e`, block 798,294 |
+| The numbers picked who gets the pot | `draw` | `00ddf18a114a40c7e38e52327eee1ec058e9ad41ab09b88a3ddd56d930086442c1`, block 798,309 |
+| Member 2 took the pot of 20 | `claim` | `0061ef7191298aa97f563bcf51e399213a7faa7607351af1b3e66e2c7766363e3e`, block 798,313 |
+| Member 3 paid for the round they missed | `contribute` | `00f154b4bff8d475d886beef7afc27365e23b7b9c7080ea9efbe0b962b18519090`, block 798,318 |
+| They can't pay for it twice | `contribute` | Refused: "already paid for that round" |
+| The second circle went on, and the late payment was added to the pot |  | Read from the public indexer |
+| The pot was set aside, so the circle could go on | `moveOn` | `006bdacd2c68169445b5ed8a99452c3cbc32f9e5f9c8090e56c4e1910670a257cd`, block 798,322 |
+| Somebody else can't take it | `claim` | Refused: "Only that round's drawn receiver" |
+| Member 2 came back for it | `claim` | `00e0efd7828f60c4747da95a856610a144d3c4aedcb7dff7751b5fa98d1d490eb9`, block 798,326 |
+| The third circle is in its second round |  | Read from the public indexer |
+| The notice ended, so the circle closed | `moveOn` | `005e8b45f452895ceb930e3cb7efcf4db893d6386b589c5a5d2ea3f404c0659f14`, block 798,330 |
+| Member 2 paid nothing, so gets nothing back | `takeRefund` | Refused: "made no payment in the closed round" |
+| Member 1 took their payment back | `takeRefund` | `00700b38b0f549018609e850d327ca4d49ce25335a1da75a346d7dcd25fbc71b9c`, block 798,335 |
+| They can't take it twice | `takeRefund` | Refused: "already taken this payment back" |
+| The fourth circle closed early and returned 10 |  | Read from the public indexer |
 <!-- /latest-run -->
 
 ## Stack (project matrix)

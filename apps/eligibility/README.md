@@ -89,7 +89,7 @@ Make a new request for every visitor, check the request you kept rather than any
 | Attribute privacy | Compiled local simulator. The public ledger fields carry no attribute value after issue and presentation; only commitments, status records and accepted request keys are public. |
 | Expiry and revocation | Compiled local simulator. Presentation fails past the expiry epoch and after revocation; a self-extended expiry fails the leaf-path check; other holders are unaffected. |
 | Three-role simulator UI | Browser simulator over the same compiled contract: issuer / holder / relying-site panels, threshold met and unmet, a lowered minimum, replay rejection, revocation and expiry paths, exact attribution footer at desktop and mobile widths. |
-| Proving, live run | The current contract was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01: every circuit ran, and the refusals held. Contract `PENDING-eligibility`. An earlier one, without request binding or holder keys, was verified there on 2026-11-29. |
+| Proving, live run | The current contract was [verified on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md#latest-run) on 2027-01-01: every circuit ran, and the refusals held. Contract `5f8bb2f5bdfd902653c4a27f06e3b1bb8a54da15ea85062fac12b581d38ffc4a`. An earlier one, without request binding or holder keys, was verified there on 2026-11-29. |
 
 Pattern references: [NightAttest](../nightattest/) (the credential core this generalises), [NightPass](../nightpass/) (CLAUDE-NP-1), [Compact pattern outline](../../research/compact-patterns-outline.md).
 

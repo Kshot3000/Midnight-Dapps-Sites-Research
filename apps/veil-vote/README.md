@@ -76,7 +76,7 @@ The contract keeps counts only. "Passed" means more yes than no, and that rule i
 | Votes can't be changed at counting | Simulator tests: a changed vote, wrong salt, unknown marker and repeat count are refused without changing the tally. |
 | A helper can open a ballot but not change it | Simulator tests: a code opens its ballot after the deadline and is refused before it. A changed vote, an altered or cut code and a code from another vote are refused. |
 | Exact deadlines | Simulator tests on each side of both deadlines. |
-| Proving and a live run | Verified on Preview (testnet), 2027-01-01. VEILVOTE-SUMMARY Contract `PENDING-veil-vote`, [every step](RUNBOOK-LIVE-PREVIEW.md#latest-run). The page doesn't connect to it. |
+| Proving and a live run | Verified on Preview (testnet), 2027-01-01. Five people voted, four votes were opened, one of them by a helper, and the count came out as 2 yes, 1 no and 1 abstain. Contract `87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49`, [every step](RUNBOOK-LIVE-PREVIEW.md#latest-run). The page doesn't connect to it. |
 
 Background: [VeilVote feasibility brief](../../research/veil-vote-feasibility.md).
 
