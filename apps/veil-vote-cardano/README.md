@@ -37,7 +37,7 @@ Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). It runs t
 - Voting right after signing in, or from the same connection, can hint at which ballot is yours.
 - Whoever starts a vote picks the question, the list and the keepers. Check the list's root and the question's fingerprint before you sign in.
 - If two keepers disappear, the totals can never be opened.
-- Only key-based stake addresses can sign in, not scripts. The contract knows the two envelopes that common wallets use, the usual one and Lace's. Lace's was taken from its published code. No released wallet has been tried yet, and neither have hardware wallets.
+- Only key-based stake addresses can sign in, not scripts. The contract knows the two envelopes that common wallets use, the usual one and Lace's. The released Lace wallet has been tried (see below). Hardware wallets haven't.
 - No outside security audit. Test networks only.
 
 ## Build and test
@@ -52,6 +52,12 @@ npm run build && npm run test:browser
 ```
 
 The tests sign with [Emurgo's CIP-8 library](https://www.npmjs.com/package/@emurgo/cardano-message-signing-nodejs) and check the same signature with the [Cardano Foundation's verifier](https://www.npmjs.com/package/@cardano-foundation/cardano-verify-datasignature), so the contract is not only tested against code of our own.
+
+### With released wallets
+
+On 2027-01-01 the Chrome release of Lace (2.5.3), holding an empty throwaway wallet on Cardano Preprod, connected to the page, signed in, voted and saw the count. A second vote with the same ticket was refused. Its signature is kept in [tests/lace-answer.json](tests/lace-answer.json). Lace's own servers can't be reached from the build machine, so a local stand-in gave it the answers an unused wallet gets.
+
+Eternl (2.4.3.3) and Typhon (3.2.38) were set up too, but neither gives a site its address until it has reached its own servers, so neither has signed in from start to finish. The contract accepts an envelope made by running Eternl's released signing code with a test key. Typhon's code was only read, and builds the same envelope as Lace.
 
 ## Run on a real node
 

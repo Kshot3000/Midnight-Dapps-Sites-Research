@@ -7,6 +7,7 @@ import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { MAINNET, TESTNET, keyHash, readStakeAddress, readWalletAnswer, signInText, stakeAddress } from "../src/cardano.mjs";
 import { buildSnapshot } from "../src/snapshot.mjs";
 import { questionId } from "../src/question.mjs";
+import { connect, findWallets } from "../src/wallet.mjs";
 import { person, walletSign } from "./helpers.mjs";
 
 const alice = person(1, 10n);
@@ -32,6 +33,30 @@ test("the Cardano Foundation's own checker accepts the same signature", () => {
   const lace = walletSign(alice.secretKey, Uint8Array.of(TESTNET, ...alice.hash), text, { lace: true });
   assert.equal(verifyDataSignature(lace.signature, lace.key, text, stakeAddress(alice.hash, TESTNET)), true);
   assert.equal(readWalletAnswer(lace, alice, text).circuit, "signInLace");
+});
+
+test("a signature from the released Lace wallet is read", () => {
+  const lace = JSON.parse(readFileSync(new URL("lace-answer.json", import.meta.url), "utf8"));
+  assert.equal(verifyDataSignature(lace.signature, lace.key, lace.text, lace.address), true);
+  assert.equal(readWalletAnswer(lace, readStakeAddress(lace.address), lace.text).circuit, "signInLace");
+});
+
+test("wallets that are loading, switching accounts or refusing are handled", async () => {
+  const reward = bytesToHex(Uint8Array.of(TESTNET, ...alice.hash));
+  const wallet = (answers, signData) => ({ calls: 0, async enable() { this.calls += 1; const next = answers.shift(); return { getRewardAddresses: async () => { if (next.code) throw next; return next; }, signData }; } });
+  assert.deepEqual(findWallets({ a: { name: "lace", enable() {} }, b: { name: "lace", enable() {} } }).map(({ name }) => name), ["Lace"]);
+
+  const switched = wallet([{ code: -4, info: "account changed" }, [reward]], async () => { throw { code: 3, info: "User declined" }; });
+  const account = await connect("w", { w: switched });
+  assert.equal(switched.calls, 2);
+  assert.deepEqual(account.hash, alice.hash);
+  await assert.rejects(account.sign(text), /You said no/);
+
+  for (const answers of [[[]], [{ code: -2, info: "no account set" }], [{ code: -4 }, { code: -4 }]]) await assert.rejects(connect("w", { w: wallet(answers) }), /finished loading/);
+  await assert.rejects(connect("w", { w: { enable: async () => { throw { code: -2, info: "no account set" }; } } }), /finished loading/);
+  await assert.rejects(connect("w", { w: { enable: async () => { throw { code: -3, info: "refused" }; } } }), /You said no/);
+  const unable = await connect("w", { w: wallet([[reward]], async () => { throw { code: 2, info: "AddressNotPK" }; }) });
+  await assert.rejects(unable.sign(text), /can’t sign with its stake address/);
 });
 
 test("a wrong answer from the wallet is explained", () => {
