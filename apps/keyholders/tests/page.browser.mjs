@@ -64,6 +64,34 @@ async function openKey(page, person) {
   await page.locator("#key-open").waitFor();
 }
 
+test("the door opens for two keyholders, and every way around that is refused", async (t) => {
+  const page = await open(t);
+  const said = (text) => page.locator("#door-said", { hasText: text }).waitFor();
+  const opened = () => page.locator("#vault.open").count();
+  await press(page, "Send the change");
+  await said("Nobody has signed it");
+  await press(page, "Mina signs");
+  await said("One key turns");
+  await press(page, "Mina signs");
+  await said("It still counts once");
+  await press(page, "Send the change");
+  await said("Refused by the ledger. It has 1 signature and needs 2.");
+  assert.equal(await opened(), 0);
+  await press(page, "Ravi signs");
+  await said("That is enough");
+  await press(page, "Send the change");
+  await said("is gone from the contract");
+  assert.equal(await opened(), 1);
+  assert.equal(await page.locator("#sheet-circuits .gone").textContent(), "reset");
+  await press(page, "Shut it again");
+  assert.equal(await opened(), 0);
+  for (const trick of await page.locator("[data-trick]").all()) {
+    await trick.getByRole("button").click();
+    await trick.and(page.locator('[data-state="held"]')).waitFor();
+  }
+  assert.equal(await page.locator("[data-trick]").count(), 6);
+});
+
 test("practice runs a whole change without leaving the page's own server", async (t) => {
   const page = await open(t);
   const outside = [];
