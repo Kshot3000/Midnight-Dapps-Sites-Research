@@ -63,6 +63,22 @@ h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.3; }
 .moon path { fill: none; stroke: #fff; stroke-width: 5; stroke-opacity: .32; transition: stroke-opacity .5s; }
 .moon path.lit { stroke-opacity: 1; }
 
+/* With a graphics chip, the opening is a moon with three keyholes. */
+.scene, .caption, .motion { display: none; }
+.has-3d .opening { height: 420svh; margin-top: -4.6rem; background: var(--blue); }
+.has-3d .top { position: relative; z-index: 1; } .has-3d:has(#start:not([hidden])) .top { background: none; }
+.has-3d .frame { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.has-3d .scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .9s; } .has-3d .ready .scene { opacity: 1; }
+.has-3d #hero .sky { position: relative; overflow: visible; background: none; } .has-3d #hero .sky .wrap { display: block; min-height: 0; padding-block: clamp(6.25rem, 17vh, 10rem) 0; }
+.has-3d #hero h1 { max-width: 7em; font-size: clamp(2.8rem, min(5.9vw, 11.5svh), 5.6rem); } .has-3d #hero .lead { max-width: 27rem; } .has-3d #hero-moon { display: none; }
+.has-3d .ready .sky { transition: opacity .35s, visibility .35s; } .has-3d .ready:not([data-part="words"]) .sky { opacity: 0; visibility: hidden; }
+.has-3d .caption { position: absolute; top: clamp(6.25rem, 17vh, 10rem); left: max(1.25rem, (100% - 68rem) / 2); display: block; max-width: min(24rem, calc(100% - 2.5rem)); pointer-events: none; font-size: clamp(1.8rem, 3.1vw, 2.9rem); font-weight: 600; line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
+.has-3d [data-part="one"] .one-words, .has-3d [data-part="two"] .two-words { opacity: 1; transform: none; }
+.has-3d .motion:not([hidden]) { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ground); cursor: pointer; }
+.motion::before { content: ""; width: .75rem; height: .85rem; background: linear-gradient(90deg, currentColor 33%, transparent 33% 67%, currentColor 67%); } .motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+.has-3d #hero label.button:not(:hover) { background: var(--blue); }
+.try { margin-top: 2.25rem; }
+
 main > section:not(.sky), #start > section:not(.sky) { padding-top: clamp(3rem, 7vw, 5rem); }
 .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 2rem; }
 .phases .moon { width: 6.5rem; margin-bottom: 1.25rem; }
@@ -175,6 +191,7 @@ summary { width: fit-content; margin-block: 1rem; padding: .3rem 0; font-weight:
 }
 @media (max-width: 44rem) {
   .sky .wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 1.25rem 0; }
+  .has-3d #hero h1 { font-size: clamp(2.4rem, 11.5vw, 3.4rem); }
   .sky .buttons > * { flex: 1 1 100%; }
   /* The moon rises from the edge of the sky. */
   #hero-moon { width: 19rem; height: 11.5rem; margin: 1rem auto 0; }
@@ -190,3 +207,4 @@ summary { width: fit-content; margin-block: 1rem; padding: .3rem 0; font-weight:
   .tips dt { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .has-3d #hero .sky .wrap { padding-top: 4.6rem; } .has-3d #hero h1 { max-width: 44vw; font-size: 1.9rem; } .has-3d #hero .lead { max-width: 42vw; margin-top: .6rem; font-size: 1rem; } .has-3d #hero .buttons { max-width: 46vw; margin-top: .8rem; } .has-3d .caption { top: 4.6rem; max-width: 34vw; font-size: 1.5rem; } }
