@@ -242,19 +242,14 @@ test("local README links resolve and point to the hub and council", () => {
   assert.match(readme, /\]\(council\/board\.md\)/);
 });
 
-test("README pins the verified stack and the hub includes DUST testnet registration", () => {
-  for (const [component, version] of [
-    ["Compact toolchain", "0.36.1"],
-    ["Midnight.js", "5.0.1"],
-    ["Wallet SDK", "2.0.1"],
-    ["Proof server", "midnightntwrk/proof-server:9.0.2"],
-    ["Indexer", "4.4.101"],
-  ]) {
-    assert.ok(
-      readme.includes("| " + component + " | `" + version + "` |"),
-      "Missing " + component + " version " + version,
-    );
+test("README gives the versions the apps really use, and the hub includes DUST testnet registration", () => {
+  for (const [component, newer, earlier] of [["Compact toolchain", "0.37.0", "0.36.1"], ["Compact runtime", "0.22.0", "0.21.0"], ["Midnight.js", "6.0.0", "5.0.1"]]) {
+    assert.ok(readme.includes(`| ${component} | \`${newer}\` | \`${earlier}\` |`), component);
   }
+  const runtime = (path) => JSON.parse(read(path)).dependencies["@midnight-ntwrk/compact-runtime"];
+  for (const app of ["veil-vote-cardano", "signed-nobody", "underpaid", "renters-pass", "same-price"]) assert.equal(runtime(`apps/${app}/package.json`), "0.22.0", app);
+  assert.equal(runtime("scripts/testnet/package.json"), "0.21.0");
+  assert.ok(readme.includes("midnightntwrk/proof-server:9.0.2"));
   assert.match(hub, /Preview or Preprod testnet/);
   assert.match(hub, /Register tNIGHT for DUST generation/);
   assert.match(hub, /self-hosted for Preview and Blockfrost Midnight for Preprod/);
