@@ -46,7 +46,7 @@ In **Midnight test network** you can post a home and apply for it with your own 
 - Applying twice from the same connection, or with an unusual share, can hint that two applications are yours.
 - The pass and the landlord's key are kept in this browser, unlocked. Clearing its data loses them unless you saved a copy. Nobody can reset the password on a copy.
 - What a landlord may ask, and which evictions they may count, differs from place to place. This is not legal advice.
-- The released Lace and 1AM have gone through the whole page on a private network, not yet on public Preview. 1AM can take a minute to settle after each transaction, and the page waits for it.
+- The released Lace and 1AM have gone through the whole page on public Preview. 1AM paid the test fees itself, from an empty wallet. Lace needs test NIGHT, with DUST generation turned on. 1AM can take a minute to settle after each transaction, and the page waits for it.
 - No outside security audit. Test networks only.
 
 ## Build and test
@@ -67,6 +67,8 @@ npm run build && npm run test:browser
 The same day `live/page.mjs` drove the page itself against that contract, in Chromium: a home was posted, too little pay was refused, and a renter applied, was invited and introduced themselves, with a reload in between. The proofs were made in the page. A test wallet stood in for the browser extension.
 
 On 2027-01-01 the released Lace 2.5.3 and 1AM 6.4.37 each went through the page in Chromium on a private network with real proofs: posting a home, applying, inviting, introducing, then applying for a second home and taking that back. That run showed that 1AM refuses a new transaction while it is still settling the last one, so the page now asks again until it can.
+
+The same day both wallets did the same seven transactions each on public Preview, against the contract above, from a local copy of this page. Each step took 26 to 85 seconds with 1AM and 28 to 48 seconds with Lace. Lace 2.5.3 has a built-in Preview address that has been shut down, and normally fetches the new one from its settings service. The test machine couldn't reach that service, so Lace was given Midnight's own public Preview addresses by hand.
 
 It needs a proof server for the wallet's fees. The app's own proofs are made in the script.
 
