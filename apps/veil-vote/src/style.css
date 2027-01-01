@@ -113,6 +113,11 @@ h3 { font-family: var(--head); font-weight: 400; letter-spacing: -.02em; } .desk
 /* The real vote: black glaze, and a pebble for every seat. */
 .assembly { position: relative; padding-bottom: clamp(3.5rem, 8vw, 6.5rem); background: #1b1210; color: #fff4e2; }
 .assembly::before { content: ""; display: block; height: 2rem; background: var(--hero) var(--key) 0 0 / 2rem repeat-x; }
+/* Until somebody brings a wallet, the painting on the inside of a cup. */
+.assembly > .wrap { position: relative; } .cup svg { display: block; width: 100%; } .assembly:has(:is(#group-open, #group-table, #group-mine):not([hidden])) .cup { display: none; }
+@media (min-width: 62.01rem) { .assembly:not(:has(:is(#group-open, #group-table, #group-mine):not([hidden]))) > .wrap { display: flow-root; min-height: 27rem; padding-right: 33rem; } .cup { position: absolute; top: 2.6rem; right: 0; width: 30rem; } }
+@media (max-width: 62rem) { .cup { max-width: 27rem; margin: 0 auto 1.8rem; } }
+@media (prefers-reduced-motion: no-preference) { .drop { animation: drop 2.8s infinite; } @keyframes drop { 0% { transform: translateY(-9rem); } 30%, 34% { transform: translateY(0); animation-timing-function: ease-in; } 46%, 100% { transform: translateY(3.4rem); } } }
 .assembly:focus { outline: none; } .assembly :focus-visible { outline-color: #fff4e2; }
 .assembly :is(p, fieldset, legend, ul, ol) { margin: 0; padding: 0; } .assembly :is(fieldset, legend) { border: 0; min-width: 0; } .assembly .mode-note { margin: 1.1rem 0 2.5rem; }
 .assembly :is(.hint, .told, small) { color: #e0bf9c; } .hint { max-width: 40rem; text-wrap: pretty; } .told { min-height: 1.6em; margin-top: 1rem; font-weight: 600; text-wrap: pretty; overflow-wrap: anywhere; } .told[data-tone] { color: #ffb48a; }

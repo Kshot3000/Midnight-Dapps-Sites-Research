@@ -29,3 +29,7 @@ export function paddle({ number, state, mine, price, words }) {
   item.querySelector("p span").textContent = words;
   return item;
 }
+
+/** Three sealed bids and the gavel, for a saleroom nobody has opened yet. */
+const raised = (x, y, turn, number) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-9 60H9L7 222H-7Z" fill="#6d2a1e"/><circle r="78" fill="#c9b48f"/><circle r="78" cy="-4" fill="#f4ead8"/><circle r="68" cy="-4" fill="none" stroke="#b98a3e" stroke-width="2"/><text y="-22" text-anchor="middle">${number}</text>${WAX.replace("<svg ", '<svg x="-29" y="-8" width="58" height="58" ')}</g>`;
+export const sealedBids = `<svg viewBox="0 0 560 430" aria-hidden="true">${raised(130, 130, -13, 3)}${raised(430, 130, 12, 8)}${raised(282, 96, -2, 5)}${gavel.replace("<svg ", '<svg x="88" y="196" width="384" height="228" ').replaceAll(/(id="|url\(#)(wood|side|gilt)/g, "$1real-$2")}</svg>`;

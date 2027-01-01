@@ -63,3 +63,15 @@ export const TABLE = `<svg viewBox="0 0 900 640">
 </svg>`;
 
 export const GRUMP = `<svg viewBox="0 0 150 130"><path d="M31 46Q4 48 8 72q2 15 24 13M119 46q27 2 23 26-2 15-24 13" fill="none" stroke="#2b1245" stroke-width="9"/><path d="M18 14h114c0 10-8 13-7 20 15 11 21 25 18 43-5 31-36 43-68 43S12 108 7 77c-3-18 3-32 18-43 1-7-7-10-7-20z" fill="#f2602a"/><ellipse cx="75" cy="14" rx="57" ry="12" fill="#8c2c08"/><path d="M18 14a57 12 0 0 0 114 0v6a57 12 0 0 1-114 0z" fill="#ff9a63"/><path d="M42 50l22 8M108 50l-22 8" stroke="#2b1245" stroke-width="6" stroke-linecap="round"/><circle cx="55" cy="68" r="7" fill="#2b1245"/><circle cx="95" cy="68" r="7" fill="#2b1245"/><path d="M60 95q15-13 30 0" stroke="#2b1245" stroke-width="5.500" fill="none" stroke-linecap="round"/></svg>`;
+
+// One round of a real circle: everybody's coin goes straight to the jar whose turn it is.
+const AT = [[3, 320, 352], [5, 104, 408], [4, 536, 412], [0, 222, 508], [2, 424, 512]];
+const PATHS = ["M104 268C130 130 250 110 306 226", "M536 306C520 140 390 110 336 226", "M222 376C210 210 270 150 312 226", "M424 404C440 220 380 150 328 226"];
+export const ROUND = `<svg viewBox="0 70 640 500" aria-hidden="true">
+  <ellipse cx="320" cy="424" rx="312" ry="140" fill="#c8420f"/><ellipse cx="320" cy="408" rx="312" ry="140" fill="#fff3e2"/>
+  <g transform="translate(320 408) scale(1 .449)"><circle r="290" fill="none" stroke="#1f9a5b" stroke-width="32"/>${row(36, (i) => `<circle cx="${290 * Math.cos(i * Math.PI / 18)}" cy="${290 * Math.sin(i * Math.PI / 18)}" r="7" fill="#fff3e2"/>`)}${row(30, (i) => leaf(i * 12, 176, 78, 24, PETALS[i % 3]))}<circle r="160" fill="none" stroke="#2b1245" stroke-width="4"/></g>
+  ${AT.map(([kind, x, y]) => { const [id, colours] = KINDS[kind], first = kind === 3; return `<g transform="translate(${x} ${y}) scale(${first ? 1.16 : 1.02})">${body(id, colours, `round-${kind}`, heap(first ? 90 : 0)).replace(FACES.glad, FACES[first ? "won" : "glad"])}</g>`; }).join("")}
+  <g fill="none" stroke="#2b1245" stroke-width="3.500" stroke-linecap="round" stroke-dasharray="1 11">${PATHS.map((d) => `<path d="${d}"/>`).join("")}</g>
+  ${PATHS.map((d, i) => `<g class="toss" data-toss="${i}">${coin(0, 0, 21)}</g>`).join("")}
+</svg>`;
+export const TOSSES = PATHS;

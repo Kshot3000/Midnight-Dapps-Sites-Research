@@ -1,6 +1,6 @@
 // Three friends, three rounds, one pot, on the compiled contract.
 import { openSimulator, LARGEST_NUMBER } from "./browser-simulator.js";
-import { FACES, GRUMP, PEOPLE, POT, TABLE, heap } from "./jars.mjs";
+import { FACES, GRUMP, PEOPLE, POT, ROUND, TABLE, TOSSES, heap } from "./jars.mjs";
 
 const $ = (id) => document.getElementById(id);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -9,6 +9,9 @@ const reason = (error) => String(error?.message ?? error);
 const NAMES = Object.keys(PEOPLE), SHARE = 10;
 const table = $("table");
 table.innerHTML = TABLE;
+const round = document.getElementById("round");
+round.innerHTML = ROUND;
+for (const coin of round.querySelectorAll(".toss")) { coin.style.offsetPath = `path("${TOSSES[coin.dataset.toss]}")`; coin.style.animationDelay = `${coin.dataset.toss * .32}s`; }
 const jar = (name) => table.querySelector(`[data-jar="${name}"]`);
 
 let circle, busy = true;

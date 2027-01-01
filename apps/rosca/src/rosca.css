@@ -99,6 +99,11 @@ h1 { font-size: clamp(2.7rem, 6.4vw, 5.6rem); line-height: .98; } .has-3d h1 { m
 .grump { position: absolute; right: .9rem; bottom: -.5rem; width: 6.6rem; transform: translateY(110%); } .grump svg { display: block; width: 100%; } .caught .grump { transform: none; animation: rise .5s cubic-bezier(.2, 1.3, .4, 1.1), no .28s .5s ease-in-out 4 alternate; } @keyframes rise { from { transform: translateY(110%); } } @keyframes no { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 
 /* A real circle: a sunny tablecloth, with a jar for everybody who sits at it. */
+.together > .wrap { position: relative; } .round svg { display: block; width: 100%; } .round .toss { offset-rotate: 0deg; offset-distance: 52%; }
+.together:has(:is(#circle-open, #circle-table, #circle-question, #circle-mine, #circle-lender-side):not([hidden])) .round { display: none; }
+@media (min-width: 62.01rem) { .together:not(:has(:is(#circle-open, #circle-table, #circle-question, #circle-mine, #circle-lender-side):not([hidden]))) > .wrap { min-height: 27rem; padding-right: 35rem; } .together > .wrap > .round { position: absolute; top: 0; right: 0; width: 33rem; margin: 0; } }
+@media (max-width: 62rem) { .together > .wrap > .round { max-width: 30rem; margin: 1.2rem auto 0; } }
+@media (prefers-reduced-motion: no-preference) { .toss { animation: toss 3.6s infinite cubic-bezier(.45, 0, .6, 1); } @keyframes toss { 0% { offset-distance: 0%; opacity: 0; } 8% { opacity: 1; } 55% { offset-distance: 100%; opacity: 1; } 62%, 100% { offset-distance: 100%; opacity: 0; } } }
 .go { display: flex; flex-wrap: wrap; gap: .7rem; }
 .together { padding-block: clamp(4rem, 8vw, 6.5rem); background: radial-gradient(circle at 50% 0, #1f7a4a 1.1rem, transparent 1.15rem) 50% 0 / 3rem 1.2rem repeat-x, radial-gradient(circle, #fff3c9 .36rem, transparent .4rem) 50% 1.9rem / 3rem 1.5rem repeat-x, #ffc233; } .together:focus { outline: none; }
 .together > .wrap > div { margin-top: 1.6rem; } #circle-help { display: grid; gap: 1.1rem; justify-items: start; width: 100%; } #circle-help:not(:has(> :not([hidden], :empty))) { display: none; }

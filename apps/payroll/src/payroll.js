@@ -6,6 +6,7 @@ if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   });
 }
 
+import("./pile.mjs").then(({ PILE }) => { document.getElementById("pile").innerHTML = PILE; }).catch(() => {});
 import("./post.mjs");
 import("./live-payday.mjs").then(({ start: open }) => open()).catch((error) => {
   console.warn(error);

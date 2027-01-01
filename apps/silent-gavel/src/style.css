@@ -112,6 +112,10 @@ input, select { width: min(100%, 16rem); min-height: 3rem; padding: .5rem .8rem;
 .go { display: flex; flex-wrap: wrap; gap: .7rem; } .button.ghost { background: transparent; color: inherit; } .button.ghost:hover { background: #f4ead81f; border-color: var(--paper); }
 .saleroom { --soft: #dcbfae; padding-bottom: clamp(3.5rem, 8vw, 6rem); background: var(--deep); color: var(--paper); }
 .saleroom + *, main:has(.saleroom) + .footer { margin-top: 0; border-top: 1px solid #6e2a2f; }
+.saleroom > .wrap { position: relative; } .sealed-bids svg { display: block; width: 100%; overflow: visible; } .sealed-bids text { fill: #2a0a08; font: 700 52px/1 var(--head); } .saleroom:has(:is(#live-open, #live-auction, #live-mine):not([hidden])) .sealed-bids { display: none; }
+@media (min-width: 62.01rem) { .saleroom:not(:has(:is(#live-open, #live-auction, #live-mine):not([hidden]))) > .wrap { min-height: 24rem; padding-right: 33rem; } .sealed-bids { position: absolute; top: 0; right: 0; width: 30rem; } }
+@media (max-width: 62rem) { .sealed-bids { max-width: 27rem; margin: 1.5rem auto 2rem; } }
+@media (prefers-reduced-motion: no-preference) { .sealed-bids .swing { animation: rap 4.5s infinite; } @keyframes rap { 0%, 78%, 100% { transform: none; } 84% { transform: rotate(20deg); } 89% { transform: rotate(-3deg); } 93% { transform: none; } } }
 .saleroom:focus { outline: none; } .saleroom :focus-visible { outline-color: var(--brass); }
 .saleroom .button { border-color: var(--brass); background: var(--brass); color: var(--deep); } .saleroom .button:hover { border-color: var(--paper); background: var(--paper); }
 .saleroom .ghost { background: transparent; color: var(--paper); } .saleroom .ghost:hover { background: #f4ead81f; color: var(--paper); } .saleroom .button:disabled { opacity: .5; }
