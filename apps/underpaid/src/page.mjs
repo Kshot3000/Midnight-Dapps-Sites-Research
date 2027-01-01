@@ -2,10 +2,11 @@ import run from "../live/last-run-preview.json";
 import { INDEXER, INDEXER_WS, readContract } from "./chain.mjs";
 import { CLAIMS, readGroup, readGroups, seatNumber } from "./contract.mjs";
 import { fromHex, toHex } from "./hex.mjs";
-import { CopyError, keepGroup, lockCopy, mergeGroups, openCopy, savedGroups, unpack } from "./keep.mjs";
+import { keepGroup, lockCopy, mergeGroups, openCopy, savedGroups, unpack } from "./keep.mjs";
 import { seatName, sharedNames } from "./names.mjs";
 import { canClaim, CURRENCIES, money, MOST_PAY, standing, yearly } from "./pay.mjs";
 import { openPractice } from "./practice.mjs";
+import { Expected, explain } from "./reasons.mjs";
 import { inviteHash, readInvite, recall, Room } from "./room.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -27,30 +28,12 @@ function say(id, text = "", bad = false) {
 }
 const show = (id) => { $(id).focus({ preventScroll: true }); $(id).scrollIntoView({ block: "start" }); };
 
-// ---- What went wrong, in words -----------------------------------------------------
-
-class Expected extends Error {}
-const REASONS = [
-  [/outside the range/, "That pay is outside the limits this group accepts."],
-  [/closed to new people/, "The group closed before you could join."],
-  [/invite is not for this group/, "This invite doesn’t open this group. Ask for the link again."],
-  [/already spoken up|already added/, "That is already done."],
-  [/not the pay you sealed/, "That isn’t the pay you sealed when you joined."],
-  [/Insufficient|InsufficientFunds|dust/i, "Your wallet has too little test DUST for the fee. Hold test NIGHT from the Preview faucet and wait for it to make some."],
-];
-function explain(error) {
-  const parts = [];
-  for (let at = error; at && parts.length < 8; at = at.cause) parts.push(at.code ?? "", at.reason ?? "", at.message ?? String(at));
-  const all = parts.join(" ");
-  if (error instanceof Expected || error instanceof CopyError) return error.message;
-  if (/Rejected|declined|denied/i.test(all)) return "Your wallet did not go ahead, so nothing was sent.";
-  console.warn(error);
-  return REASONS.find(([pattern]) => pattern.test(all))?.[1] ?? "That didn’t go through. Someone may have acted at the same moment, so try again.";
-}
-
 // ---- The wallet, for real groups ------------------------------------------------------
 
 let connected;
+// Where to write while the wallet works: the line under the button that was pressed.
+let reply = "outcome";
+const stillBusy = () => say(reply, "Your wallet is still finishing your last transaction. Keep this page open, and approve this one when it asks.");
 const backend = {
   ledger: () => readContract(run.address),
   async call(...args) { return (await connected).call(...args); },
@@ -61,7 +44,7 @@ const wallets = () => Object.values(globalThis.midnight ?? {}).filter((wallet) =
 async function connect(place) {
   if (connected) return connected;
   const found = wallets();
-  if (!found.length) throw new Expected("No Midnight wallet found in this browser. Install Lace or 1AM, set it to the Preview testnet and reload this page.");
+  if (!found.length) throw new Expected("No Midnight wallet found in this browser. Add 1AM or Lace, set it to the Preview testnet and reload this page.");
   const wallet = found.length === 1 ? found[0] : await new Promise((resolve) => {
     $(place).replaceChildren(...found.map((item) => el("button", { type: "button", className: "button", text: `Use ${String(item.name || "this wallet").slice(0, 40)}`, on: () => { $(place).replaceChildren(); resolve(item); } })));
     $(place).firstChild.focus();
@@ -73,7 +56,7 @@ async function connect(place) {
     if (networkId !== "preview") throw new Expected(`Your wallet is on ${networkId}. Switch it to the Preview testnet first.`);
     if (typeof api.getProvingProvider !== "function") throw new Expected("This wallet can’t make proofs for web pages yet. Update it, or try another one.");
     const { openWithWallet } = await import("./wallet.mjs");
-    return openWithWallet(api, { address: run.address, indexer: INDEXER, indexerWS: INDEXER_WS, proofs: new URL("./zk", location.href.split("#")[0]).href });
+    return openWithWallet(api, { address: run.address, indexer: INDEXER, indexerWS: INDEXER_WS, proofs: new URL("./zk", location.href.split("#")[0]).href, onWait: stillBusy });
   })();
   connected = attempt;
   attempt.catch(() => { connected = undefined; });
@@ -249,6 +232,7 @@ async function act(label, work) {
   try {
     if (!mine.practice) {
       say("outcome", "Connecting to your wallet…");
+      reply = "outcome";
       await connect("wallets");
       say("outcome", "Approve it in your wallet. Making the proof and sending it takes a minute or two.");
     }
@@ -272,6 +256,7 @@ async function speak(percent) {
   try {
     if (!mine.practice) {
       say("speak-outcome", "Connecting to your wallet…");
+      reply = "speak-outcome";
       await connect("wallets");
       say("speak-outcome", mine.group.stage === "done" ? "Approve it in your wallet. This takes a minute or two." : "Your wallet will ask twice: once to put the average on the network, once to speak up.");
     }
@@ -421,6 +406,7 @@ $("open-form").addEventListener("submit", async (event) => {
   $("open-button").disabled = true;
   try {
     say("open-outcome", "Connecting to your wallet…");
+    reply = "open-outcome";
     await connect("open-wallets");
     say("open-outcome", "Approve it in your wallet. Making the proof and sending it takes a minute or two.");
     const next = await Room.open(backend, { lowest, highest, currency: $("open-money").value }, localStorage);
