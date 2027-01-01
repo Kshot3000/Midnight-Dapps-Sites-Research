@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'apps/veil-vote-cardano/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/veil-vote-cardano.yml'
   push:
     branches: [main]
     paths:
       - 'apps/veil-vote-cardano/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/veil-vote-cardano.yml'
 
