@@ -121,3 +121,22 @@ test("shared links get a picture", async (t) => {
 test("a contract that isn't there is reported", async () => {
   await assert.rejects(readContract("00".repeat(32), async () => Response.json({ data: { contract: null } })), /no contract/);
 });
+
+test("the 3D opening draws, and the words stay reachable", async (t) => {
+  // Drawn in software here. Visitors without a graphics chip get the plain opening instead.
+  const drawn = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  t.after(() => drawn.close());
+  const page = await drawn.newPage({ viewport: { width: 900, height: 600 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${url}?world=on`);
+  await page.locator("#hero.ready").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Play motion" }).isVisible(), true);
+  await page.evaluate(() => { const hero = document.getElementById("hero"); scrollTo(0, hero.offsetHeight - innerHeight); });
+  await page.locator('#hero[data-part="sorted"]').waitFor();
+  await page.getByText("Nobody can see who paid them.").waitFor();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("link", { name: "Try it with a sample receipt" }).click();
+  await page.waitForFunction(() => Math.abs(document.getElementById("try").getBoundingClientRect().top) < 60);
+  assert.deepEqual(errors, []);
+});
