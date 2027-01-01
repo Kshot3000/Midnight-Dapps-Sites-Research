@@ -224,7 +224,7 @@ async function verify() {
     assert.equal(await filter("Ideas").getAttribute("aria-pressed"), "true");
     assert.equal(await page.getByRole("heading", { name: "Tools", exact: true }).isVisible(), false);
     await filter("Ran on testnet").click();
-    assert.equal(await cards.count(), 15);
+    assert.equal(await cards.count(), 16);
     await search.fill("aUcTiOn");
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute("data-project"), "silent-gavel");
