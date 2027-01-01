@@ -25,6 +25,7 @@ These are test network apps with made-up companies, and nobody independent has a
 - [Proof Station](sites/hub/index.html#proof-station) does the same on Windows. [Setup guide](apps/proof-station/README.md)
 - [Upgrade Check](apps/upgrade-check/) tells you whether a recompiled contract needs new verifier keys on chain, who can change a contract you’re about to use, and later whether they did.
 - [Compact Playground](apps/compact-playground/) has 51 contract patterns to copy, and a planner that shows how many rows each piece of a circuit takes, from a hash to an Ed25519 signature.
+- [Field notes](https://midnight.kshot.tech/field-notes/) are what our testnet runs taught us about proofs, deployments, wallets and privacy, with the code behind each one.
 - [DUST Planner Pro](apps/dust-planner/) checks whether the NIGHT at an address is registered to make DUST, and estimates how much.
 
 The [hub](sites/hub/) also has simulators for nine more contracts. Each entry shows what reaches the ledger, what stays off it, and any known limit.

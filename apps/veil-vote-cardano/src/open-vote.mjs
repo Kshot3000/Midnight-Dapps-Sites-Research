@@ -31,7 +31,7 @@ function showState(state) {
   latest = state;
   const ballots = [...state.ballots].map(([marker]) => marker), own = mine().filter((marker) => ballots.includes(marker));
   $("real-ballots").textContent = number(ballots.length);
-  $("real-signed").textContent = `${ballots.length === 1 ? "locked ballot" : "locked ballots"} so far, from ${number(state.signedIn.size())} ${state.signedIn.size() === 1n ? "ticket" : "tickets"}`;
+  $("real-signed").textContent = `${ballots.length === 1 ? "locked ballot" : "locked ballots"}${isOver() ? "" : " so far"}, from ${number(state.signedIn.size())} ${state.signedIn.size() === 1n ? "ticket" : "tickets"}`;
   const others = ballots.filter((marker) => !own.includes(marker));
   $("real-list").replaceChildren(...[...own, ...others].slice(0, 8).map((marker) => make("li", {},
     make("span", { textContent: `Ballot ${label(marker)}${own.includes(marker) ? " (yours)" : ""}` }),
@@ -40,6 +40,7 @@ function showState(state) {
   if (working) return;
   if (isOver()) {
     $("real-head").textContent = "Closed";
+    $("real-lead").textContent = `This ballot was open on Midnight’s Preview test network until ${day}. Anyone could send a vote to it from this page.`;
     $("real-over-note").textContent = state.result.is_some ? "Voting has closed and the locked votes have been counted." : "Voting has closed. The count is next: two of the three keepers have to open the totals.";
     $("real-bars").replaceChildren(...state.result.is_some ? [bars(state.result.value)] : []);
     return show("over");

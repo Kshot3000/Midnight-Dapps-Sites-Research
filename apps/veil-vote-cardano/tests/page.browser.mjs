@@ -155,6 +155,7 @@ test("the open vote explains itself without a wallet, when it has closed and whe
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   const { page: late } = await open(t, { now: new Date(Date.parse(openVote.ends) + 60_000).toISOString() });
   await late.getByText("Voting has closed. The count is next").waitFor();
+  await late.getByText("This ballot was open on Midnight’s Preview test network").waitFor();
   const { page: down } = await open(t, { standing: null });
   await down.locator("#real-status.bad").getByText("The test network can’t be reached right now. Try again later.").waitFor();
 });

@@ -34,6 +34,13 @@ export const cards = {
     photo: { file: "scripts/share-cards/showcase.webp", left: 590, width: 630, fade: 591 },
     alt: "Six private apps, tested on Midnight. Pictures of a ballot box, a masked crowd, an adding machine, stacked cans, an apartment house and a moon with keys in it.",
   },
+  "field-notes": {
+    name: "Midnight Dapps field notes", bg: "#e6ebf7", ink: "#0d1330", size: 96,
+    headline: "What|testnet|taught us.",
+    line: "Notes for people building on Midnight.",
+    alt: "What testnet taught us. Eight bars, from a BLAKE2b hash down to transientHash, for how much work each kind of check adds to a proof.",
+    art: `<g fill="#0d1330" font-size="28">${rows([[500, "BLAKE2b hash"], [174, "Ed25519 signature"], [87, "ECDSA signature"], [9, "keccak256"], [5, "Merkle path"], [4, "SHA-256"], [3, "Schnorr signature"], [2, "transientHash"]], ([w, name], i) => `<rect x="700" y="${84 + i * 60}" width="${w}" height="36"${i ? "" : ' fill="#ff6b2c"'}/><text x="${i ? 714 + w : 714}" y="${112 + i * 60}">${name}</text>`)}</g>`,
+  },
   ideas: {
     name: "Midnight Ideas", bg: "#f2efe6", ink: "#1a1d47", size: 92,
     headline: "What should we build on Midnight?",
