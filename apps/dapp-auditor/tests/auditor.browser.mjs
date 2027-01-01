@@ -101,6 +101,8 @@ test("the two-file sample names the leak in the imported file, and the missing f
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText("Imported files read too: SampleRoster.compact").waitFor({ state: "visible" });
   assert.match(await page.locator("#warning-list").textContent(), /memberCode\(\) reaches disclose\(code\) in circuit SampleRoster\.leave/);
+  assert.match(await page.locator("#share-list").textContent(), /Same code every time: circuits join and leave make public a hash of witness memberCode\(\)/);
+  assert.match(await page.locator("#verdict").textContent(), /Calls from the same person may be connected/);
   await page.getByRole("button", { name: "Remove all" }).click();
   await page.getByRole("button", { name: "Audit this contract" }).click();
   await page.getByText(/imports \.\/SampleRoster, which you have not added/).waitFor({ state: "visible" });
