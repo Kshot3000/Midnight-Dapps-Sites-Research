@@ -6,7 +6,7 @@ Find out if you're underpaid, together with your coworkers. Everyone adds their 
 
 ## Try it
 
-Open the [page](https://midnight.kshot.tech/tools/underpaid/). The practice group runs the real contract in your browser with five made-up coworkers. No proof is made and nothing is sent.
+Open the [page](https://midnight.kshot.tech/tools/underpaid/). The practice group runs the real contract in your browser with five made-up coworkers. No proof is made and nothing is sent. Until everyone is in, the machine shows the contract's own locked total, which is noise. **Try to cheat it** runs six ways to cheat, each on a fresh copy of the contract.
 
 You can also start a real group on Midnight's Preview testnet. Each person needs a Midnight wallet set to Preview, with free test tokens. The page makes the proofs, and the wallet pays the fee and sends them.
 

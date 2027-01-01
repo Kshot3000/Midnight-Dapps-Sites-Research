@@ -57,6 +57,8 @@ test("practice: seal, add, see the average, speak up", async (t) => {
   await page.getByRole("heading", { name: "You’re paid 13% less than average" }).waitFor();
   assert.equal(await page.locator("#bars").innerText().then((text) => text.replace(/\s+/g, " ")), "You $58,000 Average $66,692");
   assert.equal(await page.locator(".stamp").count(), 6);
+  assert.equal(await page.locator("#tape .line").count(), 6);
+  assert.equal(await page.locator("#m-digits").textContent(), "$66,692");
   await press(page, "Add mine without my name: at least 10% under the average");
   await page.getByText("Counted. Nobody can tell it was you.").waitFor();
   assert.ok(await page.getByText("You’re one of them").isVisible());
@@ -67,6 +69,16 @@ test("practice: seal, add, see the average, speak up", async (t) => {
   await press(page, "Start the practice again");
   await page.getByLabel("Your pay in USD").waitFor();
   assert.ok(await page.locator("#answer").isHidden());
+});
+
+test("every way to cheat is tried on the real contract, and refused", async (t) => {
+  const { page } = await open(t);
+  const tricks = page.locator("[data-trick]");
+  assert.equal(await tricks.count(), 6);
+  for (const button of await tricks.getByRole("button").all()) await button.click();
+  await page.waitForFunction(() => document.querySelectorAll("[data-trick].tried button:enabled").length === 6);
+  assert.deepEqual(await page.locator("[data-trick] .verdict").allInnerTexts(), Array(6).fill("Refused"));
+  await shoot(page, "tricks");
 });
 
 test("someone paid above the average is told so and has nothing to claim", async (t) => {
