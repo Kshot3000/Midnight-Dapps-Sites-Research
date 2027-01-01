@@ -28,9 +28,21 @@ export const FACES = {
 };
 const eyes = `<g class="eyes"><circle cx="-16" cy="-4" r="6"/><circle cx="16" cy="-4" r="6"/><circle cx="-14" cy="-6" r="2" fill="#fff"/><circle cx="18" cy="-6" r="2" fill="#fff"/></g>`;
 
-function jar(id) {
-  const { body, dark, light, x, y } = PEOPLE[id], [top, half] = RIM[id];
-  return `<g class="jar" data-jar="${id}" transform="translate(${x} ${y})"><ellipse cx="6" cy="0" rx="66" ry="14" fill="#2b1245" opacity=".22"/><g class="wobble"><ellipse cx="0" cy="${top}" rx="${half}" ry="${half * .26}" fill="${dark}"/><g class="heap" transform="translate(0 ${top + 2})"></g><clipPath id="clip-${id}"><path d="${SHAPES[id]}"/></clipPath><g clip-path="url(#clip-${id})"><path d="${SHAPES[id]}" fill="${body}"/><path d="M18-140h70V20H10q34-50 8-160z" fill="${dark}" opacity=".45"/><path d="M-36-60q-14 18-6 40" stroke="${light}" stroke-width="9" stroke-linecap="round" fill="none"/></g><path d="M${-half} ${top}a${half} ${half * .26} 0 0 0 ${half * 2} 0v7a${half} ${half * .26} 0 0 1 ${-half * 2} 0z" fill="${light}"/><g transform="translate(0 ${id === "ada" ? -34 : -46})">${eyes}<g class="mouth">${FACES.glad}</g></g></g><g class="tag" transform="translate(0 30)"><rect x="-34" y="-17" width="68" height="34" rx="17" fill="#2b1245"/><text y="8" text-anchor="middle" font-size="23" fill="#fff">30</text></g></g>`;
+/** One jar with a face, standing at 0, 0. key: for its own clip path. */
+function body(id, { body: fill, dark, light }, key, coins = "") {
+  const [top, half] = RIM[id];
+  return `<ellipse cx="6" cy="0" rx="66" ry="14" fill="#2b1245" opacity=".22"/><g class="wobble"><ellipse cx="0" cy="${top}" rx="${half}" ry="${half * .26}" fill="${dark}"/><g class="heap" transform="translate(0 ${top + 2})">${coins}</g><clipPath id="clip-${key}"><path d="${SHAPES[id]}"/></clipPath><g clip-path="url(#clip-${key})"><path d="${SHAPES[id]}" fill="${fill}"/><path d="M18-140h70V20H10q34-50 8-160z" fill="${dark}" opacity=".45"/><path d="M-36-60q-14 18-6 40" stroke="${light}" stroke-width="9" stroke-linecap="round" fill="none"/></g><path d="M${-half} ${top}a${half} ${half * .26} 0 0 0 ${half * 2} 0v7a${half} ${half * .26} 0 0 1 ${-half * 2} 0z" fill="${light}"/><g transform="translate(0 ${id === "ada" ? -34 : -46})">${eyes}<g class="mouth">${FACES.glad}</g></g></g>`;
+}
+const jar = (id) => `<g class="jar" data-jar="${id}" transform="translate(${PEOPLE[id].x} ${PEOPLE[id].y})">${body(id, PEOPLE[id], id)}<g class="tag" transform="translate(0 30)"><rect x="-34" y="-17" width="68" height="34" rx="17" fill="#2b1245"/><text y="8" text-anchor="middle" font-size="23" fill="#fff">30</text></g></g>`;
+
+// Eight different ones, for a circle of real people.
+const KINDS = [
+  ["ada", PEOPLE.ada], ["bo", PEOPLE.bo], ["cy", PEOPLE.cy], ["bo", { body: "#8c62ee", dark: "#57339f", light: "#c3a8ff" }],
+  ["cy", { body: "#f2602a", dark: "#a83409", light: "#ff9a63" }], ["ada", { body: "#2f8fd8", dark: "#155a93", light: "#86c8f7" }], ["bo", { body: "#d83a55", dark: "#8f1530", light: "#ff8fa3" }], ["cy", { body: "#18a8a0", dark: "#0b6b66", light: "#73ddd6" }],
+];
+export function portrait(number, { mood = "glad", coins = 0 } = {}) {
+  const [id, colours] = KINDS[number % KINDS.length];
+  return `<svg viewBox="-78 -176 156 196" aria-hidden="true">${body(id, colours, `real-${number}`, heap(coins)).replace(FACES.glad, FACES[mood])}</svg>`;
 }
 
 const leaf = (turn, r, length, width, fill) => `<path d="M0 ${-r}q${width} ${-length / 2} 0 ${-length}q${-width} ${length / 2} 0 ${length}z" fill="${fill}" transform="rotate(${turn})"/>`;

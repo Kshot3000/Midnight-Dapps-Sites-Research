@@ -7,8 +7,8 @@ apps=("$@")
 [ ${#apps[@]} -gt 0 ] || apps=($(basename -s .mjs apps/*.mjs))
 for app in "${apps[@]}"; do
   # These hold or move coins, so the page's own sender runs them, with the page's proving files.
-  case "$app" in escrow|payday)
-    folder="../../apps/${app/payday/payroll}"
+  case "$app" in escrow|payday|real-circle)
+    folder="../../apps/$(case "$app" in payday) echo payroll;; real-circle) echo rosca;; *) echo "$app";; esac)"
     npm ci --prefix "$folder"
     compactc --skip-zk ../../apps/escrow/contract/test-dollars.compact "$folder/managed/test-dollars"
     compactc --skip-zk "$folder/contract/$app.compact" "$folder/managed/$app"

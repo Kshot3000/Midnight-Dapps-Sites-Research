@@ -131,6 +131,55 @@ Contracts: `863e8660cdb359619d2d6cf9350103f8c26740411102ddca52b0cf65b08c5071`, `
 | The fourth circle closed early and returned 10 |  | Read from the public indexer |
 <!-- /latest-run -->
 
+## The contract with real test money
+
+`contract/real-circle.compact` is a contract of its own. Its members pay each other in shielded test dollars, so its run uses the page's own sender and proving files (`npm run keys`).
+
+<!-- real-circle-run -->
+## Latest run of a real circle
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 14 transactions, every circuit called at least once, and 15 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`real-circle-run-preview.json`](live/real-circle-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `049d8cf40732ecc880fbb855814a4bd3700bf684dc4265f79d6469c0ca26ea3f`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| Took 10,000 test dollars | `take` | `5f8eef0404cbd93afcb44599d9099bdb7b45b4539f4b1940459dfc93da66b6c8`, block 801,962 |
+| Ada opened a circle for three and took the first seat | New contract | `2ac2c676bd728e7dc2b46d4b39868da5f594c35e5e0b5a17e6c0773ae1a0a5c7`, block 801,966 |
+| It is this page's contract, nobody can change it, and its first record hides nothing |  | Read from the public indexer |
+| Somebody with the wrong link can't join | `join` | Refused: "This invitation is for another circle" |
+| Bo took a seat | `join` | `733a34c1cbfb269b2389c29d95e8397562f8d9052cd0e2649927329a51f66e02`, block 801,970 |
+| The draw can't start before everyone is here | `show` | Refused: "Not everybody has joined yet" |
+| Cy took the last seat | `join` | `d5d9984aefd98af0d42f10d9d65f62c7db6daeae826617fdb300db94602ef142`, block 801,974 |
+| A fourth person doesn't fit | `join` | Refused: "This circle is full" |
+| Ada opened her sealed number | `show` | `f931f6086a23ed464374735e6d9beeb552f266f8e044442765ed000b59af6903`, block 801,978 |
+| Bo opened his | `show` | `c953f4da763b15fd494c7856f7f354134edd84e5fe95d3118dc9e30fd14acae7`, block 801,982 |
+| Cy has seen the others, and can't switch to another number | `show` | Refused: "isn't the number this seat sealed" |
+| Cy opened his, and the three numbers together made the draw | `show` | `e8c02e6488609fc013efc4ce50fa4a0f6fa37a567adc1921fd439a62b7aeeb6f`, block 801,986 |
+| Ada Moon has the first turn, then Bo Night, then Cy Star |  | Read from the public indexer |
+| Nobody can pay somebody whose turn it isn't | `pay` | Refused: "It isn't their turn" |
+| Nobody can pay less than agreed | `pay` | Refused: "That isn't what this circle agreed on" |
+| A late payment can't be backdated | `pay` | Refused: "more than fifteen minutes ago" |
+| Whoever has the turn doesn't pay | `pay` | Refused: "It's your turn" |
+| Somebody without a seat can't pay in somebody's name | `pay` | Refused: "You don't have a seat in this circle" |
+| Round 1: Bo Night paid Ada Moon 50, wallet to wallet | `pay` | `d01cf65a6de5cea423d06a065c008520d3af48bff724f8a0c9b44b91304c6b25`, block 801,993 |
+| Nobody pays twice for a round | `pay` | Refused: "You have already paid for this round" |
+| Round 1: Cy Star paid Ada Moon | `pay` | `f9950c6d33981b8b34c2dfc8789904890b2a01b83c5e3ef6043d07025b055eff`, block 801,998 |
+| Round 2: Ada Moon paid Bo Night | `pay` | `24372367d305e2ea367d6dc068d3c975321bfe11001c8f0dc64ed3ca32fada5f`, block 802,003 |
+| Round 2: Cy Star paid Bo Night | `pay` | `789c724c156071023ae1788eb8998735ab009ff93795bf7d22d78f30b4f4167f`, block 802,008 |
+| Round 3: Ada Moon paid Cy Star | `pay` | `a267412d41fea631dd040f3f417c177623230d8a47a1bef4f820dad752ab29a7`, block 802,013 |
+| Round 3: Bo Night paid Cy Star | `pay` | `b66b5bd3e9d1d7de9420152f03a1b9024391c11a72e9abaaca30b1ff158f034e`, block 802,018 |
+| Everyone has had the pot once, and every payment was on time |  | Read from the public indexer |
+| One payment isn't enough for 100 | `prove` | Refused: "don't add up to that much" |
+| The same payment can't count twice | `prove` | Refused: "A receipt counts only once" |
+| Somebody else's payment doesn't count | `prove` | Refused: "That receipt isn't yours" |
+| A friend can't answer as Ada Moon | `prove` | Refused: "That receipt isn't yours" |
+| Ada Moon proved to a lender that at least 100 was paid in on time in the last 30 days | `prove` | `0d3c7206b11c90ed18f3b27f9d7b3b07238c714f5c2f1167180af85af541c123`, block 802,023 |
+| The answer can't be used again | `prove` | Refused: "already been answered" |
+| The lender finds a yes to exactly that question, and to no other amount or name |  | Read from the public indexer |
+| Every test dollar that was paid arrived |  | Read from the public indexer |
+<!-- /real-circle-run -->
+
 ## Stack (project matrix)
 
 Compact 0.36.1 / language 0.28.0 · Midnight.js 5.0.1 · Wallet SDK 2.0.1 ·

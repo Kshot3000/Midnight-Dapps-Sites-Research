@@ -3,8 +3,8 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-// Payroll has two contracts, so the second one's run has a place of its own.
-const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" } };
+// Payroll and Savings Circle have two contracts, so the second one's run has a place of its own.
+const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" }, "real-circle": { app: "rosca", name: "real-circle-run", title: "Latest run of a real circle" } };
 /** Where a scenario's run is kept, and where it goes in the runbook. */
 export function placeOf(scenario) {
   const { app, name, title } = OTHERS[scenario] ?? { app: scenario, name: "last-run", title: "Latest run" };

@@ -8,10 +8,10 @@ import { describeRun, placeOf } from "../scripts/testnet/notes.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(root + path, "utf8");
 const apps = readdirSync(root + "scripts/testnet/apps").map((file) => file.replace(".mjs", ""));
-const contracts = { blackbox: "blackbox/contract/threshold-escrow", payday: "payroll/contract/payday" };
+const contracts = { blackbox: "blackbox/contract/threshold-escrow", payday: "payroll/contract/payday", "real-circle": "rosca/contract/real-circle" };
 
-test("eleven contracts have a testnet run", () => {
-  assert.deepEqual(apps.sort(), ["blackbox", "eligibility", "escrow", "nightattest", "nightpass", "nightward", "payday", "payroll", "rosca", "silent-gavel", "veil-vote"]);
+test("twelve contracts have a testnet run", () => {
+  assert.deepEqual(apps.sort(), ["blackbox", "eligibility", "escrow", "nightattest", "nightpass", "nightward", "payday", "payroll", "real-circle", "rosca", "silent-gavel", "veil-vote"]);
 });
 
 for (const app of apps) {

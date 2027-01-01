@@ -48,7 +48,7 @@ const presentation = {
   "privacy-directory": ["Trust tools", "Compare privacy claims and the evidence behind them."],
   "compact-playground": ["Developer tools", "Explore the patterns behind private Midnight applications."],
   "dust-planner": ["Developer tools", "Estimate DUST generation, decay, and fee capacity."],
-  "rotating-savings": ["Commerce", "Coordinate contributions in a rotating savings circle."],
+  "rotating-savings": ["Commerce", "Save with friends, take turns with the pot, and prove you paid on time."],
   eclipse: ["Credentials", "Test whether a fictional credit credential meets a policy."],
   moonmanifest: ["Commerce", "Model the approvals behind confidential trade settlement."],
   nightward: ["Trust tools", "Check that a data request fits the scope of consent."],
