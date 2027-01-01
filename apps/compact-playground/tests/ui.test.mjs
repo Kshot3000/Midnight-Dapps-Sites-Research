@@ -1,3 +1,4 @@
+import { sceneHash } from "../../../sites/world/build-tools.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +33,7 @@ test("the page states the honesty boundary before the library", () => {
 
 test("the UI wires the generated browser data and renders with textContent only", () => {
   const ui = read("playground-ui.js");
-  assert.match(ui, /from "\.\/src\/browser-data\.mjs\?v=2"/);
+  assert.match(ui, /from "\.\/src\/browser-data\.mjs\?v=3"/);
   assert.match(ui, /textContent/);
   assert.match(ui, /createElement/);
   assert.doesNotMatch(ui, /innerHTML/);
@@ -42,8 +43,8 @@ test("the UI wires the generated browser data and renders with textContent only"
 
 test("the page loads the UI as a local module with the cache-bust key", () => {
   const html = read("index.html");
-  assert.match(html, /src="\.\/playground-ui\.js\?v=2"/);
-  assert.match(html, /href="\.\/playground\.css\?v=2"/);
+  assert.match(html, /src="\.\/playground-ui\.js\?v=3"/);
+  assert.match(html, /href="\.\/playground\.css\?v=3"/);
 });
 
 test("browser data is a faithful snapshot of the catalogue and snippets", () => {
@@ -79,4 +80,15 @@ test("no card says that a sealed field hides its value", () => {
     const text = [entry.invariant, entry.privacy, entry.traps].join(" ");
     assert.doesNotMatch(text, /hidden value|sealed \(opaque\)|any sealed value/i, entry.id);
   }
+});
+
+test("the page ships its 3D opening, built from the current sources, with a brick for each pattern", () => {
+  const html = read("index.html");
+  assert.match(html, /<script src="\.\/check-3d\.js\?v=3"><\/script>/);
+  assert.match(html, /src="\.\/opening\.js\?v=3"/);
+  assert.ok(html.includes(`${BROWSER_DATA.entries.length} patterns, one for each brick. ${BROWSER_DATA.entries.filter((e) => e.source !== null).length} come with code`));
+  const scene = readFileSync(join(appRoot, "../../sites/world/tools/bricks.mjs"), "utf8");
+  const rows = scene.slice(scene.indexOf("const ROWS"), scene.indexOf("const EARS")).match(/"[a-z]"/g).length;
+  assert.equal(rows + 2 + 5 + 5, BROWSER_DATA.entries.length, "two ears, and five bricks in each arm");
+  assert.ok(read("scene.js").slice(0, 160).includes(`(${sceneHash("bricks")})`), "Run npm ci && node build-tools.mjs in sites/world");
 });
