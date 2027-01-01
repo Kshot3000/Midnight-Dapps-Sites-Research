@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
+import { currentRound, practiceReceipts, whatIsLeft } from "../src/borrow.mjs";
 import { readContract } from "../src/chain.mjs";
 import { demo } from "./helpers.mjs";
 
@@ -102,7 +103,8 @@ test("each receipt keeps its own progress, and a fair price can't join the claim
 
 test("someone's own email is read here and gets an honest answer", async (t) => {
   const { page, sent } = await open(t);
-  const before = sent.length;
+  const asked = [];
+  page.on("request", (request) => request.postData() && asked.push(JSON.parse(request.postData()).variables));
   const input = page.getByLabel("Check a receipt email");
   await input.setInputFiles(eml("Subject: hi\r\n\r\nhello"));
   await page.getByText("This email has no signature from its sender").waitFor();
@@ -114,7 +116,9 @@ test("someone's own email is read here and gets an honest answer", async (t) => 
   await page.getByText("but it was signed by st-elm-hospital.example").waitFor();
   await input.setInputFiles(eml(demo.shops[1].you));
   await page.getByText("in a layout SamePrice can prove").waitFor();
-  assert.equal(sent.length, before);
+  // The page may look at the public contracts meanwhile. Nothing else leaves it.
+  assert.ok(sent.every((address) => address.startsWith("https://indexer.preview.midnight.network/")), sent.join());
+  for (const { address, ...rest } of asked) { assert.match(address, /^[0-9a-f]{64}$/); assert.deepEqual(rest, {}); }
 });
 
 test("it fits a phone, also with large steps finished", async (t) => {
@@ -145,6 +149,24 @@ test("a borrowed receipt is proved here, and the wallet never gets its price", {
   assert.doesNotMatch(Buffer.from(midnight.asked.slice(0, 160), "hex").toString("latin1"), /proof-preimage/);
   assert.ok(sent.every((address) => address.startsWith("https://indexer.preview.midnight.network/")), sent.join());
   await shoot(page, "real-sent");
+});
+
+test("a second borrowed receipt stays when the page looks at the network again", async (t) => {
+  const { ledger } = await readContract("preview", openComparison.address, async () => ({ json: async () => ({ data: { block: record.block, contract: { state: record.state } } }) }));
+  const round = currentRound(openComparison, demo), receipts = await practiceReceipts(openComparison, demo);
+  const answered = receipts.find((receipt) => whatIsLeft(receipt, round, ledger).counted);
+  const { page } = await open(t, { midnight: {} });
+  await page.evaluate(([name, index]) => localStorage.setItem(name, index), [`sameprice:${openComparison.address}:${openComparison.rounds.length}`, String(answered.index)]);
+  await page.reload();
+  await page.getByText(`Receipt ${answered.receipt.number}`, { exact: true }).waitFor();
+  await page.locator("#real-answer").waitFor();
+  await press(page, "Connect Night Wallet");
+  await press(page, "Borrow another receipt");
+  const second = await page.locator("#real-number").textContent();
+  await press(page, "Compare this price");
+  await page.getByText("Loading the proving files").or(page.getByText("Making the proof in your browser.")).or(page.locator("#real-status.bad")).waitFor();
+  assert.equal(await page.locator("#real-status.bad").count(), 0);
+  assert.equal(await page.locator("#real-number").textContent(), second);
 });
 
 test("a wallet on another network is turned away", async (t) => {

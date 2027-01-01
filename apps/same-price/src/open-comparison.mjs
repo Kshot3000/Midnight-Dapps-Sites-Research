@@ -22,8 +22,9 @@ let round, receipts, state, mine, api, prover, working = false;
 
 // Which receipt you borrowed, so that the page still knows it after a reload.
 const KEEP = () => `sameprice:${open.address}:${open.rounds.length}`;
-const kept = () => { try { return Number(localStorage.getItem(KEEP()) ?? -1); } catch { return -1; } };
-const keep = (index) => { try { localStorage.setItem(KEEP(), String(index)); } catch { /* Private windows may refuse. */ } };
+let answered = -1;
+const kept = () => { try { return Number(localStorage.getItem(KEEP()) ?? answered); } catch { return answered; } };
+const keep = (index) => { answered = index; try { localStorage.setItem(KEEP(), String(index)); } catch { /* Private windows may refuse. */ } };
 
 async function look() {
   const [{ readContract }, { practiceReceipts, currentRound, whatIsLeft }, { readLedger }] = await Promise.all([import("./chain.mjs"), import("./borrow.mjs"), import("./contract.mjs")]);
@@ -34,8 +35,9 @@ async function look() {
   const all = readLedger(ledger);
   state = { left: receipts.map((receipt) => whatIsLeft(receipt, round, ledger)), comparison: all.comparisons.find(same(round.comparison)), claim: all.claims.find(same(round.claim)) };
   if (!state.comparison) throw new Error("This round isn’t open yet.");
-  const before = state.left.find(({ index, counted }) => index === kept() && counted);
-  mine = before ?? state.left.find(({ index, added, counted }) => index === mine?.index && added && !counted) ?? pick();
+  // Stay with the receipt on screen, or after a reload with the one you answered with.
+  const now = state.left.find(({ index }) => index === (mine?.index ?? kept()));
+  mine = now?.added && (!now.counted || now.index === kept()) ? now : pick();
 }
 
 function pick() {
