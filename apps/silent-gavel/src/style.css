@@ -97,6 +97,38 @@ code { overflow-wrap: anywhere; font-size: .9em; }
 .ledger-list li > code { flex-basis: 100%; color: var(--soft); }
 .result { margin-top: 1.1rem; padding: 1.1rem 1.25rem; background: var(--wine); color: #fff; font: 700 1.5rem/1.2 var(--head); }
 .feedback:not(:empty) { margin-top: 1rem; font-weight: 650; } .feedback[data-error] { color: #a51622; }
+/* Real auctions: the velvet again, with eight envelopes on it. */
+.go { display: flex; flex-wrap: wrap; gap: .7rem; } .button.ghost { background: transparent; color: inherit; } .button.ghost:hover { background: #f4ead81f; border-color: var(--paper); }
+.saleroom { --soft: #dcbfae; margin-top: clamp(4rem, 9vw, 7rem); padding-bottom: clamp(3.5rem, 8vw, 6rem); background: var(--deep); color: var(--paper); }
+.saleroom + *, main:has(.saleroom) + .footer { margin-top: 0; border-top: 1px solid #6e2a2f; }
+.saleroom:focus { outline: none; } .saleroom :focus-visible { outline-color: var(--brass); }
+.saleroom .button { border-color: var(--brass); background: var(--brass); color: var(--deep); } .saleroom .button:hover { border-color: var(--paper); background: var(--paper); }
+.saleroom .ghost { background: transparent; color: var(--paper); } .saleroom .ghost:hover { background: #f4ead81f; color: var(--paper); } .saleroom .button:disabled { opacity: .5; }
+.saleroom form { display: grid; gap: 1.5rem; justify-items: start; } .saleroom form p { width: 100%; } .saleroom form .small { max-width: 40rem; margin: 0; }
+.saleroom input[type="text"] { width: min(100%, 32rem); }
+.saleroom fieldset { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; border: 0; } .saleroom legend { margin-bottom: .5rem; padding: 0; font-weight: 650; }
+.saleroom fieldset label { position: relative; margin: 0; } .saleroom fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+.saleroom fieldset span { display: grid; place-items: center; min-height: 3rem; padding-inline: 1.1rem; border: 2px solid var(--brass); border-radius: .2rem; font-weight: 500; } .saleroom fieldset :checked + span { background: var(--brass); color: var(--deep); font-weight: 650; }
+.saleroom fieldset :focus-visible + span { outline: 3px solid var(--paper); outline-offset: 3px; }
+#live-lot { overflow-wrap: anywhere; font-size: clamp(2.4rem, 7vw, 5.6rem); }
+.stand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin-top: 1.2rem; font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; color: var(--brass); } #live-clock { font-variant-numeric: tabular-nums lining-nums; color: var(--paper); }
+#live-auction .try-note { margin: .6rem 0 3rem; }
+.envelopes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.8rem, 3.4vw, 2.6rem) clamp(.8rem, 2vw, 1.5rem); margin: 0 0 2.25rem; padding: 0; list-style: none; }
+.envelopes li { position: relative; display: grid; align-content: end; aspect-ratio: 7 / 5; padding: .7rem .9rem; background: var(--paper); color: var(--ink); line-height: 1.25; }
+.envelopes li::before { content: ""; position: absolute; inset: 0 0 auto; height: 56%; background: #e3d0ac; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.envelopes li::after { content: ""; position: absolute; left: 50%; top: 56%; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #b8323d 0 30%, var(--wine) 32% 62%, #5c0c14 64%); }
+.envelopes b { position: relative; } .envelopes span { position: relative; font-size: .95rem; }
+.envelopes [data-state="empty"] { background: none; border: 2px dashed #8a4a48; color: #dcbfae; } .envelopes [data-state="empty"]::before, .envelopes [data-state="empty"]::after { display: none; }
+.envelopes [data-state="opened"]::before, .envelopes [data-state="won"]::before { top: -16%; height: 16.5%; clip-path: polygon(0 100%, 100% 100%, 50% 0); } .envelopes [data-state="opened"]::after, .envelopes [data-state="won"]::after { display: none; }
+.envelopes [data-state="lost"] { background: #a98f80; } .envelopes [data-state="lost"]::before { background: #967c6e; }
+.envelopes [data-state="won"] { background: var(--brass); } .envelopes [data-state="won"]::before { background: #b9862f; } .envelopes [data-state="won"] span { font-size: 1.25rem; font-weight: 700; }
+.envelopes [data-mine] { box-shadow: 0 0 0 3px var(--brass); } .envelopes [data-state="won"][data-mine] { box-shadow: 0 0 0 3px var(--paper); }
+#live-auction .actions { margin-top: 1.75rem; } #live-address { overflow-wrap: anywhere; } #live-connect { margin-top: 1rem; } #live-connect .try-note { margin: 0; font-size: 1.0625rem; } #live-connect .actions:empty { display: none; }
+.saleroom .feedback:not(:empty) { max-width: 46rem; margin-top: 1.5rem; padding: .9rem 1.1rem; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; } .saleroom .feedback[data-error] { color: #a51622; }
+#live-mine { margin-top: 2.5rem; } #live-mine h3 { font: 700 1.4rem/1.2 var(--head); } #live-mine ul { margin-top: .5rem; padding: 0; list-style: none; } #live-mine li { padding-block: .3rem; color: var(--soft); } #live-mine a { color: var(--paper); font-weight: 650; }
+@media (min-width: 52rem) { #live-form { grid-template-columns: repeat(2, minmax(0, auto)) 1fr; align-items: end; column-gap: 2.5rem; } #live-form > :first-child, #live-form .small { grid-column: 1 / -1; } .saleroom #live-form p { width: auto; } }
+@media (max-width: 40rem) { .envelopes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .envelopes li { aspect-ratio: 6 / 5; } .envelopes li::before { height: 46%; } .envelopes li::after { top: 46%; } .saleroom form .button { width: 100%; } }
+
 .footer { margin-top: clamp(4rem, 9vw, 7rem); padding-block: 2.5rem 3rem; background: var(--deep); color: var(--paper); }
 .footer :focus-visible { outline-color: var(--brass); }
 .footer details, .footer dl { margin-top: .8rem; } .footer dl > div + div { margin-top: .6rem; } .footer dt { font-weight: 650; }

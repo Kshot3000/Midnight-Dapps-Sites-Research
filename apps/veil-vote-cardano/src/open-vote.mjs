@@ -46,7 +46,7 @@ function showState(state) {
     return show("over");
   }
   $("real-head").textContent = `Open until ${day}`;
-  if (own.length) { $("real-mine").textContent = label(own[0]); show("done"); } else show(api ? "booth" : "connect");
+  if (own.length) { $("real-mine").textContent = label(own.at(-1)); show("done"); } else show(api ? "booth" : "connect");
 }
 
 async function refresh() {

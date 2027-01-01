@@ -8,8 +8,8 @@ import { Contract, ledger, pureCircuits } from "../managed/silent-gavel/contract
 
 export const BID_CAPACITY = 8;
 const coinPublicKey = "00".repeat(32); // Fixture context, without a wallet.
-const emptyOpening = { amount: 0n, nonce: new Uint8Array(32) };
-const contract = new Contract({
+const emptyOpening = { amount: 0n, nonce: 0n };
+export const contract = new Contract({
   bidOpening: ({ privateState }) => [privateState, privateState.bid],
   handoffScalar: ({ privateState }) => [privateState, privateState.scalar],
   reserveOpening: ({ privateState }) => [privateState, privateState.reserve],
@@ -38,12 +38,12 @@ export function readOpenings(state, auctioneerSecret) {
 }
 
 export async function openSimulator({
-  auctionId, commitDeadline, revealDeadline, finalizeDeadline, auctioneerKey, depositUnits, reserveDigest,
+  lot = "Practice lot", auctionId, commitDeadline, revealDeadline, finalizeDeadline, auctioneerKey, depositUnits, reserveDigest,
 }) {
   const address = sampleContractAddress();
   const deployed = await contract.initialState(
     createConstructorContext({}, coinPublicKey),
-    auctionId, commitDeadline, revealDeadline, finalizeDeadline, auctioneerKey, depositUnits, reserveDigest,
+    lot, auctionId, commitDeadline, revealDeadline, finalizeDeadline, auctioneerKey, depositUnits, reserveDigest,
   );
   let state = deployed.currentContractState.data;
   let time = 0;

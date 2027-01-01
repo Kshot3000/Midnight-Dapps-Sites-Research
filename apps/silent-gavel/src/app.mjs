@@ -316,3 +316,8 @@ get("reset").addEventListener("click", () => {
 render();
 get("lot-image").src = lotImage;
 get("workspace").hidden = false;
+
+import("./live-auction.mjs").then(({ start }) => start()).catch((error) => {
+  console.warn(error);
+  get("live-status").textContent = "Real auctions could not start. Reload the page to try again.";
+});
