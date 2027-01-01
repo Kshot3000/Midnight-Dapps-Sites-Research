@@ -22,7 +22,7 @@ npm run build --prefix apps/keyholders
 for app in same-price veil-vote-cardano signed-nobody; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
-  # VeilVote makes one small circuit's files this way, so the page can send real votes.
+  # VeilVote and SamePrice make their small circuits' files this way, so their pages can send real answers.
   npm run keys --if-present --prefix "apps/$app"
   npm run build --prefix "apps/$app"
 done

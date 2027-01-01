@@ -10,6 +10,8 @@ Shops' email servers sign the emails they send (DKIM). The contract checks that 
 
 Open the [page](https://midnight.kshot.tech/tools/same-price/). It runs the compiled contract in your browser with sample receipts. No proof is made and nothing is sent. Change the price on the receipt to see it refused.
 
+With a Midnight wallet you can also do it for real, on the Preview test network. See [the open comparison](#the-open-comparison).
+
 ## How it works
 
 | Step | What everyone sees | What stays private |
@@ -23,6 +25,29 @@ A receipt can be added once, and it answers each comparison and each claim once.
 Adding and answering are separate steps on purpose. A shop can work out the fingerprint of an email it sent, so it can tell that a receipt was added. It can't tell what was done with it afterwards.
 
 The page can also check a receipt email of your own. It looks for the shop's own signature, next to any from the service that sent the email, and compares the text with the hash in it. It doesn't look up the shop's published key, so it can't tell a forged signature.
+
+## The open comparison
+
+[data/open-comparison.json](data/open-comparison.json) names a contract on Preview that anyone can answer. You borrow a practice receipt that is already in it, compare its price, and can join the claim if it was dear enough. Your browser makes the proof itself (src/prover.worker.mjs, 8 MB of proving files), so the wallet never sees the price. It adds the test fee and sends the finished transaction.
+
+| Circuit | Rows | Proving file |
+| --- | --- | --- |
+| Compare a price | 12,295 | 23 MB, 5 MB packed |
+| Join a claim | 12,241 | 23 MB, 5 MB packed |
+| Add a receipt | 2^17 | 181 MB, so not from the page |
+
+The borrowed receipts' secrets come from a public number, so that you can use one. Everyone could work out which receipt gave which answer. With your own receipt only you would know its secret.
+
+On 2027-01-01 the Chrome release of 1AM (6.4.37), holding nothing, compared a price from the page in 53 seconds and joined the claim in 53 more. About 33 of each were the proof, on four processor cores. 1AM paid the test fees. Lace hasn't been tried with this page.
+
+Each receipt answers a round once. [live/open.mjs](live/open.mjs) adds receipts and opens new rounds. `SAMEPRICE_SECRETS` names the file for the organiser's secret, which must stay outside this repository.
+
+```sh
+node open.mjs deploy
+node open.mjs receipts 21
+node open.mjs round 2500
+node open.mjs crowd
+```
 
 ## What it doesn't protect against
 
@@ -39,9 +64,12 @@ Needs Node 24 and compactc 0.37.0.
 ```sh
 npm ci
 npm run compile:quick
+npm run keys
 npm test
 npm run build && npm run test:browser
 ```
+
+`npm run keys` makes the proving files for the two small circuits and puts them in `public/keys`.
 
 `data/demo.json` holds the made-up shops' public keys and signed receipts. The private keys were thrown away when it was made. `npm run receipts` replaces everything with new keys and receipts. All receipts were also checked with [dkimpy](https://pypi.org/project/dkimpy/) 1.1.8, an independent DKIM verifier.
 
