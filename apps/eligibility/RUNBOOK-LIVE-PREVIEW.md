@@ -4,11 +4,13 @@ Preview is a **testnet**. tNIGHT there is valueless faucet money. Nothing
 in this runbook touches mainnet, and no seed or signing material is in
 this repository — secrets below are placeholders.
 
-> **The recorded results below are for the earlier contract.** On 2026-12-24
+> **The November results below are for the earlier contract.** On 2026-12-24
 > the contract changed so that each answer is bound to the site and the
 > threshold it asked for, and on 2026-12-27 so that credentials are made from
-> a holder key instead of the holder's secret. That contract needs a new deployment. The runner
-> and the steps below match the new contract, but **have not been run**.
+> a holder key instead of the holder's secret.
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 CLAUDE-LIVE-1 NightPass run: deploy the Eligibility contract from the
@@ -22,6 +24,9 @@ through the Midnight-hosted Preview indexer.
 The attested attribute is a **witness**: it never appears in a circuit
 argument, a transaction, or the results file. The only disclosed fact
 is whether the threshold comparison passed for a given request.
+
+<!-- latest-run -->
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

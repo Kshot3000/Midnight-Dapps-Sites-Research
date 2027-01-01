@@ -197,6 +197,8 @@ test("a wallet gets a finished transaction, proved in the page", { skip: !exists
   const { page, problems } = await open(t, {
     chain: () => onChain(home.chain),
     init: () => {
+      const later = window.setTimeout.bind(window);
+      window.setTimeout = (work, time, ...rest) => later(work, time === 30_000 ? 1000 : time, ...rest); // Don't sit out the page's wait for a busy wallet.
       window.sent = [];
       window.midnight = { test: { name: "test wallet", connect: async () => ({
         getConfiguration: async () => ({ networkId: "preview" }),

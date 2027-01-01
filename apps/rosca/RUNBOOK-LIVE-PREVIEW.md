@@ -9,8 +9,10 @@ this repository — secrets below are placeholders.
 > seeds, so the receivers (slots 1, 0, 2) were known in advance. It shows that
 > rule executing on Preview, not a fair draw. The contract and `live/run.mjs`
 > now use the seed-total ticket draw described in `README.md`, and a
-> contribution no longer shows which slot paid (it did in this run). The updated
-> runner has not been run on Preview yet.
+> contribution no longer shows which slot paid (it did in this run).
+> The [latest run](#latest-run) below used the contract as it is
+> now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md), not
+> [`live/run.mjs`](live/run.mjs), which stays as a record of November.
 
 The run replicates the SOL-2 / NightAttest pattern (PR #117) and the
 earlier going-live ladder runs (CLAUDE-LIVE-1 through CLAUDE-LIVE-6):
@@ -35,6 +37,9 @@ and the last revealer can withhold (forfeiting that round's draw). A
 ROSCA is a trust circle, not a bank: no guaranteed payout, no yield.
 One shared wallet submits every transaction; the organizer / member
 identities are circuit-level witnesses.
+
+<!-- latest-run -->
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

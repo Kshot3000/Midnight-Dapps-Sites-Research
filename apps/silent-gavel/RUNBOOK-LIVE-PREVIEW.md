@@ -10,14 +10,17 @@ Midnight-hosted Preview indexer — finalized, with a winner at clearing
 price **92**. **The run verified.** Everything below is Preview
 testnet — no mainnet funds, no personal wallet.
 
-**This run used an earlier version of the contract.** Since then, opening
-a bid also records its amount encrypted for the auctioneer, the auction has
-a finalize deadline, and anyone can cancel an auction left unfinalized. The
-runner has been updated for the current contract but has not been run with
-it.
+**The November run used an earlier version of the contract.** Since then,
+opening a bid also records its amount encrypted for the auctioneer, the
+auction has a finalize deadline, and anyone can cancel an auction left
+unfinalized. The [latest run](#latest-run) used the contract as
+it is now. To repeat it, use [`scripts/testnet`](../../scripts/testnet/README.md).
 
 Runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
 [`live-run-results-2026-11-29.json`](live-run-results-2026-11-29.json).
+
+<!-- latest-run -->
+<!-- /latest-run -->
 
 ## Stack (pinned, as run)
 

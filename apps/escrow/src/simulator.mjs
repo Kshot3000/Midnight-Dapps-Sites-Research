@@ -77,30 +77,24 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     freelancerRefund(secret) {
       return apply("freelancerRefund", asFreelancer({ secret }));
     },
-    releaseAfterReview() {
-      return apply("releaseAfterReview", {});
-    },
-    refundIfExpired() {
-      return apply("refundIfExpired", {});
+    settleOverdue() {
+      return apply("settleOverdue", {});
     },
     clientDispute(secret) {
-      return apply("clientDispute", asClient({ secret }));
+      return apply("openDispute", asClient({ secret }), false);
     },
     freelancerDispute(secret) {
-      return apply("freelancerDispute", asFreelancer({ secret }));
+      return apply("openDispute", asFreelancer({ secret }), true);
     },
     resolveDispute(secret, release) {
       return apply("resolveDispute", asArbiter({ secret }), release);
     },
-    settleUndecidedDispute() {
-      return apply("settleUndecidedDispute", {});
-    },
     // A split needs the caller's secret, the amount opening and the split terms.
     clientOfferSplit(secret, amount, split) {
-      return apply("clientOfferSplit", { clientSecret: secret, amount, split });
+      return apply("offerSplit", { clientSecret: secret, amount, split }, false);
     },
     freelancerOfferSplit(secret, amount, split) {
-      return apply("freelancerOfferSplit", { freelancerSecret: secret, amount, split });
+      return apply("offerSplit", { freelancerSecret: secret, amount, split }, true);
     },
     clientWithdrawSplit(secret) {
       return apply("withdrawSplit", asClient({ secret }));

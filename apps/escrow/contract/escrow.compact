@@ -178,26 +178,49 @@ export circuit freelancerRefund(): [] {
   phase = 5;
 }
 
-// If the client stays silent past the review deadline, the delivery
-// releases. Invented timer path (no official example ships one).
-export circuit releaseAfterReview(): [] {
-  assert(phase == 2, "Escrow has no delivery under review");
-  assert(blockTimeGte(reviewDeadline), "Review window has not ended");
-  phase = 4;
+// Once the deadline that matters has passed, anyone can settle the escrow:
+// - no delivery claimed by the delivery deadline: the lock refunds;
+// - the client silent past the review deadline: the delivery releases;
+// - a dispute the arbiter did not decide in time: it ends the way it would
+//   have with no dispute, so a claimed delivery releases and no claim refunds.
+//   A missing arbiter can delay the ending, never prevent it.
+// Invented timer path (no official example ships one). One circuit for all
+// three, because every circuit adds its key to the deployment, and Midnight
+// refuses a deployment that is too large for one block.
+export circuit settleOverdue(): [] {
+  assert(phase == 1 || phase == 2 || phase == 3, "Escrow has nothing to settle");
+  if (phase == 1) {
+    assert(blockTimeGte(deliveryDeadline), "Delivery deadline has not passed");
+    phase = 5;
+  } else {
+    if (phase == 2) {
+      assert(blockTimeGte(reviewDeadline), "Review window has not ended");
+      phase = 4;
+    } else {
+      assert(blockTimeGte(resolveDeadline), "The arbiter still has time to decide");
+      if (disputedFrom == 2) {
+        phase = 4;
+      } else {
+        phase = 5;
+      }
+    }
+  }
 }
 
-// If no delivery is claimed by the delivery deadline, the lock refunds.
-// Invented timer path (no official example ships one).
-export circuit refundIfExpired(): [] {
-  assert(phase == 1, "Escrow is not funded");
-  assert(blockTimeGte(deliveryDeadline), "Delivery deadline has not passed");
-  phase = 5;
+// The caller says which side they are, and proves it with that side's secret.
+circuit requireSide(asFreelancer: Boolean): [] {
+  if (asFreelancer) {
+    requireFreelancer();
+  } else {
+    requireClient();
+  }
 }
 
 // A dispute needs an arbiter to decide it, and must be opened before the
 // deadline that would otherwise settle the escrow. After that deadline
 // only the refund or the release is left, so neither side can block it.
-circuit openDispute(): [] {
+export circuit openDispute(asFreelancer: Boolean): [] {
+  requireSide(disclose(asFreelancer));
   assert(phase == 1 || phase == 2, "Only a funded or delivered escrow can be disputed");
   assert(arbiterDigest != default<Bytes<32>>, "This escrow has no arbiter to decide a dispute");
   if (phase == 1) {
@@ -210,16 +233,6 @@ circuit openDispute(): [] {
   clearSplitOffer();
 }
 
-export circuit clientDispute(): [] {
-  requireClient();
-  openDispute();
-}
-
-export circuit freelancerDispute(): [] {
-  requireFreelancer();
-  openDispute();
-}
-
 // The arbiter decides from facts the parties present off-chain. The
 // contract checks only the arbiter's key and the disclosed decision;
 // it never sees the work, the rate, or the parties' messages.
@@ -228,19 +241,6 @@ export circuit resolveDispute(release: Boolean): [] {
   assert(blockTimeLt(resolveDeadline), "The arbiter's time to decide has passed");
   requireArbiter();
   if (disclose(release)) {
-    phase = 4;
-  } else {
-    phase = 5;
-  }
-}
-
-// If the arbiter does not decide in time, anyone can settle the escrow the
-// way it would have ended with no dispute: a claimed delivery releases, and
-// no claim refunds. A missing arbiter can delay the ending, never prevent it.
-export circuit settleUndecidedDispute(): [] {
-  assert(phase == 3, "Escrow is not disputed");
-  assert(blockTimeGte(resolveDeadline), "The arbiter still has time to decide");
-  if (disputedFrom == 2) {
     phase = 4;
   } else {
     phase = 5;
@@ -277,28 +277,21 @@ circuit checkedSplit(): Bytes<32> {
 
 // Either side can offer a split. A new offer replaces the open one, whoever
 // made it. The other side needs the share and its nonce, sent off-chain.
-export circuit clientOfferSplit(): [] {
+export circuit offerSplit(asFreelancer: Boolean): [] {
   requireSplitOpen();
-  requireClient();
+  requireSide(disclose(asFreelancer));
   splitDigest = checkedSplit();
-  splitFrom = 1;
-}
-
-export circuit freelancerOfferSplit(): [] {
-  requireSplitOpen();
-  requireFreelancer();
-  splitDigest = checkedSplit();
-  splitFrom = 2;
+  if (disclose(asFreelancer)) {
+    splitFrom = 2;
+  } else {
+    splitFrom = 1;
+  }
 }
 
 export circuit withdrawSplit(): [] {
   assert(phase == 1 || phase == 2 || phase == 3, "Escrow has nothing to split");
   assert(splitFrom != 0, "There is no split offer");
-  if (splitFrom == 1) {
-    requireClient();
-  } else {
-    requireFreelancer();
-  }
+  requireSide(splitFrom == 2);
   clearSplitOffer();
 }
 
@@ -308,11 +301,7 @@ export circuit withdrawSplit(): [] {
 export circuit acceptSplit(): [] {
   requireSplitOpen();
   assert(splitFrom != 0, "There is no split offer");
-  if (splitFrom == 1) {
-    requireFreelancer();
-  } else {
-    requireClient();
-  }
+  requireSide(splitFrom == 1);
   assert(checkedSplit() == splitDigest, "These terms do not match the open offer");
   phase = 6;
 }

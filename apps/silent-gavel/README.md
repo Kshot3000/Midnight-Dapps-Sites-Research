@@ -53,9 +53,9 @@ Run `npm run build` to produce the local static preview, then `npm run preview` 
 | No frozen auction | Compiled local simulator. Anyone can cancel an unfinalized auction exactly from the finalize deadline, once, with no winner and no forfeits. A finalized auction cannot be cancelled. A reserve above the ceiling ends in a cancellation. |
 | Reserve | Compiled local simulator. A changed reserve opening fails, a bid exactly at the committed threshold qualifies, and a below-threshold auction has no winner. |
 | Unopened and losing bids | Compiled local simulator verifies unopened forfeiture. The contract's ledger schema stores commitments in the bid slots and records only the winning amount after finalization. |
-| Proving and funded settlement | Open. Key generation and simulated circuit evaluation establish the build and local rules. An earlier version of the contract has one verified Preview testnet run (below). Proof transport and token accounting are separate work. |
+| Proving and funded settlement | Open. Key generation and simulated circuit evaluation establish the build and local rules. The contract has a verified Preview testnet run (below). Proof transport and token accounting are separate work. |
 
-**Verified on Preview (testnet), 2026-11-29, for an earlier version of the contract.** It had no encrypted handoff, finalize deadline or cancellation, and the current contract has not been proven or deployed there. That version was deployed and ran two sealed bids through reveal and finalization with real proofs and no auction funds. Steps and transaction IDs are in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md).
+**Verified on Preview (testnet), 2027-01-01, with the contract as it is now.** GAVEL-SUMMARY Every step and transaction ID is in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md#latest-run). An earlier version, with no encrypted handoff, finalize deadline or cancellation, ran there on 2026-11-29 with two bids.
 
 Pattern references: [Silent Gavel design brief](../../research/brief-2026-11-28-analysis.md#silent-gavel-sealed-bid-auction), [Compact pattern outline](../../research/compact-patterns-outline.md), [Hermes’s auction handoff](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/123).
 

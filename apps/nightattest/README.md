@@ -64,14 +64,16 @@ The contract tests cover issuer authorization, replay, forged paths, revocation,
 
 ## Live proof run
 
-**Verified on Preview (testnet), 2026-11-28, for an earlier version of the contract.** The current contract, which ties each answer to one site, has not been proven or deployed there. The full runbook
+**Verified on Preview (testnet), 2027-01-01, with the contract as it is now.** Two credentials were issued, one answered a site's question, one was taken back, and a used answer, a stranger and a revoked credential were refused. Contract `87d6cdcc3dc8736a65ea1fdc8cb16e8343f031e741e4a5eb1ab6807c2e63c002`, [every step and transaction](RUNBOOK-LIVE-PREVIEW.md#latest-run).
+
+An earlier version, whose answers were not tied to one site, was verified there on 2026-11-28. Its runbook
 (exact commands, runner, timings, contract address, and the transaction
 ID for each step) is in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md);
-the runner is in [`live/`](live/) and the machine-readable results in
+its runner is in [`live/`](live/) and the machine-readable results in
 [`live-run-results-2026-11-28.json`](live-run-results-2026-11-28.json).
-The live slice targeted Preview (testnet) with Midnight.js **5.0.1**, DApp Connector API **4.1.0**, Wallet SDK **2.0.1**, proof server **9.0.2**, indexer **4.4.101** and node **2.1.101** on Ledger 9. The public SRS host is `srs.midnight.network`. Preview (testnet) uses the Midnight-hosted indexer. Preprod (testnet) and mainnet use Blockfrost Midnight or self-hosted indexing. The [browser DApp guide](https://docs.midnight.network/guides/browser-dapp) is Ledger 8-era. I use the [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) for the pins.
+The runs used Preview (testnet) with Midnight.js **5.0.1**, DApp Connector API **4.1.0**, Wallet SDK **2.0.1**, proof server **9.0.2**, indexer **4.4.101** and node **2.1.101** on Ledger 9. The public SRS host is `srs.midnight.network`. Preview (testnet) uses the Midnight-hosted indexer. Preprod (testnet) and mainnet use Blockfrost Midnight or self-hosted indexing. The [browser DApp guide](https://docs.midnight.network/guides/browser-dapp) is Ledger 8-era. I use the [compatibility matrix](https://docs.midnight.network/relnotes/support-matrix) for the pins.
 
-The run used a shared Preview (testnet) wallet. The faucet supplies 5,000 tNIGHT per request. **NIGHT must be registered for DUST generation before it can generate DUST to pay fees.** The run then deployed the contract, registered a commitment and answered a fresh challenge with a proof-backed transaction. A new run is needed for the current contract. The [DUST registration brief](../../research/dust-registration.md) covers registration and the first-fee flow.
+The November run used a shared Preview (testnet) wallet. The faucet supplies 5,000 tNIGHT per request. **NIGHT must be registered for DUST generation before it can generate DUST to pay fees.** The run then deployed the contract, registered a commitment and answered a fresh challenge with a proof-backed transaction. The [DUST registration brief](../../research/dust-registration.md) covers registration and the first-fee flow.
 
 ## Support
 

@@ -19,12 +19,18 @@ tokens**: fund / release are contract state transitions only, not
 payments. One shared wallet submits every transaction; the client and
 freelancer identities are circuit-level witnesses.
 
-**Contract changed since this run.** On 2026-12-26 the contract gained
+**Contract changed since November.** On 2026-12-26 the contract gained
 an arbiter deadline, limits on when a dispute can be opened, ways for
-either side to end one early, and splits both sides agree. The
-results below are for the earlier version. The runner now passes the
-extra deadline, but the current contract has not been deployed or
-proven on Preview (testnet), and the updated runner has not been run.
+either side to end one early, and splits both sides agree. On 2027-01-01
+Preview refused that version: its 14 circuits made the deployment too
+large for one block. Seven of them became three, and the 10 that are
+left fit. The [latest run](#latest-run) used that contract;
+the November results further down are for the first one. To repeat it, use
+[`scripts/testnet`](../../scripts/testnet/README.md), not
+[`live/run.mjs`](live/run.mjs), which stays as a record of November.
+
+<!-- latest-run -->
+<!-- /latest-run -->
 
 ## Stack (project matrix)
 

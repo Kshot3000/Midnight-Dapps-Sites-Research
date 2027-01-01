@@ -10,8 +10,15 @@ through the Midnight-hosted Preview indexer. **The run verified.**
 Everything below is Preview testnet — no mainnet funds, no personal
 wallet.
 
-Runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
+The [latest run](#latest-run) repeats this with every circuit, on the
+same contract code. To run it again, use
+[`scripts/testnet`](../../scripts/testnet/README.md).
+
+November's runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
 [`live-run-results-2026-11-29.json`](live-run-results-2026-11-29.json).
+
+<!-- latest-run -->
+<!-- /latest-run -->
 
 ## Stack (pinned, as run)
 

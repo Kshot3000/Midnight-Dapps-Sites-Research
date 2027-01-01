@@ -17,17 +17,20 @@ export class WalletFailure extends Error {
  * api: a connected wallet. onWait hears each time the wallet is still busy.
  * run(work) does one call with `wallet`. If the wallet stops it, it throws that as a WalletFailure.
  */
-export function patient(api, { onWait = () => {}, patience = 180_000, pause = 5000 } = {}) {
+export function patient(api, { onWait = () => {}, patience = 180_000, pause = 15_000 } = {}) {
   let failure;
   const noting = async (step, work) => {
     try { return await work(); } catch (error) { failure = new WalletFailure(step, error); throw error; }
   };
   const addFee = async (...args) => {
+    // Each try opens another window in a wallet guard such as Moonshroud, so don't ask often.
+    let wait = 2 * pause;
     for (const until = Date.now() + patience; ;) {
       try { return await api.balanceUnsealedTransaction(...args); } catch (error) {
         if (!isStillBusy(error) || Date.now() >= until) throw error;
         onWait();
-        await new Promise((resolve) => setTimeout(resolve, pause));
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        wait = pause;
       }
     }
   };

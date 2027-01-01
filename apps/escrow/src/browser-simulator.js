@@ -133,27 +133,21 @@ export async function openSimulator() {
     freelancerRefund() {
       return apply("freelancerRefund", { freelancerSecret });
     },
-    releaseAfterReview() {
-      return apply("releaseAfterReview", {});
-    },
-    refundIfExpired() {
-      return apply("refundIfExpired", {});
+    settleOverdue() {
+      return apply("settleOverdue", {});
     },
     clientDispute() {
-      return apply("clientDispute", { clientSecret, amount });
+      return apply("openDispute", { clientSecret }, false);
     },
     freelancerDispute() {
-      return apply("freelancerDispute", { freelancerSecret });
+      return apply("openDispute", { freelancerSecret }, true);
     },
     resolveDispute(release) {
       return apply("resolveDispute", { arbiterSecret }, release);
     },
-    settleUndecidedDispute() {
-      return apply("settleUndecidedDispute", {});
-    },
     async offerSplit(role, share) {
       const terms = { share: BigInt(share), nonce: randomBytes() };
-      await apply(role + "OfferSplit", { ...secretOf(role), amount, split: terms });
+      await apply("offerSplit", { ...secretOf(role), amount, split: terms }, role === "freelancer");
       split = terms;
     },
     acceptSplit(role) {
