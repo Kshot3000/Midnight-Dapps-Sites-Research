@@ -373,6 +373,8 @@ export async function start() {
   chain = await import("./chain.mjs");
   [paying] = Object.keys(book.payrolls()).slice(-1);
   listWallets();
+  // Off in the page itself: a press before this file has loaded would be lost.
+  for (const tab of document.querySelectorAll("#pay-sides button")) tab.disabled = false;
   // Wallets can add themselves a moment after the page loads.
   setTimeout(() => { if (!api) listWallets(); }, 1000);
   addEventListener("hashchange", () => { if (!working) visit(); });
