@@ -63,7 +63,7 @@ export const projects = [
     summary: "Check whether a funded milestone is ready for release.",
     publicOutput: "Opaque milestone reference and settlement state.",
     privatePlan: "Rate, work product and off-chain communication.",
-    next: "Have the escrow hold test tokens. Today it keeps records only, and the arbiter can't order a split.",
+    next: "Let the arbiter order a split, and have someone outside the project audit the contract.",
     examples: [
       example("Funded milestone approved", { funded: true, deliveryAccepted: true, disputed: false, alreadyReleased: false }),
       example("Delivery disputed", { funded: true, deliveryAccepted: true, disputed: true, alreadyReleased: false }),

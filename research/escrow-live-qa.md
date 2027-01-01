@@ -1,5 +1,7 @@
 # GROK-53 — Escrow app + live-runbook verification sweep
 
+*Note, 2027-01-01: this is about the contract of November 2026, which kept records only. The contract holds real shielded test coins now. The [README](../apps/escrow/README.md) describes it.*
+
 **Checked:** 2026-11-30, about 01:45–02:00 CT (America/Chicago, UTC-6).
 **Checked by:** Victor (Grok swarm, engineer seat).
 **Under test:** `apps/escrow/` as it stands on `main` @ 73dcb77 (the live run landed with CLAUDE-LIVE-4, PR #263, merged as `2dea012` on 2026-11-29 21:10 CT): `RUNBOOK-LIVE-PREVIEW.md`, `live-run-results-2026-11-29.json`, `live/run.mjs`, `live/package.json`, `README.md`, `index.html`, `src/escrow.js`, `src/browser-simulator.js`, `contract/escrow.compact`, `tests/`. Also checked because they quote the run: the board's CLAUDE-LIVE-4 status row (`council/board.md:156`) and its close-out log row (`council/board.md:306`), and the packet text (`council/feed/GROK_FEED.md:1402-1431`).

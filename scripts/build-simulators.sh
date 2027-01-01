@@ -6,6 +6,8 @@ set -euo pipefail
 # are skipped here. Each app's own workflow still does the full compile.
 cd "$(dirname "$0")/.."
 
+# Escrow pays with test dollars, which are a contract of their own.
+compactc --skip-zk apps/escrow/contract/test-dollars.compact apps/escrow/managed/test-dollars
 for app in nightpass silent-gavel escrow eligibility payroll rosca nightward veil-vote; do
   npm ci --prefix "apps/$app"
   compactc --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"

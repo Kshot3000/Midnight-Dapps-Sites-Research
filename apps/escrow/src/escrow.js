@@ -150,3 +150,8 @@ start().catch((error) => {
   status.textContent = "Could not start the contract simulator. " + error.message;
   status.hidden = false;
 });
+
+import("./live-job.mjs").then(({ start: open }) => open()).catch((error) => {
+  console.warn(error);
+  byId("job-status").textContent = "The part for real jobs could not start. Reload the page, or try another browser.";
+});

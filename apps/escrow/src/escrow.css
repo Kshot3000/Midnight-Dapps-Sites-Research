@@ -102,4 +102,36 @@ h1 { font-size: clamp(2.9rem, 7.4vw, 6.5rem); line-height: .9; } .has-3d h1 { ma
 .offer { margin-top: 1rem; padding: .9rem 1.1rem; background: var(--told); }
 .next { padding-top: .8rem; border-top: 1px solid var(--line); } .next strong { display: block; }
 
+/* Real jobs: the blue part of the toy. The ring holds the money, and its gap shows which way it may leave. */
+.go { display: flex; flex-wrap: wrap; gap: .6rem; }
+.vault { --focus: #f7bd13; margin-top: clamp(4rem, 9vw, 7rem); padding-bottom: clamp(3.5rem, 8vw, 6rem); background: var(--blue); color: #fff; }
+.vault:focus, .vault h2:focus { outline: none; } main:has(.vault) + .site-footer { margin-top: 0; }
+.vault-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(2rem, 6vw, 5.5rem); align-items: start; }
+.vault-words { min-width: 0; } .vault .try-title { overflow-wrap: anywhere; }
+.vault .hint { color: #dbe5f8; } .vault form { display: grid; gap: 1.4rem; } .vault form p, .vault form .hint { margin: 0; } .vault .mode-note { margin-bottom: 1.8rem; }
+.vault input { max-width: 30rem; border-color: #fff; } .vault input[type="number"] { max-width: 12rem; }
+.vault .button { border-color: #fff; color: #fff; } .vault .button:enabled:hover { background: #ffffff24; }
+.vault .primary { border-color: var(--hero); background: var(--hero); color: var(--on-hero); } .vault .primary:enabled:hover { border-color: #fff; background: #fff; } .vault form > .button { justify-self: start; }
+.vault fieldset { display: flex; flex-wrap: wrap; gap: .6rem; } .vault legend { margin-bottom: .5rem; padding: 0; font: inherit; font-weight: 650; letter-spacing: 0; }
+.vault fieldset label { position: relative; margin: 0; } .vault fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+.vault fieldset span { display: grid; place-items: center; min-height: 3rem; padding-inline: 1.1rem; border: 2px solid #fff; font-weight: 500; } .vault fieldset :checked + span { background: #fff; color: var(--blue); font-weight: 650; }
+.vault fieldset :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+.vault summary { padding-block: .6rem; font-weight: 650; cursor: pointer; } .vault details > :not(summary) { margin-top: .7rem; } .vault details form + .actions { margin-top: 1.6rem; }
+.purse { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.2rem; font-size: 1.15rem; }
+.stand { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; margin-top: 1.4rem; font-size: 1.35rem; line-height: 1.25; } .stand span { padding: .1rem .6rem; background: #fff; color: var(--blue); font-weight: 650; font-variant-numeric: tabular-nums; } .stand + .mode-note { margin-top: .6rem; }
+.vault .offer { margin: 0 0 1.2rem; color: var(--ink); overflow-wrap: anywhere; } .vault .feedback { color: var(--ink); overflow-wrap: anywhere; } .vault .feedback[data-tone="error"] { color: var(--wrong-ink); }
+.vault #job-view > .hint { margin-top: 1.4rem; overflow-wrap: anywhere; } .vault #job-view > form { margin-bottom: 1.2rem; } .vault #job-more { margin-top: 1.4rem; border-top: 1px solid #ffffff59; }
+.hats { display: flex; gap: .4rem; margin-top: 1.4rem; } .hats button { min-height: 2.75rem; padding-inline: 1rem; border: 0; background: #ffffff24; color: #fff; font-weight: 650; } .hats [aria-pressed="true"] { background: #fff; color: var(--blue); }
+#job-mine { margin-top: 2.2rem; } #job-mine ul { margin-top: .5rem; padding: 0; list-style: none; } #job-mine li { padding-block: .5rem; border-top: 1px solid #ffffff59; }
+.vault .arbiter { margin-top: 2.2rem; border-top: 1px solid #ffffff59; } .vault .code:empty { display: none; } .vault .code { overflow-wrap: anywhere; }
+.ring-side { padding-top: clamp(3.5rem, 8vw, 6.5rem); } .ring { position: relative; width: min(100%, 27rem); aspect-ratio: 1; }
+.ring svg { width: 100%; height: 100%; rotate: var(--gap, -90deg); transition: rotate 1.1s cubic-bezier(.3, 1.4, .5, 1); } .ring circle { fill: none; stroke: var(--hero); stroke-width: 30; stroke-dasharray: 78 22; stroke-dashoffset: -11; }
+/* The gap points up while the money can still come in, and is shut while it's locked. */
+.ring:is([data-state="locked"], [data-state="disputed"]) circle { stroke-dasharray: 100 0; } .ring circle { transition: stroke-dasharray .9s, stroke .4s; } .ring[data-state="disputed"] circle { stroke: #fff; }
+.ring[data-state="freelancer"] { --gap: 0deg; } .ring[data-state="client"] { --gap: 180deg; } .ring[data-state="split"] { --gap: 0deg; } .ring[data-state="split"] circle { stroke-dasharray: 39 11; stroke-dashoffset: -5.5; }
+.ring b { position: absolute; inset: 25%; display: grid; place-content: center; border-radius: 50%; background: var(--red); text-align: center; font: 700 clamp(1.7rem, 4vw, 3.1rem)/1 var(--head); letter-spacing: -.03em; transition: translate 1.1s cubic-bezier(.3, 1.2, .5, 1); } .ring small { margin-top: .35rem; font: 600 1rem/1.1 var(--body); letter-spacing: 0; }
+.ring[data-state="empty"] b { translate: 0 -62%; }
+@media (max-width: 50rem) { .vault-inner { grid-template-columns: minmax(0, 1fr); gap: 0; } .ring { width: min(62%, 15rem); } .ring-side + .vault-words .try-title { padding-top: 2rem; } .ring b { font-size: 1.7rem; } .ring small { font-size: .8rem; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 30rem) { .go { flex-wrap: nowrap; } .go .button { padding-inline: .85rem; font-size: .95rem; white-space: nowrap; } } @media (max-width: 22rem) { .go .button { padding-inline: .5rem; font-size: .85rem; } }

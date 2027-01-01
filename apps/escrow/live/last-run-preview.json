@@ -1,50 +1,76 @@
 {
   "network": "preview",
-  "date": "2027-01-01T15:25:06.163Z",
+  "date": "2027-01-01T21:37:41.886Z",
   "contracts": [
-    "c1dc8805f089cdfaded5b537d55681943b972bb54ba0b99c8366e0bf0a3765a1",
-    "3478ec18ac9d0e90fa6ae190ae61ea0998b74f5ebb2deec1b51a28e6958c3cc7",
-    "c323ec61b27b5b32bca638db40d3176f19fa7f39bff323d44ea58eaef48f7512",
-    "113ce35072d25f08ee6cd6a046c613984da17ba2abfa972f6074007d9b4e1c27",
-    "bd14cc9344abf550dbffc1289a5e86b9242853debe29513133e80559b62fe85c",
-    "834ea58ac4e873ba668cec219ccd6c9dba036777fc3c2e08d38c530baea48b07",
-    "396f77da7ad9012719425e6bb853237c2275cd6f10e5edc67927fcb634a5240a"
+    "4075d3873e0628a0eafacfd7cc89337e055d1e5827813732985f6016f396d419",
+    "e3c31380e6c2fd9a5434a247e00ed2d90f0c4464a9023a5291014e4d713ffba4",
+    "ad8abe56ea59e3205e4d84dc28f3c35de4b95016a29f9ddc7408ab23151d88bc",
+    "052918764ff947c85a1385795f17fb8f424fa1d88c7d1850ed7954ccdc20a89f",
+    "b651c4269908a3854154cbe6ff26786682ff50077f240ebdc3ac8a468704a661",
+    "74354b7ed1a21847400bc076d045c71d48f795489e6d2e8421c23e1406e683ec",
+    "9ac5abbf3e88ac9e7ad54058af11cee738147e3681f9da8cf185e08ac555c1b4"
   ],
-  "source": "b2321d35d463ab8171e5d83d910f06cf68513f4025c7b4cbfbf1b4efc2849eaa",
+  "source": "1e237cdcc3e460945dd849afc3404deeb1e4840b8adfd9f347fdb20373924f34",
   "circuits": {
     "fund": 7,
+    "join": 6,
     "claimDelivery": 4,
-    "acceptRelease": 1,
-    "freelancerRefund": 1,
+    "endEarly": 2,
     "settleOverdue": 3,
     "openDispute": 2,
     "resolveDispute": 1,
-    "offerSplit": 2,
-    "withdrawSplit": 1,
-    "acceptSplit": 1
+    "offerSplit": 3,
+    "acceptSplit": 1,
+    "collect": 8
   },
   "steps": [
     {
-      "what": "A client hired a freelancer",
-      "contract": "c1dc8805f089cdfaded5b537d55681943b972bb54ba0b99c8366e0bf0a3765a1",
-      "transaction": "00efe776b2733cf84d31744c53db543458455c9de151c38b942f402e4abf9ea0e3",
-      "block": 797381
+      "what": "Took 10,000 test dollars",
+      "circuit": "take",
+      "transaction": "c1664c5323d11f4def1bf4353c726ba5d9c6cc21de3cd97a519e96e0b866e262",
+      "block": 801029
     },
     {
-      "what": "Work can't be delivered before the client commits",
+      "what": "A client hired a freelancer",
+      "contract": "4075d3873e0628a0eafacfd7cc89337e055d1e5827813732985f6016f396d419",
+      "transaction": "6ed9e8d2951df8e87e254ff5913b0516696d923ebb79a250f60819eba57ab94f",
+      "block": 801033
+    },
+    {
+      "what": "Work can't be delivered before the money is in",
       "circuit": "claimDelivery",
       "refused": "Escrow is not funded"
     },
     {
-      "what": "The client can't commit a different amount",
+      "what": "The client can't lock less than agreed",
       "circuit": "fund",
       "refused": "does not match the committed amount"
     },
     {
-      "what": "The client committed the amount, kept sealed",
+      "what": "The client locked 750 test dollars, a private coin",
       "circuit": "fund",
-      "transaction": "0017529d410c2586ca87d2fa9f9d669ba00a07f3bd52915323078d8b357bff2b69",
-      "block": 797388
+      "transaction": "91f2667ae174d28723c2c04ca6e9d8621a76aa2b542bdf38400547ca0d1ffec7",
+      "block": 801040
+    },
+    {
+      "what": "The freelancer checked that the money is really there and that nobody can change the contract",
+      "read": true
+    },
+    {
+      "what": "A stranger can't take the job",
+      "circuit": "join",
+      "refused": "This invitation is for another job"
+    },
+    {
+      "what": "The freelancer took the job with the client's invitation",
+      "circuit": "join",
+      "transaction": "bd4c868452b1350159d57156c7501f8381f7f2fbb4915010ea861a70d1d294d5",
+      "block": 801044
+    },
+    {
+      "what": "The client can't call it off any more",
+      "circuit": "endEarly",
+      "refused": "no delivery to accept"
     },
     {
       "what": "A stranger can't deliver",
@@ -52,60 +78,86 @@
       "refused": "Freelancer authorization required"
     },
     {
-      "what": "The freelancer delivered",
+      "what": "The freelancer delivered, with a locked note",
       "circuit": "claimDelivery",
-      "transaction": "0042494eb336087d622ecf6f127bb825c038cddf24c35c694535e89e08a3b37cec",
-      "block": 797392
+      "transaction": "29cf2aaa5d728499f6b86f9938d2d85de2f1b0f90de3462aedf297e2b848e6c7",
+      "block": 801048
+    },
+    {
+      "what": "The client read the note, and a stranger couldn't",
+      "read": true
     },
     {
       "what": "The freelancer can't accept their own work",
-      "circuit": "acceptRelease",
+      "circuit": "endEarly",
       "refused": "Client authorization required"
     },
     {
-      "what": "The client accepted",
-      "circuit": "acceptRelease",
-      "transaction": "00876ebf774f454b495c5a2adb5f9cf0b813f03ef13c7608b73080fb8776e45711",
-      "block": 797397
+      "what": "Nobody can take the money before the job is over",
+      "circuit": "collect",
+      "refused": "The money is still locked"
     },
     {
-      "what": "It can't be refunded after that",
-      "circuit": "freelancerRefund",
-      "refused": "nothing to refund"
+      "what": "The client accepted the work",
+      "circuit": "endEarly",
+      "transaction": "815a4d759ac57d362b873feb8f9389147d20138634b4634ed6f3b3f036d08ad2",
+      "block": 801052
     },
     {
-      "what": "The first job ended released",
+      "what": "The client can't take the money back after that",
+      "circuit": "collect",
+      "refused": "went to the other side"
+    },
+    {
+      "what": "The freelancer collected 750 test dollars",
+      "circuit": "collect",
+      "transaction": "e546d9eeb30a5f7d1510a3e08eb72c0e8ac565e8203322048d3dd8b491425630",
+      "block": 801059
+    },
+    {
+      "what": "It can't be collected twice",
+      "circuit": "collect",
+      "refused": "already collected"
+    },
+    {
+      "what": "The first job ended paid",
       "read": true
     },
     {
       "what": "A second job started",
-      "contract": "3478ec18ac9d0e90fa6ae190ae61ea0998b74f5ebb2deec1b51a28e6958c3cc7",
-      "transaction": "00b4c016b54a16e99f11e52a049449c48f36a35e7b6cef6598b0bbf85b03db963e",
-      "block": 797401
+      "contract": "e3c31380e6c2fd9a5434a247e00ed2d90f0c4464a9023a5291014e4d713ffba4",
+      "transaction": "93185bb72e407c1ff79374d47cbf1b04c45cd6f6233692dfb070e83c39454153",
+      "block": 801063
     },
     {
-      "what": "The client committed the amount",
+      "what": "The client locked the money",
       "circuit": "fund",
-      "transaction": "007c0c70a3cef7e01b35f892829e188ab24825d1746cd1110f9aa7357b03e18856",
-      "block": 797405
+      "transaction": "56d6339611db9f7ba1d844a94501cb293c962bd8cda47e17f3c405a9cf484ce5",
+      "block": 801069
+    },
+    {
+      "what": "The freelancer took the job with the client's invitation",
+      "circuit": "join",
+      "transaction": "936104b0a02737be2ba3be298a5d60329a12f8ea3d19d03e2bf59abcc23e16f1",
+      "block": 801073
     },
     {
       "what": "The client offered to split it",
       "circuit": "offerSplit",
-      "transaction": "0020996e56c11d49d39350aa9e8046497a721c965680e1d3845ad45be944ddd366",
-      "block": 797410
+      "transaction": "02beeb9a42b7f789ba2569df7c79892fd7494a80496b9dce607e069ecb33bc0e",
+      "block": 801077
     },
     {
       "what": "The client took the offer back",
-      "circuit": "withdrawSplit",
-      "transaction": "00ff8073f7c0b5df9a7163f08425eca436adf6ac4a4c3fe7c43e39a5c5b508a03f",
-      "block": 797415
+      "circuit": "offerSplit",
+      "transaction": "6d631124f9e85b72b3c8a8a84cbbcd756e63acc2531a21039afcec49a22410f4",
+      "block": 801081
     },
     {
       "what": "The freelancer offered another split",
       "circuit": "offerSplit",
-      "transaction": "00e339e4fc2bd29ed6dde791de86c99593c4c36ce167c2d65df294e29dc895b358",
-      "block": 797421
+      "transaction": "ed16c0629186c2f95ebcef4dcbaf6207da120f72a21573e4df5ee42ad86a82ca",
+      "block": 801085
     },
     {
       "what": "The client can't accept different terms",
@@ -115,36 +167,54 @@
     {
       "what": "The client accepted it",
       "circuit": "acceptSplit",
-      "transaction": "00a25cca789e10ed01793ee6ef6e6512b3c69ebe6639a760144444110f300cfc84",
-      "block": 797426
+      "transaction": "cd77034ae1cbaac2205988568442be930e0c8bca6263ddc268635bc630b42a5e",
+      "block": 801089
     },
     {
-      "what": "The second job ended split, and the shares stayed sealed",
+      "what": "The freelancer collected their share",
+      "circuit": "collect",
+      "transaction": "0ed8c58941ec54bafc54e5c3cec51183d97751d261972239bdd8e1f92480926e",
+      "block": 801095
+    },
+    {
+      "what": "The client collected the rest",
+      "circuit": "collect",
+      "transaction": "2bcef2c75c5ada111998f8c27feaa506f784e32ac187fef3bb0735bfd4edd06c",
+      "block": 801100
+    },
+    {
+      "what": "The second job ended split, and the shares stayed private",
       "read": true
     },
     {
       "what": "A third job started",
-      "contract": "c323ec61b27b5b32bca638db40d3176f19fa7f39bff323d44ea58eaef48f7512",
-      "transaction": "00e23cc327e1c31b92017d4dea28e0be51af1895854c2bffd5c479bdb0d23603c0",
-      "block": 797430
+      "contract": "ad8abe56ea59e3205e4d84dc28f3c35de4b95016a29f9ddc7408ab23151d88bc",
+      "transaction": "61f267c0a32ca0846d87c0d31935d170751ebcafe394d10feba4f409f6f21667",
+      "block": 801104
     },
     {
-      "what": "The client committed the amount",
+      "what": "The client locked the money",
       "circuit": "fund",
-      "transaction": "0091a738d0ba8ece9c5b30c63ddf8dc545b421d766be80b5cd9c30a8d57a0b27a9",
-      "block": 797434
+      "transaction": "4da35983d1d0cdece7bbeebe0db8277857fe501f798b3f00a895d037b7d3161b",
+      "block": 801110
+    },
+    {
+      "what": "The freelancer took the job with the client's invitation",
+      "circuit": "join",
+      "transaction": "2dde259310e9e3f07bb210ba7fabe970c527d4bd598515345b66942c8bc22686",
+      "block": 801114
     },
     {
       "what": "The freelancer delivered",
       "circuit": "claimDelivery",
-      "transaction": "007c2062c7c9a086d65214ec9c8284a7296e2d93f4b1d6fbf2b32e9449ba6bd7a8",
-      "block": 797438
+      "transaction": "00ff61a57e589429cf52a5dd2132834a917de87ed1002d7e44e5b39b5c0d0b4a",
+      "block": 801118
     },
     {
       "what": "The client disputed the work",
       "circuit": "openDispute",
-      "transaction": "00f029bb1f5f68ec7bde30036b6d8718061b696e1f395334844ddb6989f3d4a9a7",
-      "block": 797442
+      "transaction": "e2bebdb7666ad7f0cd27290b7f512390b67ac464d837c5ee1d06cb4f70cedf41",
+      "block": 801122
     },
     {
       "what": "A stranger can't decide it",
@@ -154,8 +224,14 @@
     {
       "what": "The arbiter decided for the client",
       "circuit": "resolveDispute",
-      "transaction": "000f7b427228bbf2c0ecba08a9299706491750ad8148ccf3abf3a4798a58e817e0",
-      "block": 797446
+      "transaction": "2e644d25b988f4cea6ad837a3e650fa4aa370418c897bf8cefd369290ccbcbb4",
+      "block": 801126
+    },
+    {
+      "what": "The client collected the money",
+      "circuit": "collect",
+      "transaction": "ff435ccb19509f0c6c9b978c96df4c93cc43ea73a514f2a00528f3b9a5f1ab13",
+      "block": 801132
     },
     {
       "what": "The third job ended refunded",
@@ -163,21 +239,27 @@
     },
     {
       "what": "A fourth job started",
-      "contract": "113ce35072d25f08ee6cd6a046c613984da17ba2abfa972f6074007d9b4e1c27",
-      "transaction": "001c8aeb3ac80ad170806391b53723e58239f14afc612bdcdbd3db098ce5e6c2ec",
-      "block": 797450
+      "contract": "052918764ff947c85a1385795f17fb8f424fa1d88c7d1850ed7954ccdc20a89f",
+      "transaction": "cf47b81bdf550e655c2569c1dc45bbc397669f6a3be9e79e7312e9e4bce881f2",
+      "block": 801136
     },
     {
-      "what": "The client committed the amount",
+      "what": "The client locked the money",
       "circuit": "fund",
-      "transaction": "007c0d1a1ba5da1cce85aab16b3fa04cf4fdd30270236ae06c1ca465647fe7a8d2",
-      "block": 797454
+      "transaction": "99f7fbd5980d0545e2fe9d5d89d3f4689fa4887309b0d95d338d1cc5f6abd966",
+      "block": 801142
     },
     {
-      "what": "The freelancer gave it back",
-      "circuit": "freelancerRefund",
-      "transaction": "00f5038c9ada6695f1ef093f180f1c2d739b82ceec5f8e0278019c958503621a04",
-      "block": 797458
+      "what": "Nobody had taken the job, so the client called it off",
+      "circuit": "endEarly",
+      "transaction": "e279ad01ba1c266f32352016a3419e75c5f27df144388ccdcfda2aa643f1474e",
+      "block": 801146
+    },
+    {
+      "what": "The client collected the money",
+      "circuit": "collect",
+      "transaction": "10ba1235e101327e2c257a68ca9c2ea583bf7cf400f4022b06783e24e9ac7c23",
+      "block": 801151
     },
     {
       "what": "The fourth job ended refunded",
@@ -185,62 +267,80 @@
     },
     {
       "what": "A fifth job started, due in minutes",
-      "contract": "bd14cc9344abf550dbffc1289a5e86b9242853debe29513133e80559b62fe85c",
-      "transaction": "000dd577d5c1d6d2260ceaf0487859de0f497bd5981d6899d0828c111838472516",
-      "block": 797462
+      "contract": "b651c4269908a3854154cbe6ff26786682ff50077f240ebdc3ac8a468704a661",
+      "transaction": "e86d2b243d9d02ebec14af41e26980e0aeaf7f82ada67601525e012bf2d17cd0",
+      "block": 801155
     },
     {
-      "what": "The client committed the amount",
+      "what": "The client locked the money",
       "circuit": "fund",
-      "transaction": "00f365e620f09ed5f6f3860cf4c0b4882fc21ce657b195c394e64a4cc38310095d",
-      "block": 797466
+      "transaction": "39b3b276e4714759b5ed15ee8a78762e15830f8b1d788fd2671cd083d956b20a",
+      "block": 801160
     },
     {
-      "what": "The client can't take it back early",
+      "what": "The freelancer took the job with the client's invitation",
+      "circuit": "join",
+      "transaction": "18357413d39a0f372ec436ad2ec93a1b980f8bbeecede395e0d7649c2aaecf39",
+      "block": 801164
+    },
+    {
+      "what": "The client can't take the money back early",
       "circuit": "settleOverdue",
       "refused": "has not passed"
     },
     {
       "what": "A sixth job started, reviewed in minutes",
-      "contract": "834ea58ac4e873ba668cec219ccd6c9dba036777fc3c2e08d38c530baea48b07",
-      "transaction": "00970195c8d62592bc30dcbc06ddeace6d223b83c118ffee90c15e218b23940013",
-      "block": 797470
+      "contract": "74354b7ed1a21847400bc076d045c71d48f795489e6d2e8421c23e1406e683ec",
+      "transaction": "aa993c6c6ae2660cba5cbdf8fd0318890fb715bd61cea515711f439ceb96c3ba",
+      "block": 801168
     },
     {
-      "what": "The client committed the amount",
+      "what": "The client locked the money",
       "circuit": "fund",
-      "transaction": "007ba687d4ee68ae00d5d738252907b05384bfe8186cbe809c2e0295d274c4e163",
-      "block": 797474
+      "transaction": "f8c90a877804c2d68da30ef54a898be74a478c38376636dae613fa801c0a8e55",
+      "block": 801174
+    },
+    {
+      "what": "The freelancer took the job with the client's invitation",
+      "circuit": "join",
+      "transaction": "ccb49e261d0a9067c04b164f1ace26101cc0c7ac35f65f71bfc6cc31f26bfcfc",
+      "block": 801178
     },
     {
       "what": "The freelancer delivered",
       "circuit": "claimDelivery",
-      "transaction": "000aa16361aeb84f4f192085f39fa4631bc8806f392962bfe59bb5c5383ebf0d1f",
-      "block": 797480
+      "transaction": "fdec597159041501884b4fe477b044d22f3c3ad7a6ced71bd87835d774c50d04",
+      "block": 801182
     },
     {
       "what": "A seventh job started, decided in minutes",
-      "contract": "396f77da7ad9012719425e6bb853237c2275cd6f10e5edc67927fcb634a5240a",
-      "transaction": "009719888eefb565063da77a749d562686713c4d6302dc2fa36c8012dae4508be8",
-      "block": 797484
+      "contract": "9ac5abbf3e88ac9e7ad54058af11cee738147e3681f9da8cf185e08ac555c1b4",
+      "transaction": "3cc850413e089955feacdb13f5371973003391ed80309d0f89d40e3a469e4f0b",
+      "block": 801186
     },
     {
-      "what": "The client committed the amount",
+      "what": "The client locked the money",
       "circuit": "fund",
-      "transaction": "0067ef67229aaab995316b57437a8a0af0691661e711cbdd769956f82e44e49c8e",
-      "block": 797488
+      "transaction": "8b55206fea368471c83d8e3fb1a539ff8322b2a2526daa194d48654e50db95c4",
+      "block": 801191
+    },
+    {
+      "what": "The freelancer took the job with the client's invitation",
+      "circuit": "join",
+      "transaction": "4fc9cf3bf0bbf419eb1be1bff86f7a165cc43da546d6b1ef4406b0dce4f68722",
+      "block": 801195
     },
     {
       "what": "The freelancer delivered",
       "circuit": "claimDelivery",
-      "transaction": "0097c8524e749ae49451a5d79cae65571156d786b0f96226b62ceeb33a969519ab",
-      "block": 797492
+      "transaction": "7ca5abe99bd7ae02292d05a2821438eba6ff6253ee389bb33035be58126dca22",
+      "block": 801199
     },
     {
       "what": "The freelancer asked for the arbiter",
       "circuit": "openDispute",
-      "transaction": "003da4475bcc0920a91fc06542c57a309e1ec50afc1c53b232283f467a88b3ded6",
-      "block": 797497
+      "transaction": "37c7cabe8f9c096cb97d9005a8400345ce7ccc96fbf5ecbacc4ccfb93126244d",
+      "block": 801203
     },
     {
       "what": "It can't be settled while the arbiter has time",
@@ -248,33 +348,55 @@
       "refused": "still has time to decide"
     },
     {
-      "what": "Nothing was delivered, so anyone could refund it",
+      "what": "Nothing was delivered, so anyone could send the money back",
       "circuit": "settleOverdue",
-      "transaction": "00365e1073addb6d14eccaeded19f7daddd0b1433bca40e47ac62936925799bb37",
-      "block": 797517
+      "transaction": "85e3685d60fb9b9687aec61c2c825d09689fb208987ef0241c3a8095a9f51156",
+      "block": 801228
+    },
+    {
+      "what": "The client collected the money",
+      "circuit": "collect",
+      "transaction": "d30c6db0eb0be7fa8a7af86e89ebcceab191becee01983faaa7a9c35020146c5",
+      "block": 801235
     },
     {
       "what": "The fifth job ended refunded",
       "read": true
     },
     {
-      "what": "The client never answered, so anyone could release it",
+      "what": "The client never answered, so anyone could release the money",
       "circuit": "settleOverdue",
-      "transaction": "008dc63318e84c1f7177b930e605e37b60ceadd1644dcb9a623fa8f9147b7cfeee",
-      "block": 797547
+      "transaction": "21f9b968fd13faf4f40a6238341f736f5cf919a766a6ff25d02c2ad290e553dc",
+      "block": 801261
     },
     {
-      "what": "The sixth job ended released",
+      "what": "The freelancer collected the money",
+      "circuit": "collect",
+      "transaction": "7ea706d06e1970098da6985513863e0a9e40f58878282553b1bc3c53a55229c1",
+      "block": 801267
+    },
+    {
+      "what": "The sixth job ended paid",
       "read": true
     },
     {
       "what": "The arbiter never answered, so anyone could settle it",
       "circuit": "settleOverdue",
-      "transaction": "00842e242b64551d30ea54f5305ca51595a5f983361ce15e3d84a54e6b886b76b3",
-      "block": 797577
+      "transaction": "02738d2cf3ca419723272a436b0c8eb3e4fd9a22b2e4fb146cfc344b159ad16b",
+      "block": 801296
     },
     {
-      "what": "The seventh job ended released, because the work was delivered",
+      "what": "The freelancer collected the money",
+      "circuit": "collect",
+      "transaction": "b31973d06680c90881fb8ba91b7633355d6219fa5601d28eb608f6d6118a0ef4",
+      "block": 801301
+    },
+    {
+      "what": "The seventh job ended paid, because the work was delivered",
+      "read": true
+    },
+    {
+      "what": "Every test dollar that went into the seven contracts came back out",
       "read": true
     }
   ]

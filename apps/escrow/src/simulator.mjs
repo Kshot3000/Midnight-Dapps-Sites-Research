@@ -1,28 +1,21 @@
 import {
   createCircuitContext,
   createConstructorContext,
+  decodeZswapLocalState,
   sampleContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
-import { Contract, ledger, pureCircuits } from "../managed/escrow/contract/index.js";
+import { ledger } from "../managed/escrow/contract/index.js";
+import { escrow as contract } from "./contracts.mjs";
+
+export { PHASE, amountCommitment, arbiterKey, clientKey, freelancerKey, inviteKey } from "./contracts.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixture context, without a wallet.
-const contract = new Contract({
-  clientSecret: ({ privateState }) => [privateState, privateState.clientSecret],
-  freelancerSecret: ({ privateState }) => [privateState, privateState.freelancerSecret],
-  arbiterSecret: ({ privateState }) => [privateState, privateState.arbiterSecret],
-  amountOpening: ({ privateState }) => [privateState, privateState.amount],
-  splitTerms: ({ privateState }) => [privateState, privateState.split],
-});
 
-export const { amountCommitment, arbiterKey, clientKey, freelancerKey, splitCommitment } = pureCircuits;
-
-export const PHASE = { OPEN: 0n, FUNDED: 1n, DELIVERED: 2n, DISPUTED: 3n, RELEASED: 4n, REFUNDED: 5n, SPLIT: 6n };
-
-export async function openSimulator({ escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline }) {
+export async function openSimulator({ escrowId, token, clientDigest, inviteDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline }) {
   const address = sampleContractAddress();
   const deployed = await contract.initialState(
     createConstructorContext({}, coinPublicKey),
-    escrowId, clientDigest, freelancerDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline,
+    escrowId, token, clientDigest, inviteDigest, arbiterDigest, amountDigest, deliveryDeadline, reviewDeadline, resolveDeadline,
   );
   let state = deployed.currentContractState.data;
   let time = 0;
@@ -46,6 +39,8 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     try {
       const result = await evaluate(circuit, privateState, ...args);
       state = result.context.callContext.currentQueryContext.state;
+      // The coins this call moves. On the network it only counts together with them.
+      return decodeZswapLocalState(result.context.callContext.currentZswapLocalState);
     } finally {
       pending = false;
     }
@@ -53,7 +48,7 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
 
   // Each role call carries only that role's secret, the way separate
   // wallets would supply separate witnesses in a real deployment.
-  const asClient = (extra = {}) => ({ clientSecret: extra.secret, amount: extra.amount });
+  const asClient = (extra = {}) => ({ clientSecret: extra.secret, amountOpening: extra.amount });
   const asFreelancer = (extra = {}) => ({ freelancerSecret: extra.secret });
   const asArbiter = (extra = {}) => ({ arbiterSecret: extra.secret });
 
@@ -68,14 +63,17 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     fund(secret, amount) {
       return apply("fund", asClient({ secret, amount }));
     },
-    claimDelivery(secret, workDigest) {
-      return apply("claimDelivery", asFreelancer({ secret }), workDigest);
+    join(invite, secret) {
+      return apply("join", { inviteSecret: invite, freelancerSecret: secret });
+    },
+    claimDelivery(secret, note) {
+      return apply("claimDelivery", asFreelancer({ secret }), note);
     },
     acceptRelease(secret) {
-      return apply("acceptRelease", asClient({ secret }));
+      return apply("endEarly", asClient({ secret }), false);
     },
     freelancerRefund(secret) {
-      return apply("freelancerRefund", asFreelancer({ secret }));
+      return apply("endEarly", asFreelancer({ secret }), true);
     },
     settleOverdue() {
       return apply("settleOverdue", {});
@@ -89,26 +87,27 @@ export async function openSimulator({ escrowId, clientDigest, freelancerDigest, 
     resolveDispute(secret, release) {
       return apply("resolveDispute", asArbiter({ secret }), release);
     },
-    // A split needs the caller's secret, the amount opening and the split terms.
-    clientOfferSplit(secret, amount, split) {
-      return apply("offerSplit", { clientSecret: secret, amount, split }, false);
+    // A split needs the caller's secret, the amount opening and the share. An offer of 0 withdraws the open one.
+    clientOfferSplit(secret, amount, share) {
+      return apply("offerSplit", { clientSecret: secret, amountOpening: amount, splitShare: share }, false);
     },
-    freelancerOfferSplit(secret, amount, split) {
-      return apply("offerSplit", { freelancerSecret: secret, amount, split }, true);
+    freelancerOfferSplit(secret, amount, share) {
+      return apply("offerSplit", { freelancerSecret: secret, amountOpening: amount, splitShare: share }, true);
     },
-    clientWithdrawSplit(secret) {
-      return apply("withdrawSplit", asClient({ secret }));
+    clientAcceptSplit(secret, amount, share) {
+      return apply("acceptSplit", { clientSecret: secret, amountOpening: amount, splitShare: share });
     },
-    freelancerWithdrawSplit(secret) {
-      return apply("withdrawSplit", asFreelancer({ secret }));
+    freelancerAcceptSplit(secret, amount, share) {
+      return apply("acceptSplit", { freelancerSecret: secret, amountOpening: amount, splitShare: share });
     },
-    clientAcceptSplit(secret, amount, split) {
-      return apply("acceptSplit", { clientSecret: secret, amount, split });
+    clientCollect(secret, amount, payTo) {
+      return apply("collect", { clientSecret: secret, amountOpening: amount, coinIndex: 0n, payTo: { bytes: payTo } }, false);
     },
-    freelancerAcceptSplit(secret, amount, split) {
-      return apply("acceptSplit", { freelancerSecret: secret, amount, split });
+    freelancerCollect(secret, amount, payTo) {
+      return apply("collect", { freelancerSecret: secret, amountOpening: amount, coinIndex: 0n, payTo: { bytes: payTo } }, true);
     },
     evaluate,
+    address,
     ledger: () => ledger(state),
   };
 }

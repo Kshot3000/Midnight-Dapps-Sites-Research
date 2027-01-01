@@ -158,7 +158,7 @@ test("the testnet table matches the recorded Preview runs", () => {
   for (const [, app, row] of rows) {
     const { contracts: [address, ...more], steps } = JSON.parse(read("apps/" + app + "/live/last-run-preview.json"));
     assert.ok(row.includes("<code>" + address + "</code>" + (more.length ? " and " + more.length + " more" : "") + "</td>"), app + " contract address");
-    assert.ok(row.includes(">" + steps[0].block.toLocaleString("en-US") + "</td>"), app + " block");
+    assert.ok(row.includes(">" + steps.find(({ contract }) => contract).block.toLocaleString("en-US") + "</td>"), app + " block");
     sent += steps.filter(({ transaction }) => transaction).length;
   }
   assert.ok(hub.includes("with real proofs, in " + sent + " transactions."));

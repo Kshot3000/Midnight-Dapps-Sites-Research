@@ -3,7 +3,8 @@ import {
   createConstructorContext,
   dummyContractAddress,
 } from "@midnight-ntwrk/compact-runtime";
-import { Contract, ledger, pureCircuits } from "../managed/escrow/contract/index.js";
+import { ledger } from "../managed/escrow/contract/index.js";
+import { amountCommitment, arbiterKey, clientKey, escrow as contract, freelancerKey, inviteKey } from "./contracts.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
@@ -19,14 +20,6 @@ export const PHASE_LABEL = ["Open", "Funded", "Delivered", "Disputed", "Released
 const DELIVERY_DEADLINE = 100;
 const REVIEW_DEADLINE = 200;
 const RESOLVE_DEADLINE = 300;
-
-const contract = new Contract({
-  clientSecret: ({ privateState }) => [privateState, privateState.clientSecret],
-  freelancerSecret: ({ privateState }) => [privateState, privateState.freelancerSecret],
-  arbiterSecret: ({ privateState }) => [privateState, privateState.arbiterSecret],
-  amountOpening: ({ privateState }) => [privateState, privateState.amount],
-  splitTerms: ({ privateState }) => [privateState, privateState.split],
-});
 
 // Plain-words answer to "what happens if nobody does anything?", read from the
 // public state. It mirrors the contract's deadline rules; it decides nothing.
@@ -71,8 +64,8 @@ export async function openSimulator() {
   let freelancerSecret;
   let arbiterSecret;
   let amount;
-  let workDigest;
-  let split; // The latest offer's private terms, as if one side had sent them to the other.
+  let note;
+  let split; // The latest offered share. On the ledger it is locked; only the two sides can read it.
 
   // The contract checks only that the caller is the side that must act, so
   // each call passes the secret of the panel it was pressed in and no other.
@@ -106,32 +99,35 @@ export async function openSimulator() {
       arbiterSecret = randomBytes();
       const escrowId = randomBytes();
       amount = { amount: 500n, nonce: randomBytes() };
-      workDigest = randomBytes();
+      const invite = randomBytes();
+      note = new Uint8Array([...randomBytes(), ...randomBytes(), ...randomBytes(), ...randomBytes()]);
       const deployed = await contract.initialState(
         createConstructorContext({}, coinPublicKey),
         escrowId,
-        pureCircuits.clientKey(clientSecret),
-        pureCircuits.freelancerKey(freelancerSecret),
-        pureCircuits.arbiterKey(arbiterSecret),
-        pureCircuits.amountCommitment(escrowId, amount.amount, amount.nonce),
+        randomBytes(), // Stands for the token. This practice run has none.
+        clientKey(clientSecret),
+        inviteKey(invite),
+        arbiterKey(arbiterSecret),
+        amountCommitment(escrowId, amount.amount, amount.nonce),
         BigInt(DELIVERY_DEADLINE),
         BigInt(REVIEW_DEADLINE),
         BigInt(RESOLVE_DEADLINE),
       );
       state = deployed.currentContractState.data;
       time = 0;
+      await apply("join", { inviteSecret: invite, freelancerSecret });
     },
     fund() {
-      return apply("fund", { clientSecret, amount });
+      return apply("fund", { clientSecret, amountOpening: amount });
     },
     claimDelivery() {
-      return apply("claimDelivery", { freelancerSecret }, workDigest);
+      return apply("claimDelivery", { freelancerSecret }, note);
     },
     acceptRelease() {
-      return apply("acceptRelease", { clientSecret, amount });
+      return apply("endEarly", { clientSecret }, false);
     },
     freelancerRefund() {
-      return apply("freelancerRefund", { freelancerSecret });
+      return apply("endEarly", { freelancerSecret }, true);
     },
     settleOverdue() {
       return apply("settleOverdue", {});
@@ -146,15 +142,16 @@ export async function openSimulator() {
       return apply("resolveDispute", { arbiterSecret }, release);
     },
     async offerSplit(role, share) {
-      const terms = { share: BigInt(share), nonce: randomBytes() };
-      await apply("offerSplit", { ...secretOf(role), amount, split: terms }, role === "freelancer");
-      split = terms;
+      if (share === 0) throw new Error("A split must leave both sides something");
+      await apply("offerSplit", { ...secretOf(role), amountOpening: amount, splitShare: BigInt(share) }, role === "freelancer");
+      split = BigInt(share);
     },
     acceptSplit(role) {
-      return apply("acceptSplit", { ...secretOf(role), amount, split });
+      return apply("acceptSplit", { ...secretOf(role), amountOpening: amount, splitShare: split });
     },
+    // The contract has no circuit of its own for this: an offer of nothing takes the open one back.
     withdrawSplit(role) {
-      return apply("withdrawSplit", secretOf(role));
+      return apply("offerSplit", { ...secretOf(role), amountOpening: amount, splitShare: 0n }, role === "freelancer");
     },
     advanceTime() {
       if (!state) throw new Error("Create a simulated escrow first.");
@@ -187,7 +184,7 @@ export async function openSimulator() {
         next: nextStep(publicState, time),
         offerFrom,
         // Private to the two sides. Never read from the ledger.
-        terms: offerFrom && { freelancer: Number(split.share), client: Number(amount.amount - split.share) },
+        terms: offerFrom && { freelancer: Number(split), client: Number(amount.amount - split) },
       };
     },
   };

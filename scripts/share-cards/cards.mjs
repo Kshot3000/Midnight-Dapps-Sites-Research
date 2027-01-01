@@ -84,7 +84,7 @@ export const cards = {
   escrow: {
     name: "Confidential Freelance Escrow", bg: "#00606b", ink: "#eafffb", size: 100,
     headline: "Finish|the work.|Free the pay.",
-    line: "A private escrow on Midnight’s testnet. This version moves no tokens.",
+    line: "A private escrow on Midnight. Try it with free test money.",
     alt: "Finish the work. Free the pay. A coin held in a locked case between two people.",
     art: `${people(740, 496, 118, "#ffb39c")}${people(1124, 496, 118, "#ffd76a")}
       <rect x="812" y="108" width="240" height="250" rx="18" fill="#eafffb" fill-opacity=".16" stroke="#eafffb" stroke-width="10"/><circle cx="932" cy="226" r="72" fill="#ffc24d"/><circle cx="932" cy="226" r="52" fill="none" stroke="#b97a00" stroke-width="7"/><path d="M932 190a36 36 0 0 1 0 72z" fill="#b97a00"/>

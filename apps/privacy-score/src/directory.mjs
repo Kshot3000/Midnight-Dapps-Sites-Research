@@ -212,13 +212,13 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/freelance-escrow/simulator/",
     network: "Preview testnet",
     summary:
-      "Freelance job agreement that ends released, refunded or split by agreement, only ever one. It moves no tokens. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01 with seven made-up jobs, one for each way a job can end. Caveat from its README: a delivery claim does not show that the work is satisfactory.",
+      "Holds a freelancer's pay in a contract until a job ends released, refunded or split by agreement, only ever one. The page locks and pays out shielded test coins on Preview (testnet), and has a practice part that is a simulator. The contract completed a run there on 2027-01-01 with seven made-up jobs, one for each way a job can end. Caveats from its README: a delivery claim does not show that the work is satisfactory, and whoever gets hold of the invitation link can take the job.",
     shares: [
-      { item: "escrow id and opaque hashes that stand for the client, freelancer, arbiter, agreed amount, split and work", sensitive: false },
-      { item: "all three deadlines and every step: funded, delivered, disputed, split offered, released, refunded or split", sensitive: false },
+      { item: "escrow id, opaque hashes that stand for the client, freelancer, arbiter and agreed amount, and the locked split and delivery note", sensitive: false },
+      { item: "all three deadlines and every step: funded, taken, delivered, disputed, split offered, released, refunded, split or collected", sensitive: false },
     ],
-    proves: ["the client locked exactly the agreed amount, without publishing it", "both sides agreed the same split, without publishing it", "each step was taken by the role allowed to take it"],
-    keepsPrivate: ["each side's role secret"],
+    proves: ["a coin of exactly the agreed amount went in, without publishing the amount", "both sides agreed the same split, without publishing it", "each step was taken by the role allowed to take it"],
+    keepsPrivate: ["each side's role secret", "the amount, every share and the wallets that collect"],
     collectsOffChain: ["whatever a party shows the arbiter to settle a dispute"],
   },
   {
