@@ -200,7 +200,12 @@ test("a wallet gets a finished transaction, proved in the page", { skip: !exists
       window.sent = [];
       window.midnight = { test: { name: "test wallet", connect: async () => ({
         getConfiguration: async () => ({ networkId: "preview" }),
-        balanceUnsealedTransaction: async (tx) => { window.sent.push(tx); return { tx }; },
+        balanceUnsealedTransaction: async (tx) => {
+          // 1AM does this while its last transaction is still settling. The page has to ask again.
+          if (!window.refused) { window.refused = true; throw new Error("A transaction is already pending. Wait for it to confirm or expire before requesting another."); }
+          window.sent.push(tx);
+          return { tx };
+        },
         submitTransaction: async () => { throw new Error("The wallet said no"); },
       }) } };
     },
@@ -210,6 +215,7 @@ test("a wallet gets a finished transaction, proved in the page", { skip: !exists
   await page.click("text=Connect Test wallet");
   await page.waitForSelector("#post:enabled");
   await page.click("#post");
+  await page.waitForFunction(() => /still finishing your last transaction/.test(document.querySelector("#post-status").textContent), undefined, { timeout: 120_000 });
   await page.waitForSelector("#post-status.bad:visible", { timeout: 120_000 });
   assert.match(await page.textContent("#post-status"), /The wallet said no/);
   // It was handed to the network, so the landlord's key must survive a reload.
