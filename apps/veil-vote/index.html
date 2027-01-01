@@ -3,22 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1020">
-  <title>VeilVote · Private Voting Simulator</title>
-  <meta name="description" content="Try a private yes or no vote from both sides, running a compiled Midnight contract in your browser. Simulation only.">
+  <meta name="theme-color" content="#d4622f">
+  <title>VeilVote · Vote in private, count in public</title>
+  <meta name="description" content="Run a small vote where nobody sees a ballot until voting closes, and everybody can check the count. Try it in your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M11%203h10v3l-2%203c6%202%208%206%207%2011-1%204-4%207-6%208v2h-8v-2c-2-1-5-4-6-8-1-5%201-9%207-11l-2-3z'%20fill%3D'%231b1210'%2F%3E%3Cpath%20d%3D'M6.300%2015h19.400v3H6.300z'%20fill%3D'%23f0dcc0'%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="./src/style.css">
+  <script src="./check-3d.js"></script>
   <script type="module" src="./src/app.mjs"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to the vote</a>
-  <header class="mast wrap">
-    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>VeilVote</a>
-    <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote">Source and limits</a>
+  <a class="skip-link" href="#main">Skip to the vote</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 3h10v3l-2 3c6 2 8 6 7 11-1 4-4 7-6 8v2h-8v-2c-2-1-5-4-6-8-1-5 1-9 7-11l-2-3z" fill="#1b1210"/><path d="M6.300 15h19.400v3H6.300z" fill="#f0dcc0"/></svg>VeilVote</a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote">Source</a></nav>
+    </div>
   </header>
-  <main class="wrap" id="main" tabindex="-1">
-    <h1>Vote in private. Count in public.</h1>
-    <p class="lede">Run a small vote and watch what everyone else can see. Ballots stay sealed until voting closes, then each voter opens their own or has a helper do it.</p>
-    <p class="scope">Simulation. It runs the compiled Midnight contract in this tab, with no wallet, network or real proofs.</p>
+  <main id="main" tabindex="-1">
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="title">
+          <div class="hero-copy">
+            <h1 id="title">Vote in private. Count in public.</h1>
+            <p class="intro">People once voted by dropping pebbles in an urn. VeilVote does it with sealed ballots: nobody sees yours until voting closes, and everyone can check the count.</p>
+            <p class="go"><a class="button primary" href="#try">Run a small vote</a></p>
+          </div>
+          <div class="still" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </section>
+        <p class="caption cast-words">Every ballot goes in looking the same, so nobody can tell which way it went.</p>
+        <p class="caption count-words">Voting closes, the ballots are opened, and everybody counts together.</p>
+        <button type="button" class="motion" hidden></button>
+      </div>
+    </div>
+
+    <div class="wrap" id="try" tabindex="-1">
+    <h2 class="try-title">Run a vote with a few friends</h2>
+    <p class="mode-note">Set up the question, vote as each person, and watch what everyone else can see. Ballots stay sealed until voting closes, then each voter opens their own or has a helper do it. Simulation. It runs the compiled Midnight contract in this tab, with no wallet, network or real proofs.</p>
 
     <noscript><p>Turn on JavaScript to run the simulator.</p></noscript>
     <div id="workspace" hidden>
@@ -139,8 +160,9 @@ Dev</textarea>
         </ul>
       </div>
     </section>
+    </div>
   </main>
-  <footer class="wrap">
+  <footer class="site-footer"><div class="wrap">
     <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
     <details><summary>Support this project</summary>
       <dl>
@@ -148,6 +170,6 @@ Dev</textarea>
         <dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd>
       </dl>
     </details>
-  </footer>
+  </div></footer>
 </body>
 </html>
