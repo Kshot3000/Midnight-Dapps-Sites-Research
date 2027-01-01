@@ -169,7 +169,8 @@ test("bidders can end an auction the auctioneer never finalized", async () => {
     await expectStatus(page, "Auction cancelled.");
     await action(page, "Observer");
     assert.match(await page.locator("#result").innerText(), /^Cancelled with no winner/);
-    assert.doesNotMatch(await page.locator("#observer").innerText(), /88/);
+    // A whole number: the random commitment can hold the digits 88 too.
+    assert.doesNotMatch(await page.locator("#observer").innerText(), /\b88\b/);
     assert.equal(await page.locator("#forfeited-count").innerText(), "0");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await screenshot(page, "silent-gavel-cancelled-mobile.png");
