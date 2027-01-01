@@ -3,28 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e17">
-  <title>Silent Gavel · Auction Simulator</title>
+  <meta name="theme-color" content="#3d0a10">
+  <meta name="description" content="Bid in secret. Only the winning price is ever published. Run a practice auction in your browser.">
+  <title>Silent Gavel · Auctions with sealed bids</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c131c'/%3E%3Cg transform='rotate(-38 16 14)'%3E%3Crect x='11' y='4' width='10' height='17' rx='2' fill='%23f4ead8'/%3E%3Cpath d='M16 20v10' stroke='%23f4ead8' stroke-width='3.4' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/style.css">
+  <script src="./check-3d.js"></script>
   <script type="module" src="./src/app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to auction workspace</a>
   <header class="mast wrap">
-    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Silent Gavel</a>
-    <a href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/ideas/silent-gavel/">Project page</a>
+    <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-38 12 11)" fill="currentColor"><rect x="7.5" y="2" width="9" height="14" rx="1.6"/><rect x="10.7" y="15" width="2.6" height="9" rx="1.3"/></g></svg>Silent Gavel</a>
+    <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel">Source</a></nav>
   </header>
-  <main class="wrap" id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="kicker">Compiled Compact simulator</p>
-        <h1 id="title">The Obsidian Study</h1>
-        <p>Run a sealed-bid auction from three perspectives and see exactly what reaches the simulated ledger.</p>
-        <p class="scope">Fictional lot · Demo credits · Same-tab simulation</p>
+  <main id="main" tabindex="-1">
+    <div class="intro" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="title">
+          <div class="hero-copy">
+            <h1 id="title">Bid in secret. Win in public.</h1>
+            <p>In most auctions the whole room watches your number. Here every bid goes in sealed, and only the winning price is ever published.</p>
+            <p class="go"><a class="button" href="#try">Run a practice auction</a></p>
+          </div>
+          <img id="lot-image" width="1200" height="800" alt="A piece of black obsidian, the made-up lot in this auction">
+        </section>
+        <p class="caption sealed-words">Everybody can see that you bid. Nobody in the room can see how much.</p>
+        <p class="caption sold-words">One winner, one price. The losing bids are never read out.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-      <img id="lot-image" width="1200" height="800" alt="Fictional black obsidian auction lot under blue light">
-    </section>
+    </div>
 
+    <div class="wrap" id="try" tabindex="-1">
+    <h2 class="try-title">Run the whole auction yourself</h2>
+    <p class="try-note">Play the auctioneer, the bidders and somebody watching. Every rule here is checked by the real contract, running in your browser. The lot and the credits are made up. <span class="scope">Same-tab simulation.</span></p>
     <noscript><p>Enable JavaScript to run the compiled browser simulator.</p></noscript>
     <div id="workspace" hidden>
       <section class="phase-bar" aria-label="Simulated auction phase">
@@ -126,8 +139,9 @@
         </aside>
       </div>
     </div>
+    </div>
   </main>
-  <footer class="footer wrap">
+  <footer class="footer"><div class="wrap">
     <p>Independent builder — not affiliated with the Midnight Foundation or IOG. <a href="https://x.com/kshot9000">@kshot9000</a></p>
     <details><summary>Support this project</summary>
       <dl>
@@ -135,6 +149,6 @@
         <div><dt>Midnight (shielded)</dt><dd><code>mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd></div>
       </dl>
     </details>
-  </footer>
+  </div></footer>
 </body>
 </html>

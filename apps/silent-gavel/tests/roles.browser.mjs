@@ -169,7 +169,8 @@ test("bidders can end an auction the auctioneer never finalized", async () => {
     await expectStatus(page, "Auction cancelled.");
     await action(page, "Observer");
     assert.match(await page.locator("#result").innerText(), /^Cancelled with no winner/);
-    assert.doesNotMatch(await page.locator("#observer").innerText(), /88/);
+    // A whole number: the random commitment can hold the digits 88 too.
+    assert.doesNotMatch(await page.locator("#observer").innerText(), /\b88\b/);
     assert.equal(await page.locator("#forfeited-count").innerText(), "0");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await screenshot(page, "silent-gavel-cancelled-mobile.png");
@@ -177,4 +178,22 @@ test("bidders can end an auction the auctioneer never finalized", async () => {
   } finally {
     await page.close();
   }
+});
+
+test("the 3D opening draws, and the words stay reachable", async (t) => {
+  // Drawn in software here. Visitors without a graphics chip get the plain opening instead.
+  const drawn = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  t.after(() => drawn.close());
+  const page = await drawn.newPage({ viewport: { width: 900, height: 600 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(url + "?world=on");
+  await page.locator("#hero.ready").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Play motion" }).isVisible(), true);
+  await page.evaluate(() => { const hero = document.getElementById("hero"); scrollTo(0, hero.offsetHeight - innerHeight); });
+  await page.locator('#hero[data-part="sold"]').waitFor();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("link", { name: "Run a practice auction" }).click();
+  await page.waitForFunction(() => Math.abs(document.getElementById("try").getBoundingClientRect().top) < 60);
+  assert.deepEqual(errors, []);
 });

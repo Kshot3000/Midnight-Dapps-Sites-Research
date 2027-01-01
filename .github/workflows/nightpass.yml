@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'apps/nightpass/**'
+      - 'sites/world/loop.mjs'
       - '.github/workflows/nightpass.yml'
   push:
     branches: [main]
     paths:
       - 'apps/nightpass/**'
+      - 'sites/world/loop.mjs'
       - '.github/workflows/nightpass.yml'
 
 permissions:
