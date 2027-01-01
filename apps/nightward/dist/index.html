@@ -3,34 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Try the NightWard consent flow with the local Compact contract simulator.">
-  <meta name="theme-color" content="#0b0b0c">
-  <title>NightWard · Consent-gated data marketplace</title>
-  <script type="module" crossorigin src="./assets/index-DK-tb4Zf.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-QCI-XqfY.css">
+  <meta name="description" content="Say yes to research without handing over your medical records, and take it back whenever you like. Try it in your browser.">
+  <meta name="theme-color" content="#050d14">
+  <title>NightWard · Say yes to research, keep your records</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cg%20fill%3D'none'%20stroke%3D'%238fe6ff'%20stroke-width%3D'2.600'%20stroke-linecap%3D'round'%3E%3Cpath%20d%3D'M16%204v24M16%209C9%208%206%2011%206%2015M16%209c7-1%2010%202%2010%206M16%2016c-5-1-8%201-8%205M16%2016c5-1%208%201%208%205M16%2022c-3%200-5%201-5%204M16%2022c3%200%205%201%205%204'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+  <script src="./check-3d.js"></script>
+  <script type="module" crossorigin src="./assets/index-DY-M2sTy.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D2C97s4-.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to workspace</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="wordmark" href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">
-        <span class="moon" aria-hidden="true"></span>
-        Midnight Dapps
-      </a>
-      <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward">Source &amp; setup</a>
+      <a class="wordmark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#8fe6ff" stroke-width="2.600" stroke-linecap="round"><path d="M16 4v24M16 9C9 8 6 11 6 15M16 9c7-1 10 2 10 6M16 16c-5-1-8 1-8 5M16 16c5-1 8 1 8 5M16 22c-3 0-5 1-5 4M16 22c3 0 5 1 5 4"/></g></svg>NightWard</a>
+      <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward">Source</a></nav>
     </div>
   </header>
 
-  <main id="main" class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="mode"><span aria-hidden="true"></span> Local simulation</p>
-        <h1 id="title">NightWard</h1>
-        <p class="intro">A yes/no that a live consent covers the scope being asked about — checked by the contract's own rules, with the donor's records never revealed and never on-chain.</p>
-        <p class="mode-note">This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real records. All results stay in this tab. Reload to start a new session.</p>
+  <main id="main" tabindex="-1">
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="title">
+          <div class="hero-copy">
+            <h1 id="title">Say yes to research. Keep your records.</h1>
+            <p class="intro">Researchers ask if you agreed to what they want to do. NightWard gives them a yes or a no. Your scans and files stay where they are.</p>
+            <p class="go"><a class="button primary" href="#try">Try it from all three sides</a></p>
+          </div>
+          <div class="still" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </section>
+        <p class="caption door-words">This is all a researcher sees: a sign that says your consent is live.</p>
+        <p class="caption back-words">Changed your mind? Take it back, and the sign says no.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-      <div class="eclipse" aria-hidden="true"></div>
-    </section>
+    </div>
+
+    <div class="wrap" id="try" tabindex="-1">
+    <h2 class="try-title">Give consent, use it, take it back</h2>
+    <p class="mode-note">Be the hospital, the donor and the researcher. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real records. All results stay in this tab, and a reload starts again.</p>
 
     <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
     <p id="boot-status" class="boot-status" role="status" hidden></p>
@@ -137,18 +147,20 @@
             <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
           </dl>
         </section>
-        <section class="context-card privacy" aria-labelledby="privacy-title">
-          <h2 id="privacy-title">What the circuit reveals</h2>
-          <dl>
-            <dt>Private throughout</dt>
-            <dd>Each donor's secret, which not even the issuer receives, and the issuer's secret. The consented scope and the donor key are known only to that donor and the issuer. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
-            <dt>Public on a deployed contract</dt>
-            <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, whether it was a check, a licence or an audit, and whether the donor or the issuer ended a consent. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
-            <dt>Honest limits</dt>
-            <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revoking or withdrawing consent stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. An answer shows that a donor with matching consent replied, not that it was the person in front of you. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
-          </dl>
-        </section>
       </aside>
+
+      <section class="context-card privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">What the circuit reveals</h2>
+        <dl>
+          <dt>Private throughout</dt>
+          <dd>Each donor's secret, which not even the issuer receives, and the issuer's secret. The consented scope and the donor key are known only to that donor and the issuer. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
+          <dt>Public on a deployed contract</dt>
+          <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, whether it was a check, a licence or an audit, and whether the donor or the issuer ended a consent. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
+          <dt>Honest limits</dt>
+          <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revoking or withdrawing consent stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. An answer shows that a donor with matching consent replied, not that it was the person in front of you. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
+        </dl>
+      </section>
+    </div>
     </div>
   </main>
 
