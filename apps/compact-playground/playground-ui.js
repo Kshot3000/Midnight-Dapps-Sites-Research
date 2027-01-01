@@ -7,7 +7,7 @@
 // Entry text and snippet source are rendered with textContent /
 // createElement only, so catalogue content can never inject markup.
 
-import { BROWSER_DATA } from "./src/browser-data.mjs?v=2";
+import { BROWSER_DATA } from "./src/browser-data.mjs?v=3";
 
 const REPO = "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/";
 const CATEGORIES = [
@@ -109,7 +109,8 @@ function visibleEntries() {
 }
 
 function showDetail(entry) {
-  titleBox.textContent = `${entry.id} — ${entry.title}`;
+  titleBox.parentElement.dataset.kind = categoryOf(entry);
+  titleBox.textContent = `${entry.id} — ${entry.title.replaceAll("`", "")}`;
   metaBox.textContent = `${entry.category} · status: ${entry.status} · `;
   const card = el("a", null, "full notes and sources");
   card.href = REPO + entry.cardPath;
@@ -141,9 +142,10 @@ function render() {
   const visible = visibleEntries();
   listBox.replaceChildren();
   for (const entry of visible) {
-    const item = el("button", "snippet-item", `${entry.id} · ${entry.title}`);
+    const item = el("button", "snippet-item", `${entry.id} · ${entry.title.replaceAll("`", "")}`);
     item.type = "button";
     item.dataset.entryId = entry.id;
+    item.dataset.kind = categoryOf(entry);
     item.addEventListener("click", () => showDetail(entry));
     listBox.append(item);
   }
