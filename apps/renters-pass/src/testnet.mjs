@@ -16,9 +16,10 @@ const same = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[
 const inMinutes = (minutes) => new Date(Date.now() + minutes * 60_000);
 
 // The fee is added by the wallet, so this transaction has none yet.
-async function send(api, unproven, prover) {
+async function send(api, unproven, prover, onStep = () => {}) {
   const proven = await unproven.prove(prover, ledger9.CostModel.initialCostModel());
   const { tx } = await api.balanceUnsealedTransaction(toHex(proven.serialize()), { payFees: true });
+  onStep("submitting");
   await api.submitTransaction(tx);
 }
 
@@ -44,7 +45,8 @@ export async function deploy({ api, network, verifierKeys }) {
 
 /**
  * Runs one circuit against the chain's current state, proves it and sends it.
- * prover: { check, prove, lookupKey } from zkir-v3. onStep hears "proving" and "sending".
+ * prover: { check, prove, lookupKey } from zkir-v3. onStep hears "proving", "sending" and, just before
+ * it goes to the network, "submitting".
  * A call that the contract refuses throws here, before anything is sent.
  */
 export async function call({ api, network, address, circuit, privateState, args, prover, onStep = () => {} }) {
@@ -70,5 +72,5 @@ export async function call({ api, network, address, circuit, privateState, args,
   await send(api, unproven, {
     lookupKey: prover.lookupKey, check: prover.check,
     prove: async (...input) => { const proof = await prover.prove(...input); onStep("sending"); return proof; },
-  });
+  }, onStep);
 }

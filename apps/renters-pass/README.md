@@ -10,6 +10,8 @@ Open the [page](https://midnight.kshot.tech/tools/renters-pass/). In **Practice*
 
 In **Midnight test network** you can post a home and apply for it with your own wallet on Preview. The proof is made in your browser, so your records never leave your computer, and the wallet only adds the fee. The payslips are still made up.
 
+**Your homes** lists every home you posted or applied for there, and what each one is waiting for. You can save the keys behind them to a file locked with a password (PBKDF2 and AES-GCM, in your browser) and open it on another device.
+
 ## How it works
 
 | Step | Who | What everyone sees | What stays private |
@@ -42,7 +44,7 @@ In **Midnight test network** you can post a home and apply for it with your own 
 - The name is checked against the records. The phone number or email is whatever the renter typed.
 - A landlord picks which companies count. A list with a single payroll company on it would show who pays you.
 - Applying twice from the same connection, or with an unusual share, can hint that two applications are yours.
-- The pass and the landlord's key are kept in this browser. Clearing its data loses them.
+- The pass and the landlord's key are kept in this browser, unlocked. Clearing its data loses them unless you saved a copy. Nobody can reset the password on a copy.
 - What a landlord may ask, and which evictions they may count, differs from place to place. This is not legal advice.
 - No released wallet (Lace or 1AM) has been tried with the page yet, only a test wallet that follows the same connector standard.
 - No outside security audit. Test networks only.

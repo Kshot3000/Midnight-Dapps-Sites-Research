@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
-import { onChain, start } from "./helpers.mjs";
+import { readFile } from "node:fs/promises";
+import { householdId } from "../src/contract.mjs";
+import { onChain, renter, start } from "./helpers.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const shots = process.env.RENTERSPASS_SCREENSHOTS;
@@ -118,6 +120,78 @@ test("a link opens its home, and a changed advert is refused", async (t) => {
   assert.ok(await changed.page.isDisabled("#apply"));
 });
 
+const hex = (bytes) => Buffer.from(bytes).toString("hex");
+
+test("your homes are listed, and a locked copy opens on another device", async (t) => {
+  const home = await start({ now: Math.floor(Date.now() / 1000) });
+  const soon = new Date().toISOString().slice(0, 10), chain = () => onChain(home.chain), key = home.id.toString(16);
+  const jordan = renter("Jordan Ellis", { signedOn: soon }), stranger = renter("Ana Ruiz", { signedOn: soon });
+  await home.apply(jordan);
+  await home.apply(stranger);
+  const entry = (who) => ({ name: who.person.name, share: 1850, pass: hex(who.pass), household: hex(who.household), jobs: [{ employer: "Harbor Clinic", monthly: 5700 }] });
+  const store = { [key]: { advert: "2B Alder Street", at: Date.now(), landlord: String(home.landlord), renter: entry(jordan) },
+    abc: { advert: "Never sent", at: 1, landlord: "5" }, abd: { advert: "Just sent", at: Date.now(), landlord: "6" } };
+  const first = await open(t, { chain, init: `localStorage.getItem("renters-pass:v1") ?? localStorage.setItem("renters-pass:v1", ${JSON.stringify(JSON.stringify(store))})` });
+  await first.page.waitForSelector("#apply:enabled");
+  assert.ok(await first.page.isHidden("#mine"));
+  await first.page.click("text=Midnight test network");
+  await first.page.waitForFunction(() => /2 households cover the rent/.test(document.querySelector("#mine-list").textContent));
+  const list = await first.page.textContent("#mine-list");
+  assert.match(list, /You applied\. No invitation yet/);
+  assert.match(list, /Just sent.*Not on the network yet/s);
+  assert.doesNotMatch(list, /Never sent/);
+
+  // The copy is saved with nothing readable in it.
+  await first.page.click("#mine summary");
+  await first.page.fill("#save-password", "correct horse battery");
+  const [download] = await Promise.all([first.page.waitForEvent("download"), first.page.click("#save-copy button")]);
+  const file = await download.path(), raw = await readFile(file, "utf8");
+  for (const secret of ["Alder", "Jordan", String(home.landlord), hex(jordan.pass), key]) assert.ok(!raw.includes(secret), secret);
+
+  const other = await open(t, { chain, viewport: { width: 390, height: 844 } });
+  await other.page.waitForSelector("#apply:enabled");
+  await other.page.click("text=Midnight test network");
+  await other.page.waitForSelector("#mine-none:visible");
+  await other.page.click("#mine summary");
+  await other.page.setInputFiles("#copy-file", file);
+  await other.page.fill("#open-password", "wrong horse battery");
+  await other.page.click("#open-copy button");
+  await other.page.waitForSelector("#copy-status.bad");
+  assert.match(await other.page.textContent("#copy-status"), /doesn’t open this copy/);
+  await other.page.fill("#open-password", "correct horse battery");
+  await other.page.click("#open-copy button");
+  await other.page.waitForSelector("#mine-list a");
+  // Opening it gives back both sides: the landlord's Invite button and the renter's own application.
+  await other.page.click("#mine-list a");
+  await other.page.waitForSelector("#step-wait:visible");
+  assert.equal(await other.page.locator("#windows button").count(), 2);
+  assert.equal(await other.page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await shoot(other.page, "homes-phone");
+
+  // The landlord hears about an introduction from the list.
+  await home.invite(householdId(stranger.household, home.id));
+  await home.introduce(stranger);
+  await other.page.reload();
+  await other.page.waitForFunction(() => /1 person has introduced themselves/.test(document.querySelector("#mine-list").textContent));
+  assert.match(await other.page.textContent(".met"), /Ana Ruiz 555-0142/);
+  await first.page.click("#mine-list a");
+  await first.page.waitForSelector(".met");
+  await shoot(first.page, "homes-desktop");
+  assert.deepEqual([...first.problems, ...other.problems], []);
+});
+
+test("an application that never reached the wallet leaves nothing behind", async (t) => {
+  const home = await start({ now: Math.floor(Date.now() / 1000) });
+  const { page } = await open(t, { chain: () => onChain(home.chain), hash: `#${new URLSearchParams({ home: home.id.toString(16), advert: "2B Alder Street" })}` });
+  await page.waitForSelector("#picked:visible");
+  await page.waitForSelector("#apply:enabled");
+  await page.click("#apply");
+  await page.waitForSelector("#status.bad:visible");
+  assert.match(await page.textContent("#status"), /Connect your wallet first/);
+  assert.equal(await page.evaluate(() => localStorage.getItem("renters-pass:v1") ?? "{}"), "{}");
+  assert.ok(await page.isVisible("#mine-none"));
+});
+
 test("a wallet gets a finished transaction, proved in the page", { skip: !existsSync(`${root}dist/keys/list.prover`) && "needs the proving keys" }, async (t) => {
   const home = await start({ now: Math.floor(Date.now() / 1000) });
   const { page, problems } = await open(t, {
@@ -138,6 +212,9 @@ test("a wallet gets a finished transaction, proved in the page", { skip: !exists
   await page.click("#post");
   await page.waitForSelector("#post-status.bad:visible", { timeout: 120_000 });
   assert.match(await page.textContent("#post-status"), /The wallet said no/);
+  // It was handed to the network, so the landlord's key must survive a reload.
+  await page.waitForFunction(() => /One-bedroom on Quay Road.*Not on the network yet/s.test(document.querySelector("#mine-list").textContent));
+  assert.ok(Object.values(await page.evaluate(() => JSON.parse(localStorage.getItem("renters-pass:v1"))))[0].landlord);
   const [tx] = await page.evaluate(() => window.sent);
   assert.ok(tx.length > 5000 && Buffer.from(tx, "hex").includes("midnight:transaction"));
   assert.deepEqual(problems, []);

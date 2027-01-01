@@ -46,6 +46,28 @@
           <div id="wallets" hidden></div>
         </div>
 
+        <section class="mine" id="mine" aria-labelledby="mine-title" hidden>
+          <h2 id="mine-title">Your homes</h2>
+          <p id="mine-none">Homes you post or apply for are listed here.</p>
+          <ul id="mine-list"></ul>
+          <p class="bad" id="mine-lost" hidden>This browser won’t remember these after you close the page. Save a copy first.</p>
+          <details><summary>Save a copy or open one on this device</summary>
+            <p>Your keys are kept only in this browser. Without them you can’t invite anybody, read an introduction or answer an invitation.</p>
+            <div class="copies">
+              <form id="save-copy">
+                <label class="field">Choose a password of 12 or more characters<input id="save-password" type="password" autocomplete="new-password" minlength="12" required></label>
+                <button class="plain">Save a locked copy</button>
+              </form>
+              <form id="open-copy">
+                <label class="field">A copy you saved<input id="copy-file" type="file" accept=".json,application/json" required></label>
+                <label class="field">Its password<input id="open-password" type="password" autocomplete="off" required></label>
+                <button class="plain">Open the copy</button>
+              </form>
+            </div>
+          </details>
+          <p class="status" id="copy-status" role="status"></p>
+        </section>
+
         <div class="sides">
           <article class="renter" aria-labelledby="renter-title">
             <h2 id="renter-title">You’re renting</h2>
