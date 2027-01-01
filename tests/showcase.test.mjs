@@ -20,7 +20,7 @@ test("every poster shows the app's own testnet run", () => {
 });
 
 test("the showcase has its pictures, its links and the limits", () => {
-  for (const [, file] of page.matchAll(/(?:src|srcset)="\.\/(media\/[^"]+)"/g)) assert.ok(existsSync(new URL(`../sites/hub/showcase/${file}`, import.meta.url)), file);
+  for (const [, file] of page.matchAll(/(?:src|srcset|poster)="\.\/(media\/[^"]+)"/g)) assert.ok(existsSync(new URL(`../sites/hub/showcase/${file}`, import.meta.url)), file);
   for (const { app, html } of posters) assert.ok(html.includes(`href="../tools/${app}/"`), app);
   for (const phrase of ["No outside audit.", "stay on test networks", "not affiliated with the Midnight Foundation"]) assert.ok(page.includes(phrase), phrase);
   const phone = read("sites/hub/android-prover/index.html");
