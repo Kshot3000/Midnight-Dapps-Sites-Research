@@ -9,10 +9,10 @@ import { createHolderCredential, credentialFor } from "./holder-credential.mjs";
 
 const coinPublicKey = "00".repeat(32); // Fixed simulator context, with no wallet involved.
 
-// Fixed simulated setup so the three role panels can share one flow: a
-// made-up verifier asks either "attested salary >= 50000" or "attested
-// tenure >= 24 months", and credentials are valid through epoch 3 so the
-// issuer's Advance epoch control can walk a session past expiry.
+// Fixed simulated setup for the cheats: a made-up verifier asks either
+// "attested salary >= 50000" or "attested tenure >= 24 months", and
+// credentials are valid through epoch 3 so a session can walk past expiry.
+// Visitors set their own facts and minimums with hire() and ask().
 const VERIFIER = "https://lender.example";
 const MIN_SALARY = 50000n;
 const MIN_TENURE_MONTHS = 24n;
@@ -79,6 +79,7 @@ export async function openSimulator() {
     alice: credentialFor(issuerFile.alice.holderKey, issuerFile.alice),
     bob: credentialFor(issuerFile.bob.holderKey, issuerFile.bob),
   };
+  const pathOf = (name) => ledger(state).activeCredentials.findPathForLeaf(pureCircuits.credentialLeaf(commitments[name], EXPIRES_AT_EPOCH));
 
   async function apply(circuit, privateState, ...args) {
     if (pending) throw new Error("Wait for the current simulated circuit call.");
@@ -144,8 +145,31 @@ export async function openSimulator() {
       }
       throw new Error("The contract accepted an answer made without Alice's secret.");
     },
+    /** Puts one more person on the payroll, with facts of their own, and issues their credential. */
+    async hire(name, { salary, tenureMonths }) {
+      holders[name] = { ...createHolderCredential(), salary: BigInt(salary), tenureMonths: BigInt(tenureMonths) };
+      const { holderKey } = holders[name];
+      issuerFile[name] = { holderKey, salary: holders[name].salary, tenureMonths: holders[name].tenureMonths };
+      commitments[name] = credentialFor(holderKey, issuerFile[name]);
+      await apply("issue", asIssuer(), commitments[name], EXPIRES_AT_EPOCH);
+    },
     async newRequest(fact) {
       request = await createRequest(VERIFIER, fact, QUESTIONS[fact].minimum);
+    },
+    async ask(fact, minimum) {
+      request = await createRequest(VERIFIER, fact, minimum);
+    },
+    // Cheats, each with a real place in the tree, so only the contract can stop them.
+    async presentRaise(name, salary) {
+      requireRequest();
+      await apply("presentCompensation", { ...asHolder({ ...holders[name], salary: BigInt(salary) }), path: pathOf(name) },
+        request.verifierId, request.threshold, request.nonce, EXPIRES_AT_EPOCH);
+    },
+    async presentAfterLeaving(name) {
+      requireRequest();
+      const path = pathOf(name);
+      await apply("revoke", asIssuer(), commitments[name]);
+      await apply("presentCompensation", { ...asHolder(holders[name]), path }, request.verifierId, request.threshold, request.nonce, EXPIRES_AT_EPOCH);
     },
     async present(name) {
       requireRequest();
