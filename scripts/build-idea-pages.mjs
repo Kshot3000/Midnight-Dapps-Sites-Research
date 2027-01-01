@@ -309,8 +309,8 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
     }),
     ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", ...opening].map((file) =>
       cp(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file), { recursive: true })),
-    ...["index.html", "nightsage.css"].map((file) =>
-      copyFile(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file))),
+    ...["index.html", "nightsage.css", "icon.svg", ...opening].map((file) =>
+      cp(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file), { recursive: true })),
     ...["index.html", "studio.css", "studio.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/design/" + file, import.meta.url), join(studio, file))),
     cp(new URL("../apps/blackbox/ui/", import.meta.url), join(root, "blackbox"), { recursive: true }),
