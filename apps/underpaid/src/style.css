@@ -99,14 +99,14 @@ code { font-family: var(--type); overflow-wrap: anywhere; }
 .has-3d .opening .lead { max-width: 29rem; margin-block: 1.5rem 1.75rem; }
 .has-3d .ready .opening { transition: opacity .35s, visibility .35s; }
 .has-3d .ready:not([data-part="words"]) .opening { opacity: 0; visibility: hidden; }
-.has-3d .caption { position: absolute; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 9vh, 6rem); display: block; max-width: min(25rem, calc(100% - 5.5rem)); font-size: clamp(1.5rem, 2.9vw, 2.5rem); font-weight: 850; line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
+.has-3d .caption { position: absolute; pointer-events: none; left: max(1.25rem, (100% - 72rem) / 2); bottom: clamp(1.5rem, 9vh, 6rem); display: block; max-width: min(25rem, calc(100% - 5.5rem)); font-size: clamp(1.5rem, 2.9vw, 2.5rem); font-weight: 850; line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; opacity: 0; transform: translateY(1.5rem); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); }
 .has-3d [data-part="sealed"] .sealed-words, .has-3d [data-part="average"] .average-words { opacity: 1; transform: none; }
 .has-3d .motion:not([hidden]) { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--manila); color: var(--green); }
 .motion::before { content: ""; width: .75rem; height: .85rem; background: linear-gradient(90deg, currentColor 33%, transparent 33% 67%, currentColor 67%); }
 .motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
 .has-3d .top nav { white-space: nowrap; }
 .has-3d .opening .button:not(.primary) { background: var(--green); }
-@media (max-width: 60rem) { .has-3d .opening { padding-top: 5.5rem; } .has-3d .top:has(+ main > .hero:not([hidden])) { gap: 1.5rem; } .has-3d .top nav { gap: 1rem; } .has-3d .caption { left: 0; bottom: 0; width: 100%; max-width: none; padding: 1.1rem 5rem 1.4rem 1.25rem; background: var(--green); } }
+@media (max-width: 60rem) { .has-3d .opening { padding-top: 5.5rem; } .has-3d .top:has(+ main > .hero:not([hidden])) { gap: 1.5rem; } .has-3d .top nav { gap: 1rem; } .has-3d .caption { left: 0; bottom: 0; width: 100%; max-width: none; padding: 2.9rem 5rem 1.4rem 1.25rem; background: linear-gradient(transparent, var(--green) 2.2rem); } }
 
 main > .wrap { width: 100%; padding: clamp(3.5rem, 7vw, 6rem) max(1.25rem, (100% - 72rem) / 2) 0; }
 .room { padding-block: clamp(3rem, 6vw, 5rem); }

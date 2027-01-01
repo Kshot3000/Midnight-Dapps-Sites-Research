@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'apps/renters-pass/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/renters-pass.yml'
   push:
     branches: [main]
     paths:
       - 'apps/renters-pass/**'
+      - 'sites/world/loop.mjs'
       - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/renters-pass.yml'
 
