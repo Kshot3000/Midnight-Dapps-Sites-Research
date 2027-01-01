@@ -5,6 +5,7 @@ import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { readStakeAddress } from "./cardano.mjs";
 import { CHOICES } from "./contract.mjs";
 import { buildSnapshot } from "./snapshot.mjs";
+import { unlock } from "./tally.mjs";
 
 const same = (p, q) => p.x === q.x && p.y === q.y;
 
@@ -14,9 +15,8 @@ export function ballotsAddUp(state) {
   if (!ballots.length || state.added.size() !== state.ballots.size() || ballots.some(([marker]) => !state.added.member(marker))) return false;
   if (state.ballots.size() > state.signedIn.size()) return false;
   return CHOICES.every((_, k) => {
-    const total = (pick) => ballots.map(([, { answers }]) => pick(answers[k])).reduce(ecAdd);
     const sum = state.sum.answers[k];
-    return same(total(({ hint }) => hint), sum.hint) && sum.byPair.every((point, pair) => same(total(({ byPair }) => byPair[pair]), point));
+    return ["hint", "spare", "body"].every((part) => same(ballots.map(([, { answers }]) => answers[k][part]).reduce(ecAdd), sum[part]));
   });
 }
 
@@ -24,9 +24,11 @@ export function ballotsAddUp(state) {
 export function totalsFit(state, totals = state.result.value) {
   const slots = [0n, 1n, 2n].filter((slot) => state.opened.member(slot)).slice(0, 2);
   if (slots.length < 2) return false;
-  const pair = slots[0] === 1n ? 2 : slots[1] === 1n ? 0 : 1;
   const [first, second] = slots.map((slot) => state.opened.lookup(slot));
-  return CHOICES.every((choice, k) => same(ecAdd(ecMulGenerator(totals[choice]), ecAdd(first[k], second[k])), state.sum.answers[k].byPair[pair]));
+  return CHOICES.every((choice, k) => {
+    const { spare, body } = state.sum.answers[k];
+    return same(ecAdd(ecMulGenerator(totals[choice]), unlock(slots, spare, first[k], second[k])), body);
+  });
 }
 
 /** Rebuilds the list of who had how much ADA. lines: [[key hash in hex, ADA]] in the list's own order. */

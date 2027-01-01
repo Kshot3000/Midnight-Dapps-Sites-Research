@@ -31,14 +31,24 @@ export function countUp(target, limit) {
   throw new Error("No total fits. Check that both keepers opened the same ballots.");
 }
 
+/**
+ * What hides a locked amount, worked out from its spare part and the parts of
+ * keepers i and j, lowest first. The contract's unlock circuit does the same.
+ */
+export function unlock([i, j], spare, first, second) {
+  const twice = ecAdd(spare, spare);
+  if (i === 1n) return ecAdd(ecAdd(spare, first), ecAdd(second, second));
+  if (j === 1n) return ecAdd(ecAdd(twice, spare), ecNeg(ecAdd(ecAdd(first, first), second)));
+  return ecAdd(twice, ecAdd(second, ecNeg(first)));
+}
+
 /** Reads the public totals out of the contract once two keepers have opened them. */
 export function readTotals(state) {
   const slots = [0n, 1n, 2n].filter((slot) => state.opened.member(slot)).slice(0, 2);
   if (slots.length < 2) throw new Error("Two keepers have to open the totals first.");
   const [i, j] = slots;
-  const pair = i === 1n ? 2 : j === 1n ? 0 : 1;
   const first = state.opened.lookup(i), second = state.opened.lookup(j);
   const most = [...state.signedIn].reduce((total, [, ada]) => total + ada, 0n);
-  const [yes, no, abstain] = state.sum.answers.map(({ byPair }, k) => countUp(ecAdd(byPair[pair], ecNeg(ecAdd(first[k], second[k]))), most));
+  const [yes, no, abstain] = state.sum.answers.map(({ spare, body }, k) => countUp(ecAdd(body, ecNeg(unlock([i, j], spare, first[k], second[k]))), most));
   return { totals: { yes, no, abstain }, keepers: [i, j] };
 }

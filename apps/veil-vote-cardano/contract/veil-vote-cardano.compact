@@ -25,9 +25,18 @@ import CompactStandardLibrary;
 // One line of the stake snapshot is hashed into a tree of 2^20 lines.
 struct SnapshotPath { siblings: Vector<20, Field>, right: Vector<20, Boolean> }
 
-// ElGamal on Jubjub for one answer. The same amount is locked three times, once
-// for each pair of keepers, so any two of the three can open a total.
-struct Locked { hint: JubjubPoint, byPair: Vector<3, JubjubPoint> }
+// One locked answer: ElGamal on Jubjub that takes two of three keepers to open.
+// With keepers' public keys A, B, C and the voter's secret number r:
+//
+//   hint  = r * G
+//   spare = r * (A + B + C)
+//   body  = amount * G + r * (A + 2B + 3C)
+//
+// A keeper can work out their own r * A, r * B or r * C from the hint. Together
+// with the spare, two of those are enough to take the lock off the body (see
+// unlock). One is not: what is left still mixes two unknown parts in two
+// different ways. Never reuse r, and never publish another mix of the three.
+struct Locked { hint: JubjubPoint, spare: JubjubPoint, body: JubjubPoint }
 
 // Yes, no, abstain.
 struct Ballot { answers: Vector<3, Locked> }
@@ -44,6 +53,9 @@ export sealed ledger snapshotRoot: Field;
 export sealed ledger addressTag: Uint<8>;
 export sealed ledger votingEnds: Uint<64>;
 export sealed ledger keepers: Vector<3, JubjubPoint>;
+// A + B + C and A + 2B + 3C, worked out once.
+sealed ledger spareKey: JubjubPoint;
+sealed ledger bodyKey: JubjubPoint;
 
 export ledger keepersReady: Set<Uint<8>>;
 export ledger stakeKeys: Map<Bytes<28>, Curve25519Point>;
@@ -77,8 +89,12 @@ constructor(asked: Bytes<32>, root: Field, tag: Uint<8>, ends: Uint<64>, keeperK
   addressTag = disclose(tag);
   votingEnds = disclose(ends);
   keepers = disclose(keeperKeys);
+  const bAndC = ecAdd(keeperKeys[1], keeperKeys[2]);
+  const all = ecAdd(keeperKeys[0], bAndC);
+  spareKey = disclose(all);
+  bodyKey = disclose(ecAdd(all, ecAdd(bAndC, keeperKeys[2])));
   const zero = ecMulGenerator(0 as JubjubScalar);
-  const empty = Locked { hint: zero, byPair: [zero, zero, zero] };
+  const empty = Locked { hint: zero, spare: zero, body: zero };
   sum = Ballot { answers: [empty, empty, empty] };
 }
 
@@ -365,23 +381,26 @@ export circuit vote(): [] {
 }
 
 circuit lock(ada: Uint<64>, r: JubjubScalar): Locked {
-  const amount = ecMulGenerator(ada as JubjubScalar);
-  const a = ecMul(keepers[0], r);
-  const b = ecMul(keepers[1], r);
-  const c = ecMul(keepers[2], r);
   return Locked {
     hint: ecMulGenerator(r),
-    byPair: [ecAdd(amount, ecAdd(a, b)), ecAdd(amount, ecAdd(a, c)), ecAdd(amount, ecAdd(b, c))]
+    spare: ecMul(spareKey, r),
+    body: ecAdd(ecMulGenerator(ada as JubjubScalar), ecMul(bodyKey, r))
   };
 }
 
 // ---- Steps 4 to 6: count without opening a ballot ---------------------------------------
 
 pure circuit addLocked(x: Locked, y: Locked): Locked {
-  return Locked {
-    hint: ecAdd(x.hint, y.hint),
-    byPair: map((p, q): JubjubPoint => ecAdd(p, q), x.byPair, y.byPair)
-  };
+  return Locked { hint: ecAdd(x.hint, y.hint), spare: ecAdd(x.spare, y.spare), body: ecAdd(x.body, y.body) };
+}
+
+// r * (A + 2B + 3C) from the spare and the parts of keepers i and j, i < j:
+//   A and B: 3 * spare - 2A - B      A and C: 2 * spare - A + C      B and C: spare + B + 2C
+pure circuit unlock(i: Uint<8>, j: Uint<8>, spare: JubjubPoint, first: JubjubPoint, second: JubjubPoint): JubjubPoint {
+  const twice = ecAdd(spare, spare);
+  return i == 1 ? ecAdd(ecAdd(spare, first), ecAdd(second, second))
+    : j == 1 ? ecAdd(ecAdd(twice, spare), ecNeg(ecAdd(ecAdd(first, first), second)))
+    : ecAdd(twice, ecAdd(second, ecNeg(first)));
 }
 
 // Anyone can do this. Every ballot has to be in before a total can be opened.
@@ -418,9 +437,8 @@ export circuit publish(totals: Totals, firstKeeper: Uint<8>, secondKeeper: Uint<
   const answers = sum.answers;
   const values = [claimed.yes, claimed.no, claimed.abstain];
   for (const k of 0 .. 3) {
-    const pairs = answers[k].byPair;
-    const locked = i == 1 ? pairs[2] : j == 1 ? pairs[0] : pairs[1];
-    assert(ecAdd(ecMulGenerator(values[k] as JubjubScalar), ecAdd(first[k], second[k])) == locked, "Those are not the totals");
+    const lock = unlock(i, j, answers[k].spare, first[k], second[k]);
+    assert(ecAdd(ecMulGenerator(values[k] as JubjubScalar), lock) == answers[k].body, "Those are not the totals");
   }
   result = some<Totals>(claimed);
 }

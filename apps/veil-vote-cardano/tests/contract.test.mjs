@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ecMul, ecMulGenerator } from "@midnight-ntwrk/compact-runtime";
+import { jubjub } from "@noble/curves/misc.js";
 import { ticketFor } from "../src/contract.mjs";
 import { readTotals } from "../src/tally.mjs";
 import { bytes, person, start } from "./helpers.mjs";
@@ -110,9 +112,31 @@ test("the public record never shows a choice", async () => {
     const vote = await start(people);
     await vote.ready(); await vote.prove(people[0]); await vote.signIn(people[0]); await vote.vote(people[0], choice);
     const [[, { answers }]] = vote.poll.ledger().ballots;
-    const points = answers.flatMap(({ hint, byPair }) => [hint, ...byPair]).map(({ x }) => x);
-    assert.equal(new Set(points).size, 12, "every part of a ballot looks different");
+    const points = answers.flatMap(({ hint, spare, body }) => [hint, spare, body]).map(({ x }) => x);
+    assert.equal(new Set(points).size, 9, "every part of a ballot looks different");
     seen.push(...points);
   }
-  assert.equal(new Set(seen).size, 36);
+  assert.equal(new Set(seen).size, 27);
+});
+
+const mixes = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+
+// Until 2027-01-01 the contract locked each amount once per pair of keepers with
+// the same secret number, and one keeper could add and subtract the three locks
+// to read any ballot alone. This tries every such mix of up to four of each.
+test("one keeper alone can't take the lock off a ballot, two can", async () => {
+  const vote = await start(people);
+  await vote.ready(); await vote.prove(people[0]); await vote.signIn(people[0]); await vote.vote(people[0], "yes");
+  const [[, { answers: [{ hint, spare, body }] }]] = vote.poll.ledger().ballots;
+  const point = ({ x, y }) => jubjub.Point.fromAffine({ x, y });
+  const amount = point(ecMulGenerator(people[0].ada));
+  const part = (slot) => point(ecMul(hint, vote.keepers[slot]));
+  const times = (base) => new Map(mixes.map((n) => [n, n < 0 ? base.negate().multiplyUnsafe(BigInt(-n)) : base.multiplyUnsafe(BigInt(n))]));
+  const opens = (...parts) => {
+    const rows = [point(spare), ...parts].map(times), locked = times(point(body)), target = times(amount);
+    const sums = rows.reduce((all, row) => all.flatMap((sum) => mixes.map((n) => sum.add(row.get(n)))), [jubjub.Point.ZERO]);
+    return [1, 2, 3, 4].some((n) => { const left = target.get(n).subtract(locked.get(n)); return sums.some((sum) => sum.equals(left)); });
+  };
+  for (const slot of [0, 1, 2]) assert.equal(opens(part(slot)), false, `keeper ${slot + 1}`);
+  for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) assert.equal(opens(part(i), part(j)), true, `keepers ${i + 1} and ${j + 1}`);
 });

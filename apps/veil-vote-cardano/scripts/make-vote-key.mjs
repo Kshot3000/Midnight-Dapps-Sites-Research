@@ -20,5 +20,5 @@ try {
   await writeFile(at("../public/keys/vote.prover.packed"), gzipSync(await readFile(join(work, "vote.prover")), { level: 9 }));
   for (const name of ["vote.verifier", "vote.bzkir"]) await copyFile(join(work, name), at(`../public/keys/${name}`));
 } finally { await rm(work, { recursive: true }); }
-// The vote has 12,157 rows, so it needs Midnight's public parameters for 2^14.
+// The vote has 11,197 rows, so it needs Midnight's public parameters for 2^14.
 await copyFile(join(params, "bls_midnight_2p14"), at("../public/keys/params-14"));

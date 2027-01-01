@@ -44,7 +44,7 @@ export async function openPractice(you, onChange) {
     const state = poll.ledger();
     return {
       signedIn: [...state.signedIn].map(([hash, ada]) => ({ address: stakeAddress(hash, you.tag), ada })),
-      ballots: [...state.ballots].map(([marker, { answers }]) => ({ marker: marker.toString(16).padStart(64, "0"), sealed: answers.map(({ byPair }) => byPair[0].x.toString(16).padStart(64, "0")) })),
+      ballots: [...state.ballots].map(([marker, { answers }]) => ({ marker: marker.toString(16).padStart(64, "0"), sealed: answers.map(({ body }) => body.x.toString(16).padStart(64, "0")) })),
       result: state.result.is_some ? state.result.value : undefined,
     };
   };

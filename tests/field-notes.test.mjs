@@ -19,7 +19,7 @@ test("the chart shows the measured rows, longest bar first", () => {
 
 test("every note links to something that is really here", () => {
   const notes = [...page.matchAll(/<article>([\s\S]*?)<\/article>/g)].map(([, html]) => html);
-  assert.equal(notes.length, 11);
+  assert.equal(notes.length, 12);
   for (const html of notes) assert.match(html, /<a href=|<pre>/);
   const files = [...page.matchAll(/Midnight-Dapps-Sites-Research\/blob\/main\/([^"]+)"/g)].map(([, path]) => path);
   assert.ok(files.length >= 10);
@@ -29,7 +29,7 @@ test("every note links to something that is really here", () => {
 test("the numbers in the notes match where they came from", () => {
   const runs = read("scripts/testnet/README.md"), vote = read("apps/veil-vote-cardano/README.md");
   for (const phrase of ["20,442 bytes", "Transaction would exhaust the block limits"]) { assert.ok(page.includes(phrase), phrase); assert.ok(runs.includes(phrase), phrase); }
-  assert.ok(vote.includes("| Vote | 12,157 |") && page.includes("12,157-row"));
+  assert.ok(vote.includes("| Vote | 11,197 |") && page.includes("11,197-row"));
   assert.ok(read("scripts/testnet/wallet.mjs").includes("size: 1000, timeout: 100, spacing: 0"));
   assert.ok(page.includes("not affiliated with the Midnight Foundation"));
 });

@@ -47,7 +47,11 @@ const connected = (world) => async (page) => {
   await page.addInitScript(() => {
     globalThis.midnight = { test: { name: "Test wallet", connect: async (networkId) => ({
       getConfiguration: async () => ({ networkId: globalThis.walletNetwork ?? networkId }),
-      balanceUnsealedTransaction: async (tx) => ({ tx }),
+      balanceUnsealedTransaction: async (tx) => {
+        const refusal = globalThis.refusals?.shift();
+        if (refusal) throw Object.assign(new Error(refusal), { type: "DAppConnectorAPIError", reason: refusal });
+        return { tx };
+      },
       submitTransaction: (tx) => globalThis.sendToChain(tx),
     }) } };
   });
@@ -123,8 +127,14 @@ test("two holders on two computers change a contract through a wallet", async (t
   await press(ben, "Send with my wallet");
   await ben.getByText("Your wallet is on mainnet").waitFor();
   assert.match(await ben.locator("#send-note").textContent(), /^Any wallet can send it/);
-  await ben.evaluate(() => { delete globalThis.walletNetwork; });
+  // 1AM turns a transaction down while its last one settles. The page waits a minute and asks again.
+  await ben.evaluate(() => { delete globalThis.walletNetwork; globalThis.refusals = ["User rejected the request", "A transaction is already pending. Wait for it to confirm or expire before requesting another."]; });
   await press(ben, "Send with my wallet");
+  await ben.getByText("Your wallet did not go ahead: User rejected").waitFor();
+  await ben.clock.install();
+  await press(ben, "Send with my wallet");
+  await ben.getByText("Asking again in a minute").waitFor();
+  await ben.clock.runFor(61_000);
   await ben.getByText("Your change is in.").waitFor();
   await ben.getByText("2 circuits.").waitFor();
 

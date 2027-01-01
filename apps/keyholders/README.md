@@ -81,7 +81,9 @@ The tests run every change through Midnight's ledger library. The browser tests 
 
 `live/run.mjs` has Midnight.js deploy a contract, hands it to three keyholders, has two of them replace the code of one circuit, and calls the new code. It passed on the public Preview testnet on 2026-12-25, with contract `b35ba0208a4245169c55c5e58b31d91bc85476573eb059f3353dea9fb8f9591d`, and again on 2027-01-01, with `67204af5cc3a038cae343117076d54e73638d2c5f72d8a75c7cb524386444c5b` ([record](live/last-run-preview.json)). In December it also passed on a private network (node 2.1.300, indexer 4.4.200, proof server 9.0.2, Midnight.js 6.0.0). The same change with one signature did not go through on either. The private node's log gave the reason: too few signatures. The fee was paid by Midnight's test wallet kit, through the same wallet interface the page uses.
 
-The page was tried the same day in Chromium with the released 1AM 6.4.37 and Lace 2.5.3 extensions, on the private network. With each wallet it handed a contract from one key to three keyholders, then replaced a circuit's code with two signatures. Refusing in the wallet sent nothing. The wallets have not been tried with the page on the public Preview testnet.
+The page was tried the same day in Chromium with the released 1AM 6.4.37 and Lace 2.5.3 extensions, on the private network. With each wallet it handed a contract from one key to three keyholders, then replaced a circuit's code with two signatures. Refusing in the wallet sent nothing.
+
+On 2027-01-01 the released 1AM 6.4.37, newly installed and empty, did the same on the public Preview testnet, with contract `4648a270dc01f64654337dd45cef6a1463cd24305d26474d8cee747a0ccb9ae9`. One key handed it to three keyholders. Two of them then signed new code, each in their own tab, with the proposal passed between them as a file. The chain had the change 23 seconds after the button was pressed, and 1AM paid the test fee. The first try showed that 1AM turns a second transaction down for about a minute, so the page now waits and asks again. Lace has not been tried with this page on Preview.
 
 It needs Docker and compactc 0.37.0:
 
