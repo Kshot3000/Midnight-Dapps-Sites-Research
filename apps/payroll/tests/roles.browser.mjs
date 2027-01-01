@@ -126,7 +126,7 @@ test("the 3D opening draws, and the words stay reachable", async (t) => {
   await page.evaluate(() => { const hero = document.getElementById("hero"); scrollTo(0, hero.offsetHeight - innerHeight); });
   await page.locator('#hero[data-part="window"]').waitFor();
   await page.evaluate(() => scrollTo(0, 0));
-  await page.getByRole("link", { name: "Write your own payslip" }).click();
+  await page.getByRole("link", { name: "Practise first" }).click();
   await page.waitForFunction(() => Math.abs(document.getElementById("try").getBoundingClientRect().top) < 60);
   assert.deepEqual(errors, []);
 });

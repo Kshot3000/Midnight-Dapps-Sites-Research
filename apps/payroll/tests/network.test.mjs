@@ -32,7 +32,24 @@ test("one approval pays three people, and one of them proves it to a landlord", 
   const secret = random(), title = new Uint8Array(64);
   title.set(new TextEncoder().encode("Moonrise Bakery"));
   const address = await deploy({ api: boss.api, network: "preview", contract: payday, prover, onAddress() {}, args: [fromHex(color), employerKey(secret), title] });
-  await inspect(await read(address), { contract: payday, prover });
+
+  // What a landlord's page looks at before it believes an answer.
+  const fresh = await read(address);
+  const looksAt = (change = () => {}) => {
+    const state = ledger9.ContractState.deserialize(fresh.bytes);
+    change(state);
+    return inspect({ ...fresh, bytes: state.serialize() }, { contract: payday, prover });
+  };
+  await looksAt();
+  const held = (committee, threshold) => (state) => { state.maintenanceAuthority = new ledger9.ContractMaintenanceAuthority(committee, threshold, 0n); };
+  await assert.rejects(looksAt(held([ledger9.signatureVerifyingKey(ledger9.sampleSigningKey())], 1)), /isn’t a payroll/);
+  // Nobody holds a key, but no signature is asked for either, so anyone could change the rules.
+  await assert.rejects(looksAt(held([], 0)), /isn’t a payroll/);
+  await assert.rejects(looksAt((state) => {
+    const other = new ledger9.ContractOperation();
+    other.verifierKey = state.operation("pay").verifierKey;
+    state.setOperation("prove", other);
+  }), /isn’t a payroll/);
 
   const team = await Promise.all([["Sam Rivera", 4200n], ["Ada Moon", 3100n], ["Bo Night", 900n]].map(async ([name, amount]) => {
     const own = { name, secret: random(), box: random() };

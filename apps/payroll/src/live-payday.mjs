@@ -41,6 +41,8 @@ const seen = new Map();    // payslips already tried, by payroll
 
 const proving = async () => (prover ??= (await import("./prover.mjs")).openProver());
 const read = (address) => chain.readContract(NETWORK, address);
+/** Throws unless this is a payroll with this page's rules, which nobody can change. */
+const genuine = async (record) => (await import("./send.mjs")).inspect(record, { contract: payday, prover: await proving() });
 
 async function busy(text, work) {
   if (working) return;
@@ -198,8 +200,11 @@ $("pay-link").addEventListener("click", () => copy(payrollLink(page(), paying), 
 // ---- The employee ---------------------------------------------------------------------------------
 
 async function lookAtJob(address = job.address) {
-  const { ledger } = await read(address), mine = book.jobs()[address];
-  if (!seen.has(address)) seen.set(address, new Map());
+  const record = await read(address), { ledger } = record, mine = book.jobs()[address];
+  if (!seen.has(address)) {
+    await genuine(record);
+    seen.set(address, new Map());
+  }
   const slips = mine ? await findSlips(ledger, mine, seen.get(address)) : [];
   job = { address, record: ledger, mine, slips };
   looked = now();
@@ -289,8 +294,8 @@ $("pay-ask").addEventListener("submit", (event) => {
 
 async function judge(address, asked) {
   verdict = undefined;
-  const { inspect } = await import("./send.mjs"), now = await read(address);
-  await inspect(now, { contract: payday, prover: await proving() });
+  const now = await read(address);
+  await genuine(now);
   verdict = { yes: now.ledger.answers.member(keyOf(asked)), title: titleOf(now.ledger), address, count: now.ledger.count, mine: book.questions().some((each) => keyOf(each) === keyOf(asked)) };
 }
 

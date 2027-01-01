@@ -172,7 +172,13 @@ export async function deploy({ api, network, contract, args, prover, onAddress, 
 /** Is this really a payroll of this page's contract, and can nobody change it? Anyone could put another contract at the end of a link. */
 export async function inspect({ bytes }, { contract, prover }) {
   const state = ledger9.ContractState.deserialize(bytes), circuits = Object.keys(contract.provableCircuits ?? contract.impureCircuits).sort();
-  const wrong = new Error("This isn’t a payroll from this page, so its answers mean nothing. Ask for a new link.");
-  if (state.maintenanceAuthority.committee.length || state.operations().map(String).sort().join() !== circuits.join()) throw wrong;
-  for (const circuit of circuits) if (!same(state.operation(circuit)?.verifierKey ?? [], await prover.verifierKey(circuit))) throw wrong;
+  const wrong = new Error("This isn’t a payroll from this page, so nothing it says counts. Ask for a new link.");
+  // With no keyholders and none asked for, the ledger takes changes from anyone.
+  if (state.maintenanceAuthority.committee.length || state.maintenanceAuthority.threshold < 1 || state.operations().map(String).sort().join() !== circuits.join()) throw wrong;
+  for (const circuit of circuits) {
+    // The whole slot is compared, because it can hold keys for other proof versions too.
+    const expected = new ledger9.ContractOperation();
+    expected.verifierKey = await prover.verifierKey(circuit);
+    if (!same(state.operation(circuit).serialize(), expected.serialize())) throw wrong;
+  }
 }
