@@ -3,35 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101215">
+  <meta name="theme-color" content="#060607">
   <meta name="description" content="A simulated BlackBox threshold evidence escrow for the Midnight Preview testnet design.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>BlackBox · Threshold evidence escrow</title>
+  <title>BlackBox · Evidence that no one opens alone</title>
+  <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./blackbox.css">
+  <script src="./check-3d.js"></script>
+  <script type="module" src="./opening.js"></script>
   <script type="module" src="./blackbox.mjs"></script>
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">Skip to workspace</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="#report"><span class="brand-mark" aria-hidden="true"></span>BlackBox</a>
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>BlackBox</a>
       <nav class="hub-link" aria-label="Project">
-        <a href="https://kshot3000.github.io/Midnight-Dapps-Sites-Research/">Midnight Dapps</a>
+        <a href="#workspace">Try it</a>
+        <a href="https://midnight.kshot.tech/">More apps</a>
+        <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox">Source</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="wrap" tabindex="-1">
-    <section class="hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <p class="mode">Simulated demo <span aria-hidden="true">/</span> Preview testnet design</p>
-        <h1 id="page-title">BlackBox</h1>
-        <p class="descriptor">Threshold evidence escrow</p>
-        <p class="hero-description">Independent insiders corroborate the same incident. The portal keeps its evidence view sealed until the threshold is reached.</p>
+  <main id="main" tabindex="-1">
+    <div class="opening" id="hero">
+      <div class="frame">
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <section class="hero wrap" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <h1 id="page-title">No one opens it alone</h1>
+            <p class="hero-intro">BlackBox keeps evidence from inside a company sealed until enough independent insiders report the same thing.</p>
+            <p class="go"><a class="button primary" href="#workspace">Try the simulated demo</a></p>
+          </div>
+          <div class="still" aria-hidden="true"><i></i><i></i><i></i></div>
+        </section>
+        <p class="caption one-words">One person reports it. The box stays shut.</p>
+        <p class="caption two-words">A second person reports the same thing. Still shut.</p>
+        <p class="caption open-words">The third report reaches the limit, and the evidence can be opened.</p>
+        <button type="button" class="motion" hidden></button>
       </div>
-      <div class="hero-vault" aria-hidden="true"></div>
-    </section>
+    </div>
 
+    <div class="wrap" id="workspace">
+    <h2 class="title">Try a report</h2>
+    <p class="mode">Simulated demo of a design for the Preview testnet.</p>
     <div class="demo-note"><strong>Use fictional material only.</strong> This simulation keeps reports in this tab. Reload to clear the session.</div>
     <noscript><p class="feedback">Enable JavaScript to explore the simulation.</p></noscript>
     <p id="startup" class="feedback" role="status" hidden></p>
@@ -192,6 +208,7 @@
           </div>
         </div>
       </section>
+    </div>
     </div>
   </main>
 

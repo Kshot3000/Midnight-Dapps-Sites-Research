@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { sceneHash } from "../sites/world/build-tools.mjs";
 import { openSimulation, verifyCredential } from "../apps/blackbox/ui/simulation.mjs";
 
 const route = { orgId: "meridian", categoryId: "procurement", targetId: "vendors" };
@@ -52,4 +54,14 @@ test("a BlackBox sample credential can report another structured incident with i
     { orgId: receipt.orgId, categoryId: receipt.categoryId, targetId: receipt.targetId, count: receipt.count, threshold: receipt.threshold, unlocked: receipt.unlocked },
     { ...next, count: 1, threshold: 3, unlocked: false },
   );
+});
+
+test("BlackBox ships its 3D opening, built from the current sources, under its strict content policy", () => {
+  const read = (file) => readFileSync(new URL("../apps/blackbox/ui/" + file, import.meta.url), "utf8");
+  const page = read("index.html");
+  assert.match(page, /default-src 'self'; connect-src 'none'/);
+  assert.match(page, /<script src="\.\/check-3d\.js"><\/script>/);
+  assert.match(page, /src="\.\/opening\.js"/);
+  assert.doesNotMatch(page, / style="/);
+  assert.ok(read("scene.js").slice(0, 160).includes(`(${sceneHash("spotlights")})`), "Run npm ci && node build-tools.mjs in sites/world");
 });
