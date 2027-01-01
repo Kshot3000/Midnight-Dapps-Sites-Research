@@ -49,6 +49,11 @@ their own licenses and notices; Apache-2.0 here does not relicense them.
 - sites/hub/assets/fonts/schibsted-grotesk.woff2 is Schibsted Grotesk,
   copyright The Schibsted-Grotesk Project Authors, under the SIL Open Font
   License 1.1 (sites/hub/assets/fonts/OFL.txt).
+- sites/hub/assets/fonts/zalando-sans-expanded.woff2 is Zalando Sans Expanded,
+  copyright The Zalando Sans Project Authors, under the SIL Open Font License
+  1.1 (sites/hub/assets/fonts/zalando-sans-expanded-OFL.txt).
+- sites/hub/assets/world.js includes three.js, copyright 2010-2026 three.js
+  authors, under the MIT License (https://github.com/mrdoob/three.js).
 - Any other vendored or generated third-party material identified by its own
   headers, notices, lockfile entries, or upstream provenance remains under
   its own terms.
