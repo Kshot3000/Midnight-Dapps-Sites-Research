@@ -20,9 +20,11 @@ TESTNET_SEED_FILE=/path/to/seed.json node run.mjs escrow nightpass
 
 The seed file holds `{"seed": "<64 hex characters>"}`. Never commit it.
 
-The wallet first reads the network's DUST history, about 640,000 events in January 2027. Savings Circle waits an hour, because that is the shortest deadline its contract allows.
+The wallet first reads the network's DUST history, about 640,000 events in January 2027. That takes about 10 minutes. Savings Circle waits an hour, because that is the shortest deadline its contract allows.
 
 A step marked `refused` was stopped by the contract's own rule against the chain's current data, before a proof was made. Nothing was sent for it.
+
+Every circuit adds its key to the deployment, and a deployment has to fit in one block. On January 1, 2027 Preview refused Savings Circle with 13 circuits (26,037 bytes of verifier keys) and Freelance Escrow with 14 (27,390 bytes): "Transaction would exhaust the block limits". Both were cut to 10 circuits (20,442 bytes) and went through. Neither the compiler nor a simulator warns about this.
 
 The apps that came later have their own runs, in `apps/<app>/live/`: Keyholders, SamePrice, VeilVote for Cardano, Signed Nobody, Underpaid and Renter's Pass.
 

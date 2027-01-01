@@ -29,7 +29,7 @@ export default {
       await circle.does("The organizer started it", organizer, "startCircle");
       return { ...circle, members };
     };
-    const pay = (circle, member) => circle.does(`${member.name} paid in`, member, "contribute", AMOUNT);
+    const pay = async (circle, member) => circle.does(`${member.name} paid in`, member, "contribute", (await circle.read()).round, AMOUNT);
     const enter = async (circle, member) => {
       Object.assign(member, { seed: randomBytes(8).readBigUInt64BE(), salt: random() });
       await circle.does(`${member.name} entered the draw with a sealed number`, member, "commitDraw", now());
@@ -45,14 +45,14 @@ export default {
     let waiting = whole.members;
     for (const round of [1, 2, 3]) {
       for (const member of whole.members) await pay(whole, member);
-      if (round === 1) await whole.refuses("Nobody can pay twice in a round", "already contributed this round", whole.members[0], "contribute", AMOUNT);
+      if (round === 1) await whole.refuses("Nobody can pay twice in a round", "already contributed this round", whole.members[0], "contribute", 1n, AMOUNT);
       for (const member of waiting) await enter(whole, member);
       if (round === 2) await whole.refuses("Somebody who was paid can't enter again", "already been paid", whole.members.find((member) => !waiting.includes(member)), "commitDraw", now());
       for (const member of waiting) await show(whole, member);
       const winner = await draw(whole);
       assert.ok(waiting.includes(winner));
-      if (round === 1) await whole.refuses("Somebody else can't take the pot", "Only this round's drawn receiver", waiting.find((member) => member !== winner), "claim");
-      await whole.does(`${winner.name} took the pot of 30`, winner, "claim");
+      if (round === 1) await whole.refuses("Somebody else can't take the pot", "Only that round's drawn receiver", waiting.find((member) => member !== winner), "claim", 1n);
+      await whole.does(`${winner.name} took the pot of 30`, winner, "claim", BigInt(round));
       waiting = waiting.filter((member) => member !== winner);
     }
     const end = await whole.read();
@@ -72,31 +72,31 @@ export default {
     const aside = await start("The third circle", 2);
     for (const step of [pay, enter, show]) for (const member of aside.members) await step(aside, member);
     const absent = await draw(aside);
-    await aside.refuses("The pot can't be set aside while there's time to take it", "still has time to claim", {}, "setPotAside");
+    await aside.refuses("The pot can't be set aside while there's time to take it", "still has time to claim", {}, "moveOn");
 
     const closed = await start("The fourth circle", 2);
     await pay(closed, closed.members[0]);
     await closed.does("Member 2 never paid, so member 1 gave notice", closed.members[0], "giveCloseNotice", now());
-    await closed.refuses("It can't be closed during the notice", "still have time to continue", {}, "closeCircle");
+    await closed.refuses("It can't be closed during the notice", "still have time to continue", {}, "moveOn");
 
     await waitUntil(seconds() + HOUR);
 
     await show(missed, alice);
     await show(missed, bob);
     const winner = await draw(missed);
-    await missed.does(`${winner.name} took the pot of 20`, winner, "claim");
-    await missed.does("Member 3 paid for the round they missed", carol, "payMissedRound", 1n, AMOUNT);
-    await missed.refuses("They can't pay for it twice", "already paid for that round", carol, "payMissedRound", 1n, AMOUNT);
+    await missed.does(`${winner.name} took the pot of 20`, winner, "claim", 1n);
+    await missed.does("Member 3 paid for the round they missed", carol, "contribute", 1n, AMOUNT);
+    await missed.refuses("They can't pay for it twice", "already paid for that round", carol, "contribute", 1n, AMOUNT);
     assert.deepEqual([(await missed.read()).round, (await missed.read()).totalPaidOut], [2n, 30n]);
     check("The second circle went on, and the late payment was added to the pot");
 
-    await aside.does("The pot was set aside, so the circle could go on", {}, "setPotAside");
-    await aside.refuses("Somebody else can't take it", "Only that round's drawn receiver", aside.members.find((member) => member !== absent), "claimSetAsidePot", 1n);
-    await aside.does(`${absent.name} came back for it`, absent, "claimSetAsidePot", 1n);
+    await aside.does("The pot was set aside, so the circle could go on", {}, "moveOn");
+    await aside.refuses("Somebody else can't take it", "Only that round's drawn receiver", aside.members.find((member) => member !== absent), "claim", 1n);
+    await aside.does(`${absent.name} came back for it`, absent, "claim", 1n);
     assert.deepEqual([(await aside.read()).round, (await aside.read()).totalPaidOut], [2n, 20n]);
     check("The third circle is in its second round");
 
-    await closed.does("The notice ended, so the circle closed", {}, "closeCircle");
+    await closed.does("The notice ended, so the circle closed", {}, "moveOn");
     await closed.refuses("Member 2 paid nothing, so gets nothing back", "made no payment in the closed round", closed.members[1], "takeRefund");
     await closed.does("Member 1 took their payment back", closed.members[0], "takeRefund");
     await closed.refuses("They can't take it twice", "already taken this payment back", closed.members[0], "takeRefund");

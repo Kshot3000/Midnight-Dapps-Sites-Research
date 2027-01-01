@@ -23,8 +23,8 @@ export function patient(api, { onWait = () => {}, patience = 180_000, pause = 15
     try { return await work(); } catch (error) { failure = new WalletFailure(step, error); throw error; }
   };
   const addFee = async (...args) => {
-    // Each try opens another window in a wallet guard such as Moonshroud, so don't ask often.
-    let wait = 2 * pause;
+    // Each try makes the person approve again. 1AM needs about a minute, so the first wait is that long.
+    let wait = 4 * pause;
     for (const until = Date.now() + patience; ;) {
       try { return await api.balanceUnsealedTransaction(...args); } catch (error) {
         if (!isStillBusy(error) || Date.now() >= until) throw error;

@@ -19,8 +19,8 @@ const inMinutes = (minutes) => new Date(Date.now() + minutes * 60_000);
 // A wallet can take a while longer than this page to see that the last transaction
 // landed. 1AM refuses another one until then, so ask again instead of giving up.
 async function addFee(api, transaction, onStep, { patience = 180_000, pause = 15_000 } = {}) {
-  // Each try opens another window in a wallet guard such as Moonshroud, so don't ask often.
-  let wait = 2 * pause;
+  // Each try makes the person approve again. 1AM needs about a minute, so the first wait is that long.
+  let wait = 4 * pause;
   for (const until = Date.now() + patience; ;) {
     try { return await api.balanceUnsealedTransaction(transaction, { payFees: true }); } catch (error) {
       if (!isStillBusy(error) || Date.now() > until) throw new WalletFailure("fee", error);

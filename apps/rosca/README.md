@@ -59,6 +59,7 @@ The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the sim
 | Secrets stay off the ledger | Compiled local simulator. The ledger holds commitments and per-round nullifiers; member secrets never appear in public state. |
 | Browser full circle | Browser simulator (headless Chromium). The three-panel UI plays all three rounds: each member drawn once, total paid out 90 units, circle completes; a second contribution in a round is rejected in the UI. A phone-size run covers the rigging attempt and a member who never reveals. |
 | Live run | Verified on Preview (testnet), 2027-01-01. ROSCA-SUMMARY [Every step](RUNBOOK-LIVE-PREVIEW.md#latest-run). |
+| Size | On 2027-01-01 Preview refused this contract with 13 circuits: the deployment was too large for one block. It has 10 now. `contribute` also pays for a missed round, `claim` also collects a pot that was set aside, and `moveOn` either sets a pot aside or closes the circle. |
 | Live full circle (earlier contract) | Live Preview (testnet), 2026-11-30 (CLAUDE-LIVE-7). Contract `025080cd705b5a77d3bd8d0982103b6582cbfc120bde99e07d510a2b1d854eca`: three joins, three full rounds, a duplicate contribution rejected, every member paid exactly once (totalPaidOut 90 unit records), indexer read-back verified. See `RUNBOOK-LIVE-PREVIEW.md` + `live-run-results-2026-11-30.json`. |
 | Token custody and funded payout | Open. The live run moved no tokens — contributions and pots are unit records; key generation and circuit evaluation establish the rules only. |
 

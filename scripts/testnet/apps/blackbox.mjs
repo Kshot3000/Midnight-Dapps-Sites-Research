@@ -41,5 +41,8 @@ export default {
     assert.deepEqual([(await incident()).reportCount, (await incident()).unlocked], [3n, true]);
     check("Three reports unlocked it");
     await app.does("The first insider reported something else, and nothing links the two", insiders[0], "submitReport", company, random(), target, random(), random());
+    const now = await app.read();
+    assert.deepEqual([now.incidents.size(), now.usedNullifiers.size()], [2n, 4n]);
+    check("The public data shows two cases and four reports, and no insider");
   },
 };

@@ -20,6 +20,36 @@ Runner: [`live/run.mjs`](live/run.mjs). Machine-readable results:
 [`live-run-results-2026-11-29.json`](live-run-results-2026-11-29.json).
 
 <!-- latest-run -->
+## Latest run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 11 transactions, every circuit called at least once, and 8 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`last-run-preview.json`](live/last-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contracts: `3fae3d7ef13bd04cb5f1a515f4b448826dbc972e3dd8d5325fc06f3cd5bfb085`, `dd133105e5bc1fee517f713de238ec696551d6f590bacda86e5d6901f86bbfe3`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| An auction opened with a sealed reserve price | New contract | `00b88bbad862988a9b3bff6bb573eb9ba78cd2d62b3f5790e6136fcd5c8af2fd54`, block 797,085 |
+| Bidder 1 sent a sealed bid | `commitBid` | `00a83e7c9f8d1c8f18cb17808261ea5450c44695ec8abfb34f84a9c6438937c74f`, block 797,089 |
+| Bidder 2 sent a sealed bid | `commitBid` | `00194c22189345e014989ec670c4c65cd1cca6b7ace0ef1df8245566dbfaadb04c`, block 797,094 |
+| Bidder 3 sent a sealed bid | `commitBid` | `00430cb815c6f90f6238ea6e942a721b179c266a6b39ac12b5b2e8cf78bcfd068d`, block 797,098 |
+| Bidder 4 sent a sealed bid | `commitBid` | `001607466feba4719afc459859c04f5c11b23f5eeaafb04869b6741f723d83fca2`, block 797,102 |
+| The same sealed bid can't be sent twice | `commitBid` | Refused: "already accepted" |
+| Nobody can bid above the limit | `commitBid` | Refused: "must fit the fixed deposit ceiling" |
+| Bids can't be opened early | `revealBid` | Refused: "Reveal window is closed" |
+| It is too late to bid | `commitBid` | Refused: "Commit window is closed" |
+| A bid can't be changed when it is opened | `revealBid` | Refused: "does not match accepted bid" |
+| Bidder 1 opened their bid to the auctioneer only | `revealBid` | `00dbbd5e4e9975704ca95758e39472096a23cc4984f4061d9f8e8d1cd2d3e66fb8`, block 797,153 |
+| Bidder 2 opened their bid to the auctioneer only | `revealBid` | `00d46a516e863390c8989ee53c9da95e33114ac4e7bfc89b3bc940715728b738aa`, block 797,158 |
+| Bidder 3 opened their bid to the auctioneer only | `revealBid` | `0071b229e569a8dd8b74a0ac8ebaef181411f17b88bba1405479486f4697cf1783`, block 797,163 |
+| It is too late for bidder 4 | `revealBid` | Refused: "Reveal window is closed" |
+| The auctioneer read the three opened bids: 320, 450 and 90 |  | Read from the public indexer |
+| The auctioneer can't hide the best bid | `finalize` | Refused: "must supply every accepted opening" |
+| The auctioneer closed the auction | `finalize` | `00b2735ada472bff082692c8e3c8b57a495612925fe3fcb2627fa1162c7dfff76d`, block 797,203 |
+| Bidder 2 won at 450, and bidder 4, who never opened a bid of 700, lost it |  | Read from the public indexer |
+| A second auction opened | New contract | `00422a4af6a121e883bc2166c50b399c5bcd1d64f78f546ea3ec3ce5ece58bae0c`, block 797,207 |
+| It can't be cancelled while the auctioneer has time | `cancelUnfinalized` | Refused: "still has time to finalize" |
+| The auctioneer never came back, so anyone could cancel it | `cancelUnfinalized` | `002969164f06dccf41f6b18204b8251a6a13a7821fe5403dbf8c15d0c2f2d54c24`, block 797,232 |
+| The second auction is cancelled |  | Read from the public indexer |
 <!-- /latest-run -->
 
 ## Stack (pinned, as run)

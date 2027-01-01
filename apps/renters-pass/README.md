@@ -71,6 +71,8 @@ On 2027-01-01 the released Lace 2.5.3 and 1AM 6.4.37 each went through the page 
 
 The same day both wallets did the same seven transactions each on public Preview, against the contract above, from a local copy of this page. Each step took 26 to 85 seconds with 1AM and 28 to 48 seconds with Lace. Lace 2.5.3 has a built-in Preview address that has been shut down, and normally fetches the new one from its settings service. The test machine couldn't reach that service, so Lace was given Midnight's own public Preview addresses by hand.
 
+Later that day 1AM did the seven transactions on Preview again, with [Moonshroud](../moonshroud/README.md) 1.4.0 standing in front of it. A transaction rejected in Moonshroud never reached 1AM. It also showed that the page asked a busy 1AM every five seconds, and each time the person had to approve the same transaction again, up to ten times. The page now waits a minute before it asks again.
+
 It needs a proof server for the wallet's fees. The app's own proofs are made in the script.
 
 ```sh
@@ -79,7 +81,7 @@ cd live && npm ci
 RENTERSPASS_NETWORK=preview RENTERSPASS_SEED_FILE=/path/to/seed.json node run.mjs
 ```
 
-The seed file holds `{"seed": "<64 hex characters>"}` for a wallet with test NIGHT. Keep it outside this repository. The first sync took 25 minutes. Without `RENTERSPASS_NETWORK` it uses a private network on this computer.
+The seed file holds `{"seed": "<64 hex characters>"}` for a wallet with test NIGHT. Keep it outside this repository. The first sync takes about 10 minutes. Without `RENTERSPASS_NETWORK` it uses a private network on this computer.
 
 ## Support
 

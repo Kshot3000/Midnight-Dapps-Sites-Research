@@ -45,7 +45,7 @@ export async function openWallet(seedFile) {
   const { wallet, seeds, keystore } = await builder.buildWithoutStarting();
   const provider = await MidnightWalletProvider.withWallet(pino({ level: "warn" }), environment, wallet, seeds, keystore);
   await provider.start(false);
-  console.log(`Syncing ${keystore.getBech32Address()} with Preview. This takes about 20 minutes.`);
+  console.log(`Syncing ${keystore.getBech32Address()} with Preview. This takes about 10 minutes.`);
   let last = 0;
   await new Promise((resolve, reject) => provider.wallet.state().subscribe({
     error: reject,
