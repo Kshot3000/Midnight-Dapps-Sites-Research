@@ -62,6 +62,8 @@ node cli.mjs --who --address <contract address>
 
 It says whether nobody, one key, several keys together or anyone can replace the contract's rules, how often that has happened, and which circuits can be called now. `--who` exits 0 whenever it could read the contract, whatever the answer.
 
+**Send somebody the answer.** Add `#contract=<contract address>` to the page's address, or copy "Link to this answer" under a result. Opening such a link looks the contract up on Preview right away. A link can't pick another indexer, since that one could lie.
+
 **Has it changed since?** On the page, press "Save to check for changes later". The next time you visit, "Check for changes" looks up every contract you saved and says which ones changed. The list stays in that browser, and nothing is looked up until you press the button. The command can do it on a schedule:
 
 ```sh
