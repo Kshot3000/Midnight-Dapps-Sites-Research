@@ -90,6 +90,20 @@
         <p class="lead" id="net-status" role="status">Reading the contract…</p>
         <div id="net-bars"></div>
         <p class="fine" id="net-note" hidden></p>
+        <div id="check" hidden>
+          <button type="button" class="light" id="check-start">Check this count yourself</button>
+          <ol id="check-steps" hidden>
+            <li data-step="ballots"><h3>The locked votes add up</h3><p></p></li>
+            <li data-step="totals"><h3>The published totals fit</h3><p></p></li>
+            <li data-step="list"><h3>The ADA list matches</h3><p></p></li>
+          </ol>
+          <p id="check-status" role="status"></p>
+          <div id="check-wrong" hidden>
+            <button type="button" class="light" id="wrong-start">Add 1 ADA to No and check again</button>
+            <p id="wrong-answer" role="status"></p>
+          </div>
+          <p class="fine" id="check-limit" hidden>Your browser worked this out from the contract’s public record, as Midnight’s indexer reports it. It takes the network’s word for the proofs: that every ballot came from a wallet that had signed in, and that the keepers used their real keys. The five practice wallets at the end of the list are ours.</p>
+        </div>
       </div>
     </section>
 

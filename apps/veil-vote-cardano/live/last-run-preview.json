@@ -4,6 +4,28 @@
   "address": "b5c2ed5d886178fc8a88cce142e8168ed1a89d612e7c6beb921a0daa0770bdd5",
   "question": "Practice vote: should Cardano's big spending votes be secret ballots?",
   "realWallets": 26161,
+  "practiceVoters": [
+    [
+      "stake_test1uzt8t3dp0hfdjpr3h9xqf9ptf5mhznzzcv4t5s0jjlmglggn8a5e3",
+      "1250"
+    ],
+    [
+      "stake_test1uqzszne76f4zve7l02gatks7hhfx4htz76anxkz45x6jmzgk2s8vf",
+      "48000"
+    ],
+    [
+      "stake_test1uz6mck6u85m3ny6lqe2xkssgzggp4whh7my9g2f8chv6nxg3nqnqc",
+      "310"
+    ],
+    [
+      "stake_test1uprxs4utuyqzc2vlqg3j0k84g620zujvxh6jdnexg292chqzr840y",
+      "2400000"
+    ],
+    [
+      "stake_test1up7ay2x4rk0hyla2uep6gsafvvesykrdyk3zey96yyreylc7sr4l6",
+      "75500"
+    ]
+  ],
   "steps": [
     {
       "step": "deployed",
