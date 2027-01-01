@@ -24,10 +24,10 @@ slips($("crowd"), [1, 2, 4, 6, 7, 5, 4, 2, 1, 2, 1], 9);
 $("crowd").children[9].append(el("b", { text: "You" }));
 
 // The wall of cans in the opening is an extra. The page works the same without it.
-if (document.documentElement.classList.contains("has-3d")) {
+if (document.documentElement.matches(".has-3d:not(.pictures)")) {
   import("./cans.mjs").then(({ openCans }) => openCans($("hero"))).catch((error) => {
     console.warn("The 3D opening did not start.", error);
-    document.documentElement.classList.remove("has-3d");
+    dispatchEvent(new Event("no-3d"));
   });
 }
 

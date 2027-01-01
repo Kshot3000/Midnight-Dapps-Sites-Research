@@ -110,11 +110,14 @@ const motionButton = document.querySelector("#motion");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let asList = false;
 
-// Searching, filtering or asking for a list swaps the walk past the objects for compact rows.
+// On a wide screen with a graphics chip, the apps are objects you walk past. Phones, searches and filters get the wall of posters.
+const wide = matchMedia("(min-width: 48rem)");
 function updateLayout() {
   const narrowed = selectedKind !== "all" || search.value.trim() !== "";
-  catalogue.classList.toggle("walk", page.classList.contains("has-world") && !asList && !narrowed);
-  viewToggle.hidden = !page.classList.contains("has-world");
+  catalogue.classList.toggle("walk", page.classList.contains("has-world") && wide.matches && !asList && !narrowed);
+  catalogue.classList.toggle("narrowed", narrowed);
+  viewToggle.hidden = !page.classList.contains("has-world") || !wide.matches;
+  for (const more of catalogue.querySelectorAll(".app .app-more")) more.open = catalogue.classList.contains("walk");
   viewToggle.setAttribute("aria-pressed", String(asList));
 }
 viewToggle.addEventListener("click", () => {
@@ -125,7 +128,14 @@ viewToggle.addEventListener("click", () => {
 for (const button of filterButtons) button.addEventListener("click", updateLayout);
 search.addEventListener("input", updateLayout);
 document.querySelector("#clear-filters").addEventListener("click", updateLayout);
+wide.addEventListener("change", updateLayout);
 updateLayout();
+
+// One poster shows its notes at a time.
+catalogue.addEventListener("click", (event) => {
+  const notes = event.target.closest(".app-more summary")?.parentElement;
+  if (notes) for (const other of catalogue.querySelectorAll(".app-more[open]")) if (other !== notes) other.open = false;
+});
 
 // The header steps aside on the way down and comes back on the way up.
 const header = document.querySelector("#site-header");

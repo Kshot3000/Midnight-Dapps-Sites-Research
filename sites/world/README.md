@@ -17,3 +17,9 @@ Cardano (ADA): `addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55
 Midnight (shielded): `mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q`
 
 Independent builder — not affiliated with the Midnight Foundation or IOG. — @kshot9000
+
+## Openings in the apps
+
+- `opening.mjs` ties an app's scene to the scroll. `check-3d.js` decides if a phone or computer draws it live or shows pictures of it. Every app has its own copy of `check-3d.js`; a test keeps them the same.
+- After changing a scene, take its pictures again and rebuild the app: `node shoot-scenes.mjs ../../apps/<app>/dist ../../apps/<app>/public/scene ../../apps/<app>/index.html`. Pages with no build step use their own folder for the first two.
+- The hub's posters in `sites/hub/assets/worlds` are the first tall picture of each app, 640 pixels wide.

@@ -21,7 +21,7 @@ const simulators = {
   veilvote: "veil-vote",
 };
 // What a static page needs for its 3D opening.
-const opening = ["check-3d.js", "opening.js", "scene.js", "fonts"];
+const opening = ["check-3d.js", "opening.js", "scene.js", "scene", "fonts"];
 // Static browser tools, copied from the app's own files to /tools/<app>/.
 const tools = {
   "dapp-auditor": ["index.html", "auditor.css", "auditor-ui.js", "src", ...opening],

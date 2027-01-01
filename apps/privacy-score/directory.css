@@ -53,7 +53,7 @@ h1 { font-size: clamp(2.9rem, 6vw, 5.4rem); line-height: .95; }
 .motion.paused::before { background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
 
 /* This one sits on the wall, so it gets a sign of its own. */
-.has-3d .look-words { width: fit-content; margin-inline: 0; padding: 1.3rem 1.5rem 1.1rem; background: var(--paper); }
+.has-3d :is(.look-words, .blinds-words) { width: fit-content; margin-inline: 0; padding: 1.3rem 1.5rem 1.1rem; background: var(--paper); }
 
 .honest { padding-top: clamp(2.5rem, 6vw, 4.5rem); } .honest p { max-width: 50rem; color: var(--soft); text-wrap: pretty; } .honest p + p { margin-top: .7rem; } .honest strong { color: var(--ink); }
 .section { padding-block: clamp(3rem, 6vw, 5rem) 0; }

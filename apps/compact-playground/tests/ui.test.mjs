@@ -33,7 +33,7 @@ test("the page states the honesty boundary before the library", () => {
 
 test("the UI wires the generated browser data and renders with textContent only", () => {
   const ui = read("playground-ui.js");
-  assert.match(ui, /from "\.\/src\/browser-data\.mjs\?v=4"/);
+  assert.match(ui, /from "\.\/src\/browser-data\.mjs\?v=5"/);
   assert.match(ui, /textContent/);
   assert.match(ui, /createElement/);
   assert.doesNotMatch(ui, /innerHTML/);
@@ -43,8 +43,8 @@ test("the UI wires the generated browser data and renders with textContent only"
 
 test("the page loads the UI as a local module with the cache-bust key", () => {
   const html = read("index.html");
-  assert.match(html, /src="\.\/playground-ui\.js\?v=4"/);
-  assert.match(html, /href="\.\/playground\.css\?v=4"/);
+  assert.match(html, /src="\.\/playground-ui\.js\?v=5"/);
+  assert.match(html, /href="\.\/playground\.css\?v=5"/);
 });
 
 test("browser data is a faithful snapshot of the catalogue and snippets", () => {
@@ -84,8 +84,8 @@ test("no card says that a sealed field hides its value", () => {
 
 test("the page ships its 3D opening, built from the current sources, with a brick for each pattern", () => {
   const html = read("index.html");
-  assert.match(html, /<script src="\.\/check-3d\.js\?v=4"><\/script>/);
-  assert.match(html, /src="\.\/opening\.js\?v=4"/);
+  assert.match(html, /<script src="\.\/check-3d\.js\?v=5"><\/script>/);
+  assert.match(html, /src="\.\/opening\.js\?v=5"/);
   assert.ok(html.includes(`${BROWSER_DATA.entries.length} patterns, one for each brick. ${BROWSER_DATA.entries.filter((e) => e.source !== null).length} come with code`));
   const scene = readFileSync(join(appRoot, "../../sites/world/tools/bricks.mjs"), "utf8");
   const rows = scene.slice(scene.indexOf("const ROWS"), scene.indexOf("const EARS")).match(/"[a-z]"/g).length;
