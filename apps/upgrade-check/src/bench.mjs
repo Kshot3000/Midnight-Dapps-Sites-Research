@@ -25,7 +25,7 @@ export function createBench(svg) {
   narrow.addEventListener("change", frame);
   frame();
 
-  let parts = [], line, key;
+  let parts = [], key, settled = Promise.resolve();
 
   function place(pin, y, delay = 0, time = 260) {
     const move = (node, value) => {
@@ -71,7 +71,7 @@ export function createBench(svg) {
       size(pin, y - LINE);
       return pin;
     });
-    line = add(svg, "path", { class: "line", d: `M44 ${LINE}H716` });
+    add(svg, "path", { class: "line", d: `M44 ${LINE}H716` });
 
     const plate = add(svg, "g", { class: "holders" });
     if (holders) add(plate, "text", { x: 52, y: 42 }, holders);
@@ -95,7 +95,7 @@ export function createBench(svg) {
       tell("rest");
     },
     /** Slides the new build's key in. Each circuit's status decides its pin. */
-    async turn(circuits, holders) {
+    turn(circuits, holders) {
       draw(circuits.map(({ name }) => name), holders);
       tell("turning");
       parts.forEach((pin, i) => {
@@ -108,16 +108,23 @@ export function createBench(svg) {
       key.style.transition = still.matches ? "none" : "transform 1.1s cubic-bezier(.3, .1, .3, 1)";
       key.style.transform = "none";
       for (const pin of parts) place(pin, pin.rest, 380 + (1 - pin.x / RIGHT) * 520);
-      await wait(1250);
-      for (const pin of parts) pin.stack.classList.add(pin.fits ? "fits" : "stuck");
-      tell(parts.every((pin) => pin.fits) ? "open" : "stuck");
+      const mine = parts;
+      settled = wait(1250).then(() => {
+        if (mine !== parts) return; // another key went in meanwhile
+        for (const pin of parts) pin.stack.classList.add(pin.fits ? "fits" : "stuck");
+        tell(parts.every((pin) => pin.fits) ? "open" : "stuck");
+      });
+      return settled;
     },
     /** Every stuck pin comes out and one that fits goes in. */
     async fit() {
+      await settled; // the key may still be on its way in
+      const mine = parts;
       tell("turning");
       for (const pin of parts.filter((pin) => !pin.fits)) {
         place(pin, -40, 0, 320);
         await wait(340);
+        if (mine !== parts) return;
         size(pin, pin.rest - LINE);
         pin.stack.classList.remove("stuck", "missing");
         place(pin, pin.rest, 0, 380);
@@ -125,7 +132,7 @@ export function createBench(svg) {
         pin.stack.classList.add("fits");
         pin.fits = true;
       }
-      tell("open");
+      if (mine === parts) tell("open");
     },
     refuse() {
       if (!still.matches) svg.animate([0, -10, 9, -7, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })), 420);

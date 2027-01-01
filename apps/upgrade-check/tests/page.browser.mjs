@@ -233,8 +233,8 @@ test("the lock shows one pin for each circuit, and new pins fit only where someb
   await page.getByText("They won’t go in.").waitFor();
   assert.deepEqual([await pins("fits"), await pins("stuck")], [0, 3]);
 
+  // Pressed while the key is still sliding in.
   await page.getByRole("button", { name: "keys changed" }).click();
-  await settled("stuck");
   await page.getByRole("button", { name: "Fit the new pins" }).click();
   await page.getByText("After 6 maintenance transactions like these").waitFor();
   await settled("open");
