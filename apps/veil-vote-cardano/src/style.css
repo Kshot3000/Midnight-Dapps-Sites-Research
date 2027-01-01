@@ -82,6 +82,14 @@ input:focus-visible + .box { outline: 3px solid var(--red); outline-offset: 3px;
 .status:empty { margin: 0; }
 .status.bad { color: var(--red); }
 
+#real .lead { margin: 1rem 0 2rem; }
+.question { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.15; letter-spacing: -.02em; font-weight: 750; text-wrap: balance; }
+.tally strong { display: block; font-size: clamp(4rem, 9vw, 7rem); line-height: .9; letter-spacing: -.05em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tally { margin-bottom: 1.25rem; font-weight: 600; }
+.record .fine { margin-top: 1rem; }
+.record .fine:empty { display: none; }
+code { font: 400 .9em "Spline Sans Mono Variable", monospace; }
+
 .record { padding-top: .5rem; }
 .record h3 { margin: 1.5rem 0 .4rem; }
 .record ul { list-style: none; padding: 0; margin: 0; font: 400 .875rem/1.5 "Spline Sans Mono Variable", monospace; }

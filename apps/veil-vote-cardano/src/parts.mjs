@@ -1,0 +1,21 @@
+// Small pieces that both votes on the page use.
+import { CHOICES } from "./choices.mjs";
+
+export const LABELS = { yes: "Yes", no: "No", abstain: "Abstain" };
+export const number = (value) => Number(value).toLocaleString("en-US");
+export const make = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+export function bars(totals) {
+  const total = Number(totals.yes + totals.no + totals.abstain) || 1;
+  return make("div", { className: "bars" }, ...CHOICES.map((choice) => {
+    const share = Number(totals[choice]) / total;
+    const fill = make("span", { className: `fill ${choice}` });
+    fill.style.width = `${share * 100}%`;
+    return make("div", { className: "bar" }, make("b", { textContent: LABELS[choice] }), make("span", { className: "track" }, fill),
+      make("span", { className: "amount", textContent: `${number(totals[choice])} ADA, ${(share * 100).toFixed(1)}%` }));
+  }));
+}
