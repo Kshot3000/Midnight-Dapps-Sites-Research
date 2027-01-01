@@ -38,114 +38,45 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Run one job from start to finish</h2>
-    <p class="mode-note">Be the client, the freelancer and the arbiter. This browser runs a simulated contract. It moves no tokens and generates no proofs. All results stay in this tab, and a reload starts again.</p>
-
-    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
-    <p id="boot-status" class="boot-status" role="status" hidden></p>
-    <div class="workspace">
-      <div class="workbench">
-        <nav class="role-nav" aria-label="Escrow roles">
-          <button type="button" data-role="client" aria-controls="client" aria-pressed="true">Client</button>
-          <button type="button" data-role="freelancer" aria-controls="freelancer" aria-pressed="false">Freelancer</button>
-          <button type="button" data-role="arbiter" aria-controls="arbiter" aria-pressed="false">Arbiter</button>
-        </nav>
-
-        <section id="client" class="role-panel" aria-labelledby="client-title">
-          <h2 id="client-title">Lock and settle the escrow</h2>
-          <p class="role-intro">Create the simulated escrow (agreed amount 500, committed — the amount itself never lands on the ledger), fund the lock before the delivery deadline, then release once delivery is claimed, or dispute before the deadline. During a dispute you can still release, which ends it without the arbiter. Once a deadline passes, anyone can trigger the refund, the release or the settlement of an undecided dispute; the button that does it is here for convenience. Advancing simulated time moves the clock both parties and the arbiter see.</p>
-          <fieldset id="client-controls" disabled>
-            <div class="actions">
-              <button id="create-escrow" class="button primary" type="button">Create simulated escrow</button>
-              <button id="fund" class="button" type="button" disabled>Fund escrow</button>
-              <button id="accept-release" class="button" type="button" disabled>Release to the freelancer</button>
-              <button id="client-dispute" class="button" type="button" disabled>Dispute as client</button>
-              <button id="settle-overdue" class="button" type="button" disabled>Settle after a missed deadline</button>
-              <button id="advance-time" class="button" type="button" disabled>Advance simulated time</button>
+    <section class="yard" id="try" tabindex="-1" aria-labelledby="try-title">
+      <div class="wrap">
+        <h2 class="try-title" id="try-title">You pull the levers</h2>
+        <p class="mode-note">Play both sides of one job, and the arbiter too. The marble is the money.</p>
+        <noscript><p class="boot-status">This part needs JavaScript.</p></noscript>
+        <p id="boot-status" class="boot-status" role="status" hidden></p>
+        <div class="bench">
+          <div id="machine"></div>
+          <div class="controls" id="controls">
+            <h3 id="job-title-now"></h3>
+            <p id="practice-status" role="status"></p>
+            <div class="moves" id="moves"></div>
+            <div class="share" id="split" hidden>
+              <label for="share">Or meet in the middle</label>
+              <input id="share" type="range" min="25" max="475" step="25" value="300" aria-describedby="share-now">
+              <p id="share-now"></p>
+              <button type="button" class="move client" id="offer-split"><small>Client</small> Offer this split</button>
             </div>
-          </fieldset>
-          <fieldset id="client-split-controls" class="split" disabled>
-            <legend>Agree a split</legend>
-            <p class="hint">Offer to share the 500 instead of all or nothing. The escrow splits only if the freelancer accepts your exact terms.</p>
-            <label for="client-share">Freelancer's share (1 to 499)</label>
-            <input id="client-share" type="number" inputmode="numeric" min="1" max="499" step="1" value="250">
-            <p id="client-offer" class="offer" hidden></p>
-            <div class="actions">
-              <button id="client-offer-split" class="button" type="button">Offer split</button>
-              <button id="client-accept-split" class="button primary" type="button" hidden>Accept split</button>
-              <button id="client-withdraw-split" class="button" type="button" hidden>Withdraw offer</button>
-            </div>
-          </fieldset>
-          <p id="client-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="freelancer" class="role-panel" aria-labelledby="freelancer-title" hidden>
-          <h2 id="freelancer-title">Claim delivery</h2>
-          <p class="role-intro">Claim delivery before the delivery deadline, even if the client has already opened a dispute. If you cannot do the job, or want to end a dispute, you can refund the client at any time before the escrow ends. The ledger records a commitment to the work, never the work — a claim proves it was made in the window, not that the work is satisfactory.</p>
-          <fieldset id="freelancer-controls" disabled>
-            <div class="actions">
-              <button id="claim-delivery" class="button primary" type="button">Claim delivery</button>
-              <button id="freelancer-dispute" class="button" type="button">Dispute as freelancer</button>
-              <button id="freelancer-refund" class="button" type="button">Refund the client</button>
-            </div>
-          </fieldset>
-          <fieldset id="freelancer-split-controls" class="split" disabled>
-            <legend>Agree a split</legend>
-            <p class="hint">Offer to share the 500 instead of all or nothing. The escrow splits only if the client accepts your exact terms.</p>
-            <label for="freelancer-share">Freelancer's share (1 to 499)</label>
-            <input id="freelancer-share" type="number" inputmode="numeric" min="1" max="499" step="1" value="250">
-            <p id="freelancer-offer" class="offer" hidden></p>
-            <div class="actions">
-              <button id="freelancer-offer-split" class="button" type="button">Offer split</button>
-              <button id="freelancer-accept-split" class="button primary" type="button" hidden>Accept split</button>
-              <button id="freelancer-withdraw-split" class="button" type="button" hidden>Withdraw offer</button>
-            </div>
-          </fieldset>
-          <p id="freelancer-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="arbiter" class="role-panel" aria-labelledby="arbiter-title" hidden>
-          <h2 id="arbiter-title">Resolve a dispute</h2>
-          <p class="role-intro">Only the arbiter named at creation can decide a dispute for both sides, to release or to refund, and only before the arbiter deadline. The parties can end it first: the client by releasing, the freelancer by refunding, or both by agreeing a split. After that the escrow can settle as if nobody had disputed: a claimed delivery releases, no claim refunds. The arbiter learns only what a party presents to them off-chain — the contract never sees the work, the rate, or the parties' messages.</p>
-          <fieldset id="arbiter-controls" disabled>
-            <div class="actions">
-              <button id="resolve-release" class="button primary" type="button">Resolve to release</button>
-              <button id="resolve-refund" class="button" type="button">Resolve to refund</button>
-            </div>
-          </fieldset>
-          <p id="arbiter-status" class="feedback" role="status"></p>
-        </section>
+            <p class="others">Everyone else sees <span id="others"></span></p>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <aside class="context" aria-label="Simulation and privacy">
-        <section class="context-card" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">Simulated ledger</h2>
-          <dl class="ledger">
-            <div><dt>Phase</dt><dd id="phase">—</dd></div>
-            <div><dt>Split offer</dt><dd id="split-offer">—</dd></div>
-            <div><dt>Simulated time</dt><dd id="time">—</dd></div>
-            <div><dt>Delivery deadline</dt><dd id="delivery-deadline">—</dd></div>
-            <div><dt>Review deadline</dt><dd id="review-deadline">—</dd></div>
-            <div><dt>Arbiter deadline</dt><dd id="resolve-deadline">—</dd></div>
-          </dl>
-          <p class="next"><strong>What happens next</strong> <span id="next-step">—</span></p>
-        </section>
-      </aside>
-
-      <section class="context-card privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">What the circuit reveals</h2>
-        <dl>
-          <dt>Private throughout</dt>
-          <dd>Each role's secret, the agreed amount and its nonce, the terms of any split, and the work itself. The ledger holds only hashes of them.</dd>
-          <dt>Public on a deployed contract</dt>
-          <dd>The escrow id, role digests, amount commitment, deadlines, phase changes, any work commitment, and who offered a split and when. Transaction timing and metadata can still reveal patterns.</dd>
-          <dt>Honest limits</dt>
-          <dd>This practice part moves no tokens and generates no proofs. <a href="#real">The part below</a> locks real test money. Either way the contract proves that the agreed rules were followed, and not that the work is satisfactory.</dd>
-        </dl>
-      </section>
-    </div>
-    </div>
+    <section class="tricks" id="tricks" aria-labelledby="tricks-title">
+      <div class="wrap">
+        <h2 class="try-title" id="tricks-title">Try to jam it</h2>
+        <p class="mode-note">Six ways to cheat somebody out of 500. Each one gets a new job and the same contract.</p>
+        <ul class="tiles">
+          <li data-trick="grab"><span class="lock" aria-hidden="true"></span><h3>Take the money back</h3><p>The client changes their mind while the freelancer is already working.</p><button type="button" class="button" disabled aria-label="Try it: Take the money back">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="early"><span class="lock" aria-hidden="true"></span><h3>Pay yourself</h3><p>The freelancer hands something in, and opens the ring without asking.</p><button type="button" class="button" disabled aria-label="Try it: Pay yourself">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="twice"><span class="lock" aria-hidden="true"></span><h3>Get it back after paying</h3><p>The freelancer is paid. Then the same job tries to refund the client.</p><button type="button" class="button" disabled aria-label="Try it: Get it back after paying">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="late"><span class="lock" aria-hidden="true"></span><h3>Hand it in late</h3><p>The deadline is gone, and the freelancer says it was done on time.</p><button type="button" class="button" disabled aria-label="Try it: Hand it in late">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="terms"><span class="lock" aria-hidden="true"></span><h3>Change the split</h3><p>The client offers 300. The freelancer shakes on 400.</p><button type="button" class="button" disabled aria-label="Try it: Change the split">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="judge"><span class="lock" aria-hidden="true"></span><h3>Be your own judge</h3><p>The client puts on the arbiter’s hat and decides the argument.</p><button type="button" class="button" disabled aria-label="Try it: Be your own judge">Try it</button><p class="outcome" role="status"></p></li>
+        </ul>
+        <p class="small">This browser runs a simulated contract. It moves no tokens and generates no proofs, and a reload starts again. <a href="#real">The part below</a> locks real test money. Either way the contract shows that the agreed rules were followed, and not that the work is satisfactory. When each step happens is public too.</p>
+      </div>
+    </section>
 
     <section class="vault" id="real" aria-labelledby="real-title" tabindex="-1">
       <div class="wrap vault-inner">
