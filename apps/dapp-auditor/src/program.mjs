@@ -194,7 +194,7 @@ function scan(unit, circuits) {
       if (text === "circuit") circuit.decl = declare(scope, { kind: "circuit", name: next, exported, circuit });
       i = close;
     } else if (text === "ledger" && isName(next) && tokens[i + 2]?.text === ":") {
-      declare(scope, { kind: "ledger", name: next, exported });
+      declare(scope, { kind: "ledger", name: next, exported, sealed: tokens[i - 1]?.text === "sealed" });
     } else if (text === "witness" && isName(next) && ["(", "<"].includes(tokens[i + 2]?.text)) {
       declare(scope, { kind: "witness", name: next, exported, type: readType(text, tokens, i) });
     } else if (["struct", "enum", "type"].includes(text) && isName(next)) {

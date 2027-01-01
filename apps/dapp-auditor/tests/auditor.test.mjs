@@ -275,6 +275,13 @@ test("inputs the read lost track of are never called private", () => {
 const trailsOf = (circuits) => auditContract(`${HEADER}
 export ledger round: Counter;
 export sealed ledger admin: Bytes<32>;
+export sealed ledger show: Show;
+export ledger topic: Bytes<32>;
+export ledger season: Bytes<32>;
+struct Show { id: Bytes<32>; }
+constructor(t: Bytes<32>) { topic = disclose(t); season = disclose(t); }
+export circuit nextSeason(n: Bytes<32>): [] { season = disclose(n); }
+export circuit nextRound(): [] { round.increment(1); }
 witness salt(): Bytes<32>;
 witness keyFor(x: Bytes<32>): Bytes<32>;
 witness path(): MerkleTreePath<10, Bytes<32>>;
@@ -287,12 +294,18 @@ for (const [what, circuits, expected] of [
   ["hashed twice", "export circuit a(): [] { pub = disclose(id(id(s()))); }", ["s:a"]],
   ["mixed with the contract's own address", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([kernel.self().bytes, s()])); }", ["s:a"]],
   ["under two different labels, which do not match each other", 'export circuit a(): [] { pub = disclose(id(s())); } export circuit b(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([pad(32, "app:b"), s()])); }', ["s:a", "s:b"]],
+  ["mixed with a sealed ledger field", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([admin, s()])); }", ["s:a"]],
+  ["mixed with one field of a sealed struct", "export circuit a(): [] { const { id } = show; pub = disclose(persistentHash<Vector<2, Bytes<32>>>([show.id, s()])); }", ["s:a"]],
+  ["mixed with a field only the constructor sets", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([topic.read(), s()])); }", ["s:a"]],
 ]) {
   test(`a code that is the same on every call is named: ${what}`, () => assert.deepEqual(trailsOf(circuits), expected));
 }
 
 for (const [what, circuits] of [
   ["mixed with the round number", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([round.read() as Field as Bytes<32>, s()])); }"],
+  ["mixed with a ledger field a later circuit changes", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([season, s()])); }"],
+  ["mixed with a field changed through a helper", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([topic, s()])); } circuit set(t: Bytes<32>): [] { topic = t; } export circuit b(t: Bytes<32>): [] { set(disclose(t)); }"],
+  ["mixed with a field that a circuit this read cannot follow may change", "export circuit a(): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([topic, s()])); } export circuit b(): [] { topic = @; }"],
   ["mixed with an input", "export circuit a(x: Bytes<32>): [] { pub = disclose(persistentHash<Vector<2, Bytes<32>>>([x, s()])); }"],
   ["a commitment with its own salt", "export circuit a(): [] { pub = disclose(persistentCommit<Bytes<32>>(s(), salt())); }"],
   ["a witness asked for something different each time", "export circuit a(x: Bytes<32>): [] { pub = disclose(id(keyFor(x))); }"],
@@ -309,6 +322,24 @@ test("a trail is explained under SHARE and in the headline, and is not a warning
   assert.match(formatReport(r), /Same code every time: circuit c makes public a hash of witness s\(\) and nothing that changes\. If s\(\) gives/);
   assert.match(headline(r), /Calls from the same person may be connected/);
   assert.doesNotMatch(headline(auditContract(CLEAN)), /connected/);
+});
+
+test("a trail names the ledger fields mixed in, and two fields of one struct make two codes", () => {
+  const load = (body) => auditContract(`${HEADER}
+struct Show { id: Bytes<32>; town: Bytes<32>; }
+export sealed ledger show: Show;
+${body}`);
+  const mix = (field) => `pub = disclose(persistentHash<Vector<2, Bytes<32>>>([${field}, s()]));`;
+  const r = load(`export circuit a(): [] { ${mix("show.id")} } export circuit b(): [] { ${mix("show.town")} }`);
+  assert.deepEqual(r.trails, [{ witness: "s", circuits: ["a"], fixed: ["show"] }, { witness: "s", circuits: ["b"], fixed: ["show"] }]);
+  assert.match(formatReport(r), /nothing that changes\. It is mixed with show from the ledger, but no call can change that\. If/);
+  const both = formatReport(load(`export circuit a(): [] { ${mix("show.id")} pub = disclose(persistentHash<Bytes<32>>(s())); }`));
+  assert.equal(both.match(/Same code every time/g).length, 1);
+});
+
+test("VeilVote: the code that stops a second vote is named, though it mixes in the proposal", async () => {
+  const source = await readFile(new URL("../../veil-vote/contract/veil-vote.compact", import.meta.url), "utf8");
+  assert.deepEqual(auditContract(source).trails, [{ witness: "secretKey", circuits: ["cast"], fixed: ["proposalId"] }]);
 });
 
 test("our own contracts: joining a savings circle leaves a code, paying in each round does not", async () => {

@@ -74,13 +74,13 @@ test("the UI wires the real analyser and renders with textContent only", async (
 
 test("the page loads the UI as a local module with the cache-bust key", async () => {
   const html = await read("../index.html");
-  assert.match(html, /src="\.\/auditor-ui\.js\?v=10"/);
-  assert.match(html, /href="\.\/auditor\.css\?v=10"/);
+  assert.match(html, /src="\.\/auditor-ui\.js\?v=11"/);
+  assert.match(html, /href="\.\/auditor\.css\?v=11"/);
 });
 
 test("the page ships its 3D opening, built from the current sources", async () => {
   const html = await read("../index.html");
-  assert.match(html, /<script src="\.\/check-3d\.js\?v=10"><\/script>/);
-  assert.match(html, /src="\.\/opening\.js\?v=10"/);
+  assert.match(html, /<script src="\.\/check-3d\.js\?v=11"><\/script>/);
+  assert.match(html, /src="\.\/opening\.js\?v=11"/);
   assert.ok((await read("../scene.js")).slice(0, 160).includes(`(${sceneHash("sorter")})`), "Run npm ci && node build-tools.mjs in sites/world");
 });
