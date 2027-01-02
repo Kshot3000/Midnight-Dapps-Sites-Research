@@ -74,3 +74,13 @@ test("the locked money is real: it comes out of one wallet and goes into the oth
   const everything = network.landed.map((transaction) => transaction.toString(false)).join("\n") + hex((await read(address)).bytes);
   for (const secret of [job.nonce, mine, theirs, invite]) assert.ok(!everything.includes(hex(secret)));
 });
+
+test("a question the test network leaves unanswered is asked once more", async () => {
+  let asked = 0;
+  const silent = async () => { asked++; throw new DOMException("signal timed out", "TimeoutError"); };
+  await assert.rejects(readContract("preview", "00", silent), /isn’t answering/);
+  assert.equal(asked, 2);
+  asked = 0;
+  const late = async () => (asked ? Response.json({ data: { contract: null } }) : silent());
+  await assert.rejects(readContract("preview", "00", late), /no contract at this address/);
+});

@@ -80,3 +80,13 @@ test("one approval pays three people, and one of them proves it to a landlord", 
   const everything = network.landed.map((transaction) => transaction.toString(false)).join("\n") + hex((await read(address)).bytes);
   for (const hidden of [secret, sam.secret, sam.box, sam.nonce, asked.nonce]) assert.ok(!everything.includes(hex(hidden)));
 });
+
+test("a question the test network leaves unanswered is asked once more", async () => {
+  let asked = 0;
+  const silent = async () => { asked++; throw new DOMException("signal timed out", "TimeoutError"); };
+  await assert.rejects(readContract("preview", "00", silent), /isn’t answering/);
+  assert.equal(asked, 2);
+  asked = 0;
+  const late = async () => (asked ? Response.json({ data: { contract: null } }) : silent());
+  await assert.rejects(readContract("preview", "00", late), /no contract at this address/);
+});
