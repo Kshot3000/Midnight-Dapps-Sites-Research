@@ -51,7 +51,7 @@ const presentation = {
   "rotating-savings": ["Commerce", "Save with friends, take turns with the pot, and prove you paid on time."],
   eclipse: ["Credentials", "Test whether a fictional credit credential meets a policy."],
   moonmanifest: ["Commerce", "Model the approvals behind confidential trade settlement."],
-  nightward: ["Trust tools", "Check that a data request fits the scope of consent."],
+  nightward: ["Trust tools", "Ask what you may do with people’s data. They answer by code, and can take it back."],
   moonshroud: ["Browser", "Review what a site is asking for before approving a proof."],
   nightsage: ["Private AI", "Credential-gated AI sessions with a choice of where prompts are processed."],
 };

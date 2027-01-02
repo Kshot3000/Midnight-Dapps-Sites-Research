@@ -123,7 +123,7 @@ test("a caveat that an app's own README states always costs points", () => {
   assert.match(handsOff("android-prover"), /payload/);
   assert.match(handsOff("eligibility"), /issuer/);
   assert.match(handsOff("payroll"), /salary and tenure/);
-  assert.match(handsOff("nightward"), /records/);
+  assert.match(handsOff("nightward"), /data itself/);
   assert.match(handsOff("escrow"), /arbiter/);
   assert.match(handsOff("blackbox"), /together with the reader.*reports/);
   assert.match(handsOff("veil-vote-cardano"), /two of the three keepers/);

@@ -1,2 +1,4 @@
 /managed/
 /node_modules/
+/dist/
+/public/keys/

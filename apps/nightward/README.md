@@ -1,4 +1,59 @@
-# NightWard consent contract simulator
+# NightWard
+
+NightWard keeps a person's yes or no next to their data, without their name.
+
+The page does two things. You can [ask a real group](#ask-a-real-group) what you may do with their data, on Midnight's Preview test network, with a wallet and real proofs. You can also [practise as the patient](#the-practice-ward), which needs no wallet and makes no proofs. The two parts have a contract each.
+
+## Ask a real group
+
+[midnight.kshot.tech/ideas/nightward/simulator/#real](https://midnight.kshot.tech/ideas/nightward/simulator/#real) asks two to twenty-four people. It needs a Midnight wallet on Preview. 1AM pays the test fees itself.
+
+1. The asker names the study and up to four things they want to do with the data, and sends each person their own invitation link.
+2. Each person swaps the invitation for a code, like `K7F 2QX`. They put the code on their data instead of their name. The page also draws it as a barcode (Code 39) that an ordinary hand scanner reads.
+3. They tick what's OK with them. Everything they leave empty is a no.
+4. Before somebody uses a file, they look up its code. They need the team's link and no wallet, and they see the last answer this person gave.
+5. Anybody can change their answer, or take it all back, until the study ends. Then every yes ends.
+
+The asker knows whom they invited and sees who has a code. Which code is whose stays secret, from the asker as well.
+
+### How it works
+
+[`contract/real-consent.compact`](contract/real-consent.compact) is a contract of its own, one for each study. It has two circuits:
+
+| Circuit | Rows | What it does |
+| --- | --- | --- |
+| `join` | 310 | Uses up an invitation and puts a hash of the person's new secret in a Merkle tree. |
+| `answer` | 536 | Proves that the sender has a seat in the tree without saying which, and writes their four yeses and noes under a code made from the same secret. A new answer replaces the last one. |
+
+The browser makes the proofs. The two proving files are 0.2 and 0.3 MB. Before the page lets anybody use a study, it checks that the contract has this page's rules and that nobody can change them.
+
+Two people can join or answer in the same second, and both get through with the proof they have. An old yes that somebody recorded can't be sent in again after a no, because the network takes each transaction once.
+
+### What the network sees
+
+| Public | Only with the study's link | Nobody |
+| --- | --- | --- |
+| How many people there are, and when the study ends | What the study is called and what it asks | Which code is whose |
+| A yes or no to each numbered question, behind a code | The short codes | The names, which stay in the asker's browser |
+| When each of those things happened | | |
+
+### What it does not do
+
+- **It can't make anybody look.** Somebody who never checks the code can still use the file. NightWard gives an honest team the right answer, and leaves a public record of what the answer was on any day.
+- **It can't call data back.** Saying no stops the next use. It can't delete a copy that somebody has.
+- **The data can give you away.** A face, a date of birth or an email address on the file says who you are, whatever the code says.
+- **It can't hide you in an empty room.** If you're the only one with a code, the asker knows it's yours. The page says so. Two answers from the same wallet, or at a telling moment, can also point to you.
+- **The asker has all the invitations.** They could use one themselves. The person would notice, because their invitation wouldn't work any more.
+- **Your code is only in your browser.** If you clear its storage, nobody can change that answer any more. It still ends with the study.
+- **A yes here is not legal consent.** It doesn't show that somebody was informed, or that a use is lawful. Nobody outside the project has checked NightWard, so don't use it for real medical data.
+
+### What was tried
+
+- [A recorded run on Preview](RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-study) on 2027-01-02, with real proofs, a yes that was taken back and four refusals, including one after the study ended. Contract `67d43101cf742914d4c8dd5702be03de6dd64eb966a74adb0485e40b752969a6`.
+- The page with released wallets on Preview the same evening. 1AM 6.4.37 started a study for three in 19 seconds. A person with Lace 2.5.3 got a code in 31 seconds, and a person with 1AM needed 85, because their wallet was still finishing its last transaction. Then both answered, and both changed their answer at the same moment (25 and 27 seconds). Contract `51cc09108df655d23ab3929728badf69b8ed4c72e14c6b4f83bd8ec64e14cd55`.
+- `npm test` runs the rules against the ledger's own code. `npm run test:browser` plays a whole study in several browsers with real proofs, with two people answering in the same second.
+
+## The practice ward
 
 NightWard is a consent-gated data marketplace design: a donor's records stay private and off-chain, and the chain proves only the consent around them. A data controller (the issuer) grants a scoped consent credential — a purpose code and a criteria class bound into the credential commitment, the consent window's end bound into the Merkle leaf as its expiry epoch. A buyer can then be shown a yes/no that a live consent covers exactly the scope they asked about, and record a licence against it; a regulator (auditor) can be shown the same yes/no. An answer about another scope, of another kind or to another asker does not count. The records, and the donor's identity never enter the contract, and scope that was not asked about is never disclosed.
 
@@ -25,6 +80,7 @@ cd apps/nightward
 compact update 0.36.1
 npm ci
 npm run compile
+npm run keys   # the proving files for a real study
 npm test
 ```
 
