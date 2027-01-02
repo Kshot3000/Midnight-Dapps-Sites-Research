@@ -201,8 +201,8 @@ async function verify() {
     await page.goto(origin, { waitUntil: "networkidle" });
     const cards = page.locator("[data-project]:visible");
 
-    assert.equal(await cards.count(), 25);
-    assert.equal(await page.locator("#result-count").innerText(), "Showing 25 of 25");
+    assert.equal(await cards.count(), 27);
+    assert.equal(await page.locator("#result-count").innerText(), "Showing 27 of 27");
     await page.screenshot({ path: path.join(previews, "hub-desktop.png") });
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.className), "skip-link");
@@ -253,14 +253,14 @@ async function verify() {
     assert.equal(await filter("Ideas").getAttribute("aria-pressed"), "true");
     assert.equal(await page.getByRole("heading", { name: "Tools", exact: true }).isVisible(), false);
     await filter("Ran on testnet").click();
-    assert.equal(await cards.count(), 16);
+    assert.equal(await cards.count(), 17);
     await search.fill("aUcTiOn");
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute("data-project"), "silent-gavel");
     await search.fill("nothing matches this");
     assert.equal(await cards.count(), 0);
     await page.getByRole("button", { name: "Show everything" }).click();
-    assert.equal(await cards.count(), 25);
+    assert.equal(await cards.count(), 27);
     assert.equal(await page.evaluate(() => document.activeElement.id), "project-search");
 
     const footer = page.locator("footer");
@@ -281,7 +281,7 @@ async function verify() {
     }
     await page.locator(".wallet details img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     assert.deepEqual(errors, []);
-    console.log("Desktop: 25 entries, keyboard skip link, combined filters, footer credits, and all tip addresses verified.");
+    console.log("Desktop: 27 entries, keyboard skip link, combined filters, footer credits, and all tip addresses verified.");
 
     const apps = await context.newPage();
     apps.on("pageerror", (error) => errors.push(error.message));
@@ -361,7 +361,7 @@ async function verify() {
     await phone.getByRole("link", { name: "Browse the apps" }).tap();
     assert.equal(await phone.evaluate(() => location.hash), "#catalogue");
     await phone.getByRole("button", { name: "Try in browser", exact: true }).tap();
-    assert.equal(await phone.locator("[data-project]:visible").count(), 22);
+    assert.equal(await phone.locator("[data-project]:visible").count(), 24);
     console.log("Mobile: navigation and touch filtering verified.");
 
     await page.getByRole("link", { name: "ideas directory", exact: true }).click();
@@ -489,7 +489,7 @@ async function verify() {
     const staticContext = await browser.newContext({ javaScriptEnabled: false });
     const staticPage = await staticContext.newPage();
     await staticPage.goto(origin);
-    assert.equal(await staticPage.locator("[data-project]:visible").count(), 25);
+    assert.equal(await staticPage.locator("[data-project]:visible").count(), 27);
     assert.equal(await staticPage.locator(".wallet code:visible").count(), 4);
     assert.equal(await staticPage.locator("#catalogue-filters").isVisible(), false);
     assert.equal(await staticPage.locator("#viewer-tabs").isVisible(), false);

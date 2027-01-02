@@ -108,8 +108,8 @@ test("the hub lists every app, tool and idea with the right status", () => {
   const slugs = (kind) => entries.filter(({ kinds }) => kinds.includes(kind)).map(({ slug }) => slug);
   const contracts = ["nightpass", "silent-gavel", "veilvote", "escrow", "blackbox", "payroll", "eligibility", "nightward", "rosca"];
   assert.equal(entries.length, [...hub.matchAll(/\bdata-project="/g)].length);
-  assert.deepEqual(slugs("try"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage"]);
-  assert.deepEqual(slugs("testnet"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "keyholders", "umbra"]);
+  assert.deepEqual(slugs("try"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "dust-planner", "upgrade-check", "keyholders", "dapp-auditor", "compact-playground", "privacy-score", "moonshroud", "nightsage", "nocturnals", "darklaunch"]);
+  assert.deepEqual(slugs("testnet"), ["renters-pass", "veil-vote-cardano", "signed-nobody", "underpaid", "same-price", ...contracts, "keyholders", "umbra", "darklaunch"]);
   const run = JSON.parse(read("apps/keyholders/live/last-run-preview.json"));
   assert.equal(run.network, "preview");
   assert.equal(run.steps.length, 8);
