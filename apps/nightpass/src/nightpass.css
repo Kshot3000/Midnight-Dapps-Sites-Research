@@ -122,6 +122,10 @@ h1 { font-size: clamp(2.7rem, 6.9vw, 6rem); line-height: .93; }
 
 /* The real list: back in the white room. At the door it's night again. */
 .party { padding-top: clamp(4rem, 8vw, 6.5rem); } .party:focus { outline: none; } .party > .wrap > .mode-note { margin-bottom: 2.5rem; }
+/* The line at the door, until there's a party of your own. */
+.queue { margin-top: clamp(1rem, 2vw, 2rem); overflow: clip; } .queue svg { display: block; width: 100%; height: clamp(15rem, 25vw, 23rem); } .queue text { font: 850 24px/1 var(--head); font-stretch: 100%; letter-spacing: -.03em; fill: #fff; }
+.party:has(:is(#list-mine, #list-new, #list-host, #list-guest, #list-door):not([hidden])) .queue, .party.visiting .queue { display: none; }
+@media (prefers-reduced-motion: no-preference) { .guest { animation: ahead 2.6s infinite cubic-bezier(.45, 0, .55, 1); } .guest.first { animation-name: inside; } .leg { transform-origin: 0 -84px; animation: stride 2.6s infinite; } .leg.other { animation-name: stride-back; } @keyframes ahead { 0%, 45% { transform: none; } 95%, 100% { transform: translateX(130px); } } @keyframes inside { 0%, 45% { transform: none; opacity: 1; } 80% { opacity: 1; } 95%, 100% { transform: translateX(130px); opacity: 0; } } @keyframes stride { 0%, 45%, 95%, 100% { transform: none; } 58%, 82% { transform: rotate(-20deg); } 70% { transform: rotate(20deg); } } @keyframes stride-back { 0%, 45%, 95%, 100% { transform: none; } 58%, 82% { transform: rotate(20deg); } 70% { transform: rotate(-20deg); } } }
 /* Somebody with an invitation came for the party, not for the tour. */
 .party.visiting #real-title { position: absolute; clip-path: inset(50%); } .party.visiting .mode-note { display: none; }
 #list-mine { margin: 0 0 2rem; } #list-mine .button { max-width: 100%; text-align: left; overflow-wrap: anywhere; } #list-mine [aria-pressed="true"] { background: var(--ink); color: #fff; }

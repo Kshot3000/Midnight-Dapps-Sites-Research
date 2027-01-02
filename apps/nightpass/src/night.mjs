@@ -1,5 +1,5 @@
 // The practice night: one pass, the real door and a copycat, on the compiled contract.
-import { PASS, door, glyph } from "./club.mjs";
+import { PASS, QUEUE, door, glyph } from "./club.mjs";
 import { openSimulator } from "./simulator.js";
 
 const REAL = "https://members.example", FAKE = "https://members-login.example";
@@ -10,6 +10,7 @@ const pause = (time) => new Promise((resolve) => setTimeout(resolve, still.match
 const reason = (error) => String(error?.message ?? error);
 
 $("pass").innerHTML = PASS;
+$("queue").innerHTML = QUEUE;
 $("door-real").innerHTML = door("members.example");
 $("door-fake").innerHTML = door("members-login.example", true);
 const doors = { [REAL]: $("door-real"), [FAKE]: $("door-fake") };
