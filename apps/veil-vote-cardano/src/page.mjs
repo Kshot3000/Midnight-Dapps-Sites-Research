@@ -5,7 +5,8 @@ import { TESTNET, stakeAddress } from "./cardano.mjs";
 import { CHOICES } from "./choices.mjs";
 import { LABELS, bars, make, number } from "./parts.mjs";
 import { drawRosettes } from "./guilloche.mjs";
-import { QUESTION, practiceSign, practiceWallet } from "./practice.mjs";
+import { practiceSign, practiceWallet } from "./made-up.mjs";
+import { QUESTION } from "./practice.mjs";
 import { questionId } from "./question.mjs";
 import { connect, findWallets } from "./wallet.mjs";
 

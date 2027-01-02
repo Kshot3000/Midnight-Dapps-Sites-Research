@@ -1,6 +1,6 @@
 // Everything the contract asks its caller for. Shared by the page, the tests and
 // the testnet run.
-import { pureCircuits } from "../managed/veil-vote-cardano/contract/index.js";
+import { Contract, pureCircuits } from "../managed/veil-vote-cardano/contract/index.js";
 
 export const { ballotMarker, rollEntry, snapshotLine, snapshotNode, ticketFor } = pureCircuits;
 export { CHOICES } from "./choices.mjs";
@@ -42,3 +42,5 @@ export const witnesses = {
   locks: ({ privateState }) => [privateState, needed(privateState.locks, "The ballot's random numbers")],
   keeperSecret: ({ privateState }) => [privateState, needed(privateState.keeperSecret, "The keeper's key")],
 };
+
+export const bigContract = new Contract(witnesses);

@@ -38,6 +38,8 @@ npm run build --prefix apps/keyholders
 for app in same-price veil-vote-cardano signed-nobody underpaid; do
   npm ci --prefix "apps/$app"
   "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"
+  # VeilVote for Cardano has a second contract, for the ballots that people start themselves.
+  if [ -f "apps/$app/contract/open-ballot.compact" ]; then "${COMPACTC_037:-compactc}" --skip-zk "apps/$app/contract/open-ballot.compact" "apps/$app/managed/open-ballot"; fi
   # VeilVote, SamePrice and Underpaid make their small circuits' files this way, so their pages can send real answers.
   npm run keys --if-present --prefix "apps/$app"
   npm run build --prefix "apps/$app"

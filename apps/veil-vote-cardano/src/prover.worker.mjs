@@ -20,7 +20,7 @@ const keys = {
   },
   getParams: (k) => file(`params-${k}`),
 };
-const jobs = { lookupKey: keys.lookupKey, check: (input) => check(input, keys), prove: (input, _circuit, binding) => prove(input, keys, binding) };
+const jobs = { lookupKey: keys.lookupKey, verifierKey: (circuit) => file(`${circuit}.verifier`), check: (input) => check(input, keys), prove: (input, _circuit, binding) => prove(input, keys, binding) };
 
 addEventListener("message", async ({ data: { id, job, input, from } }) => {
   base = from;

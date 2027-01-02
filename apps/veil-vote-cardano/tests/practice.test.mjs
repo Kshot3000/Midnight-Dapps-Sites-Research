@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MAINNET, TESTNET } from "../src/cardano.mjs";
-import { openPractice, practiceSign, practiceWallet } from "../src/practice.mjs";
+import { practiceSign, practiceWallet } from "../src/made-up.mjs";
+import { openPractice } from "../src/practice.mjs";
 import { walletSign } from "./helpers.mjs";
 
 test("the practice wallet answers exactly like Emurgo's CIP-8 library", () => {

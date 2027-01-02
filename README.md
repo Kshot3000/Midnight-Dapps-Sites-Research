@@ -10,7 +10,7 @@ Each has a page to try, a test suite, and a run with real proofs on Midnight’s
 
 | App | What it does | The interesting part | Run |
 | --- | --- | --- | --- |
-| [VeilVote for Cardano](apps/veil-vote-cardano/) | A secret ballot that counts ADA | Checks a Cardano wallet’s Ed25519 signature and BLAKE2b key hash in Compact, then adds votes while they’re encrypted | [Record](apps/veil-vote-cardano/live/last-run-preview.json) |
+| [VeilVote for Cardano](apps/veil-vote-cardano/) | A secret ballot that counts ADA | Checks a Cardano wallet’s Ed25519 signature and BLAKE2b key hash in Compact, then adds votes while they’re encrypted | [Record](apps/veil-vote-cardano/live/last-run-preview.json), [a ballot anyone can start](apps/veil-vote-cardano/live/ballot-run-preview.json) |
 | [Signed, Nobody](apps/signed-nobody/) | Report from inside a company without saying who you are | Checks the company’s own RSA signature on an email, and publishes nothing about that email | [Record](apps/signed-nobody/live/last-run-preview.json) |
 | [Underpaid](apps/underpaid/) | Coworkers see their average pay, and nobody sees a salary | Locks that cancel out once everyone has added their pay, so no key opens a single one | [Record](apps/underpaid/live/last-run-preview.json) |
 | [Renter’s Pass](apps/renters-pass/) | Show a landlord you qualify, without your payslips or your name | Proofs made in the browser. The released Lace and 1AM wallets have both gone through it | [Record](apps/renters-pass/live/last-run-preview.json) |

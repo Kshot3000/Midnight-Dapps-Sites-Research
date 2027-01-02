@@ -103,7 +103,8 @@ const point = (bytes) => {
 
 /**
  * Checks a wallet's answer to signData and turns it into the contract's input.
- * answer: { signature, key }, both hex, as CIP-30 defines them.
+ * answer: { signature, key }, both hex, as CIP-30 defines them. post is the same for
+ * the light contract, which keeps the wallet's own bytes.
  */
 export function readWalletAnswer(answer, account, text) {
   const [envelope, , payload, signature] = readCbor(hexToBytes(answer.signature));
@@ -117,5 +118,6 @@ export function readWalletAnswer(answer, account, text) {
   if (!ed25519.verify(signature, bytes, publicKey, { zip215: false })) throw new Error("The wallet's signature is not valid.");
   let s = 0n;
   for (let i = 63; i >= 32; i--) s = s * 256n + BigInt(signature[i]);
-  return { publicKey, key: point(publicKey), circuit: lace ? "signInLace" : "signIn", signature: { r: point(signature.slice(0, 32)), s } };
+  const post = { key: publicKey, r: signature.slice(0, 32), s: signature.slice(32), lace, ticket: hexToBytes(text.slice(-64)) };
+  return { post, publicKey, key: point(publicKey), circuit: lace ? "signInLace" : "signIn", signature: { r: point(signature.slice(0, 32)), s } };
 }

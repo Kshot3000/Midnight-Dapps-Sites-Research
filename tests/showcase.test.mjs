@@ -28,11 +28,11 @@ test("the showcase has its pictures, its links and the limits", () => {
 });
 
 test("what you can do for real points at the part of the page that does it", () => {
-  const links = [...page.matchAll(/<li><a href="\.\.\/(?:tools\/|ideas\/)?([^/"]+\/real|[^/"]+)\/(?:simulator\/)?(?:#([^"]+))?"><b>/g)].map(([, app, part]) => ({ app: { "eligibility-widget": "eligibility", "freelance-escrow": "escrow", "private-payroll": "payroll", "rotating-savings": "rosca", veilvote: "veil-vote" }[app] ?? app, part }));
-  assert.deepEqual(links.map(({ app }) => app), ["veil-vote-cardano", "same-price", "eligibility", "veil-vote", "nightpass", "blackbox/real", "nightward", "silent-gavel", "escrow", "payroll", "rosca", "renters-pass", "underpaid"]);
+  const links = [...page.matchAll(/<li><a href="\.\.\/(?:tools\/|ideas\/)?([^/"]+\/(?:real|ballot)|[^/"]+)\/(?:simulator\/)?(?:#([^"]+))?"><b>/g)].map(([, app, part]) => ({ app: { "eligibility-widget": "eligibility", "freelance-escrow": "escrow", "private-payroll": "payroll", "rotating-savings": "rosca", veilvote: "veil-vote" }[app] ?? app, part }));
+  assert.deepEqual(links.map(({ app }) => app), ["veil-vote-cardano", "veil-vote-cardano/ballot", "same-price", "eligibility", "veil-vote", "nightpass", "blackbox/real", "nightward", "silent-gavel", "escrow", "payroll", "rosca", "renters-pass", "underpaid"]);
   for (const { app, part } of links) {
     const target = read(`apps/${app}/index.html`);
     if (part) assert.ok(target.includes(`id="${part}"`), app);
-    else assert.ok(app === "blackbox/real" ? target.includes("indexer.preview.midnight.network") : target.includes('value="testnet"'), app);
+    else assert.ok(/\/(?:real|ballot)$/.test(app) ? target.includes("indexer.preview.midnight.network") : target.includes('value="testnet"'), app);
   }
 });

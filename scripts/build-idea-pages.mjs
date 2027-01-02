@@ -296,11 +296,11 @@ async function detail(project, index, includeSimulators) {
 }
 
 // The hub links straight to each bundled app. Previews built without them get this page instead.
-function notBuilt(app, kind) {
+function notBuilt(app, kind, base = "../../") {
   return shell({
     title: `${kind === "tool" ? "Tool" : "Simulator"} not built`,
     description: "This preview was built without the bundled simulators and tools.",
-    base: "../../",
+    base,
     slug: app,
     body: "",
     opening: `<section class="hero wrap" aria-labelledby="title" data-not-built>
@@ -356,6 +356,12 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
       copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
   await hostBundle("blackbox/real", join(root, "blackbox", "real"), "tool", includeSimulators);
+  // VeilVote for Cardano's bundle has a second page. Without the bundle, its address still says how to build it.
+  if (!includeSimulators) {
+    const ballot = join(root, "tools", "veil-vote-cardano", "ballot");
+    await mkdir(ballot, { recursive: true });
+    await writeFile(join(ballot, "index.html"), notBuilt("veil-vote-cardano", "tool", "../../../"));
+  }
   await addShareCards(root, ["ideas", "tools", "nightsage", "blackbox"]);
 
   return projects.length;

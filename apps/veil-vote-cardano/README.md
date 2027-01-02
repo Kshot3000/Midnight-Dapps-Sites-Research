@@ -6,10 +6,13 @@ Cardano's governance votes are public, so anyone can see how somebody voted and 
 
 ## Try it
 
-Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). There are two ways to vote.
+Open the [page](https://midnight.kshot.tech/tools/veil-vote-cardano/). There are three ways to vote.
 
 - **Practice.** The compiled contract runs in your browser, with your own Cardano wallet or a practice one. Your wallet signs a short text and can't move funds by doing so. No proof is made and nothing is sent.
 - **For real, on a test network.** A vote is open on Midnight's Preview network. You need a Midnight wallet set to Preview, such as 1AM or Lace. See [the open vote](#the-open-vote).
+- **In a ballot of your own.** [Ask ADA holders something](https://midnight.kshot.tech/tools/veil-vote-cardano/ballot/) and send them the link. They sign in with their own Cardano wallet. See [a ballot of your own](#a-ballot-of-your-own).
+
+The first two use the big contract, [veil-vote-cardano.compact](contract/veil-vote-cardano.compact). The third uses a smaller one, [open-ballot.compact](contract/open-ballot.compact).
 
 ## How it works
 
@@ -64,6 +67,64 @@ node standing.mjs sign-in 5
 node standing.mjs count
 ```
 
+## A ballot of your own
+
+The big contract checks Cardano signatures inside a proof, and that takes a strong computer a few minutes for each voter. A ballot of your own splits the work by what has to stay secret, so an ordinary browser can do all of it.
+
+| Who checks | What |
+| --- | --- |
+| Every browser that looks ([src/open-ballot.mjs](src/open-ballot.mjs)) | The wallets' signatures, their ADA in the list, which votes belong to the roll, and the sum of the locked votes. All of it is public, so everyone gets the same answers. |
+| Midnight's contract | That a vote comes from someone on the roll, that they vote once, that a locked vote is worth what it may be worth, and that keepers use their real keys |
+
+1. **Start.** You write the question and pick who may vote, how votes count and how much time there is. You hold the first key, and two more people each get a link for theirs.
+2. **Sign in.** People sign a short text with their Cardano wallet. It names this ballot and a sealed ticket. The signature goes on Midnight, where everyone can check it. For a mainnet ballot the Cardano wallet has to be on mainnet and the Midnight wallet on Preview. Two wallets can do that, or one that signs first and then switches.
+3. **Vote.** Every browser builds the same roll from the sign-ins that check out, as a hash tree with 4,096 places. A vote proves "one of these tickets is mine" and names the tree's root. Votes that name another root aren't counted.
+4. **Open.** Two keepers each unlock a part of the sum. Every browser puts the parts together and reads the totals. Ballots with fewer than three votes are never opened.
+
+| Circuit | Rows | Size |
+| --- | --- | --- |
+| Post a sign-in | 540 | 2^10 |
+| Take a key | 4,271 | 2^13 |
+| Vote | 5,222 | 2^13 |
+| Open the sum | 1,289 | 2^11 |
+
+**How votes count.** Every wallet counts once, or for its ADA rounded down to 1, 2, 5, 10, 20, 50 and so on. Exact amounts would give votes away: with a few dozen voters, a total can often be made up of their amounts in only one way. Rounding makes many wallets look the same. In a small group it can still happen that only one wallet has a certain size, and the page warns that voter before they vote.
+
+**Who may vote.** The page comes with two lists, made from Cardano's public data. Each is cut into 256 files by the first byte of the wallet's key hash, so a browser loads only what it needs and no server hears whose stake is being looked up. The page knows each list's fingerprint, and a ballot names the list it uses.
+
+| List | Wallets | Smallest stake |
+| --- | --- | --- |
+| Cardano mainnet, epoch 677 | 516,496 | 100 ADA |
+| Cardano Preprod, epoch 333 | 26,161 | 1 test ADA |
+
+```sh
+node scripts/make-list.mjs mainnet 677 100
+```
+
+builds the first one again and prints its fingerprint. It asks slowly, because the free API it reads has limits. The mainnet list only reads public stake. Nothing is ever sent to Cardano.
+
+### A whole ballot on Preview
+
+On 2027-01-02 [live/ballot-run.mjs](live/ballot-run.mjs) ran a ballot with real proofs on Midnight's Preview testnet, in 16 transactions, with contract `a371e2cf150a188fe82a2c623fef1632175b7cfeade1134ecdf1591d9e832935` ([record](live/ballot-run-preview.json)). Four made-up wallets signed in, two of them the way Lace does, and every vote was counted: 2 yes, 1 no and 1 abstain. Three of the transactions were attempts to cheat that the network accepts and the browsers leave out: a sign-in with a signature for another ticket, a vote worth 1,000,000 from a made-up roll, and a keeper who opened something else than the sum. Five more were refused before anything was sent. One test wallet of ours paid for everybody.
+
+```sh
+cd live && npm ci
+VEILVOTE_NETWORK=preview VEILVOTE_SEED_FILE=/path/to/seed.json node ballot-run.mjs
+```
+
+On the same day the released 1AM (6.4.37) and Lace (2.5.3) finished a ballot on the page, in three browser profiles with empty Cardano accounts: [the result](https://midnight.kshot.tech/tools/veil-vote-cardano/ballot/#ballot=caabaa01f5c26736cd368e6c98425dcc8eaaf9953e0aec2ee74993fd3ad94e8e&asks=WyJTaG91bGQgdHJlYXN1cnkgdm90ZXMgb3ZlciAxIG1pbGxpb24gQURBIGJlIHNlY3JldD8iLCJhbnlvbmUiLGZhbHNlLDBd) is 2 yes and 1 no. Both wallets signed in with their own Cardano account. A sign-in took about 30 seconds and a vote about 50, of which 21 went into the proof on four processor cores. 1AM paid its test fees itself, and Lace used its own test DUST.
+
+For a mainnet ballot the same 1AM was switched to mainnet, gave the page its mainnet address, was told that the empty account isn't on the list, and was switched back and connected to Preview. No wallet with ADA has signed in to one yet, because we only test with empty wallets.
+
+### What to know before you use it
+
+- It's for trying out. It runs on Midnight's Preview test network, and nobody outside the project has reviewed it.
+- The stake addresses that sign in stay on the test network, next to the question.
+- Unlike the big contract, this one doesn't refuse a fake sign-in or a wrong sum. The browsers ignore them. Somebody who reads the contract without checking could be fooled, so count with the page or with `src/open-ballot.mjs`.
+- The list is as good as its source. The page checks that it's the one the ballot names, and you can build it again. It doesn't check it against Cardano's own signatures.
+- Your ticket, your key and the record that you voted are only in the browser you used. If you clear its data before the end, your vote can't be cast, or your key can't be turned.
+- Two keepers together could open single votes, as in the big contract.
+
 ## Check a count yourself
 
 The page can check the finished test network count in your browser ([src/check.mjs](src/check.mjs)). It needs no key and opens no ballot.
@@ -100,7 +161,7 @@ npm test
 npm run build && npm run test:browser
 ```
 
-`npm run keys` makes the proving files for the vote circuit alone and puts them in `public/keys`.
+`npm run keys` makes the proving files for the small circuits and puts them in `public/keys`: the vote of the big contract, and all four of `open-ballot.compact`. The tests need them, because they make real proofs and check them with Midnight's own ledger code ([tests/small-network.mjs](tests/small-network.mjs)).
 
 The tests sign with [Emurgo's CIP-8 library](https://www.npmjs.com/package/@emurgo/cardano-message-signing-nodejs) and check the same signature with the [Cardano Foundation's verifier](https://www.npmjs.com/package/@cardano-foundation/cardano-verify-datasignature), so the contract is not only tested against code of our own.
 
@@ -110,7 +171,7 @@ On 2027-01-01 the Chrome release of Lace (2.5.3), holding an empty throwaway wal
 
 Eternl (2.4.3.3) and Typhon (3.2.38) were set up too, but neither gives a site its address until it has reached its own servers, so neither has signed in from start to finish. The contract accepts an envelope made by running Eternl's released signing code with a test key. Typhon's code was only read, and builds the same envelope as Lace.
 
-## Run on a real node
+## The big contract on a real node
 
 On 2027-01-01 `live/run.mjs` ran a whole vote with real proofs on Midnight's public Preview testnet, in 27 transactions, with contract `f47925e7bcba8824bd15ba0f6a87d66a20b7207338e551d87b32371f4e4202c3` ([record](live/last-run-preview.json)). Five voters signed in and voted, two of them signing the way Lace does, and the contract accepted 2,401,560 yes, 48,000 no and 75,500 abstain. Claiming extra ADA, reusing a signature for another ticket, voting twice and publishing a wrong total were refused on the computer, before anything was sent.
 

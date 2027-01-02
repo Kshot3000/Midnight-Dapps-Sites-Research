@@ -11,11 +11,12 @@ const toPoint = ({ x, y }) => jubjub.Point.fromAffine({ x, y });
 
 /**
  * Finds how many times the generator was added to itself, up to a limit, by
- * baby steps and giant steps: about 2 * sqrt(limit) additions.
+ * baby steps and giant steps: about 2 * sqrt(limit / unit) additions.
+ * unit: a number that divides every possible answer.
  */
-export function countUp(target, limit) {
-  const generator = toPoint(ecMulGenerator(1n));
-  const size = Math.ceil(Math.sqrt(Number(limit) + 1));
+export function countUp(target, limit, unit = 1n) {
+  const generator = toPoint(ecMulGenerator(unit));
+  const size = Math.ceil(Math.sqrt(Number(limit / unit) + 1));
   const baby = [jubjub.Point.ZERO];
   for (let i = 1; i < size; i++) baby.push(baby[i - 1].add(generator));
   const seen = new Map(normalizeZ(jubjub.Point, baby).map((point, i) => { const { x, y } = point.toAffine(); return [`${x},${y}`, i]; }));
@@ -26,7 +27,7 @@ export function countUp(target, limit) {
   for (let i = 0; i <= size; i++) {
     const { x, y } = points[i].toAffine();
     const found = seen.get(`${x},${y}`);
-    if (found !== undefined) return BigInt(i * size + found);
+    if (found !== undefined) return BigInt(i * size + found) * unit;
   }
   throw new Error("No total fits. Check that both keepers opened the same ballots.");
 }
