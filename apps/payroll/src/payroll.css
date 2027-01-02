@@ -120,7 +120,13 @@ legend { float: left; width: 100%; margin-bottom: 1rem; padding: 0; font: 700 1.
 
 /* A real payday: a tray of window envelopes, one for each person. */
 .go { display: flex; flex-wrap: wrap; gap: .6rem; } .opening .go .button:not(.primary) { border-color: #fff; color: #fff; } .opening .go .button:not(.primary):hover { background: #ffffff24; }
-.payday { --focus: #ffd84a; padding-block: clamp(4rem, 8vw, 6.5rem); background: var(--ink); color: #fff; } .payday:focus { outline: none; } .payday .try-title { color: var(--mark); }
+.payday { --focus: #ffd84a; padding-block: clamp(4rem, 8vw, 6.5rem); background: var(--ink); color: #fff; } .payday:focus { outline: none; }
+.payday > .wrap { position: relative; } .pile svg { display: block; width: 100%; } .pile-title { font: 700 30px/1 var(--head); letter-spacing: -.04em; fill: #10195a; } .pile-yes { font: 700 42px/1 var(--head); letter-spacing: -.045em; fill: #10195a; }
+.payday:has(:is(#pay-open, #pay-office, #pay-employee-side, #pay-landlord-side):not([hidden])) .pile { display: none; }
+@media (min-width: 62.01rem) { .payday:not(:has(:is(#pay-open, #pay-office, #pay-employee-side, #pay-landlord-side):not([hidden]))) > .wrap { min-height: 27rem; padding-right: 33rem; } .pile { position: absolute; top: 0; right: 0; width: 31rem; } }
+@media (max-width: 62rem) { .pile { max-width: 28rem; margin: 1.6rem auto 0; } }
+@media (prefers-reduced-motion: no-preference) { .pile-slip { animation: slip-in 5s infinite cubic-bezier(.5, 0, .2, 1); } .pile-slip[data-slip="1"] { animation-delay: .5s; } .pile-slip[data-slip="2"] { animation-delay: 1s; } @keyframes slip-in { 0%, 30%, 92%, 100% { transform: none; } 46%, 76% { transform: translateY(74px); } } }
+ .payday .try-title { color: var(--mark); }
 .payday h3 { font-size: clamp(1.7rem, 3.5vw, 2.5rem); line-height: 1; overflow-wrap: anywhere; } .payday h3:empty { display: none; }
 .sides { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin-block: 2.5rem 2.2rem; } .sides button { min-height: 3.3rem; padding: .5rem 1.4rem; border: 2px solid #fff; background: none; color: #fff; font-weight: 650; } .sides button + button { border-left: 0; } .sides [aria-pressed="true"] { background: #fff; color: var(--ink); } .sides button:disabled { opacity: 1; }
 .payday .button { border-color: #fff; color: #fff; } .payday .button:enabled:hover { background: #ffffff24; } .payday .primary { border-color: var(--mark); background: var(--mark); color: var(--ink); } .payday .primary:enabled:hover { border-color: #fff; background: #fff; } .payday .big { min-height: 3.8rem; padding-inline: 1.8rem; font-size: 1.25rem; }

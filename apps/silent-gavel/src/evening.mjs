@@ -1,6 +1,6 @@
 // The practice saleroom: you bid against four made-up people, on the real contract, in this tab.
 import { handoffKey, openSimulator, randomScalar, readOpenings, reserveCommitment } from "./simulator.mjs";
-import { gavel, paddle, stone } from "./props.mjs";
+import { gavel, paddle, sealedBids, stone } from "./props.mjs";
 
 const $ = (id) => document.getElementById(id);
 const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -183,6 +183,7 @@ async function cheat(card) {
 export async function start() {
   $("stone").innerHTML = stone;
   $("gavel").innerHTML = gavel;
+  $("sealed-bids").innerHTML = sealedBids;
   for (const card of document.querySelectorAll("[data-cheat]")) {
     card.querySelector(".mallet").innerHTML = gavel.replaceAll(/<defs>[\s\S]*?<\/defs>/g, "");
     card.querySelector("button").addEventListener("click", () => cheat(card));

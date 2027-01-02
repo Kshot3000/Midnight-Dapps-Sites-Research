@@ -47,3 +47,16 @@ ${Object.entries(PEOPLE).map(([name, art]) => `<g class="friend" data-name="${na
 <path d="M-1500 508h4000v120H-1500z" fill="#a8461c"/><path d="M-1500 508h4000" stroke="${INK}" stroke-width="5"/>
 <g class="tally"><text x="256" y="588">Yes <tspan class="yes"></tspan></text><text x="500" y="588" text-anchor="middle" class="neither"></text><text x="744" y="588" text-anchor="end"><tspan class="no"></tspan> No</text></g>
 </svg>`;
+
+// The inside of a drinking cup, where painters put one scene in a circle.
+const around = Array.from({ length: 32 }, (_, i) => `<g transform="rotate(${i * 11.25}) translate(-20.9 -232) scale(1.307 1.15)"><path d="M0 28.500h26.500V6h-17v13h8v-5M26 28.500h6"/></g>`).join("");
+const voter = (name, x, flip) => `<g transform="translate(${x} 112) scale(${flip ? -.84 : .84} .84)">${PEOPLE[name]}</g>`;
+export const CUP = `<svg viewBox="-322 -250 644 500" aria-hidden="true">
+<defs><clipPath id="cup-in"><circle r="184"/></clipPath></defs>
+<path d="M-222-74C-338-132-338 22-226 30M222-74C338-132 338 22 226 30" stroke="${CLAY}" stroke-width="19" fill="none" stroke-linecap="round"/>
+<circle r="238" fill="${CLAY}"/><g stroke="${INK}" stroke-width="3.600" fill="none">${around}</g><circle r="191" fill="${INK}"/><circle r="184" fill="${CLAY}"/>
+<g clip-path="url(#cup-in)"><path d="M-200 112h400v100h-400z" fill="${INK}"/><path d="M-200 122h400" stroke="${CREAM}" stroke-width="2.400"/>${Array.from({ length: 13 }, (_, i) => `<path d="M${-138 + i * 23} 190l-9-54a9 9 0 0 1 18 0z" fill="${i % 2 ? CREAM : CLAY}"/>`).join("")}
+${voter("Ben", -104)}${voter("Cleo", 104, true)}
+<g class="drop"><circle cy="-62" r="12" fill="#7d3214"/><ellipse cx="-3" cy="-67" rx="4" ry="2.600" fill="#fff" opacity=".45"/></g>
+<g transform="translate(0 112) scale(.4) translate(-500 -474)"><path d="M458 134C400 120 372 166 398 232M542 134C600 120 628 166 602 232" stroke="${INK}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${BODY}" fill="${INK}"/><path d="M442 106h116q4 14-10 17h-96q-14-3-10-17zM472 444h56l22 20v10h-100v-10z" fill="${INK}"/><path d="M381 250h238M379 300h242" stroke="${CREAM}" stroke-width="7"/><path d="M392 290l18-30 18 30 18-30 18 30 18-30 18 30 18-30 18 30 18-30 18 30 18-30 18 30" stroke="${CLAY}" stroke-width="7" fill="none"/></g></g>
+</svg>`;

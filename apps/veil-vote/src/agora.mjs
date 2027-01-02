@@ -1,5 +1,5 @@
 import { Vote, decodeOpening, encodeOpening, openSimulator, voterKey } from "./simulator.mjs";
-import { LOOK, PLACES, VASE } from "./vase.mjs";
+import { CUP, LOOK, PLACES, VASE } from "./vase.mjs";
 
 const CAST_UNTIL = 60, COUNT_UNTIL = 120;
 const FRIENDS = Object.keys(PLACES);
@@ -12,6 +12,7 @@ const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2,
 const randomBytes = () => crypto.getRandomValues(new Uint8Array(32));
 
 $("vase").innerHTML = VASE;
+$("cup").innerHTML = CUP;
 const vase = $("vase"), svg = vase.querySelector("svg"), pebbles = vase.querySelector(".pebbles"), choices = $("choices");
 const friend = (name) => vase.querySelector(`[data-name="${name}"]`);
 
