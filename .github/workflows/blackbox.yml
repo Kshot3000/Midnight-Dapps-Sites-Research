@@ -31,5 +31,19 @@ jobs:
           node-version: '24'
       - run: bash ../../scripts/setup-compact-ci.sh
       - run: npm ci
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
       - run: compactc contract/threshold-escrow.compact managed/threshold-escrow
+      - run: compactc contract/real-box.compact managed/real-box
+      # The tests and the page make real proofs with these.
+      - run: npm run keys
       - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+        env:
+          BLACKBOX_SCREENSHOTS: ${{ runner.temp }}/blackbox-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blackbox-previews
+          path: ${{ runner.temp }}/blackbox-previews
+          if-no-files-found: error

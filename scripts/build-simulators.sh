@@ -6,7 +6,7 @@ set -euo pipefail
 # are skipped here. Each app's own workflow still does the full compile.
 cd "$(dirname "$0")/.."
 
-# Escrow, Payroll and Savings Circle pay with test dollars, which are a contract of their own. So are a payday, a real circle, a real vote and a real guest list.
+# Escrow, Payroll and Savings Circle pay with test dollars, which are a contract of their own. So are a payday, a real circle, a real vote, a real guest list and a real box.
 for app in escrow payroll rosca; do compactc --skip-zk apps/escrow/contract/test-dollars.compact "apps/$app/managed/test-dollars"; done
 compactc --skip-zk apps/payroll/contract/payday.compact apps/payroll/managed/payday
 compactc --skip-zk apps/rosca/contract/real-circle.compact apps/rosca/managed/real-circle
@@ -19,6 +19,12 @@ for app in nightpass silent-gavel escrow eligibility payroll rosca nightward vei
   npm run keys --if-present --prefix "apps/$app"
   npm run build --prefix "apps/$app"
 done
+
+# BlackBox's own page is a simulation without a contract. The page for a real box is next to it.
+npm ci --prefix apps/blackbox
+compactc --skip-zk apps/blackbox/contract/real-box.compact apps/blackbox/managed/real-box
+npm run keys --prefix apps/blackbox
+npm run build --prefix apps/blackbox
 
 # These tools work on any contract, so they have none of their own to compile.
 npm ci --prefix apps/upgrade-check

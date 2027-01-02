@@ -11,6 +11,7 @@ const byRoute = {
   "ideas/eligibility-widget": "eligibility",
   "ideas/private-payroll": "payroll",
   "ideas/rotating-savings": "rosca",
+  "blackbox/real": "real-box",
   "ideas/dapp-privacy-auditor": "dapp-auditor",
   "ideas/privacy-directory": "privacy-score",
 };

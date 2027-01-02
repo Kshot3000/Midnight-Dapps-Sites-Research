@@ -153,8 +153,8 @@ function directory() {
       <div class="wrap">
         <div>
           <h2 id="blackbox-demo-title">BlackBox</h2>
-          <p>Explore threshold evidence escrow with fictional reports and local encryption.</p>
-          <p class="kind">Simulated demo · Preview testnet design</p>
+          <p>A group’s reports stay sealed until enough people wrote one. Try the simulation, or start a real box on the Preview testnet.</p>
+          <p class="kind">Simulated demo · Real boxes on Preview testnet</p>
         </div>
         <a class="button" href="../blackbox/">Open BlackBox simulator</a>
       </div>
@@ -355,6 +355,7 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
     ...["index.html", "cloud.css", "cloud.mjs", "provider.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
+  await hostBundle("blackbox/real", join(root, "blackbox", "real"), "tool", includeSimulators);
   await addShareCards(root, ["ideas", "tools", "nightsage", "blackbox"]);
 
   return projects.length;

@@ -183,9 +183,16 @@ export const cards = {
   blackbox: {
     name: "BlackBox", bg: "#070908", ink: "#f2f5f2", size: 108,
     headline: "No one opens it alone.",
-    line: "A simulated evidence vault, designed for Midnight’s testnet.",
+    line: "Evidence that stays sealed until enough insiders speak up.",
     photo: { file: "apps/blackbox/ui/assets/vault.webp", left: 380, width: 960, light: 1.7 },
     alt: "No one opens it alone. A black steel vault in the dark.",
+  },
+  "real-box": {
+    name: "BlackBox", bg: "#060607", ink: "#ffffff", size: 104,
+    headline: "Say it|together, or|not at all.",
+    line: "Reports that only open if enough people wrote one.",
+    alt: "Say it together, or not at all. Five identical white envelopes above a grey box with a slot.",
+    art: `<ellipse cx="930" cy="560" rx="330" ry="70" fill="#4b5080"/><path d="M890 0h90l250 560H640z" fill="#23253a"/><g transform="translate(800 120) rotate(-17)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(925 78) rotate(7)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(1066 128) rotate(18)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(870 206) rotate(10)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(1005 214) rotate(-8)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><path d="M744 338 1000 356V614L744 590z" fill="#b9bcc6"/><path d="M1000 356 1092 306V552L1000 614z" fill="#777b88"/><path d="M738 326 836 284 1098 298 1003 346z" fill="#d9dce4"/><path d="M738 326 1003 346V361L738 341z" fill="#9498a5"/><path d="M1003 346 1098 298V313L1003 361z" fill="#686c79"/><path d="M842 309 996 319" stroke="#16171d" stroke-width="10" stroke-linecap="round"/>`,
   },
   "upgrade-check": {
     name: "Upgrade Check", bg: "#ffb000", ink: "#231600", size: 104,

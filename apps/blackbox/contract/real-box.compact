@@ -1,0 +1,94 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// BlackBox for a real group. One contract is one box.
+//
+// Everybody in the group puts in one sealed envelope, whether they have something to
+// report or not. Nobody can tell a report from an empty envelope. If enough people
+// reported, the reader named on the box can open all the reports at once. If fewer did,
+// nobody can, the reader included: the key is in the reports themselves, in parts
+// (src/envelope.mjs). That half is mathematics in the browser, not a rule in here.
+//
+// This contract makes sure that each person in the group gets one envelope and no more,
+// that nobody else does, and that nobody can say who put in which.
+//
+// Public: how many people are in the group, how many reports it takes, when the box
+// closes, the reader's public key, which invitations are still unused, and when an
+// envelope went in. What the box is for is locked with its link.
+
+export sealed ledger title: Bytes<192>;
+export sealed ledger people: Uint<8>;
+export sealed ledger needed: Uint<8>;
+export sealed ledger closes: Uint<64>;
+// The reader's key. Envelopes are sealed with it, on top of the key in parts.
+export sealed ledger reader: Bytes<65>;
+// What the reports inside are locked with. Its key is the one in parts.
+export sealed ledger lock: Bytes<65>;
+// A hash of that key, so the reader knows when they have put it together.
+export sealed ledger check: Bytes<32>;
+
+export ledger invitations: Set<Field>;
+export ledger seats: HistoricMerkleTree<5, Bytes<32>>;
+// The envelopes, each under a stamp that can't be matched to a seat.
+export ledger envelopes: Map<Field, Bytes<768>>;
+
+witness invitation(): Field;
+witness seatSecret(): Field;
+witness place(seat: Bytes<32>): MerkleTreePath<5, Bytes<32>>;
+
+export pure circuit invitationCode(secret: Field): Field {
+  return transientHash<Vector<2, Field>>(["blackbox:invitation:v1" as Field, secret]);
+}
+export pure circuit seatCode(secret: Field): Bytes<32> {
+  return upgradeFromTransient(transientHash<Vector<2, Field>>(["blackbox:seat:v1" as Field, secret]));
+}
+export pure circuit envelopeStamp(secret: Field): Field {
+  return transientHash<Vector<2, Field>>(["blackbox:stamp:v1" as Field, secret]);
+}
+export pure circuit rootFrom(path: MerkleTreePath<5, Bytes<32>>): MerkleTreeDigest {
+  return merkleTreePathRootNoLeafHash<5>(path);
+}
+
+// Room for 24 invitations. The ones past `size` are ignored.
+constructor(locked: Bytes<192>, size: Uint<8>, enough: Uint<8>, ends: Uint<64>, readerKey: Bytes<65>, lockKey: Bytes<65>, keyHash: Bytes<32>, codes: Vector<24, Field>) {
+  assert(disclose(size) >= 3 && disclose(size) <= 24, "A group has three to twenty-four people");
+  assert(disclose(enough) >= 2 && disclose(enough) <= 5 && disclose(enough) < disclose(size), "It takes two to five reports, and fewer than there are people");
+  title = disclose(locked);
+  people = disclose(size);
+  needed = disclose(enough);
+  closes = disclose(ends);
+  reader = disclose(readerKey);
+  lock = disclose(lockKey);
+  check = disclose(keyHash);
+  const last = fold((count: Uint<8>, code: Field): Uint<8> => {
+    if (count < disclose(size)) {
+      invitations.insert(disclose(code));
+      return (count + 1) as Uint<8>;
+    } else {
+      return count;
+    }
+  }, 0 as Uint<8>, codes);
+  assert(invitations.size() == (disclose(size) as Uint<64>), "Every invitation has to be different");
+}
+
+// Swaps an invitation for a seat. Everybody can see that this invitation was used, and
+// nobody sees the secret behind the seat.
+export circuit join(): [] {
+  assert(blockTimeLt(closes), "This box is closed");
+  const code = disclose(invitationCode(invitation()));
+  assert(invitations.member(code), "This invitation was used already, or isn't for this box");
+  invitations.remove(code);
+  seats.insertHash(disclose(seatCode(seatSecret())));
+}
+
+// Puts one envelope in, from one of the seats.
+export circuit put(envelope: Bytes<768>): [] {
+  assert(blockTimeLt(closes), "This box is closed");
+  const secret = seatSecret(), seat = seatCode(secret), path = place(seat);
+  assert(disclose(path.leaf == seat), "This seat isn't in the group");
+  assert(seats.checkRoot(disclose(rootFrom(path))), "This seat isn't in the group");
+  const stamp = disclose(envelopeStamp(secret));
+  assert(!envelopes.member(stamp), "This seat put its envelope in already");
+  envelopes.insert(stamp, disclose(envelope));
+}
