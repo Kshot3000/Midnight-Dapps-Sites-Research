@@ -1,6 +1,6 @@
 # Silent Gavel
 
-Silent Gavel is a sealed-bid auction in compiled Compact circuits. On [its page](https://midnight.kshot.tech/ideas/silent-gavel/simulator/#real) anyone with a Midnight wallet can [hold a real one](#for-real-on-preview) on the Preview test network, with play money. The local simulator uses the Compact runtime to evaluate commitment, opening and finalization against a simulated ledger. A bidder who opens a bid cannot block the result, and an auction the auctioneer abandons can be cancelled by anyone. Its clock advances in whole seconds. It generates no proofs, connects to no wallet or network, and moves no assets.
+Silent Gavel is a sealed-bid auction in compiled Compact circuits. On [its page](https://midnight.kshot.tech/ideas/silent-gavel/simulator/#real) anyone with a Midnight wallet can [hold a real one](#for-real-on-preview) on the Preview test network, where every bid locks its full amount in test dollars. That part has a contract of its own, `contract/funded-auction.compact`. The practice auction above it keeps the older one, `contract/silent-gavel.compact`, where a bid is only a number. The local simulator uses the Compact runtime to evaluate commitment, opening and finalization against a simulated ledger. A bidder who opens a bid cannot block the result, and an auction the auctioneer abandons can be cancelled by anyone. Its clock advances in whole seconds. It generates no proofs, connects to no wallet or network, and moves no assets.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm test
 npm run keys
 ```
 
-The compiler uses language **0.28.0** and the simulator pins Compact runtime **0.21.0**. The local tests evaluate the generated contract bindings. The compile step also generates circuit keys in the ignored `managed/silent-gavel/` directory, and `npm run keys` packs the 11 MB of them that the page needs.
+The compiler uses language **0.28.0** and the simulator pins Compact runtime **0.21.0**. The local tests evaluate the generated contract bindings. `npm run keys` makes the proving files the page needs, 45 MB in all, and fetches Midnight's own two circuits for shielded coins.
 
 ## Auction rules in this slice
 
@@ -23,7 +23,7 @@ The compiler uses language **0.28.0** and the simulator pins Compact runtime **0
 - **Open, from the commit deadline until the reveal deadline.** Check the private opening against the commitment in its recorded slot. The same circuit records the amount encrypted for the auctioneer, so a bid cannot be marked opened while its amount is kept back. Only the auctioneer's secret key reads it. The ledger gets an opened flag for that slot; the plain amount and the bid nonce stay off-ledger. The contract checks the opening, not who sends it.
 - **Finalize, from the reveal deadline until the finalize deadline.** The auctioneer reads every opened bid from the ledger with their key and supplies those amounts and the reserve opening. The contract scans the sealed set in acceptance order and validates each required opening. The highest eligible bid wins. On equal amounts, the first accepted slot wins. The contract publicly records the winning commitment and price, or records that there was no winner.
 - **Cancel, at or after the finalize deadline.** If the auctioneer has not finalized, they no longer can, and anyone can end the auction (`cancelUnfinalized`). It records no winner, and nobody forfeits. Someone has to send that call: the contract does not act by itself.
-- **Unopened slots forfeit.** Finalization marks their fixed demo deposits forfeited. That is a public flag only: with no real deposit at stake, not opening a bid costs nothing, so this slice does not make bids binding. The forfeiture set and deposit denomination are public simulator records. Settlement and refunds require a separate funded contract design.
+- **Unopened slots forfeit.** (The practice contract. In a real auction the money goes back.) Finalization marks their fixed demo deposits forfeited. That is a public flag only: with no real deposit at stake, not opening a bid costs nothing, so this slice does not make bids binding. The forfeiture set and deposit denomination are public simulator records. Settlement and refunds require a separate funded contract design. That is [the second contract](#for-real-on-preview).
 
 The finalizer learns each opened bid off-chain to run the winner circuit. The finalizer is the auctioneer, who decrypts the bids from the ledger with their own key. No bidder can stall that step.
 
@@ -45,22 +45,41 @@ Run `npm run build` to produce the local static preview, then `npm run preview` 
 
 ## For real, on Preview
 
-Under the simulator, the page opens real auctions on Midnight's Preview testnet. The host names what's for sale and sets a secret lowest price. The page deploys a contract for that one auction and gives the host a link for bidders. Up to eight bids come in, sealed in each bidder's own browser. When bidding ends, bidders open their bids for the host's eyes, and the host closes the auction. The contract publishes the winning price and nothing else about the amounts.
+Under the simulator, the page opens real auctions on Midnight's Preview testnet. The host names what's for sale and sets a secret lowest price. The page deploys a contract for that one auction and gives the host a link for bidders. Up to eight bids come in, sealed in each bidder's own browser, and **every bid locks its full amount in the contract**. When bidding ends, bidders open their bids for the host's eyes, and the host closes the auction. The winning money can then only go to the host, and every other bid can only go back to whoever made it.
 
+An open auction house asks for a deposit, and a deposit tells people roughly what you'll pay. Here the whole amount is locked as a shielded coin, so a bid can't be a bluff and still says nothing. The contract publishes the winning price and no other amount.
+
+| Call | Who | What happens |
+| --- | --- | --- |
+| `placeBid` | A bidder, until bidding ends | Records the sealed bid. The network only takes it together with a shielded coin of exactly the sealed amount. |
+| `openBid` | The same bidder, in the opening time | Hands the amount to the host, encrypted, in the same proof. |
+| `close` | The host, up to two days later | Counts every opened bid against the secret lowest price. The earlier bid wins a tie. |
+| `abandon` | Anyone, if the host never closes it | Ends the auction. Every bid goes back. |
+| `collect` | The host for the winning bid, each bidder for the others | Takes one whole coin out of the contract, to any wallet. |
+
+- **The host can't take a losing bid.** An opened bid shows the host its amount and its seal, which is enough to check it and to collect it if it won. Taking money back needs the secret behind the seal, and that never leaves the bidder's browser.
 - **Nobody can change an open auction.** The contract has no keyholders, so the host can't swap its rules, and neither can we.
-- **A look-alike is refused.** Whoever gets a link can't know what the host really deployed. So before the page shows an auction, it compares the contract with its own: every circuit has this page's key, nobody can change them, no place was filled in beforehand, and bidders get at least five minutes to open. If anything is off, it says "Don't bid here" and offers no button. [Upgrade Check](https://midnight.kshot.tech/tools/upgrade-check/) gives a second opinion on who can change the contract. What this can't show: a host can bid in their own auction, and an auction that looks finished may have been written that way when it was deployed.
-- **The browser makes every proof.** `commitBid`, `revealBid` and `finalize` each fit 2^13 rows. `finalize` was 36,102 rows and 2^16 until the handoff used Midnight's own field hash (`transientHash`), which took it to 5,598. The wallet gets a finished transaction and never an amount.
-- **The secrets stay in the browser that made them.** The host's key and lowest price, and each bid's amount and nonce, are kept in that browser's storage before anything is sent. Clear it, or come back with another browser, and the bid can't be opened or the auction can't be closed. Anyone can end an unfinished auction after two days.
-- **Two bids at the same moment.** Both proofs name the next free place, so the network takes the first and turns the other away. The page sees that, makes a new proof by itself and sends the bid again.
+- **A look-alike is refused.** Whoever gets a link can't know what the host really deployed. So before the page shows an auction, it compares the contract with its own: every circuit has this page's key, nobody can change them, it takes these test dollars, there is one locked coin for every bid, bidders get at least five minutes to open, and no money can be stuck for longer than the page's own times. If anything is off, it says "Don't bid here" and offers no button. [Upgrade Check](https://midnight.kshot.tech/tools/upgrade-check/) gives a second opinion on who can change the contract. What this can't show: a host can bid in their own auction.
+- **The browser makes every proof.** `placeBid` has 6,069 rows, `openBid` 1,681, `close` 1,549 and `collect` 12,460. The wallet gets a finished transaction. It sees how much test money a bid takes, because that money is in the wallet, but not the lowest price, the key or the secrets.
+- **The secrets stay in the browser that made them.** The host's key and lowest price, and each bid's amount and secret, are kept in that browser's storage before anything is sent. Clear it, or come back with another browser, and the bid can't be opened or its money taken back.
+- **Two bids at the same moment.** Both proofs name the next free place, so the network takes the first and turns the other away. The page sees that, makes new proofs by itself and sends the bid again.
 - **The windows have margins.** The page stops each step a minute before its deadline and starts the next half a minute after, because a proof takes a while and the network's clock runs slightly behind.
-- **Play money.** A bid is a number, not a payment. Nothing is paid, delivered or held back.
-- **Public anyway:** what's for sale, when each bid arrived, whatever a wallet shows when it pays a fee, and who never opened a bid.
 
-On 2027-01-01 the Chrome release of 1AM (6.4.37), holding nothing, opened an auction from the page in 23 seconds. It bid 275, and the Chrome release of Lace (2.5.3) bid 410 from the link in another browser. Both bid in the same second at first, so the network turned Lace away and it bid again. Each bid and each opening took 40 to 50 seconds. 1AM closed the auction in 42, and both pages showed "Sold for 410": [the auction](https://midnight.kshot.tech/ideas/silent-gavel/simulator/#auction=99474320c00f77b87e325bd65878d99356ff98330e0c02953792b8eba879c628).
+What it doesn't do:
 
-That run also found a bug. When both wallets opened their bids in the same second, the network dropped the second one: a call's budget is worked out against the state the browser saw, and the first opening had left more to write than that. The page now asks for a larger budget (`withRoom` in `src/send.mjs`), and a test has eight bidders open at once.
+- **A bidder can still walk away** by not opening their bid. They get their money back, and the best opened bid wins. Once a bid is open, there is no way back.
+- **The host learns every opened amount,** losing ones included, and could tell others afterwards.
+- **It doesn't deliver anything.** The contract moves the money when the gavel falls, whether or not the watch arrives. [Escrow](https://midnight.kshot.tech/ideas/freelance-escrow/simulator/) is the app for that.
+- **Test money only.** Test dollars are free and worth nothing. Nobody outside this project has audited the contract.
+- **Public anyway:** what's for sale, when each bid arrived, which ones were opened and collected, and the winning price.
 
-`tests/live-auction.browser.mjs` runs a host and two bidders in three browsers against a small network in the test process. It runs the ledger's own code and checks every proof.
+**Run on Preview, 2027-01-02.** Two auctions, four bids, 15 transactions and nine refusals, with every test dollar counted at the end: [the record](RUNBOOK-LIVE-PREVIEW.md#latest-run-of-an-auction-with-real-bids). Among the refusals: closing with a bid left out, the host taking a losing bid's money, and the winner taking theirs back.
+
+**With the released wallets, the same day.** The Chrome release of 1AM (6.4.37) opened an auction in 19 seconds and took its free test dollars in 64. The Chrome release of Lace (2.5.3) bid 410 from the link in 70 seconds, and 1AM's own bid of 275 took 77, because Lace's landed first and 1AM's page had to make its proofs again. Both opened their bids in the same second, and both landed. 1AM closed the sale in 24 seconds and collected the 410 in 88, without needing any money for fees: [the auction](https://midnight.kshot.tech/ideas/silent-gavel/simulator/#auction=6b0517093284f215b0b070e576fb3ca13cb22be6fdfbd22855cb03765a5c03aa).
+
+`tests/live-auction.browser.mjs` runs a host and two bidders in three browsers against a small network in the test process. It runs the ledger's own code, checks every proof, and counts every test dollar at the end. `tests/live-auction.test.mjs` tries to cheat each rule, and looks for a losing amount in everything a call makes public.
+
+Before 2027-01-02 a real auction here ran on the older contract and bids were only numbers. The page says so when somebody opens a link to one of those.
 
 ## Evidence
 
@@ -73,9 +92,9 @@ That run also found a bug. When both wallets opened their bids in the same secon
 | No frozen auction | Compiled local simulator. Anyone can cancel an unfinalized auction exactly from the finalize deadline, once, with no winner and no forfeits. A finalized auction cannot be cancelled. A reserve above the ceiling ends in a cancellation. |
 | Reserve | Compiled local simulator. A changed reserve opening fails, a bid exactly at the committed threshold qualifies, and a below-threshold auction has no winner. |
 | Unopened and losing bids | Compiled local simulator verifies unopened forfeiture. The contract's ledger schema stores commitments in the bid slots and records only the winning amount after finalization. |
-| Proving and funded settlement | Open. Key generation and simulated circuit evaluation establish the build and local rules. The contract has a verified Preview testnet run (below). The page sends real proofs there too. Token accounting is separate work. |
+| Proving and funded settlement | The practice contract has a verified Preview testnet run (below) and moves no money. The second contract locks and pays out shielded test dollars with real proofs, [on Preview](#for-real-on-preview). |
 
-**Verified on Preview (testnet), 2027-01-01, with the contract as it is now.** In one auction four people bid, three opened their bids, and the best of those won. Changed, repeated and late bids were refused, and so was an auctioneer hiding the best one. A second auction that nobody finalized was cancelled. Contracts `a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3` and `3f88bd2b7b1da4f9f82ca33f2c61e1821d2b44c75130872276ce3782615383ff`. Every step and transaction ID is in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md#latest-run). An earlier version, with no encrypted handoff, finalize deadline or cancellation, ran there on 2026-11-29 with two bids.
+**The practice contract on Preview (testnet), 2027-01-01, as it is now.** In one auction four people bid, three opened their bids, and the best of those won. Changed, repeated and late bids were refused, and so was an auctioneer hiding the best one. A second auction that nobody finalized was cancelled. Contracts `a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3` and `3f88bd2b7b1da4f9f82ca33f2c61e1821d2b44c75130872276ce3782615383ff`. Every step and transaction ID is in [RUNBOOK-LIVE-PREVIEW.md](RUNBOOK-LIVE-PREVIEW.md#latest-run). An earlier version, with no encrypted handoff, finalize deadline or cancellation, ran there on 2026-11-29 with two bids.
 
 Pattern references: [Silent Gavel design brief](../../research/brief-2026-11-28-analysis.md#silent-gavel-sealed-bid-auction), [Compact pattern outline](../../research/compact-patterns-outline.md), [Hermes’s auction handoff](https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/123).
 

@@ -8,8 +8,8 @@ apps=("$@")
 for app in "${apps[@]}"; do
   # These hold or move coins, so the page's own sender runs them, with the page's proving files.
   # So do a group's vote, a guest list, a real box and a real study, which lock their words there.
-  case "$app" in escrow|payday|real-circle|group-vote|guest-list|real-box|real-consent)
-    folder="../../apps/$(case "$app" in payday) echo payroll;; real-circle) echo rosca;; group-vote) echo veil-vote;; guest-list) echo nightpass;; real-box) echo blackbox;; real-consent) echo nightward;; *) echo "$app";; esac)"
+  case "$app" in escrow|payday|real-circle|group-vote|guest-list|real-box|real-consent|funded-auction)
+    folder="../../apps/$(case "$app" in payday) echo payroll;; real-circle) echo rosca;; group-vote) echo veil-vote;; guest-list) echo nightpass;; real-box) echo blackbox;; real-consent) echo nightward;; funded-auction) echo silent-gavel;; *) echo "$app";; esac)"
     npm ci --prefix "$folder"
     [[ "$app" =~ ^(group-vote|guest-list|real-box|real-consent)$ ]] || compactc --skip-zk ../../apps/escrow/contract/test-dollars.compact "$folder/managed/test-dollars"
     compactc --skip-zk "$folder/contract/$app.compact" "$folder/managed/$app"

@@ -264,17 +264,17 @@
             <img class="app-art" src="./assets/worlds/silent-gavel.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="silent-gavel">Silent Gavel</h4>
-              <p>Run a sealed-bid auction that settles on the highest bid.</p>
+              <p>Hold a sealed-bid auction where every bid has its money locked behind it.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About Silent Gavel"><span>About</span></summary>
               <div class="more-body">
                 <dl class="split">
                   <div class="seen"><dt>On the ledger</dt><dd>The winning price and number of bids</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Losing amounts and the reserve</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Losing amounts and the host’s lowest price</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> the auctioneer can read every opened bid.</p>
-                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Silent Gavel testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel" aria-label="Silent Gavel source code">Source</a></p>
+                <p class="limit"><strong>Limit:</strong> the host can read every opened bid.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-an-auction-with-real-bids" aria-label="Silent Gavel testnet run, 2 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel" aria-label="Silent Gavel source code">Source</a></p>
               </div>
             </details>
             <div class="app-links"><a class="button button-small" href="./ideas/silent-gavel/simulator/" aria-label="Open the Silent Gavel simulator">Open simulator</a></div>
@@ -634,7 +634,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>On 1 and 2 January 2027 the current version of sixteen contracts ran on Midnight’s Preview testnet with real proofs, in 241 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 and 2 January 2027 the current version of seventeen contracts ran on Midnight’s Preview testnet with real proofs, in 256 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -664,6 +664,12 @@
               <td data-label="Deployed in block">800,044</td>
               <td data-label="Address"><code>a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3</code> and 1 more</td>
               <td data-label="Rejected as designed">A changed bid, a late bid and hiding the best bid</td>
+            </tr>
+            <tr data-run="funded-auction">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-an-auction-with-real-bids">Silent Gavel, real bids</a></th>
+              <td data-label="Deployed in block">803,456</td>
+              <td data-label="Address"><code>e762dd14240133032deac99bbdecefc408e531264011e4d0e9be06a55cca5781</code> and 1 more</td>
+              <td data-label="Rejected as designed">Leaving a bid out, the host keeping a losing bid’s money and the winner taking theirs back</td>
             </tr>
             <tr data-run="eligibility">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/eligibility/RUNBOOK-LIVE-PREVIEW.md#latest-run">Eligibility Without KYC</a></th>

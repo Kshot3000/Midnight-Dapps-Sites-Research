@@ -40,7 +40,7 @@ const toolPages = {
 const presentation = {
   nightpass: ["Credentials", "Invite people, and let them in without the door learning who came."],
   veilvote: ["Governance", "Ask your friends something and vote in secret. Only the total comes out."],
-  "silent-gavel": ["Commerce", "Commit a sealed bid, open it after bidding, and see the finalized result."],
+  "silent-gavel": ["Commerce", "Bid in secret with the money already locked. The best bid pays, and everyone else gets theirs back."],
   "freelance-escrow": ["Commerce", "Lock a freelancer’s pay in a contract until the work is done. Nobody else sees the amount."],
   "eligibility-widget": ["Credentials", "Give a website an eligibility answer with less disclosure."],
   "private-payroll": ["Credentials", "Pay a team in private, and prove that pay is enough without showing it."],

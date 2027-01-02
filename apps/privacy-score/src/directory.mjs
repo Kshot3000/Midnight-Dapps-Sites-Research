@@ -93,14 +93,14 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/silent-gavel/simulator/",
     network: "Preview testnet",
     summary:
-      "Sealed-bid auction. The page has a simulated part that sends nothing, and a part that opens real auctions on Preview (testnet) with play money, with the proofs made in the browser. The contract completed a run there on 2027-01-01. The winning price is public by design. Honest caveat from its README: the finalizer (the auctioneer) reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
+      "Sealed-bid auction on Preview (testnet), where every bid locks its full amount as a shielded test coin, the winning one is paid to the host and the others go back. The proofs are made in the browser. The page also has a practice part that is a simulator, with a contract of its own. Both contracts completed a run there, on 2027-01-01 and 2027-01-02. The winning price is public by design. Honest caveat from its README: the host reads every opened bid, losing ones included, by decrypting it from the ledger with their own key.",
     shares: [
-      { item: "winning commitment and winning price (public by design at finalization)", sensitive: false },
-      { item: "bid count, slot and open/forfeit flags, phase timing, and each opened bid encrypted for the auctioneer", sensitive: false },
+      { item: "winning place and winning price (public by design when the host closes the auction)", sensitive: false },
+      { item: "how many bids there are, which were opened and collected, phase timing, and each opened bid encrypted for the host", sensitive: false },
     ],
-    proves: ["the winner is the highest eligible bid from the complete accepted set — losing amounts are not published, though an equal losing bid can sometimes be inferred"],
-    keepsPrivate: ["unopened bids' amounts and nonces"],
-    collectsOffChain: ["opened bid amounts — read by the auctioneer, who decrypts them off-chain, losing bids included"],
+    proves: ["every bid has its full amount locked behind it", "the winner is the highest eligible bid from the complete opened set — losing amounts are not published, though an equal losing bid can sometimes be inferred"],
+    keepsPrivate: ["unopened bids' amounts", "losing amounts, from everyone but the host", "the host's lowest price"],
+    collectsOffChain: ["opened bid amounts — read by the host, who decrypts them off-chain, losing bids included"],
   },
   {
     id: "android-prover",

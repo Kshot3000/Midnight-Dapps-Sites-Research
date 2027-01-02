@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "compile": "compact compile +0.36.1 contract/silent-gavel.compact managed/silent-gavel",
+    "compile": "compact compile +0.36.1 contract/silent-gavel.compact managed/silent-gavel && compact compile +0.36.1 contract/funded-auction.compact managed/funded-auction && compact compile +0.36.1 ../escrow/contract/test-dollars.compact managed/test-dollars",
     "dev": "vite",
     "keys": "node scripts/make-auction-keys.mjs",
     "preview": "vite preview",
@@ -20,7 +20,9 @@
     "@fontsource-variable/instrument-sans": "6.0.1",
     "@midnight-ntwrk/compact-runtime": "0.21.0",
     "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/zkir-v2": "2.2.0",
     "@midnightntwrk/zkir-v3": "3.2.1",
+    "buffer": "6.0.3",
     "three": "0.188.0"
   },
   "devDependencies": {

@@ -3,8 +3,8 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-// Payroll, Savings Circle, VeilVote, NightPass and BlackBox have two contracts, so the second one's run has a place of its own.
-const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" }, "real-circle": { app: "rosca", name: "real-circle-run", title: "Latest run of a real circle" }, "group-vote": { app: "veil-vote", name: "group-vote-run", title: "Latest run of a real vote" }, "guest-list": { app: "nightpass", name: "guest-list-run", title: "Latest run of a real guest list" }, "real-box": { app: "blackbox", name: "real-box-run", title: "Latest run of a real box" }, "real-consent": { app: "nightward", name: "real-consent-run", title: "Latest run of a real study" } };
+// Some apps have two contracts, so the second one's run has a place of its own.
+const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" }, "real-circle": { app: "rosca", name: "real-circle-run", title: "Latest run of a real circle" }, "group-vote": { app: "veil-vote", name: "group-vote-run", title: "Latest run of a real vote" }, "guest-list": { app: "nightpass", name: "guest-list-run", title: "Latest run of a real guest list" }, "real-box": { app: "blackbox", name: "real-box-run", title: "Latest run of a real box" }, "real-consent": { app: "nightward", name: "real-consent-run", title: "Latest run of a real study" }, "funded-auction": { app: "silent-gavel", name: "funded-auction-run", title: "Latest run of an auction with real bids" } };
 /** Where a scenario's run is kept, and where it goes in the runbook. */
 export function placeOf(scenario) {
   const { app, name, title } = OTHERS[scenario] ?? { app: scenario, name: "last-run", title: "Latest run" };

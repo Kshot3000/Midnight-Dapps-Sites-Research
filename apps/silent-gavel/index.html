@@ -89,7 +89,7 @@
       <div class="wrap">
         <div id="live-host">
           <h2 class="try-title" id="real-title">Hold a real auction</h2>
-          <p class="try-note">Name what’s for sale, set a secret lowest price, and send the link to up to eight bidders. Each auction is its own contract on Midnight’s Preview test network, and nobody can change it once it’s open, you included. Bids are play money. <a href="#auction=99474320c00f77b87e325bd65878d99356ff98330e0c02953792b8eba879c628">See one that’s finished</a>.</p>
+          <p class="try-note">Name what’s for sale, set a secret lowest price, and send the link to up to eight bidders. Every bid locks its full amount, so nobody can bluff, and still nobody can read it. The best bid pays you, and everyone else gets theirs back. It runs on Midnight’s Preview test network with free test dollars. Nobody can change an open auction, you included. <a href="#auction=6b0517093284f215b0b070e576fb3ca13cb22be6fdfbd22855cb03765a5c03aa">See one that’s finished</a>.</p>
           <div id="live-open" hidden>
             <form id="live-form">
               <p><label for="live-name">What’s for sale?</label><input id="live-name" type="text" maxlength="60" required autocomplete="off" placeholder="My grandfather’s watch"></p>
@@ -100,7 +100,7 @@
                 <label><input type="radio" name="live-minutes" value="1440"><span>1 day</span></label>
               </fieldset>
               <button type="submit" class="button">Open the auction</button>
-              <p class="small">Afterwards bidders get as long again to open their bids, but at least 5 minutes. Then you close the auction. Your browser keeps the key that reads the bids, so come back to this one.</p>
+              <p class="small">Afterwards bidders get as long again to open their bids, but at least 5 minutes. Then you close the auction. Your browser keeps the key that reads the bids, so come back to this one to close the auction and collect the money.</p>
             </form>
           </div>
         </div>
@@ -111,15 +111,18 @@
           <p class="try-note" id="live-lead"></p>
           <ol class="envelopes" id="live-seats" aria-label="Bids"></ol>
           <form id="live-bid" hidden>
-            <p><label for="live-amount">Your bid, sealed before it leaves this page</label><input id="live-amount" type="number" min="1" max="1000000" step="1" required></p>
-            <button type="submit" class="button">Send sealed bid</button>
+            <p class="purse"><strong id="live-purse"></strong> <button type="button" class="button ghost" id="live-take">Get 10,000 test dollars</button></p>
+            <p><label for="live-amount">Your bid in test dollars, sealed before it leaves this page</label><input id="live-amount" type="number" min="1" max="1000000" step="1" required></p>
+            <button type="submit" class="button">Lock in my bid</button>
+            <p class="small">The whole amount leaves your wallet now. If you don’t win, you take it back here when the auction is over.</p>
           </form>
           <p class="actions"><button type="button" class="button" id="live-reveal" hidden>Open my bid</button>
+            <button type="button" class="button" id="live-collect" hidden></button>
             <button type="button" class="button" id="live-close" hidden>Bring down the gavel</button>
             <button type="button" class="button" id="live-cancel" hidden>End it without a winner</button>
             <button type="button" class="button ghost" id="live-share">Copy the link for bidders</button>
             <a class="button ghost" href="#real">Hold your own</a></p>
-          <p class="small"><span id="live-role"></span> This page compared the contract with its own: the rules are the same, and nobody can change them. <a id="live-proof">Check it yourself</a>. Contract <span id="live-address"></span></p>
+          <p class="small"><span id="live-role"></span> This page compared the contract with its own: the rules are the same, nobody can change them, and there’s money behind every bid. <a id="live-proof">Check it yourself</a>. Contract <span id="live-address"></span></p>
         </div>
 
         <div class="sealed-bids" id="sealed-bids" aria-hidden="true"></div>

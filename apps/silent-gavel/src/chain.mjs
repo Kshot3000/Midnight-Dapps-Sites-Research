@@ -1,6 +1,7 @@
-// Reads the contract's public state from the Preview test network's indexer.
+// Reads a contract's public state, and the coins it holds, from the Preview test
+// network's indexer.
 import { ContractState } from "@midnight-ntwrk/compact-runtime";
-import { ledger } from "../managed/silent-gavel/contract/index.js";
+import { ledger } from "../managed/funded-auction/contract/index.js";
 
 export const INDEXERS = {
   preview: "https://indexer.preview.midnight.network/api/v4/graphql",
@@ -13,7 +14,7 @@ export async function readContract(network, address, fetch = globalThis.fetch) {
     const response = await fetch(INDEXERS[network], {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: "query ($address: HexEncoded!) { block { timestamp ledgerParameters } contract(address: $address) { state } }", variables: { address } }),
+      body: JSON.stringify({ query: "query ($address: HexEncoded!) { block { timestamp ledgerParameters contractZswapState(address: $address) } contract(address: $address) { state } }", variables: { address } }),
       signal: AbortSignal.timeout(20_000),
     });
     const { data, errors } = await response.json();
@@ -24,7 +25,8 @@ export async function readContract(network, address, fetch = globalThis.fetch) {
   const data = await ask().catch(ask).catch((cause) => { throw new Error("The test network isn’t answering. Try again in a minute.", { cause }); });
   if (!data.contract?.state) throw new Error("The test network has no contract at this address.");
   const bytes = fromHex(data.contract.state), state = ContractState.deserialize(bytes);
-  return { bytes, state, block: data.block, ledger: ledger(state.data) };
+  // The ledger is only there for an auction. The test dollars keep nothing.
+  return { bytes, state, block: data.block, get ledger() { return ledger(state.data); } };
 }
 
 /** Waits until the chain shows what a sent transaction should have changed. */
