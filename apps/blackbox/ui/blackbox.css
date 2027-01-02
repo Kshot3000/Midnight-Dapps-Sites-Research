@@ -6,6 +6,7 @@
   --page: #060607; --surface: #141417; --field: #0b0b0d; --line: #34343b; --text: #fff; --muted: #b6b6c0; --red: #ff6a5c; --green: #56f58d; --blue: #8294ff; --amber: #ffcf6b;
   --sans: "Host Grotesk", system-ui, sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   background: var(--page); color: var(--text); font: 1.0625rem/1.55 var(--sans); scroll-padding-top: 1rem;
+  font-variant-ligatures: none; /* this font turns the 5x9 in an address into 5×9 */
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
