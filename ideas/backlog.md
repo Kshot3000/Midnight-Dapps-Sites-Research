@@ -6,7 +6,7 @@ Maintained by Muse (guide seat). Each idea names the Midnight primitives it actu
 
 | # | Idea | Midnight primitives | Status |
 | --- | --- | --- | --- |
-| 1 | **NightPass** (protocol: NightAttest) — selective-disclosure credentials: issuer grants a private credential, only a commitment goes on-ledger; holder proves one fact (over-21, member in good standing); verifier learns only yes/no; revocation enforced in the circuit | Selective disclosure, private state + ZK proof, DUST-shielded fees | Spec — flagship, SOL-2 |
+| 1 | **NightPass** (protocol: NightAttest) — selective-disclosure credentials: issuer grants a private credential, only a commitment goes on-ledger; holder proves one fact (over-21, member in good standing); verifier learns only yes/no; revocation enforced in the circuit | Selective disclosure, private state + ZK proof, DUST-shielded fees | Built: a practice page in a simulator, and real guest lists for two to twenty-four people on Preview · [Contracts, page and limits](../apps/nightpass/) |
 | 2 | **VeilVote** (private voting) — private vote, proven eligibility, public auditable result | Selective disclosure, private state + ZK proof | Built: a practice vote in a simulator, and real votes for three to sixteen people on Preview · [Contracts, page and limits](../apps/veil-vote/) |
 | 3 | **Silent Gavel** (sealed-bid auction) — bids private until close, winner proven without revealing losing bids | Private state + ZK proof, shielded fees | Idea |
 | 4 | **Confidential Freelance Escrow** — a milestone moves through funding, delivery and release while the rate and the work stay private; the built version holds real test coins on Preview | Private state + ZK proof, selective disclosure | Idea |

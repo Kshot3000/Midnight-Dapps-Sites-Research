@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">Get in without giving your name</h1>
             <p class="intro">NightPass proves you hold a valid pass. The door learns that, and nothing about who you are.</p>
-            <p class="go"><a class="button primary" href="#try">Try both doors</a></p>
+            <p class="go"><a class="button primary" href="#real">Make a real guest list</a> <a class="button" href="#try">Practise first</a></p>
           </div>
           <div class="foil" aria-hidden="true"><b>NightPass</b><i></i></div>
         </section>
@@ -82,6 +82,73 @@
       </div>
     </section>
 
+    <section class="party" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Now run a real guest list</h2>
+        <p class="mode-note">You send the invitations. At the door, everybody on the list looks the same, even to you. It runs on Midnight’s Preview test network.</p>
+        <div class="actions" id="list-mine" hidden></div>
+
+        <form id="list-new" hidden>
+          <div class="fields">
+            <p><label for="list-title">What’s it for?</label><input id="list-title" type="text" maxlength="80" required autocomplete="off" placeholder="Ada’s birthday"></p>
+            <fieldset class="spans"><legend>The list closes after</legend>
+              <label><input type="radio" name="list-hours" value="24" checked><span>A day</span></label>
+              <label><input type="radio" name="list-hours" value="168"><span>A week</span></label>
+              <label><input type="radio" name="list-hours" value="720"><span>A month</span></label>
+            </fieldset>
+          </div>
+          <div class="fields">
+            <p><label for="list-names">Who’s invited? One name on each line.</label><textarea id="list-names" rows="6" required autocomplete="off" spellcheck="false" placeholder="Ben&#10;Cleo&#10;Dev"></textarea></p>
+            <p><button class="button primary">Make the list</button></p>
+          </div>
+          <p class="hint">The names stay in this browser. The network sees how many guests there are, how many have a pass and how many came in.</p>
+        </form>
+
+        <div id="list-host" hidden>
+          <div>
+            <h3 id="host-title"></h3>
+            <p class="lead" id="host-count"></p>
+            <div class="actions" id="host-act"></div>
+            <div id="host-help"></div>
+          </div>
+          <ul id="host-guests" aria-label="Guests"></ul>
+        </div>
+
+        <div id="list-guest" hidden>
+          <div class="pass" id="guest-pass" aria-hidden="true"></div>
+          <div>
+            <h3 id="guest-title"></h3>
+            <p class="lead" id="guest-next"></p>
+            <p class="warn" id="guest-alone"></p>
+            <div class="actions" id="guest-act"></div>
+            <form id="list-enter" hidden>
+              <p><label for="list-code">What does the door’s screen say?</label><input id="list-code" type="text" required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7F 2QX"></p>
+              <p><button class="button primary">Get in</button></p>
+            </form>
+            <div id="guest-help"></div>
+          </div>
+        </div>
+
+        <div id="list-door" hidden>
+          <div class="door real" id="list-gate" aria-hidden="true"></div>
+          <div class="gate">
+            <p id="gate-ask">Got a pass? Type this in:<b id="gate-code"></b></p>
+            <p id="gate-said" role="status"></p>
+            <p id="gate-count"></p>
+            <div class="actions" id="gate-next"></div>
+          </div>
+        </div>
+
+        <div id="list-help-home"><div id="list-help">
+          <div id="list-connect">
+            <div class="actions" id="list-wallets"></div>
+            <p class="hint" id="list-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+          </div>
+          <p class="told" id="list-status" role="status"></p>
+        </div></div>
+      </div>
+    </section>
+
     <section class="wrap learns" aria-labelledby="learns-title">
       <h2 class="try-title" id="learns-title">Who finds out what</h2>
       <div class="learn">
@@ -89,7 +156,7 @@
         <div><h3>Everyone else</h3><p>A scrambled code for each pass, its last night and whether it still works. Each answer adds one more code, which only makes sense to someone who knows the door and its question.</p></div>
         <div class="secret"><h3>Nobody</h3><p>Which pass you hold. The secret that proves it’s yours stays with you.</p></div>
       </div>
-      <p class="small">A night is a number the issuer moves forward, a stand-in for a block-height clock, not the chain’s real block height. The simulator makes no proofs and nothing leaves this tab.</p>
+      <p class="small">A night is a number the issuer moves forward, a stand-in for a block-height clock, not the chain’s real block height. The practice part makes no proofs and nothing leaves this tab.</p>
     </section>
   </main>
 

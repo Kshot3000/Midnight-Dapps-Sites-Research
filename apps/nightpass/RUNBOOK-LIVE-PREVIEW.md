@@ -43,6 +43,36 @@ Contract: `e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8`
 | The public data shows three answers, each tied to the site that asked |  | Read from the public indexer |
 <!-- /latest-run -->
 
+## A real guest list
+
+`contract/guest-list.compact` is a contract of its own. Guests swap an invitation for a pass, and the door learns that one of the passes came in, not whose. Its run uses the page's own sender and proving files (`npm run keys`).
+
+<!-- guest-list-run -->
+## Latest run of a real guest list
+
+On January 2, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 5 transactions, every circuit called at least once, and 6 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`guest-list-run-preview.json`](live/guest-list-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `81f34d28c144655a05fe98b47a4d8b8e205f19fce87842bab3a468f61e329666`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| Ada made a list for three guests | New contract | `9ae387beb73bd0d822fb352f51997ff81a92f0fef31b2e07019fff2e5acf1e7f`, block 802,729 |
+| It is this page's contract, and nobody can change it |  | Read from the public indexer |
+| Ben swapped his invitation for a pass | `take` | `615fa666d4c91747b860ccee9aac6a8c0a339a38b8580a70affe16034f57f041`, block 802,733 |
+| Cleo swapped hers | `take` | `3ba0ff0e53a2d6e54e31be53add8034188498806573bbad11a4fc9e3acbc60fb`, block 802,737 |
+| An invitation works once | `take` | Refused: "This invitation was used already" |
+| Nobody can make up an invitation | `take` | Refused: "This invitation was used already, or isn't on the list" |
+| Dev has an invitation but no pass yet | `enter` | Refused: "This pass isn't on the list" |
+| Somebody came in. It was Cleo, but the door can't tell | `enter` | `c1fdec060996da531bc309cada27ef12d78a5cbdfa79a6e4c8db0e74300fe4fb`, block 802,741 |
+| The door sees that its code was answered by a pass that hadn't come in before |  | Read from the public indexer |
+| A pass works once | `enter` | Refused: "This pass came in already" |
+| A code works once | `enter` | Refused: "Somebody came in on this code already" |
+| Somebody else came in on the next code | `enter` | `c6d07ac0b2e57c1968730abd6b1785e125b6177b8d6c2e8761d3d2d86de53dfe`, block 802,745 |
+| Two of three passes were picked up, and two came in |  | Read from the public indexer |
+| After closing time nobody gets a pass | `take` | Refused: "This list is closed" |
+| The list is closed, and the public data says how many came in, but not who |  | Read from the public indexer |
+<!-- /guest-list-run -->
+
 ## Stack (project matrix)
 
 Compact 0.36.1 / language 0.28.0 · Midnight.js 5.0.1 · Wallet SDK 2.0.1 ·
