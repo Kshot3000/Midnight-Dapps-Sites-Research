@@ -1,5 +1,6 @@
 // A real guest list as its host, its guests and its door see it. On the network what it's
 // for is locked bytes, and a pass is a number that says nothing about who holds it.
+import { CompactTypeField, CompactTypeVector, transientHash } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/guest-list/contract/index.js";
 
 const given = (name) => ({ privateState }) => [privateState, privateState[name]];
@@ -15,6 +16,23 @@ export function placeOf(passes, secret) {
     if (pureCircuits.rootFrom(path).field === root) return path;
   }
   return undefined;
+}
+const pair = new CompactTypeVector(2, CompactTypeField), hash = (left, right) => transientHash(pair, [left, right]);
+/**
+ * Whether every pass in the tree is there to see. The contract takes any root the tree ever had, and
+ * whoever opens it writes the first ones. A root that can't be worked out from the passes in the tree
+ * could let in a pass that nobody sees.
+ */
+export function hidesNothing(tree) {
+  const nobody = new Uint8Array(32), roots = [], taken = tree.firstFree();
+  for (let i = 0n; i < taken; i++) {
+    // What the tree was just before this one came: everything to its left. An empty part counts as zero.
+    const { path } = tree.pathForLeaf(i, nobody);
+    if (i === taken - 1n && path.some(({ goes_left, sibling }) => goes_left && sibling.field !== 0n)) return false;
+    roots.push(path.reduce((root, { goes_left, sibling }) => !goes_left ? hash(sibling.field, root) : root && hash(root, 0n), 0n));
+  }
+  const now = tree.root().field, history = [...tree.history()].map(({ field }) => field);
+  return (taken > 0n || now === 0n) && history.length === roots.length + 1 && [...roots, now].every((root) => history.includes(root));
 }
 const NOWHERE = (pass) => ({ leaf: pass, path: Array.from({ length: 5 }, () => ({ sibling: { field: 0n }, goes_left: false })) });
 export const contract = new Contract({
@@ -78,7 +96,7 @@ export async function readList(record, link, now = Math.floor(Date.now() / 1000)
   let title;
   try { title = await unlockTitle(record.title, link); } catch (error) { throw new Error("This link doesn’t belong to this list. Ask for a new one, and copy all of it.", { cause: error }); }
   // Whoever opens a contract writes its first record, and could hide passes of their own in it.
-  if (!title || size < FEWEST || size > MOST || unused + taken !== size || inside > taken || Number(record.answered.size()) !== inside) throw new Error("Something in this list doesn’t add up. Ask whoever sent it for a new one.");
+  if (!title || size < FEWEST || size > MOST || unused + taken !== size || inside > taken || Number(record.answered.size()) !== inside || !hidesNothing(record.passes)) throw new Error("Something in this list doesn’t add up. Ask whoever sent it for a new one.");
   return { title, size, closes, closed: now >= closes, taken, inside, record };
 }
 export const isUnused = ({ record }, invitation) => record.invitations.member(invitationCode(invitation));

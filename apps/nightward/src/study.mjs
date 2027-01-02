@@ -1,6 +1,7 @@
 // A real study as the person who asks, the people who answer and whoever holds the data see it.
 // On the network the questions are locked bytes, and an answer sits behind a number that says
 // nothing about whose it is.
+import { CompactTypeField, CompactTypeVector, transientHash } from "@midnight-ntwrk/compact-runtime";
 import { Contract, ledger, pureCircuits } from "../managed/real-consent/contract/index.js";
 
 const given = (name) => ({ privateState }) => [privateState, privateState[name]];
@@ -16,6 +17,23 @@ export function placeOf(seats, secret) {
     if (pureCircuits.rootFrom(path).field === root) return path;
   }
   return undefined;
+}
+const pair = new CompactTypeVector(2, CompactTypeField), hash = (left, right) => transientHash(pair, [left, right]);
+/**
+ * Whether everybody in the tree is there to see. The contract takes any root the tree ever had, and
+ * whoever opens it writes the first ones. A root that can't be worked out from the seats in the tree
+ * could let in a seat that nobody sees.
+ */
+export function hidesNothing(tree) {
+  const nobody = new Uint8Array(32), roots = [], taken = tree.firstFree();
+  for (let i = 0n; i < taken; i++) {
+    // What the tree was just before this one came: everything to its left. An empty part counts as zero.
+    const { path } = tree.pathForLeaf(i, nobody);
+    if (i === taken - 1n && path.some(({ goes_left, sibling }) => goes_left && sibling.field !== 0n)) return false;
+    roots.push(path.reduce((root, { goes_left, sibling }) => !goes_left ? hash(sibling.field, root) : root && hash(root, 0n), 0n));
+  }
+  const now = tree.root().field, history = [...tree.history()].map(({ field }) => field);
+  return (taken > 0n || now === 0n) && history.length === roots.length + 1 && [...roots, now].every((root) => history.includes(root));
 }
 const NOWHERE = (seat) => ({ leaf: seat, path: Array.from({ length: 5 }, () => ({ sibling: { field: 0n }, goes_left: false })) });
 export const contract = new Contract({
@@ -88,7 +106,7 @@ export async function readStudy(record, { address, link }, now = Math.floor(Date
   try { [title, ...uses] = JSON.parse(text); } catch { throw wrong(); }
   for (const [number, yes] of record.answers) answers.push({ number, code: await shortCode(address, number), yes: yes.slice(0, uses.length) });
   // Whoever opens a contract writes its first record, and could hide seats or answers of their own in it.
-  if (![title, ...uses].every((each) => typeof each === "string" && each) || !uses.length || uses.length > USES || size < FEWEST || size > MOST || unused + taken !== size || answers.length > taken || said < answers.length || (!answers.length && said)) throw wrong();
+  if (![title, ...uses].every((each) => typeof each === "string" && each) || !uses.length || uses.length > USES || size < FEWEST || size > MOST || unused + taken !== size || answers.length > taken || said < answers.length || (!answers.length && said) || !hidesNothing(record.seats)) throw wrong();
   return { title, uses, size, ends, over: now >= ends, taken, said, answers: answers.sort((a, b) => a.code < b.code ? -1 : 1), record };
 }
 export const isUnused = ({ record }, invitation) => record.invitations.member(invitationCode(invitation));

@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { ContractMaintenanceAuthority, ContractState, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
+import { ContractMaintenanceAuthority, ContractState, createCircuitContext, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
+import { Contract } from "../managed/real-box/contract/index.js";
 import { openBook } from "../real/src/book.mjs";
-import { codesFor, contract, envelopeStamp, hasPut, hasSeat, isUnused, ledger, lockTitle, newLinkKey, newSecret, readBox, readNames, seatCode } from "../real/src/box.mjs";
+import { codesFor, contract, envelopeStamp, hasPut, hasSeat, isUnused, ledger, lockTitle, newLinkKey, newSecret, placeOf, readBox, readNames, seatCode } from "../real/src/box.mjs";
 import { readContract } from "../real/src/chain.mjs";
 import { ENVELOPE, LONGEST, fill, newLock, newPair, open, readerCode, sizeOf } from "../real/src/envelope.mjs";
 import { askLink, boxLink, invitationLink, readLink, readerLink } from "../real/src/links.mjs";
 import { inspect } from "../real/src/send.mjs";
 import { boxOn } from "./box-on.mjs";
+import { remembers, swapped, uncounted, withTree } from "./hidden-seat.mjs";
 import { smallNetwork } from "./small-network.mjs";
 
 const keys = new URL("../real/public/keys/", import.meta.url), prover = { verifierKey: async (circuit) => new Uint8Array(await readFile(new URL(`${circuit}.verifier`, keys))) };
@@ -108,6 +110,23 @@ test("the page turns away boxes that aren't what they say", options, async (t) =
   await assert.rejects(made(but(1, 2n)), /three to twenty-four/);
   await assert.rejects(made(but(2, 3n)), /fewer than there are people/);
   await assert.rejects(made(but(2, 1n)), /two to five reports/);
+});
+
+test("nobody can start a box with a seat nobody sees", options, async (t) => {
+  const network = smallNetwork(), box = await boxOn(t, network, prover), other = await boxOn(t, network, prover), secret = newSecret();
+  await other.join({ secret }, other.people[0].invitation);
+  const honest = await readContract("preview", box.address), theirs = await readContract("preview", other.address), path = placeOf(theirs.ledger.seats, secret);
+  const sneak = new Contract({ invitation: () => [{}, 0n], seatSecret: () => [{}, secret], place: () => [{}, path] });
+  for (const trick of [remembers, swapped, uncounted]) {
+    const forged = withTree(honest, theirs, trick), record = ledger(forged.state.data);
+    assert.deepEqual([record.seats.firstFree(), record.invitations.size()], [0n, 5n]);
+    // It has this page's rules, and the contract takes the envelope. Only the page can tell.
+    await inspect(forged, prover);
+    await sneak.impureCircuits.put(createCircuitContext({ circuitId: "put", contractAddress: box.address, coinPublicKeyOrZswapState: "00".repeat(32), contractState: forged.state, privateState: {}, time: Math.floor(Date.now() / 1000) }), new Uint8Array(ENVELOPE));
+    await assert.rejects(readBox(box.address, record, box.link), /doesn’t add up/);
+  }
+  // Every honest box passes, from the first person to the last.
+  for (const who of box.people) { await box.join(who); await box.view(); }
 });
 
 test("names, links and what the browser keeps", async () => {
