@@ -6,11 +6,12 @@ set -euo pipefail
 # are skipped here. Each app's own workflow still does the full compile.
 cd "$(dirname "$0")/.."
 
-# Escrow, Payroll and Savings Circle pay with test dollars, which are a contract of their own. So are a payday, a real circle and a real vote.
+# Escrow, Payroll and Savings Circle pay with test dollars, which are a contract of their own. So are a payday, a real circle, a real vote and a real guest list.
 for app in escrow payroll rosca; do compactc --skip-zk apps/escrow/contract/test-dollars.compact "apps/$app/managed/test-dollars"; done
 compactc --skip-zk apps/payroll/contract/payday.compact apps/payroll/managed/payday
 compactc --skip-zk apps/rosca/contract/real-circle.compact apps/rosca/managed/real-circle
 compactc --skip-zk apps/veil-vote/contract/group-vote.compact apps/veil-vote/managed/group-vote
+compactc --skip-zk apps/nightpass/contract/guest-list.compact apps/nightpass/managed/guest-list
 for app in nightpass silent-gavel escrow eligibility payroll rosca nightward veil-vote; do
   npm ci --prefix "apps/$app"
   compactc --skip-zk "apps/$app/contract/$app.compact" "apps/$app/managed/$app"

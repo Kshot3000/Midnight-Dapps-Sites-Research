@@ -4,6 +4,7 @@ import wasm from "vite-plugin-wasm";
 export default defineConfig({
   base: "./",
   plugins: [wasm()],
+  worker: { format: "es", plugins: () => [wasm()] },
   server: { fs: { allow: ["../.."] } },
   optimizeDeps: {
     exclude: ["@midnight-ntwrk/compact-runtime", "@midnightntwrk/onchain-runtime-v4"],

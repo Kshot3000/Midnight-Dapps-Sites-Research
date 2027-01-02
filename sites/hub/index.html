@@ -244,15 +244,17 @@
             <img class="app-art" src="./assets/worlds/nightpass.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="nightpass">NightPass</h4>
-              <p>Prove you hold a current credential without showing which one.</p>
+              <p>Run a guest list on the Preview testnet. The door learns that you’re invited, but not who you are.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About NightPass"><span>About</span></summary>
               <div class="more-body">
+                <p>Guests swap an invitation for a pass that only their browser knows. At the door they prove they hold one of the passes, without showing which.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>That a current credential answered</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>The credential’s secret and contents</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many guests there are, how many have a pass, how many came in, and when</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Whose pass came in. Names stay in the host’s browser, and only the link opens what the list is for</dd></div>
                 </dl>
+                <p class="limit"><strong>Limit:</strong> if everybody else is in already, the door knows who’s last. A guest can hand their pass to a friend, and there’s no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="NightPass testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightpass" aria-label="NightPass source code">Source</a></p>
               </div>
             </details>
@@ -631,7 +633,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>On 1 January 2027 the current version of thirteen contracts ran on Midnight’s Preview testnet with real proofs, in 223 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 and 2 January 2027 the current version of fourteen contracts ran on Midnight’s Preview testnet with real proofs, in 228 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -715,6 +717,12 @@
               <td data-label="Deployed in block">802,334</td>
               <td data-label="Address"><code>ee7a3b7a35accd2f3c89a1c793e4cb8847b0ec15c2890dbdad4575a1dfdca25c</code> and 1 more</td>
               <td data-label="Rejected as designed">Voting twice, voting from somebody else’s seat, a late vote and leaving somebody out early</td>
+            </tr>
+            <tr data-run="guest-list">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-guest-list">NightPass, real guest list</a></th>
+              <td data-label="Deployed in block">802,729</td>
+              <td data-label="Address"><code>81f34d28c144655a05fe98b47a4d8b8e205f19fce87842bab3a468f61e329666</code></td>
+              <td data-label="Rejected as designed">A used invitation, a made-up one, a pass that came in already and a guest after closing time</td>
             </tr>
           </tbody>
         </table>

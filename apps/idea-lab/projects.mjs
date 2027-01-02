@@ -7,9 +7,9 @@ export const projects = [
     id: 1,
     slug: "nightpass",
     name: "NightPass",
-    summary: "Issue an expiring credential, present against a fresh challenge, and test expiry or revocation in the NightPass simulator.",
+    summary: "Practise at two club doors, or open the page to run a real guest list on testnet, where the door never learns who came in.",
     link: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/README.md", label: "Run the NightPass simulator locally" },
-    next: "Connect the page to a wallet. For now it runs the real contract in a simulator.",
+    next: "Use it at a real event, and have someone outside the project audit the contracts.",
     evidence: { href: "https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/pull/117", label: "NightAttest testnet evidence" },
   },
   {

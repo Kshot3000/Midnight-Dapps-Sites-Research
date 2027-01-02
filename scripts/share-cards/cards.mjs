@@ -58,7 +58,7 @@ export const cards = {
   nightpass: {
     name: "NightPass", bg: "#6d1630", ink: "#fff3e0", size: 104,
     headline: "Show|the pass.|Not yourself.",
-    line: "A private credential on Midnight’s testnet.",
+    line: "Run a guest list that never learns who came.",
     alt: "Show the pass. Not yourself. An open passport with the photo and name blacked out and a stamp that says valid.",
     art: `<g transform="rotate(7 930 320)"><rect x="716" y="62" width="420" height="250" rx="16" fill="#f6dfb4"/><rect x="716" y="312" width="420" height="270" rx="16" fill="#fff3e0"/><path d="M716 312h420" stroke="#c9a667" stroke-width="4"/>
       <g fill="none" stroke="#dcb870" stroke-width="3">${[30, 54, 78, 102].map((r) => `<circle cx="926" cy="187" r="${r}"/>`).join("")}</g>

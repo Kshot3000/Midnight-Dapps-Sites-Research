@@ -1,0 +1,89 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// NightPass for a real door. One contract is one guest list.
+//
+// The host puts a hash of every invitation on the list. A guest swaps an invitation
+// for a pass that only the guest's own browser knows. At the door the guest proves
+// "I hold one of these passes, and it hasn't been in yet". Which one stays secret,
+// from the door and from the host who sent the invitations.
+//
+// Public: how many guests there can be, when the list closes, which invitations are
+// still unused, how many passes came in, and when. What the list is for is locked
+// with its link.
+//
+// What this cannot do: hide a guest when nearly nobody else has a pass, stop a host
+// from using invitations themselves, or stop a guest from handing a pass to a friend.
+// A pass works once, whoever brings it.
+
+export sealed ledger title: Bytes<192>;
+export sealed ledger size: Uint<8>;
+export sealed ledger closes: Uint<64>;
+
+export ledger invitations: Set<Field>;
+export ledger passes: HistoricMerkleTree<5, Bytes<32>>;
+// One for every pass that came in. It can't be matched to the pass.
+export ledger stamps: Set<Field>;
+// The door's questions that got an answer.
+export ledger answered: Set<Bytes<32>>;
+
+witness invitation(): Field;
+witness passSecret(): Field;
+witness place(pass: Bytes<32>): MerkleTreePath<5, Bytes<32>>;
+
+// Short-lived codes, so the cheap hash will do.
+export pure circuit invitationCode(secret: Field): Field {
+  return transientHash<Vector<2, Field>>(["nightpass:invitation:v1" as Field, secret]);
+}
+export pure circuit passCode(secret: Field): Bytes<32> {
+  return upgradeFromTransient(transientHash<Vector<2, Field>>(["nightpass:pass:v1" as Field, secret]));
+}
+export pure circuit passStamp(secret: Field): Field {
+  return transientHash<Vector<2, Field>>(["nightpass:stamp:v1" as Field, secret]);
+}
+
+// The list's fingerprint, worked out from one pass's place on it.
+export pure circuit rootFrom(path: MerkleTreePath<5, Bytes<32>>): MerkleTreeDigest {
+  return merkleTreePathRootNoLeafHash<5>(path);
+}
+
+// Room for 24 invitations. The ones past `guests` are ignored.
+constructor(locked: Bytes<192>, guests: Uint<8>, ends: Uint<64>, codes: Vector<24, Field>) {
+  assert(disclose(guests) >= 2 && disclose(guests) <= 24, "A list has two to twenty-four guests");
+  title = disclose(locked);
+  size = disclose(guests);
+  closes = disclose(ends);
+  const last = fold((count: Uint<8>, code: Field): Uint<8> => {
+    if (count < disclose(guests)) {
+      invitations.insert(disclose(code));
+      return (count + 1) as Uint<8>;
+    } else {
+      return count;
+    }
+  }, 0 as Uint<8>, codes);
+  assert(invitations.size() == (disclose(guests) as Uint<64>), "Every invitation has to be different");
+}
+
+// Swaps an invitation for a pass. The host can see that this invitation was used,
+// but not the secret behind the pass.
+export circuit take(): [] {
+  assert(blockTimeLt(closes), "This list is closed");
+  const code = disclose(invitationCode(invitation()));
+  assert(invitations.member(code), "This invitation was used already, or isn't on the list");
+  invitations.remove(code);
+  passes.insertHash(disclose(passCode(passSecret())));
+}
+
+// Answers one question from the door.
+export circuit enter(question: Bytes<32>): [] {
+  assert(blockTimeLt(closes), "This list is closed");
+  const asked = disclose(question), secret = passSecret(), pass = passCode(secret), path = place(pass);
+  assert(disclose(path.leaf == pass), "This pass isn't on the list");
+  assert(passes.checkRoot(disclose(rootFrom(path))), "This pass isn't on the list");
+  const stamp = disclose(passStamp(secret));
+  assert(!stamps.member(stamp), "This pass came in already");
+  assert(!answered.member(asked), "Somebody came in on this code already");
+  stamps.insert(stamp);
+  answered.insert(asked);
+}

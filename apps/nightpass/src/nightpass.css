@@ -15,7 +15,7 @@
 body, h1, h2, h3, p, dl, dd { margin: 0; }
 body { overflow-x: clip; }
 a { color: inherit; text-underline-offset: .22em; }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button:enabled { cursor: pointer; } button:disabled { opacity: .45; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 main:focus, #try:focus { outline: none; }
@@ -119,6 +119,24 @@ h1 { font-size: clamp(2.7rem, 6.9vw, 6rem); line-height: .93; }
 .posters div { flex: 1; } .posters h3 { margin: 0; font: 850 clamp(2.1rem, 3.5vw, 3.1rem)/.9 var(--head); font-stretch: 100%; letter-spacing: -.045em; text-wrap: balance; } .posters p { max-width: 24rem; margin-top: .8rem; font-size: 1.05rem; text-wrap: pretty; } .posters .button { border-color: var(--ink); } .posters .outcome { min-height: 3.1em; margin: 0; font-weight: 700; }
 .no-entry { position: absolute; right: 1.2rem; bottom: 5.2rem; display: none; width: 5.75rem; height: 5.75rem; border: .45rem solid #fff; border-radius: 50%; background: linear-gradient(#fff 0 0) center / 70% 20% no-repeat, #e3202c; rotate: -9deg; box-shadow: 0 .4rem 1rem #0005; } .refused .no-entry { display: block; animation: land .3s cubic-bezier(.2, .9, .3, 1.3); }
 @keyframes land { from { scale: 2.1; opacity: 0; } }
+
+/* The real list: back in the white room. At the door it's night again. */
+.party { padding-top: clamp(4rem, 8vw, 6.5rem); } .party:focus { outline: none; } .party > .wrap > .mode-note { margin-bottom: 2.5rem; }
+/* Somebody with an invitation came for the party, not for the tour. */
+.party.visiting #real-title { position: absolute; clip-path: inset(50%); } .party.visiting .mode-note { display: none; }
+#list-mine { margin: 0 0 2rem; } #list-mine .button { max-width: 100%; text-align: left; overflow-wrap: anywhere; } #list-mine [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.party :is(label, legend) { display: block; margin-bottom: .45rem; padding: 0; font-weight: 650; } .party fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.party :is(input:not([type="radio"]), textarea) { display: block; width: 100%; min-height: 3.25rem; padding: .7rem .9rem; border: 2px solid var(--ink); border-radius: .75rem; background: #fff; color: var(--ink); resize: vertical; } .party ::placeholder { color: #767b8a; opacity: 1; }
+#list-new { display: grid; gap: 1.8rem clamp(2rem, 6vw, 5rem); } .fields { display: grid; gap: 1.5rem; align-content: start; } .hint { max-width: 38rem; color: var(--soft); text-wrap: pretty; }
+.spans { display: flex; flex-wrap: wrap; gap: .5rem; } .spans legend { float: left; width: 100%; } .spans label { margin: 0; } .spans input { position: absolute; width: 1px; height: 1px; opacity: 0; } .spans span { display: block; padding: .6rem 1.1rem; border: 2px solid var(--ink); border-radius: 99px; cursor: pointer; } .spans :checked + span { background: var(--ink); color: #fff; } .spans :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.party h3 { margin: 0; font: 850 clamp(2.1rem, 4.6vw, 3.8rem)/.95 var(--head); font-stretch: 112%; letter-spacing: -.04em; text-wrap: balance; overflow-wrap: anywhere; } .lead { max-width: 34rem; margin-top: 1.1rem; font-size: 1.2rem; text-wrap: pretty; } .warn:not(:empty) { max-width: 34rem; margin-top: .9rem; font-weight: 650; } .party .actions:not(:empty) { margin-top: 1.6rem; }
+#list-host, #list-guest, #list-door { display: grid; gap: 2.5rem clamp(2rem, 6vw, 5rem); align-items: start; } #list-host > *, #list-guest > *, #list-door > * { min-width: 0; }
+#host-guests { margin: 0; padding: 0; list-style: none; } #host-guests li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; align-items: center; min-height: 4.6rem; padding-block: .6rem; border-top: 2px solid var(--ink); } #host-guests li:last-child { border-bottom: 2px solid var(--ink); } #host-guests b { font: 800 1.3rem/1.2 var(--head); letter-spacing: -.02em; overflow-wrap: anywhere; } #host-guests span { grid-row: 2; color: var(--soft); } #host-guests .button { grid-area: 1 / 2 / 3; min-height: 2.75rem; }
+#guest-pass.pass:not(.held) .foil-card { border-color: #a3a8b8; } #list-enter { display: grid; gap: 1.1rem; max-width: 22rem; margin-top: 1.8rem; } #list-code { font: 800 1.8rem/1 var(--head); letter-spacing: .06em; text-transform: uppercase; }
+#list-door { padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 5vw, 4rem) 0; color: #f2f1fb; background: radial-gradient(50rem 26rem at 30% 70%, #3a2a78, transparent 70%), linear-gradient(#0b0916, #171030 88%, #07060e 88%); overflow: clip; } #list-door :focus-visible { outline-color: currentColor; } #list-door .button { border-color: #f2f1fb; color: #f2f1fb; } #list-door .button:enabled:hover { background: #ffffff1f; }
+#list-gate { max-width: 23rem; } #list-gate .sign { max-width: 100%; font-size: clamp(1.1rem, 7cqi, 1.9rem); overflow: hidden; text-overflow: ellipsis; } .gate { align-self: center; padding-bottom: clamp(1.5rem, 5vw, 4rem); } #gate-ask { font-size: 1.3rem; } #gate-code { display: block; margin-top: .4rem; font: 850 clamp(3.2rem, 9vw, 7.5rem)/1 var(--head); font-stretch: 84%; letter-spacing: 0; white-space: nowrap; } #gate-said:not(:empty) { font: 850 clamp(2.1rem, 4.6vw, 3.8rem)/1 var(--head); letter-spacing: -.03em; text-wrap: balance; } #gate-count { margin-top: 1.4rem; font-size: 1.2rem; color: #c9c3ea; }
+#list-wallets { margin-bottom: 1rem; } #list-help { margin-top: 1.4rem; } .told { max-width: 36rem; font-weight: 600; text-wrap: pretty; overflow-wrap: anywhere; } .told[data-tone="error"] { color: #b1121d; }
+@media (min-width: 50.01rem) { #list-new { grid-template-columns: repeat(2, minmax(0, 1fr)); } #list-new > .hint { grid-column: 1 / -1; } #list-host, #list-door { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #list-guest { grid-template-columns: 15rem minmax(0, 1fr); } }
 
 .learns { padding-top: clamp(4rem, 8vw, 6.5rem); } .learn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 2.5rem; } .learn div { padding: 1.6rem; border-radius: 1.25rem; background: var(--card); } .learn .secret { background: var(--foil); } .learn h3 { margin: 0 0 .6rem; font: 800 1.6rem/1.05 var(--head); font-stretch: 112%; letter-spacing: -.035em; } .small { max-width: 46rem; margin-top: 1.5rem; color: var(--soft); }
 .site-footer { margin-top: clamp(4rem, 9vw, 7rem); padding-block: 2.5rem 3rem; background: var(--ink); color: #e9ebf0; overflow-wrap: anywhere; font-size: .95rem; }

@@ -46,14 +46,14 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/nightpass/simulator/",
     network: "Preview testnet",
     summary:
-      "Reusable credential passport (the NightAttest protocol): an issuer registers an opaque commitment; the holder answers a site's fresh challenge, and the answer counts only for that site. The browser version is a simulator: no wallet, no network, no proof generation. The contract itself completed a run on Preview (testnet) on 2027-01-01 with made-up people.",
+      "A guest list on Preview (testnet) for two to twenty-four people. Guests swap an invitation for a pass, and the door learns that a pass from the list came in for the first time, not whose. The page also has a practice part that is a simulator, with a contract of its own: a reusable credential whose answer counts only for the site that asked. Both contracts completed a run there with made-up people. Caveat from its README: with one pass left outside, the host can tell who came in.",
     shares: [
-      { item: "credential commitment (an opaque hash)", sensitive: false },
-      { item: "credential expiry epoch and the issuer-advanced epoch counter", sensitive: false },
-      { item: "a hash of the site and its challenge after a successful presentation", sensitive: false },
+      { item: "how many guests there can be, and when the list closes", sensitive: false },
+      { item: "a hash of every invitation, and which ones were used", sensitive: false },
+      { item: "a one-time stamp for every pass that came in, and when", sensitive: false },
     ],
-    proves: ["a valid, unrevoked, unexpired credential answered this site's fresh challenge"],
-    keepsPrivate: ["credential secret", "Merkle path", "which site asked, and its challenge"],
+    proves: ["a pass from the list answered the door's code, and had not come in before"],
+    keepsPrivate: ["which pass came in", "the pass's secret", "what the list is for, from everyone without its link", "the guests' names, which stay in the host's browser"],
     collectsOffChain: [],
   },
   {

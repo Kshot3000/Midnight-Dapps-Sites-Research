@@ -2,7 +2,7 @@
 
 Runs the apps' contracts on Midnight's Preview testnet, with real proofs and real transactions. People, amounts and bids are made up, and the tokens have no value.
 
-Each file in [`apps/`](apps/) plays one app from start to finish. It calls every circuit the contract has, tries the things the contract should refuse, and then reads the result back from the public indexer. The record goes to `apps/<app>/live/last-run-preview.json`, with every transaction ID and block. Payroll, Savings Circle and VeilVote have two contracts, so `payday`, `real-circle` and `group-vote` are files of their own. Their records are `apps/payroll/live/payday-run-preview.json`, `apps/rosca/live/real-circle-run-preview.json` and `apps/veil-vote/live/group-vote-run-preview.json`.
+Each file in [`apps/`](apps/) plays one app from start to finish. It calls every circuit the contract has, tries the things the contract should refuse, and then reads the result back from the public indexer. The record goes to `apps/<app>/live/last-run-preview.json`, with every transaction ID and block. Payroll, Savings Circle, VeilVote and NightPass have two contracts, so `payday`, `real-circle`, `group-vote` and `guest-list` are files of their own. Their records are `apps/payroll/live/payday-run-preview.json`, `apps/rosca/live/real-circle-run-preview.json`, `apps/veil-vote/live/group-vote-run-preview.json` and `apps/nightpass/live/guest-list-run-preview.json`.
 
 The record also holds a hash of the contract's source. [`tests/testnet-runs.test.mjs`](../../tests/testnet-runs.test.mjs) fails if a contract changes after its run, so an old run can't pass for a new one. Run the app again to fix it.
 

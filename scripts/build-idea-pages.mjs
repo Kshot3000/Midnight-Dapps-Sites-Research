@@ -38,7 +38,7 @@ const toolPages = {
   moonshroud: "moonshroud",
 };
 const presentation = {
-  nightpass: ["Credentials", "A private credential whose answer counts only for the site that asked."],
+  nightpass: ["Credentials", "Invite people, and let them in without the door learning who came."],
   veilvote: ["Governance", "Ask your friends something and vote in secret. Only the total comes out."],
   "silent-gavel": ["Commerce", "Commit a sealed bid, open it after bidding, and see the finalized result."],
   "freelance-escrow": ["Commerce", "Lock a freelancer’s pay in a contract until the work is done. Nobody else sees the amount."],
