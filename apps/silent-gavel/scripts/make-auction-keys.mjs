@@ -4,6 +4,7 @@
 // their files come from Midnight, and are checked against the ledger's hashes.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -52,4 +53,15 @@ for (const [name, hash] of Object.entries({
   else await writeFile(at(`../public/keys/coin-${name}`), bytes);
 }
 // Midnight's public parameters for each size. A new coin needs 2^14, and spending one 2^15.
-for (const size of new Set([...sizes, 14, 15])) await copyFile(join(params, `bls_midnight_2p${size}`), at(`../public/keys/params-${size}`));
+// The compiler fetches the sizes that our own circuits need. Spending is Midnight's circuit, so this fetches that one.
+const SPENDING = { size: 15, hash: "724c7c3d779148bb113c7ee9c034b2f27db16e6bdf315fde90105a9bad00b1de" };
+for (const size of new Set([...sizes, 14, SPENDING.size])) {
+  const file = `bls_midnight_2p${size}`;
+  if (size === SPENDING.size && !existsSync(join(params, file))) {
+    const response = await fetch(`https://srs.midnight.network/${file}`);
+    if (!response.ok) throw new Error(`Midnight answered ${response.status} for ${file}.`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (createHash("sha256").update(bytes).digest("hex") !== SPENDING.hash) throw new Error(`${file} is not the file it should be.`);
+    await writeFile(at(`../public/keys/params-${size}`), bytes);
+  } else await copyFile(join(params, file), at(`../public/keys/params-${size}`));
+}

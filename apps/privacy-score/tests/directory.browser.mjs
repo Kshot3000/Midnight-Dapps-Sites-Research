@@ -75,7 +75,7 @@ test("every card names its evidence file and its network label", async (t) => {
     assert.ok(text.includes(entry.network), `missing network label for ${entry.id}`);
   }
   assert.ok(text.includes("Silent Gavel"), "the caveat-scored entry must be present");
-  assert.match(text, /finalizer/, "Silent Gavel's off-chain caveat must be visible on its card, not hidden");
+  assert.match(text, /the host reads every opened bid/, "Silent Gavel's off-chain caveat must be visible on its card, not hidden");
 });
 
 test("the network filter narrows the directory to that network only", async (t) => {
@@ -112,7 +112,7 @@ test("a window opens to show where the points went, one window at a time", async
 
   await page.locator('[data-entry-id="silent-gavel"] .flat').click();
   assert.equal(await card.locator(".inside").isVisible(), false);
-  assert.match(await page.locator('[data-entry-id="silent-gavel"] .inside').innerText(), /finalizer/, "the caveat is on the card");
+  assert.match(await page.locator('[data-entry-id="silent-gavel"] .inside').innerText(), /the host reads every opened bid/, "the caveat is on the card");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".inside:visible").count(), 0);
