@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { ContractMaintenanceAuthority, ContractState, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
+import { ContractMaintenanceAuthority, ContractState, createCircuitContext, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
+import { Contract } from "../managed/guest-list/contract/index.js";
 import { openBook } from "../src/book.mjs";
 import { readContract } from "../src/chain.mjs";
 import { doorLink, invitationLink, readLink } from "../src/links.mjs";
-import { codesFor, contract, hasPass, isInside, isUnused, ledger, lockTitle, newDoorCode, newLinkKey, newSecret, passCode, passStamp, questionFor, readList, readNames } from "../src/list.mjs";
+import { codesFor, contract, hasPass, isInside, isUnused, ledger, lockTitle, newDoorCode, newLinkKey, newSecret, passCode, passStamp, placeOf, questionFor, readList, readNames } from "../src/list.mjs";
 import { inspect } from "../src/send.mjs";
+import { remembers, swapped, uncounted, withTree } from "./hidden-pass.mjs";
 import { listOn } from "./list-on.mjs";
 import { smallNetwork } from "./small-network.mjs";
 
@@ -87,6 +89,23 @@ test("the page turns away lists that aren't what they say", options, async (t) =
   await assert.rejects(readList({ ...more, passes: { firstFree: () => 0n }, stamps: { size: () => 1n } }, link), /doesn’t add up/);
   await assert.rejects(made([args[0], 2n, args[2], codesFor([secrets[0], secrets[0]])]), /has to be different/);
   await assert.rejects(made([args[0], 1n, args[2], args[3]]), /two to twenty-four/);
+});
+
+test("nobody can start a list with a pass nobody sees", options, async (t) => {
+  const network = smallNetwork(), list = await listOn(t, network, prover), other = await listOn(t, network, prover), secret = newSecret();
+  await other.take({ secret }, other.guests[0].invitation);
+  const honest = await readContract("preview", list.address), theirs = await readContract("preview", other.address), path = placeOf(theirs.ledger.passes, secret);
+  const sneak = new Contract({ invitation: () => [{}, 0n], passSecret: () => [{}, secret], place: () => [{}, path] });
+  for (const trick of [remembers, swapped, uncounted]) {
+    const forged = withTree(honest, theirs, trick), record = ledger(forged.state.data);
+    assert.deepEqual([record.passes.firstFree(), record.invitations.size()], [0n, 3n]);
+    // It has this page's rules, and the contract opens the door. Only the page can tell.
+    await inspect(forged, prover);
+    await sneak.impureCircuits.enter(createCircuitContext({ circuitId: "enter", contractAddress: list.address, coinPublicKeyOrZswapState: "00".repeat(32), contractState: forged.state, privateState: {}, time: Math.floor(Date.now() / 1000) }), await questionFor(list.address, newDoorCode()));
+    await assert.rejects(readList(record, list.link), /doesn’t add up/);
+  }
+  // Every honest list passes, from the first guest to the last.
+  for (const guest of list.guests) { await list.take(guest); await list.view(); }
 });
 
 test("names, door codes and links", async () => {

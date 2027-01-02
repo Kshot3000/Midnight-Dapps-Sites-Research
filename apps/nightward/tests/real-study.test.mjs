@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { ContractMaintenanceAuthority, ContractState, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
+import { ContractMaintenanceAuthority, ContractState, createCircuitContext, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
+import { Contract } from "../managed/real-consent/contract/index.js";
 import { bars } from "../src/barcode.mjs";
 import { openBook } from "../src/book.mjs";
 import { readContract } from "../src/chain.mjs";
 import { invitationLink, readLink, teamLink } from "../src/links.mjs";
 import { inspect } from "../src/send.mjs";
-import { answerOf, codesFor, contract, dataCode, hasSeat, isUnused, ledger, lockAbout, newLinkKey, newSecret, readCode, readNames, readStudy, readUses, seatCode, shortCode, spaced } from "../src/study.mjs";
+import { answerOf, codesFor, contract, dataCode, hasSeat, isUnused, ledger, lockAbout, newLinkKey, newSecret, placeOf, readCode, readNames, readStudy, readUses, seatCode, shortCode, spaced } from "../src/study.mjs";
+import { remembers, swapped, uncounted, withTree } from "./hidden-seat.mjs";
 import { smallNetwork } from "./small-network.mjs";
 import { studyOn } from "./study-on.mjs";
 
@@ -112,6 +114,23 @@ test("the page turns away studies that aren't what they say", options, async (t)
   for (const bad of [{ title: "x", uses: [] }, { title: "x", uses: ["1", "2", "3", "4", "5"] }, { title: "x", uses: [7] }]) await assert.rejects(made([await lockAbout(bad, link), ...args.slice(1)]).then((broken) => readStudy(broken, { address, link })), /doesn’t add up/);
   await assert.rejects(made([args[0], 2n, args[2], codesFor([secrets[0], secrets[0]])]), /has to be different/);
   await assert.rejects(made([args[0], 1n, args[2], args[3]]), /two to twenty-four/);
+});
+
+test("nobody can start a study with a seat nobody sees", options, async (t) => {
+  const network = smallNetwork(), study = await studyOn(t, network, prover), other = await studyOn(t, network, prover), secret = newSecret();
+  await other.join({ secret }, other.people[0].invitation);
+  const honest = await readContract("preview", study.address), theirs = await readContract("preview", other.address), path = placeOf(theirs.ledger.seats, secret);
+  const sneak = new Contract({ invitation: () => [{}, 0n], seatSecret: () => [{}, secret], place: () => [{}, path] });
+  for (const trick of [remembers, swapped, uncounted]) {
+    const forged = withTree(honest, theirs, trick), record = ledger(forged.state.data);
+    assert.deepEqual([record.seats.firstFree(), record.invitations.size()], [0n, 3n]);
+    // It has this page's rules, and the contract takes the answer. Only the page can tell.
+    await inspect(forged, prover);
+    await sneak.impureCircuits.answer(createCircuitContext({ circuitId: "answer", contractAddress: study.address, coinPublicKeyOrZswapState: "00".repeat(32), contractState: forged.state, privateState: {}, time: Math.floor(Date.now() / 1000) }), [true, true, true, true]);
+    await assert.rejects(readStudy(record, { address: study.address, link: study.link }), /doesn’t add up/);
+  }
+  // Every honest study passes, from the first person to the last.
+  for (const person of study.people) { await study.join(person); await study.view(); }
 });
 
 test("names, uses, codes and links", async () => {
