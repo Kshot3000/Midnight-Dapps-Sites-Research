@@ -1,6 +1,7 @@
 // What only this browser knows: the host's key and lowest price, and each bid's
-// amount with the numbers that lock it. Nobody can bring them back if they are lost.
-const KEY = "silent-gavel:book:v1";
+// amount with the secret that gets its money back. Nobody can bring them back if
+// they are lost.
+const KEY = "silent-gavel:book:v2"; // Version 1 held bids that were only numbers.
 const pack = (_, value) => typeof value === "bigint" ? { int: String(value) } : value instanceof Uint8Array ? { hex: Array.from(value, (byte) => byte.toString(16).padStart(2, "0")).join("") } : value;
 const unpack = (_, value) => value?.int !== undefined ? BigInt(value.int) : value?.hex !== undefined ? Uint8Array.from(value.hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16)) : value;
 

@@ -177,8 +177,8 @@
                   <div class="seen"><dt>On the ledger</dt><dd>Who signed in, their ADA, and the totals</dd></div>
                   <div class="kept"><dt>Kept off it</dt><dd>How anyone voted</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> your own ADA counts only in the practice vote. On the testnet you vote with a borrowed ticket.</p>
-                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/live/last-run-preview.json" aria-label="VeilVote for Cardano testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote-cardano" aria-label="VeilVote for Cardano source code">Source</a></p>
+                <p class="limit"><strong>Limit:</strong> it runs on a testnet, and two of the three keepers together could open single votes.</p>
+                <p class="more-links"><a href="./tools/veil-vote-cardano/ballot/">Start a ballot</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote-cardano/live/last-run-preview.json" aria-label="VeilVote for Cardano testnet run">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote-cardano" aria-label="VeilVote for Cardano source code">Source</a></p>
               </div>
             </details>
             <div class="app-links"><a class="button button-small" href="./tools/veil-vote-cardano/">Open VeilVote for Cardano</a></div>
@@ -244,15 +244,17 @@
             <img class="app-art" src="./assets/worlds/nightpass.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="nightpass">NightPass</h4>
-              <p>Prove you hold a current credential without showing which one.</p>
+              <p>Run a guest list on the Preview testnet. The door learns that you’re invited, but not who you are.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About NightPass"><span>About</span></summary>
               <div class="more-body">
+                <p>Guests swap an invitation for a pass that only their browser knows. At the door they prove they hold one of the passes, without showing which.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>That a current credential answered</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>The credential’s secret and contents</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many guests there are, how many have a pass, how many came in, and when</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Whose pass came in. Names stay in the host’s browser, and only the link opens what the list is for</dd></div>
                 </dl>
+                <p class="limit"><strong>Limit:</strong> if everybody else is in already, the door knows who’s last. A guest can hand their pass to a friend, and there’s no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="NightPass testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightpass" aria-label="NightPass source code">Source</a></p>
               </div>
             </details>
@@ -262,17 +264,17 @@
             <img class="app-art" src="./assets/worlds/silent-gavel.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="silent-gavel">Silent Gavel</h4>
-              <p>Run a sealed-bid auction that settles on the highest bid.</p>
+              <p>Hold a sealed-bid auction where every bid has its money locked behind it.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About Silent Gavel"><span>About</span></summary>
               <div class="more-body">
                 <dl class="split">
                   <div class="seen"><dt>On the ledger</dt><dd>The winning price and number of bids</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Losing amounts and the reserve</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Losing amounts and the host’s lowest price</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> the auctioneer can read every opened bid.</p>
-                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Silent Gavel testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel" aria-label="Silent Gavel source code">Source</a></p>
+                <p class="limit"><strong>Limit:</strong> the host can read every opened bid.</p>
+                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-an-auction-with-real-bids" aria-label="Silent Gavel testnet run, 2 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/silent-gavel" aria-label="Silent Gavel source code">Source</a></p>
               </div>
             </details>
             <div class="app-links"><a class="button button-small" href="./ideas/silent-gavel/simulator/" aria-label="Open the Silent Gavel simulator">Open simulator</a></div>
@@ -281,16 +283,17 @@
             <img class="app-art" src="./assets/worlds/veilvote.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="veilvote">VeilVote</h4>
-              <p>Hold a yes or no vote where ballots stay sealed until voting closes.</p>
+              <p>Ask your friends something and vote in secret, for real. Nobody opens a ballot, only the total comes out.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About VeilVote"><span>About</span></summary>
               <div class="more-body">
+                <p>Every vote goes in under a lock made from all the other voters’ keys. Once the last one is in, the locks cancel out and leave the total.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>The voter list and each opened vote</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Which voter cast which ballot</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people vote, which seats have voted, and the totals at the end</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>What anybody voted. Only people with the vote’s link can read the question and the names</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> voters can prove how they voted, so it can’t prevent vote buying.</p>
+                <p class="limit"><strong>Limit:</strong> if everyone says the same, or everybody else compares notes, the total gives you away. It can’t prevent vote buying either, and there’s no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="VeilVote testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote" aria-label="VeilVote source code">Source</a></p>
               </div>
             </details>
@@ -300,7 +303,7 @@
             <img class="app-art" src="./assets/worlds/escrow.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="escrow">Freelance Escrow</h4>
-              <p>Take a milestone through funding, delivery, review and dispute.</p>
+              <p>Lock a freelancer’s pay until the work is done, for real, with free test money.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About Freelance Escrow"><span>About</span></summary>
@@ -308,9 +311,9 @@
                 <p>Both sides can agree a private split.</p>
                 <dl class="split">
                   <div class="seen"><dt>On the ledger</dt><dd>The stage and the deadlines</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>The agreed amount and the work</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>The amount, any split and the work</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> it records each stage but moves no tokens yet.</p>
+                <p class="limit"><strong>Limit:</strong> it holds test money only, and nobody outside the project has audited it.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/escrow/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Freelance Escrow testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/escrow" aria-label="Freelance Escrow source code">Source</a></p>
               </div>
             </details>
@@ -320,17 +323,18 @@
             <img class="app-art" src="./assets/worlds/blackbox.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="blackbox">BlackBox</h4>
-              <p>Keep a whistleblower report sealed until enough insiders back it up.</p>
+              <p>Everybody in a group puts in one envelope. The reports only open if enough people wrote one.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About BlackBox"><span>About</span></summary>
               <div class="more-body">
+                <p>Empty envelopes look the same as full ones. With one report too few, not even the reader can tell that there is one.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>How many reports match</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Who reported, and the evidence</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people are in the group, how many envelopes are in, and when</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Who put in which envelope, and whether there are reports until there are enough</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> it counts separate secrets, which might not be separate people.</p>
-                <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="BlackBox testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox" aria-label="BlackBox source code">Source</a></p>
+                <p class="limit"><strong>Limit:</strong> whoever starts the box could open a single report together with the reader, and there’s no outside audit. Don’t use it for something that could hurt you.</p>
+                <p class="more-links"><a href="./blackbox/real/">Start a real box</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="BlackBox testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox" aria-label="BlackBox source code">Source</a></p>
               </div>
             </details>
             <div class="app-links"><a class="button button-small" href="./blackbox/" aria-label="Open the BlackBox simulator">Open simulator</a></div>
@@ -339,17 +343,17 @@
             <img class="app-art" src="./assets/worlds/payroll.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="payroll">Private Payroll Proof</h4>
-              <p>Prove your pay or time in a job clears a threshold.</p>
+              <p>Pay a team in private, for real, with free test money. Then prove your pay is enough.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About Private Payroll Proof"><span>About</span></summary>
               <div class="more-body">
-                <p>Your employer vouches for you but never gets the secret behind your credential.</p>
+                <p>One approval pays up to four people, and each gets a sealed payslip for exactly what was paid.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>That a verifier’s question was answered, and if it was about pay or time</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Exact pay and time in the job</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>The payroll’s name, when payslips were filed, and that a question was answered</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Who was paid, how much, and what the landlord asked</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so an eligible friend could answer for someone.</p>
+                <p class="limit"><strong>Limit:</strong> anyone can open a payroll under any name, so a landlord has to ask the employer if it’s theirs. Test money only, and no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Private Payroll Proof testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/payroll" aria-label="Private Payroll Proof source code">Source</a></p>
               </div>
             </details>
@@ -379,17 +383,17 @@
             <img class="app-art" src="./assets/worlds/nightward.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="nightward">NightWard</h4>
-              <p>Check that a data request falls inside the consent someone gave.</p>
+              <p>Ask people what you may do with their data. They answer by code, and can take it back.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About NightWard"><span>About</span></summary>
               <div class="more-body">
-                <p>The person can take that consent back themselves, and the organization that recorded it can’t answer for them.</p>
+                <p>Each person gets a code to put on their data instead of their name. Look it up before you use the file, and you see what they say today.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>That an asker’s request was answered, and a licence’s purpose, group and payment</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>The records and the donor’s identity</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people were asked, and a yes or no behind each code</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Which code is whose, what the study asks, and the data</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so someone else with the same consent could answer.</p>
+                <p class="limit"><strong>Limit:</strong> it can’t make anybody look up a code, or delete a copy they have. A yes here isn’t legal consent.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="NightWard testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward" aria-label="NightWard source code">Source</a></p>
               </div>
             </details>
@@ -399,16 +403,17 @@
             <img class="app-art" src="./assets/worlds/rosca.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="rosca">Savings Circle</h4>
-              <p>Run a rotating savings circle from joining to final payout.</p>
+              <p>Save with friends and take turns with the pot, for real, with free test money. Then prove you always paid on time.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About Savings Circle"><span>About</span></summary>
               <div class="more-body">
+                <p>Everyone pays whoever’s turn it is, wallet to wallet, so nobody holds the pot. Payments on time add up to a record you can show a lender.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>How many members paid and who received</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>Which member made each payment</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>The circle’s name and size, which seat has the turn, and when payments were made</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Names, amounts and who paid. Only people with the circle’s link see those</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> entering a draw shows that a member is paid up, and whoever reveals last can still back out. It moves no tokens.</p>
+                <p class="limit"><strong>Limit:</strong> nobody can be made to pay, and one person could fill a whole circle to build a record. Test money only, and no outside audit.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="Savings Circle testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/rosca" aria-label="Savings Circle source code">Source</a></p>
               </div>
             </details>
@@ -657,7 +662,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>On 1 January 2027 the current version of ten contracts ran on Midnight’s Preview testnet with real proofs, in 171 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 and 2 January 2027 the current version of seventeen contracts ran on Midnight’s Preview testnet with real proofs, in 256 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -688,6 +693,12 @@
               <td data-label="Address"><code>a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3</code> and 1 more</td>
               <td data-label="Rejected as designed">A changed bid, a late bid and hiding the best bid</td>
             </tr>
+            <tr data-run="funded-auction">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/silent-gavel/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-an-auction-with-real-bids">Silent Gavel, real bids</a></th>
+              <td data-label="Deployed in block">803,456</td>
+              <td data-label="Address"><code>e762dd14240133032deac99bbdecefc408e531264011e4d0e9be06a55cca5781</code> and 1 more</td>
+              <td data-label="Rejected as designed">Leaving a bid out, the host keeping a losing bid’s money and the winner taking theirs back</td>
+            </tr>
             <tr data-run="eligibility">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/eligibility/RUNBOOK-LIVE-PREVIEW.md#latest-run">Eligibility Without KYC</a></th>
               <td data-label="Deployed in block">799,894</td>
@@ -696,9 +707,9 @@
             </tr>
             <tr data-run="escrow">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/escrow/RUNBOOK-LIVE-PREVIEW.md#latest-run">Freelance Escrow</a></th>
-              <td data-label="Deployed in block">797,381</td>
-              <td data-label="Address"><code>c1dc8805f089cdfaded5b537d55681943b972bb54ba0b99c8366e0bf0a3765a1</code> and 6 more</td>
-              <td data-label="Rejected as designed">A stranger, a changed amount, changed terms and settling too early</td>
+              <td data-label="Deployed in block">801,033</td>
+              <td data-label="Address"><code>4075d3873e0628a0eafacfd7cc89337e055d1e5827813732985f6016f396d419</code> and 6 more</td>
+              <td data-label="Rejected as designed">A stranger, too little money, changed terms, settling early and collecting twice</td>
             </tr>
             <tr data-run="nightward">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run">NightWard</a></th>
@@ -712,17 +723,53 @@
               <td data-label="Address"><code>ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1</code></td>
               <td data-label="Rejected as designed">Pay under the minimum, a made-up figure and an expired credential</td>
             </tr>
+            <tr data-run="payday">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/payroll/RUNBOOK-LIVE-PREVIEW.md#latest-payday-run">Payroll Proof, real payday</a></th>
+              <td data-label="Deployed in block">801,557</td>
+              <td data-label="Address"><code>0927b7f66ac2aa088418b36aff0164451694f662df7a32caefd58553b222d282</code></td>
+              <td data-label="Rejected as designed">A stranger paying, a payslip counted twice, a raised amount and a friend’s payslip</td>
+            </tr>
             <tr data-run="rosca">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md#latest-run">Savings Circle</a></th>
               <td data-label="Deployed in block">797,327</td>
               <td data-label="Address"><code>863e8660cdb359619d2d6cf9350103f8c26740411102ddca52b0cf65b08c5071</code> and 3 more</td>
               <td data-label="Rejected as designed">Paying twice, entering a draw unpaid and taking somebody else’s pot</td>
             </tr>
+            <tr data-run="real-circle">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/rosca/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-circle">Savings Circle, real circle</a></th>
+              <td data-label="Deployed in block">801,966</td>
+              <td data-label="Address"><code>049d8cf40732ecc880fbb855814a4bd3700bf684dc4265f79d6469c0ca26ea3f</code></td>
+              <td data-label="Rejected as designed">Paying too little, paying the wrong person, a swapped secret number and a friend’s record</td>
+            </tr>
             <tr data-run="veil-vote">
               <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run">VeilVote</a></th>
               <td data-label="Deployed in block">797,180</td>
               <td data-label="Address"><code>87ea43c81473b93a65aec7f81931caa2777d9f987be0daf684769ef564e60b49</code></td>
               <td data-label="Rejected as designed">A second vote, a stranger, a late vote and a changed vote</td>
+            </tr>
+            <tr data-run="group-vote">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/veil-vote/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-vote">VeilVote, real vote</a></th>
+              <td data-label="Deployed in block">802,334</td>
+              <td data-label="Address"><code>ee7a3b7a35accd2f3c89a1c793e4cb8847b0ec15c2890dbdad4575a1dfdca25c</code> and 1 more</td>
+              <td data-label="Rejected as designed">Voting twice, voting from somebody else’s seat, a late vote and leaving somebody out early</td>
+            </tr>
+            <tr data-run="guest-list">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-guest-list">NightPass, real guest list</a></th>
+              <td data-label="Deployed in block">802,729</td>
+              <td data-label="Address"><code>81f34d28c144655a05fe98b47a4d8b8e205f19fce87842bab3a468f61e329666</code></td>
+              <td data-label="Rejected as designed">A used invitation, a made-up one, a pass that came in already and a guest after closing time</td>
+            </tr>
+            <tr data-run="real-box">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/blackbox/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-box">BlackBox, real box</a></th>
+              <td data-label="Deployed in block">802,811</td>
+              <td data-label="Address"><code>02be9aa7d890cf405b6ccab969d030c4e1b327b7a59c2724e95413e6f36d5935</code></td>
+              <td data-label="Rejected as designed">A used invitation, a made-up one, an envelope without a seat, a second envelope and a seat after closing time</td>
+            </tr>
+            <tr data-run="real-consent">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-study">NightWard, real study</a></th>
+              <td data-label="Deployed in block">803,010</td>
+              <td data-label="Address"><code>67d43101cf742914d4c8dd5702be03de6dd64eb966a74adb0485e40b752969a6</code></td>
+              <td data-label="Rejected as designed">A used invitation, a made-up one, an answer without a code and a yes after the study ended</td>
             </tr>
           </tbody>
         </table>

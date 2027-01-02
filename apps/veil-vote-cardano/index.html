@@ -46,7 +46,9 @@
       </div>
     </div>
 
-    <section class="desk wrap" id="try" aria-label="Practice vote" tabindex="-1">
+    <section class="booth" id="try" aria-label="Practice vote" tabindex="-1">
+      <span class="rosette" data-rosette="12 7 34" data-strands="30"></span>
+      <div class="desk wrap">
       <div class="ballot">
         <div class="ballot-head"><p>Practice ballot</p><p id="stub">Not signed in</p></div>
         <h2 id="question"></h2>
@@ -80,15 +82,17 @@
         <p class="status" id="status" role="status"></p>
       </div>
 
-      <div class="record" aria-labelledby="record-title">
+      <div class="record box" id="box" aria-labelledby="record-title">
+        <span class="slot" aria-hidden="true"></span>
         <h2 id="record-title">What everyone else sees</h2>
         <div id="record"><p class="empty">Nothing yet. Sign in and watch what the public record shows.</p></div>
       </div>
+    </div>
     </section>
 
     <section class="wrap" id="real" aria-labelledby="real-title" tabindex="-1">
       <h2 id="real-title">Now send one to Midnight</h2>
-      <p class="lead" id="real-lead">This ballot is open on Midnight’s Preview test network until <span id="real-until">voting closes</span>. Your browser locks your vote and proves it’s allowed. Your Midnight wallet pays the test fee and sends it.</p>
+      <p class="lead" id="real-lead">Want to ask your own question? <a href="./ballot/">Start a ballot</a> and people vote with their own ADA. This one is open on Midnight’s Preview test network until <span id="real-until">voting closes</span>. Your browser locks your vote and proves it’s allowed. Your Midnight wallet pays the test fee and sends it.</p>
       <div class="desk">
         <div class="ballot">
           <div class="ballot-head"><p>Test network ballot</p><p id="real-head">Opening…</p></div>
@@ -127,13 +131,14 @@
     <section class="wrap" aria-labelledby="how-title">
       <h2 id="how-title">How it stays honest without showing votes</h2>
       <ol class="how">
-        <li><h3>Your wallet proves your ADA</h3><p>The Midnight contract checks your Cardano wallet’s signature and finds your address in a list of who had how much ADA staked. That part is public, like signing the register at a polling station.</p></li>
-        <li><h3>Your vote goes in locked</h3><p>You get a secret ticket when you sign in. Your vote carries a proof that one of the tickets is yours, without saying which.</p></li>
-        <li><h3>Only the totals are opened</h3><p>Locked votes can be added up while they stay locked. Two of three keepers then unlock the sums, and the contract refuses any total that doesn’t match.</p></li>
+        <li><span class="medal" data-rosette="9 4 52"><svg class="icon" viewBox="-32 -32 64 64" aria-hidden="true"><path d="M-20-14h34a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5h-34a5 5 0 0 1-5-5v-22a5 5 0 0 1 5-5zM19-2H6a5 5 0 0 0 0 10h13"/></svg></span><h3>Your wallet proves your ADA</h3><p>The Midnight contract checks your Cardano wallet’s signature and finds your address in a list of who had how much ADA staked. That part is public, like signing the register at a polling station.</p></li>
+        <li><span class="medal" data-rosette="14 6 52"><svg class="icon" viewBox="-32 -32 64 64" aria-hidden="true"><path d="M-15-3h30v22h-30zM-9-3v-7a9 9 0 0 1 18 0v7M0 5v6"/></svg></span><h3>Your vote goes in locked</h3><p>You get a secret ticket when you sign in. Your vote carries a proof that one of the tickets is yours, without saying which.</p></li>
+        <li><span class="medal" data-rosette="8 11 52"><svg class="icon" viewBox="-32 -32 64 64" aria-hidden="true"><path d="M-20 18v-14h11v14zM-5 18v-32h11v32zM10 18v-22h11v22z"/></svg></span><h3>Only the totals are opened</h3><p>Locked votes can be added up while they stay locked. Two of three keepers then unlock the sums, and the contract refuses any total that doesn’t match.</p></li>
       </ol>
     </section>
 
     <section class="net" aria-labelledby="net-title">
+      <span class="rosette" data-rosette="16 5 30" data-strands="30"></span>
       <div class="wrap">
         <h2 id="net-title">A finished count you can check</h2>
         <p class="lead" id="net-status" role="status">Reading the contract…</p>
@@ -162,7 +167,7 @@
         <li><h3>Hide that you took part</h3><p>Everyone can see which addresses signed in and with how much ADA. They can’t see what you chose.</p></li>
         <li><h3>Protect you from two dishonest keepers</h3><p>Two keepers working together could unlock single ballots. The amount on a ballot could then point to its owner.</p></li>
         <li><h3>Stop you selling your vote</h3><p>Someone who hands over their ballot’s secrets can prove how they voted.</p></li>
-        <li><h3>Sign you in on the network</h3><p>The sign-in proof needs a strong computer. So on the test network you vote with a borrowed ticket, and your own ADA counts only in the practice vote.</p></li>
+        <li><h3>Sign you in on the network</h3><p>The sign-in proof needs a strong computer. So in the open vote above you borrow a ticket. In <a href="./ballot/">a ballot you start yourself</a>, people sign in with their own wallet, and the browsers check it instead of the contract.</p></li>
         <li><h3>Work with every wallet</h3><p>Script addresses can’t sign in, and hardware wallets haven’t been tried. The app has had no outside security audit.</p></li>
       </ul>
     </section>

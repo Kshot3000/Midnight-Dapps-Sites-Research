@@ -46,6 +46,35 @@ async function verifyDonationCopy(page, feedbackId) {
   }
 }
 
+// Three insiders, one box: it refuses to open early, and every cheat is turned away.
+async function playBlackBox(page) {
+  const said = page.locator("#stage-said"), open = page.locator("#stage-open"), photos = page.locator("#stage-photos img");
+  const press = async (who) => page.getByRole("button", { name: who }).click();
+  await page.locator("#stage-open:enabled").waitFor();
+  await press("Ben");
+  await said.filter({ hasText: "One report." }).waitFor();
+  await press("Ben");
+  await said.filter({ hasText: "Ben has reported this already. The count stays at 1." }).waitFor();
+  await press("Ana");
+  await said.filter({ hasText: "Two people" }).waitFor();
+  await open.click();
+  await said.filter({ hasText: "does nothing at 2 of 3" }).waitFor();
+  assert.equal(await photos.count(), 0);
+  await press("Cal");
+  await said.filter({ hasText: "Three of three" }).waitFor();
+  await open.click();
+  await said.filter({ hasText: "Open." }).waitFor();
+  assert.equal(await photos.count(), 3);
+  await page.locator("#stage-again").click();
+  await said.filter({ hasText: "Nobody has reported anything" }).waitFor();
+  assert.equal(await photos.count(), 0);
+  for (const trick of await page.locator("[data-trick]").all()) {
+    await trick.getByRole("button").click();
+    await trick.and(page.locator('[data-state="held"]')).waitFor();
+  }
+  assert.equal(await page.locator("[data-trick]").count(), 6);
+}
+
 async function verifyBlackBox(desktop, phone, origin) {
   const appUrl = new URL("blackbox/", origin).href;
   async function role(page, name) {
@@ -58,27 +87,38 @@ async function verifyBlackBox(desktop, phone, origin) {
   await desktop.goto(origin);
   await desktop.getByRole("link", { name: "Open the BlackBox simulator" }).click();
   await desktop.waitForURL(appUrl);
+  await playBlackBox(desktop);
+  await desktop.locator("#bench > summary").click();
   await desktop.getByLabel("Sample credential").waitFor();
   await desktop.screenshot({ path: path.join(previews, "blackbox-reporter-desktop.png"), fullPage: true });
 
   await phone.setViewportSize({ width: 320, height: 850 });
   await phone.goto(new URL("ideas/", origin).href);
   const directoryDemo = phone.getByRole("region", { name: "BlackBox", exact: true });
-  assert.match(await directoryDemo.innerText(), /Simulated demo · Preview testnet design/i);
+  assert.match(await directoryDemo.innerText(), /Simulated demo · Real boxes on Preview testnet/i);
   await directoryDemo.getByRole("link", { name: "Open BlackBox simulator" }).tap();
   await phone.waitForURL(appUrl);
   const credential = phone.getByLabel("Sample credential");
+  await phone.locator("#bench > summary").tap();
   await credential.waitFor();
   const png = Buffer.from(await phone.evaluate(async () => {
     const { sampleImage } = await import("./evidence.mjs");
     return Array.from(new Uint8Array(await (await sampleImage()).arrayBuffer()));
   }));
+  // The opening's own pictures load with the page. After that, the demo must not ask the network for anything.
+  await phone.waitForLoadState("load");
   const network = [];
   const errors = [];
   const collect = (request) => network.push(request.url());
   const collectError = (error) => errors.push(error.message);
   phone.on("request", collect);
   phone.on("pageerror", collectError);
+  // A full-page screenshot resizes the window for a moment, so the browser may fetch the opening's wide pictures. That isn't the demo.
+  const shoot = async (name) => {
+    phone.off("request", collect);
+    await phone.screenshot({ path: path.join(previews, name), fullPage: true });
+    phone.on("request", collect);
+  };
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 320);
   await credential.selectOption("non-member");
   await click(phone, "Verify sample credential");
@@ -106,7 +146,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await submitAs("insider-a", true);
   assert.equal(await phone.locator("#receipt-progress").innerText(), "2 of 3 — still sealed");
   assert.match(await phone.getByLabel("Receipt reference").inputValue(), /^BB-[A-F0-9]{16}$/);
-  await phone.screenshot({ path: path.join(previews, "blackbox-sealed-receipt-mobile.png"), fullPage: true });
+  await shoot("blackbox-sealed-receipt-mobile.png");
 
   await role(phone, "Investigator Portal");
   await click(phone, "Connect demo key");
@@ -124,7 +164,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await role(phone, "Transparency Monitor");
   assert.equal(await phone.locator("#monitor-thresholds").innerText(), "1");
   assert.equal(await phone.locator("#monitor img, #monitor input, #monitor select").count(), 0);
-  await phone.screenshot({ path: path.join(previews, "blackbox-monitor-mobile.png"), fullPage: true });
+  await shoot("blackbox-monitor-mobile.png");
 
   await role(phone, "Investigator Portal");
   assert.match(await phone.locator(".policy").innerText(), /policy-enforced/);
@@ -133,7 +173,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await images.first().waitFor();
   assert.equal(await images.count(), 3);
   await images.first().evaluate((image) => image.decode());
-  await phone.screenshot({ path: path.join(previews, "blackbox-investigator-mobile.png"), fullPage: true });
+  await shoot("blackbox-investigator-mobile.png");
   await click(phone, "Disconnect key");
   assert.equal(await images.count(), 0);
   assert.deepEqual(errors, []);
@@ -380,13 +420,11 @@ async function verify() {
     if (process.env.HUB_EXPECT_COMPILED_SIMULATORS || await openSimulator.count()) {
       await openSimulator.click();
       await page.waitForURL(auctionPage + "simulator/");
-      await page.getByRole("button", { name: "Create auction" }).click();
-      await page.getByRole("status").filter({ hasText: "Auction created" }).waitFor();
-      await page.getByRole("button", { name: "Bidder", exact: true }).click();
-      await page.getByLabel("Bid in demo credits").fill("92");
-      await page.getByRole("button", { name: "Commit demo bid" }).click();
-      await page.getByRole("status").filter({ hasText: "Bid commitment recorded" }).waitFor();
-      assert.equal(await page.locator("#count").innerText(), "1 / 8");
+      await page.getByRole("button", { name: "Seal my bid", disabled: false }).waitFor();
+      await page.getByLabel("Your bid, in demo credits").fill("92");
+      await page.getByRole("button", { name: "Seal my bid" }).click();
+      await page.getByText("Your 92 is sealed.").waitFor();
+      assert.equal(await page.locator("#paddles li").count(), 5);
       await page.screenshot({ path: path.join(previews, "silent-gavel-hosted-simulator.png"), fullPage: true });
       console.log("Silent Gavel Pages: compiled runtime loaded and committed a bid under the project subpath.");
     }
@@ -397,15 +435,8 @@ async function verify() {
     if (process.env.HUB_EXPECT_COMPILED_SIMULATORS || await openPassport.count()) {
       await openPassport.click();
       await page.waitForURL(passportPage + "simulator/");
-      await page.getByRole("button", { name: "Holder", exact: true }).click();
-      await page.getByRole("button", { name: "Create simulated passport" }).click();
-      const commitment = await page.getByLabel("Commitment to share with issuer").inputValue();
-      assert.match(commitment, /^[0-9a-f]{64}$/);
-      await page.getByRole("button", { name: "Issuer", exact: true }).click();
-      await page.getByRole("button", { name: "Use holder commitment" }).click();
-      await page.getByLabel("Expires at epoch").fill("2");
-      await page.getByRole("button", { name: "Register commitment" }).click();
-      await page.getByRole("status").filter({ hasText: "Commitment registered" }).waitFor();
+      await page.getByRole("button", { name: "Get a pass", disabled: false }).click();
+      await page.getByRole("status").filter({ hasText: "It works for two nights" }).waitFor();
       assert.equal(await page.locator("#active").innerText(), "1");
       await page.screenshot({ path: path.join(previews, "nightpass-hosted-simulator.png"), fullPage: true });
       console.log("NightPass Pages: compiled runtime registered an expiring credential under the project subpath.");

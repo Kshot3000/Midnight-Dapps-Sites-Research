@@ -1,0 +1,17 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// Play money for trying an escrow on a test network. Anyone can take 10,000 test
+// dollars, as often as they like. They are shielded: once they are in a wallet,
+// nobody can see who holds how many. They are worth nothing.
+witness freshNonce(): Bytes<32>;
+witness payTo(): ZswapCoinPublicKey;
+
+export ledger taken: Counter;
+
+export circuit take(): [] {
+  mintShieldedToken(pad(32, "test-dollars"), 10000, disclose(freshNonce()),
+    left<ZswapCoinPublicKey, ContractAddress>(disclose(payTo())));
+  taken.increment(1);
+}

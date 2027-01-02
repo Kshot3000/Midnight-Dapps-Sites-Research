@@ -1,0 +1,169 @@
+{
+  "network": "preview",
+  "date": "2027-01-02T01:30:05.275Z",
+  "contracts": [
+    "e762dd14240133032deac99bbdecefc408e531264011e4d0e9be06a55cca5781",
+    "ffdb73be9960ec4cba504bd6bde66c85d454077803fa04f0bb7857062368b6da"
+  ],
+  "source": "36808233f2dc6b580e564e55c3471be3cc2a36605263fadaaa981f145e61906d",
+  "circuits": {
+    "placeBid": 4,
+    "openBid": 2,
+    "close": 1,
+    "abandon": 1,
+    "collect": 4
+  },
+  "steps": [
+    {
+      "what": "Took 10,000 test dollars",
+      "circuit": "take",
+      "transaction": "70825b2dffd69953bacbbe79bc0f2970a21f82a11fa023e76a231c3c43195087",
+      "block": 803452
+    },
+    {
+      "what": "A host put a lamp up for sale, and will never come back",
+      "contract": "e762dd14240133032deac99bbdecefc408e531264011e4d0e9be06a55cca5781",
+      "transaction": "b7e1fdaf253ccc01303852f8c9c83a09238b572d802f9183db4e0cce61ba257d",
+      "block": 803456
+    },
+    {
+      "what": "Dora bid, and 500 test dollars were locked behind it",
+      "circuit": "placeBid",
+      "transaction": "7ddb110bcec326eb06e8b09db8c3ae1503ce89da006c5192027d7d7c5dbab64e",
+      "block": 803461
+    },
+    {
+      "what": "Another host put a watch up for sale, with a secret lowest price",
+      "contract": "ffdb73be9960ec4cba504bd6bde66c85d454077803fa04f0bb7857062368b6da",
+      "transaction": "c700917fa3b8d2df3a64d2a0d0255a80bae7b938cffca314dcd8d0a14c3d5310",
+      "block": 803465
+    },
+    {
+      "what": "A bid of nothing is no bid",
+      "circuit": "placeBid",
+      "refused": "A bid must be more than nothing"
+    },
+    {
+      "what": "Ann bid",
+      "circuit": "placeBid",
+      "transaction": "5c517dca03082972b486c3423480928a0ff04d3e20597a1f9909050324d23429",
+      "block": 803470
+    },
+    {
+      "what": "Ben bid",
+      "circuit": "placeBid",
+      "transaction": "54a545d06c5b26b2a42648bc46f89355a9acda61847298a8ddbeaf637bbbf568",
+      "block": 803475
+    },
+    {
+      "what": "Cleo bid the most",
+      "circuit": "placeBid",
+      "transaction": "ef652a78c081b590ce07c39422d409bc3d57b5953c58cb6dd05bab9cca379707",
+      "block": 803480
+    },
+    {
+      "what": "It is this page's contract, nobody can change it, and there are three coins behind three bids",
+      "read": true
+    },
+    {
+      "what": "Ann can't take her money back while bidding is on",
+      "circuit": "collect",
+      "refused": "The money is locked until the auction is over"
+    },
+    {
+      "what": "Nobody can bid any more",
+      "circuit": "placeBid",
+      "refused": "Bidding is closed"
+    },
+    {
+      "what": "Ann can't change her bid when she opens it",
+      "circuit": "openBid",
+      "refused": "This isn't the bid that was sealed"
+    },
+    {
+      "what": "Ann opened her bid for the host",
+      "circuit": "openBid",
+      "transaction": "cc1e5c33054302f0e0a640cb3cf15f353d8624f63dbfa0cf5838a5b79c835ab6",
+      "block": 803540
+    },
+    {
+      "what": "Ben opened his. Cleo never did",
+      "circuit": "openBid",
+      "transaction": "4807195fdacb61de64529d2462aaa00e70abc93e9feccbbcd42d41fdc1b5956e",
+      "block": 803544
+    },
+    {
+      "what": "The host read both amounts. Everybody else sees numbers that say nothing",
+      "read": true
+    },
+    {
+      "what": "The lamp's host never closed the auction, so anyone could end it",
+      "circuit": "abandon",
+      "transaction": "4926b99bea48316c6102c19b86d54fc03ae0b5fc039ac87922a7e672c642ebf4",
+      "block": 803571
+    },
+    {
+      "what": "Dora took her 500 test dollars back",
+      "circuit": "collect",
+      "transaction": "af188d64450887b7ea5754d1cc0cb67dc13809ff992c85f3f25f88cd1e02bf05",
+      "block": 803576
+    },
+    {
+      "what": "The host can't leave Ben out",
+      "circuit": "close",
+      "refused": "The host must count every opened bid"
+    },
+    {
+      "what": "The host brought down the gavel",
+      "circuit": "close",
+      "transaction": "7574604c519be6c74e0fccf11cc590ae06656e49f87a800eaa825d09a53440a8",
+      "block": 803605
+    },
+    {
+      "what": "Ben won at 431, the only amount that came out",
+      "read": true
+    },
+    {
+      "what": "The host can't keep Ann's money too",
+      "circuit": "collect",
+      "refused": "This money goes back to its bidder"
+    },
+    {
+      "what": "Not even by saying it was the host's own bid",
+      "circuit": "collect",
+      "refused": "Only its bidder can take this money back"
+    },
+    {
+      "what": "Ben can't take his money back after winning",
+      "circuit": "collect",
+      "refused": "This bid won, so its money goes to the host"
+    },
+    {
+      "what": "The host collected 431 test dollars",
+      "circuit": "collect",
+      "transaction": "623bec0d11080ba628985a02d45b734685e89b7a0b9daaa0b5a8726291106554",
+      "block": 803611
+    },
+    {
+      "what": "The host can't collect twice",
+      "circuit": "collect",
+      "refused": "This money has already been collected"
+    },
+    {
+      "what": "Ann took her 300 back",
+      "circuit": "collect",
+      "transaction": "2a63170dc964d1448193c9c376f92ff2734f316a401630517c8b54c428288e34",
+      "block": 803616
+    },
+    {
+      "what": "Cleo took her 900 back. Nobody ever learned how much it was",
+      "circuit": "collect",
+      "transaction": "4427dcb15d50de239ce21b8e7c054ce9b3e36b9cfd251359ea925c791a5ae812",
+      "block": 803621
+    },
+    {
+      "what": "Every test dollar that went into the two auctions came back out",
+      "read": true
+    }
+  ]
+}

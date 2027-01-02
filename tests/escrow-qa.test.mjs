@@ -50,14 +50,15 @@ test("the brief names every exported circuit in the compiled contract and nothin
   // The brief audited 8; settleUndecidedDispute was added later to fix its F2, then
   // freelancerRefund so a dispute can end without the arbiter,
   // then four circuits and one commitment for an agreed split. Preview refused the
-  // 14 in one deployment, so seven of them became three.
+  // 14 in one deployment, so seven of them became three. Since 2027-01-01 the
+  // contract holds the money, and the freelancer joins with an invitation.
   assert.equal(impure.length, 10);
-  assert.equal(pure.length, 5);
+  assert.equal(pure.length, 8);
   for (const name of [...impure, ...pure]) assert.ok(content.includes("`" + name + "`"), name + " missing from brief");
   assert.ok(content.includes("8 impure circuits"));
-  for (const tag of ["escrow:client:v1", "escrow:freelancer:v1", "escrow:arbiter:v1"]) {
-    assert.ok(contract().includes('"' + tag + '"'), tag + " domain tag");
-    assert.ok(content.includes(tag));
+  for (const role of ["client", "freelancer", "arbiter"]) {
+    assert.ok(contract().includes('"escrow:' + role + ':v2"'), role + " domain tag");
+    assert.ok(content.includes("escrow:" + role + ":v1"));
   }
 });
 

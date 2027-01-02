@@ -38,20 +38,20 @@ const toolPages = {
   moonshroud: "moonshroud",
 };
 const presentation = {
-  nightpass: ["Credentials", "A private credential whose answer counts only for the site that asked."],
-  veilvote: ["Governance", "Sealed ballots, opened by each voter and counted in public."],
-  "silent-gavel": ["Commerce", "Commit a sealed bid, open it after bidding, and see the finalized result."],
-  "freelance-escrow": ["Commerce", "Track a milestone from funding to release. This version moves no tokens."],
+  nightpass: ["Credentials", "Invite people, and let them in without the door learning who came."],
+  veilvote: ["Governance", "Ask your friends something and vote in secret. Only the total comes out."],
+  "silent-gavel": ["Commerce", "Bid in secret with the money already locked. The best bid pays, and everyone else gets theirs back."],
+  "freelance-escrow": ["Commerce", "Lock a freelancer’s pay in a contract until the work is done. Nobody else sees the amount."],
   "eligibility-widget": ["Credentials", "Give a website an eligibility answer with less disclosure."],
-  "private-payroll": ["Credentials", "Show that pay meets a threshold while keeping exact pay private."],
+  "private-payroll": ["Credentials", "Pay a team in private, and prove that pay is enough without showing it."],
   "dapp-privacy-auditor": ["Trust tools", "See which fields a dApp discloses in a sample session."],
   "privacy-directory": ["Trust tools", "Compare privacy claims and the evidence behind them."],
   "compact-playground": ["Developer tools", "Explore the patterns behind private Midnight applications."],
   "dust-planner": ["Developer tools", "Estimate DUST generation, decay, and fee capacity."],
-  "rotating-savings": ["Commerce", "Coordinate contributions in a rotating savings circle."],
+  "rotating-savings": ["Commerce", "Save with friends, take turns with the pot, and prove you paid on time."],
   eclipse: ["Credentials", "Test whether a fictional credit credential meets a policy."],
   moonmanifest: ["Commerce", "Model the approvals behind confidential trade settlement."],
-  nightward: ["Trust tools", "Check that a data request fits the scope of consent."],
+  nightward: ["Trust tools", "Ask what you may do with people’s data. They answer by code, and can take it back."],
   moonshroud: ["Browser", "Review what a site is asking for before approving a proof."],
   nightsage: ["Private AI", "Credential-gated AI sessions with a choice of where prompts are processed."],
 };
@@ -153,8 +153,8 @@ function directory() {
       <div class="wrap">
         <div>
           <h2 id="blackbox-demo-title">BlackBox</h2>
-          <p>Explore threshold evidence escrow with fictional reports and local encryption.</p>
-          <p class="kind">Simulated demo · Preview testnet design</p>
+          <p>A group’s reports stay sealed until enough people wrote one. Try the simulation, or start a real box on the Preview testnet.</p>
+          <p class="kind">Simulated demo · Real boxes on Preview testnet</p>
         </div>
         <a class="button" href="../blackbox/">Open BlackBox simulator</a>
       </div>
@@ -296,11 +296,11 @@ async function detail(project, index, includeSimulators) {
 }
 
 // The hub links straight to each bundled app. Previews built without them get this page instead.
-function notBuilt(app, kind) {
+function notBuilt(app, kind, base = "../../") {
   return shell({
     title: `${kind === "tool" ? "Tool" : "Simulator"} not built`,
     description: "This preview was built without the bundled simulators and tools.",
-    base: "../../",
+    base,
     slug: app,
     body: "",
     opening: `<section class="hero wrap" aria-labelledby="title" data-not-built>
@@ -345,7 +345,7 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
       await mkdir(route, { recursive: true });
       await writeFile(join(route, "index.html"), await detail(project, index, includeSimulators));
     }),
-    ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", ...opening].map((file) =>
+    ...["index.html", "favicon.png", "planner.css", "planner.js", "dust-model.js", "address-check.js", "jar.js", ...opening].map((file) =>
       cp(new URL("../apps/dust-planner/" + file, import.meta.url), join(planner, file), { recursive: true })),
     ...["index.html", "nightsage.css", "icon.svg", ...opening].map((file) =>
       cp(new URL("../sites/nightsage/" + file, import.meta.url), join(nightsage, file), { recursive: true })),
@@ -355,6 +355,13 @@ export async function buildIdeaPages(root = defaultRoot, { includeSimulators = f
     ...["index.html", "cloud.css", "cloud.mjs", "provider.mjs"].map((file) =>
       copyFile(new URL("../apps/nightsage/cloud/" + file, import.meta.url), join(cloud, file))),
   ]);
+  await hostBundle("blackbox/real", join(root, "blackbox", "real"), "tool", includeSimulators);
+  // VeilVote for Cardano's bundle has a second page. Without the bundle, its address still says how to build it.
+  if (!includeSimulators) {
+    const ballot = join(root, "tools", "veil-vote-cardano", "ballot");
+    await mkdir(ballot, { recursive: true });
+    await writeFile(join(ballot, "index.html"), notBuilt("veil-vote-cardano", "tool", "../../../"));
+  }
   await addShareCards(root, ["ideas", "tools", "nightsage", "blackbox"]);
 
   return projects.length;

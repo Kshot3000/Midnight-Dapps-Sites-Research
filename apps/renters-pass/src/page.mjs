@@ -1,4 +1,5 @@
 import run from "../live/last-run-preview.json";
+import { house, people as folk, room } from "./folk.mjs";
 
 const $ = (id) => document.getElementById(id);
 const dollars = (value) => `$${Number(value).toLocaleString("en-US")}`;
@@ -183,31 +184,36 @@ function showRenter(view) {
 
 // ---- The landlord --------------------------------------------------------------------
 
-const known = new Set();
+const known = new Set(), opened = new Set();
 function showLandlord(view) {
+  $("building").dataset.home = mode === "practice" ? app.HOMES.findIndex(({ name }) => name === home.advert) : 1;
   $("sign").textContent = `${home.advert}, ${dollars(view.rent)}`;
   const spare = Math.max(0, 6 - view.households.length);
   $("windows").replaceChildren(...view.households.map((household) => {
     const { id, people, covered, whole, invited, members } = household;
     const own = members.some(({ marker }) => marker === me?.marker);
     const met = home.landlord ? members.filter(({ introduction }) => introduction).map((member) => app.readIntroduction(member, home.landlord)) : [];
-    const glass = make("div", { className: "glass" },
-      make("div", { className: "people", ariaHidden: "true" }, ...Array.from({ length: Math.min(people, 4) }, () => make("i"))),
-      make("div", { className: "blind", ariaHidden: "true" }),
-      ...(met.length ? [make("ul", { className: "met" }, ...met.map(({ name, contact }) => make("li", {}, make("b", { textContent: name }), ` ${contact}`)))] : []));
-    const item = make("li", { className: `flat${met.length ? " open" : ""}${own ? " own" : ""}${known.has(id) ? "" : " new"}` }, glass,
+    const glass = make("div", { className: "glass" }, room(),
+      make("div", { className: "people", ariaHidden: "true" }, ...folk(people, id, met.length > 0)),
+      make("div", { className: "blind", ariaHidden: "true" }));
+    const item = make("li", { className: `flat${met.length ? " open" : ""}${met.length && !opened.has(id) ? " opening" : ""}${own ? " own" : ""}${known.has(id) ? "" : " new"}` }, glass);
+    const sill = make("div", { className: "nameplate" },
       make("p", { className: "about" }, make("b", { className: "plate", textContent: plate(id) }), own ? " (you)" : ""),
+      ...(met.length ? [make("ul", { className: "met" }, ...met.map(({ name, contact }) => make("li", {}, make("b", { textContent: name }), ` ${contact}`)))] : []),
       make("p", { className: "about", textContent: `${people === 1 ? "1 person" : `${people} people`}, ${whole ? "covers the rent" : `covers ${dollars(covered)}`}` }));
+    item.append(sill);
+    if (met.length) opened.add(id);
     known.add(id);
     if (home.landlord && whole && !invited) {
       const button = make("button", { type: "button", textContent: "Invite", ariaLabel: `Invite household ${plate(id)}` });
       button.addEventListener("click", () => invite(id, own));
-      item.append(button);
-    } else if (invited && !met.length) item.append(make("p", { className: "tag", textContent: "Invited" }));
+      sill.append(button);
+    } else if (invited && !met.length) sill.append(make("p", { className: "tag", textContent: "Invited" }));
     return item;
   }), ...Array.from({ length: spare }, () => make("li", { className: "flat empty", ariaHidden: "true" }, make("div", { className: "glass" }))));
 
   const own = me && view.households.find(({ members }) => members.some(({ marker }) => marker === me.marker));
+  $("building").classList.toggle("moving-in", Boolean(own?.members.some(({ marker, introduction }) => introduction && marker === me.marker)));
   const facts = own ? [["Household", own.id.toString(16)], ["People", own.people], ["Rent covered", dollars(own.covered)], ["Invited", own.invited ? "Yes" : "No"],
     ...own.members.flatMap(({ marker, share, introduction }, i) => [[`Person ${i + 1}`, `${marker.toString(16)}, covers ${dollars(share)}`], ...(introduction ? [[`Introduction ${i + 1}, locked`, introduction.words.map((word) => word.toString(16)).join(" ")]] : [])])] : [["Your household", "Not on the record yet"]];
   $("raw").replaceChildren(...facts.map(([name, value]) => make("div", {}, make("dt", { textContent: name }), make("dd", { textContent: value }))));
@@ -351,7 +357,7 @@ async function pickHome(index) {
   const picked = await practice.home(index);
   home = { id: picked.id, landlord: picked.landlord, advert: app.HOMES[index].name, rules: picked.listing };
   me = undefined;
-  known.clear();
+  known.clear(); opened.clear();
   explain(picked.listing);
   $("building").hidden = false;
   await refresh();
@@ -362,7 +368,7 @@ async function openLink() {
   const link = new URLSearchParams(location.hash.slice(1));
   const key = link.get("home") ?? "", advert = link.get("advert") ?? "";
   home = me = undefined;
-  known.clear();
+  known.clear(); opened.clear();
   const found = /^[0-9a-f]{1,64}$/.test(key);
   $("post-home").hidden = found;
   $("building").hidden = $("picked").hidden = $("share-link").hidden = !found;
@@ -454,6 +460,7 @@ const copy = async (button, text) => {
 };
 $("copy-code").addEventListener("click", () => copy($("copy-code"), $("my-code").textContent));
 $("copy-link").addEventListener("click", () => copy($("copy-link"), location.href));
+$("to-landlord").addEventListener("click", () => $("landlord-title").scrollIntoView({ block: "start", behavior: "smooth" }));
 $("another").addEventListener("click", () => { history.replaceState(null, "", location.pathname); openLink(); });
 $("restart").addEventListener("click", () => {
   me = undefined;
@@ -466,7 +473,7 @@ const HOMES = [["Studio on Alder Street", 1250], ["One-bedroom on Quay Road", 18
 $("homes").append(...HOMES.map(([name, rent], index) => {
   const radio = make("input", { type: "radio", name: "home", value: String(index), checked: index === 1 });
   radio.addEventListener("change", () => busy($("status"), "", () => pickHome(index)));
-  return make("label", {}, radio, make("span", {}, make("b", { textContent: name }), ` ${dollars(rent)}`));
+  return make("label", { className: `home-${index}` }, radio, house(index), make("span", {}, make("b", { textContent: name }), ` ${dollars(rent)}`));
 }));
 
 try {

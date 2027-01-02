@@ -1,6 +1,7 @@
 import "@fontsource-variable/red-hat-display";
 import "@fontsource-variable/red-hat-text";
 import "@fontsource-variable/red-hat-mono";
+import { createBench } from "./bench.mjs";
 import { BuildError, readBuild } from "./build.mjs";
 import { ChainError, INDEXERS, cleanAddress, decodeState, fetchState, parseHex } from "./chain.mjs";
 import { STATUS_TEXT, checkControl, checkUpgrade, headline, historyText, upgradeCode } from "./check.mjs";
@@ -17,6 +18,7 @@ if (document.documentElement.matches(".has-3d:not(.pictures)")) {
 
 const $ = (id) => document.getElementById(id);
 const loadRuntime = () => import("@midnightntwrk/onchain-runtime-v4");
+const bench = createBench($("lock"));
 const builds = { next: null, previous: null };
 const TONE = { none: "good", update: "act", locked: "stop", layout: "stop", unchecked: "act", unsure: "act" };
 const plural = (count, one) => `${count} ${one}${count === 1 ? "" : "s"}`;
@@ -215,6 +217,8 @@ function showSince(at, chain) {
     $("since-text").textContent = since.text;
     items($("since-list"), since.changes);
   }
+  $("answer-link").hidden = at?.source !== "preview";
+  if (at) $("answer-link").href = `#contract=${at.address}`;
   $("save-row").hidden = !at || since?.outcome === "same";
   $("save").disabled = false;
   $("save").textContent = saved ? "Save how it is now" : "Save to check for changes later";
@@ -237,7 +241,7 @@ function reveal(notes) {
   $("notes").hidden = !notes.length;
   $("result").hidden = false;
   $("result").focus({ preventScroll: true });
-  $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  $("lock").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function showControl(result, { about, at = null, chain } = {}) {
@@ -248,8 +252,37 @@ function showControl(result, { about, at = null, chain } = {}) {
   $("code").hidden = true;
   $("callable").hidden = false;
   $("callable-text").textContent = result.circuits.length ? result.circuits.join(", ") : "None. No circuit has a key on chain.";
+  bench.hold(result.circuits, holders(result.authority));
+  $("fit-row").hidden = true;
   reveal(result.notes);
 }
+
+/** Who can change the lock, as engraved on its case. */
+function holders(authority) {
+  if (!authority) return "Contract on chain, not checked";
+  const { kind, committee } = authority;
+  if (kind === "locked") return "Sealed. Nobody can change it";
+  if (kind === "open") return "Anyone can change it";
+  return `Can be changed by ${plural(committee.length, "key")} on file`;
+}
+
+let fitting = null;
+function showLock(result) {
+  const { steps, verdict, authority } = result;
+  bench.turn(result.circuits, holders(authority));
+  fitting = verdict === "update" ? `Done. After ${plural(steps.length, "maintenance transaction")} like these, the new build fits the same contract.`
+    : verdict === "locked" ? "They won’t go in. Nobody holds a key that can change this contract." : null;
+  $("fit-row").hidden = !fitting;
+  $("fit").disabled = false;
+  $("fit-said").textContent = "";
+  fitting = fitting && { says: fitting, works: verdict === "update" };
+}
+$("fit").addEventListener("click", async () => {
+  const now = fitting;
+  $("fit").disabled = true;
+  if (now.works) await bench.fit(); else bench.refuse();
+  if (now === fitting) $("fit-said").textContent = now.says;
+});
 
 function show(result, { address, about } = {}) {
   showSince(null);
@@ -272,11 +305,12 @@ function show(result, { address, about } = {}) {
   const code = upgradeCode(result, address);
   $("code-text").textContent = code ?? "";
   $("code").hidden = !code;
+  showLock(result);
   reveal(result.notes);
 }
 
 async function run(work, { keepResult = false } = {}) {
-  const buttons = document.querySelectorAll(".primary, .second, [data-example], #control-example, #saved button");
+  const buttons = document.querySelectorAll(".primary:not(#fit), .second, [data-example], #control-example, #saved button");
   clearError();
   if (!keepResult) $("result").hidden = true;
   for (const button of buttons) button.disabled = true;
@@ -327,4 +361,18 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   });
 }
 
+// A link to one answer: #contract=<address> shows who controls that contract on
+// Preview. A link can't name another indexer, because that one could lie.
+function openLink() {
+  if (!location.hash.startsWith("#contract=")) return;
+  $("source").value = "preview";
+  $("address").value = location.hash.slice("#contract=".length);
+  syncSource();
+  $("check").scrollIntoView({ behavior: "instant" });
+  run(async () => controlAt(place()));
+}
+addEventListener("hashchange", openLink);
+
+bench.rest();
 listSaved();
+openLink();

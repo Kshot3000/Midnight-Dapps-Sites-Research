@@ -1,0 +1,195 @@
+{
+  "network": "preview",
+  "date": "2027-01-01T22:49:53.542Z",
+  "contracts": [
+    "049d8cf40732ecc880fbb855814a4bd3700bf684dc4265f79d6469c0ca26ea3f"
+  ],
+  "source": "2b06be0e5761148008e98fe65c282fc05ab6db5040ef7fe0cb0b66424a4cbff5",
+  "circuits": {
+    "join": 2,
+    "show": 3,
+    "pay": 6,
+    "prove": 1
+  },
+  "steps": [
+    {
+      "what": "Took 10,000 test dollars",
+      "circuit": "take",
+      "transaction": "5f8eef0404cbd93afcb44599d9099bdb7b45b4539f4b1940459dfc93da66b6c8",
+      "block": 801962
+    },
+    {
+      "what": "Ada opened a circle for three and took the first seat",
+      "contract": "049d8cf40732ecc880fbb855814a4bd3700bf684dc4265f79d6469c0ca26ea3f",
+      "transaction": "2ac2c676bd728e7dc2b46d4b39868da5f594c35e5e0b5a17e6c0773ae1a0a5c7",
+      "block": 801966
+    },
+    {
+      "what": "It is this page's contract, nobody can change it, and its first record hides nothing",
+      "read": true
+    },
+    {
+      "what": "Somebody with the wrong link can't join",
+      "circuit": "join",
+      "refused": "This invitation is for another circle"
+    },
+    {
+      "what": "Bo took a seat",
+      "circuit": "join",
+      "transaction": "733a34c1cbfb269b2389c29d95e8397562f8d9052cd0e2649927329a51f66e02",
+      "block": 801970
+    },
+    {
+      "what": "The draw can't start before everyone is here",
+      "circuit": "show",
+      "refused": "Not everybody has joined yet"
+    },
+    {
+      "what": "Cy took the last seat",
+      "circuit": "join",
+      "transaction": "d5d9984aefd98af0d42f10d9d65f62c7db6daeae826617fdb300db94602ef142",
+      "block": 801974
+    },
+    {
+      "what": "A fourth person doesn't fit",
+      "circuit": "join",
+      "refused": "This circle is full"
+    },
+    {
+      "what": "Ada opened her sealed number",
+      "circuit": "show",
+      "transaction": "f931f6086a23ed464374735e6d9beeb552f266f8e044442765ed000b59af6903",
+      "block": 801978
+    },
+    {
+      "what": "Bo opened his",
+      "circuit": "show",
+      "transaction": "c953f4da763b15fd494c7856f7f354134edd84e5fe95d3118dc9e30fd14acae7",
+      "block": 801982
+    },
+    {
+      "what": "Cy has seen the others, and can't switch to another number",
+      "circuit": "show",
+      "refused": "isn't the number this seat sealed"
+    },
+    {
+      "what": "Cy opened his, and the three numbers together made the draw",
+      "circuit": "show",
+      "transaction": "e8c02e6488609fc013efc4ce50fa4a0f6fa37a567adc1921fd439a62b7aeeb6f",
+      "block": 801986
+    },
+    {
+      "what": "Ada Moon has the first turn, then Bo Night, then Cy Star",
+      "read": true
+    },
+    {
+      "what": "Nobody can pay somebody whose turn it isn't",
+      "circuit": "pay",
+      "refused": "It isn't their turn"
+    },
+    {
+      "what": "Nobody can pay less than agreed",
+      "circuit": "pay",
+      "refused": "That isn't what this circle agreed on"
+    },
+    {
+      "what": "A late payment can't be backdated",
+      "circuit": "pay",
+      "refused": "more than fifteen minutes ago"
+    },
+    {
+      "what": "Whoever has the turn doesn't pay",
+      "circuit": "pay",
+      "refused": "It's your turn"
+    },
+    {
+      "what": "Somebody without a seat can't pay in somebody's name",
+      "circuit": "pay",
+      "refused": "You don't have a seat in this circle"
+    },
+    {
+      "what": "Round 1: Bo Night paid Ada Moon 50, wallet to wallet",
+      "circuit": "pay",
+      "transaction": "d01cf65a6de5cea423d06a065c008520d3af48bff724f8a0c9b44b91304c6b25",
+      "block": 801993
+    },
+    {
+      "what": "Nobody pays twice for a round",
+      "circuit": "pay",
+      "refused": "You have already paid for this round"
+    },
+    {
+      "what": "Round 1: Cy Star paid Ada Moon",
+      "circuit": "pay",
+      "transaction": "f9950c6d33981b8b34c2dfc8789904890b2a01b83c5e3ef6043d07025b055eff",
+      "block": 801998
+    },
+    {
+      "what": "Round 2: Ada Moon paid Bo Night",
+      "circuit": "pay",
+      "transaction": "24372367d305e2ea367d6dc068d3c975321bfe11001c8f0dc64ed3ca32fada5f",
+      "block": 802003
+    },
+    {
+      "what": "Round 2: Cy Star paid Bo Night",
+      "circuit": "pay",
+      "transaction": "789c724c156071023ae1788eb8998735ab009ff93795bf7d22d78f30b4f4167f",
+      "block": 802008
+    },
+    {
+      "what": "Round 3: Ada Moon paid Cy Star",
+      "circuit": "pay",
+      "transaction": "a267412d41fea631dd040f3f417c177623230d8a47a1bef4f820dad752ab29a7",
+      "block": 802013
+    },
+    {
+      "what": "Round 3: Bo Night paid Cy Star",
+      "circuit": "pay",
+      "transaction": "b66b5bd3e9d1d7de9420152f03a1b9024391c11a72e9abaaca30b1ff158f034e",
+      "block": 802018
+    },
+    {
+      "what": "Everyone has had the pot once, and every payment was on time",
+      "read": true
+    },
+    {
+      "what": "One payment isn't enough for 100",
+      "circuit": "prove",
+      "refused": "don't add up to that much"
+    },
+    {
+      "what": "The same payment can't count twice",
+      "circuit": "prove",
+      "refused": "A receipt counts only once"
+    },
+    {
+      "what": "Somebody else's payment doesn't count",
+      "circuit": "prove",
+      "refused": "That receipt isn't yours"
+    },
+    {
+      "what": "A friend can't answer as Ada Moon",
+      "circuit": "prove",
+      "refused": "That receipt isn't yours"
+    },
+    {
+      "what": "Ada Moon proved to a lender that at least 100 was paid in on time in the last 30 days",
+      "circuit": "prove",
+      "transaction": "0d3c7206b11c90ed18f3b27f9d7b3b07238c714f5c2f1167180af85af541c123",
+      "block": 802023
+    },
+    {
+      "what": "The answer can't be used again",
+      "circuit": "prove",
+      "refused": "already been answered"
+    },
+    {
+      "what": "The lender finds a yes to exactly that question, and to no other amount or name",
+      "read": true
+    },
+    {
+      "what": "Every test dollar that was paid arrived",
+      "read": true
+    }
+  ]
+}

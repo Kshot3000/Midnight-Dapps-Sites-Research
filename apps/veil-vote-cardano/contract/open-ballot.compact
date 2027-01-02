@@ -1,0 +1,174 @@
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+// VeilVote for Cardano: a secret ballot that anyone can start.
+//
+// The big contract next to this one (veil-vote-cardano.compact) checks Cardano
+// signatures itself, which takes a strong computer. This one splits the work by who
+// may know what:
+//
+//   Public things, checked by every voter's browser: the wallets' signatures, their
+//   ADA, and the sum of the locked votes. Anyone who looks gets the same answers.
+//   Secret things, proved to this contract: that a vote comes from somebody who
+//   signed in, that they vote once, that a locked vote is worth what it may be worth,
+//   and that the keepers open the totals with their real keys.
+//
+//   1. signIn     posts a wallet's signature over a sealed ticket. Nothing is judged here.
+//   2. beKeeper   the second and the third keeper show they hold their keys.
+//   3. vote       names the fingerprint of the roll: a hash tree that every browser
+//                 builds from the sign-ins that check out. Proves "one of its tickets
+//                 is mine" and adds a locked vote.
+//   4. openTotal  a keeper unlocks their part of a sum of votes. Two of three are needed.
+//
+// A wrong sign-in never gets into an honest browser's roll. A vote that names another
+// roll is not counted by anyone.
+
+// The path of one ticket in the roll, which has 2^12 places.
+struct RollPath { siblings: Vector<12, Field>, right: Vector<12, Boolean> }
+
+// What a Cardano wallet gives back: its public key and an Ed25519 signature, both as
+// the bytes wallets use. Lace wraps the text it signs in another way than the rest.
+export struct SignIn { key: Bytes<32>, r: Bytes<32>, s: Bytes<32>, lace: Boolean, ticket: Bytes<32> }
+
+// One locked answer. See the big contract for why it takes two of three keepers.
+export struct Locked { hint: JubjubPoint, spare: JubjubPoint, body: JubjubPoint }
+// The roll it was proved against, then yes, no, abstain.
+export struct Ballot { roll: Field, answers: Vector<3, Locked> }
+// The sums a keeper unlocked a part of, and that part.
+export struct Opened { hints: Vector<3, JubjubPoint>, parts: Vector<3, JubjubPoint> }
+
+export enum Choice { YES, NO, ABSTAIN }
+// Everybody counts once, or a wallet counts for its ADA, rounded down.
+export enum Count { EACH_ONCE, BY_ADA }
+
+// The question, who may vote and how it is counted, as one fingerprint. The words are in the ballot's link.
+export sealed ledger terms: Bytes<32>;
+export sealed ledger signInEnds: Uint<64>;
+export sealed ledger votingEnds: Uint<64>;
+// Two of the three keepers are invited with a secret. Only its hash is here.
+export sealed ledger invitations: Vector<2, Bytes<32>>;
+
+export ledger keepers: Map<Uint<8>, JubjubPoint>;
+export ledger signIns: Map<Field, SignIn>;
+export ledger ballots: Map<Field, Ballot>;
+export ledger opened: Map<Uint<8>, Opened>;
+
+witness invitation(): Bytes<32>;
+witness keeperSecret(): JubjubScalar;
+witness ticketSecret(): Field;
+witness ticketWeight(): Uint<64>;
+witness rollPath(): RollPath;
+witness choice(): Choice;
+witness locks(): Vector<3, JubjubScalar>;
+
+// Whoever starts the ballot is the first keeper. Their key is here before the others
+// pick theirs, and the others have to prove theirs, so no key can cancel out another.
+constructor(agreed: Bytes<32>, signing: Uint<64>, voting: Uint<64>, invited: Vector<2, Bytes<32>>, firstKeeper: JubjubPoint) {
+  assert(disclose(signing < voting), "Voting has to end after signing in");
+  terms = disclose(agreed);
+  signInEnds = disclose(signing);
+  votingEnds = disclose(voting);
+  invitations = disclose(invited);
+  keepers.insert(0, disclose(firstKeeper));
+}
+
+// ---- Hashes ------------------------------------------------------------------------
+
+export pure circuit invitationHash(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "veilvote:keeper:v2"), secret]);
+}
+
+// The sealed ticket that the wallet signs.
+export pure circuit ticketFor(secret: Field): Bytes<32> {
+  return transientHash<Vector<2, Field>>([pad(28, "veilvote:ticket:v2") as Field, secret]) as Bytes<32>;
+}
+
+// One ticket gives one marker, so it can vote once. Without the secret nobody can
+// tell which ticket a marker came from.
+export pure circuit ballotMarker(secret: Field): Field {
+  return transientHash<Vector<2, Field>>([pad(28, "veilvote:marker:v2") as Field, secret]);
+}
+
+export pure circuit rollLine(ticket: Bytes<32>, weight: Uint<64>): Field {
+  return transientHash<[Bytes<32>, Uint<64>]>([ticket, weight]);
+}
+
+export pure circuit rollNode(left: Field, right: Field): Field {
+  return transientHash<Vector<2, Field>>([left, right]);
+}
+
+export pure circuit signInId(sign: SignIn): Field {
+  return transientHash<SignIn>(sign);
+}
+
+// ---- Before the vote ------------------------------------------------------------------
+
+// Everything in it is public, and it may be nonsense: the browsers sort that out.
+export circuit signIn(sign: SignIn): [] {
+  assert(blockTimeLt(signInEnds), "Signing in has ended");
+  const posted = disclose(sign);
+  signIns.insert(signInId(posted), posted);
+}
+
+export circuit beKeeper(slot: Uint<8>): [] {
+  const mine = disclose(slot);
+  assert(mine == 1 || mine == 2, "Only two keepers are invited");
+  assert(blockTimeLt(votingEnds), "Voting has ended");
+  assert(!keepers.member(mine), "This invitation has been used");
+  assert(disclose(invitationHash(invitation()) == (mine == 1 ? invitations[0] : invitations[1])), "That is not this keeper's invitation");
+  keepers.insert(mine, disclose(ecMulGenerator(keeperSecret())));
+}
+
+// ---- The vote ---------------------------------------------------------------------------
+
+export circuit vote(): [] {
+  assert(blockTimeGte(signInEnds), "People are still signing in");
+  assert(blockTimeLt(votingEnds), "Voting has ended");
+  assert(keepers.size() == 3, "The keepers are not ready yet");
+  const secret = ticketSecret();
+  const weight = ticketWeight();
+  const path = rollPath();
+  const roll = disclose(fold((node, sibling, right): Field =>
+    rollNode(right ? sibling : node, right ? node : sibling),
+    rollLine(ticketFor(secret), weight), path.siblings, path.right));
+  const marker = disclose(ballotMarker(secret));
+  assert(!ballots.member(marker), "This ticket has already voted");
+
+  const second = keepers.lookup(1);
+  const third = keepers.lookup(2);
+  const bAndC = ecAdd(second, third);
+  // A + B + C and A + 2B + 3C
+  const spareKey = ecAdd(keepers.lookup(0), bAndC);
+  const bodyKey = ecAdd(spareKey, ecAdd(bAndC, third));
+  const picked = choice();
+  const r = locks();
+  ballots.insert(marker, Ballot { roll: roll, answers: [
+    disclose(lock(picked == Choice.YES ? weight : 0, r[0], spareKey, bodyKey)),
+    disclose(lock(picked == Choice.NO ? weight : 0, r[1], spareKey, bodyKey)),
+    disclose(lock(picked == Choice.ABSTAIN ? weight : 0, r[2], spareKey, bodyKey))
+  ] });
+}
+
+circuit lock(amount: Uint<64>, r: JubjubScalar, spareKey: JubjubPoint, bodyKey: JubjubPoint): Locked {
+  return Locked {
+    hint: ecMulGenerator(r),
+    spare: ecMul(spareKey, r),
+    body: ecAdd(ecMulGenerator(amount as JubjubScalar), ecMul(bodyKey, r))
+  };
+}
+
+// ---- The count -----------------------------------------------------------------------------
+
+// hints: what the keeper's browser got by adding up the votes that count. Everybody
+// else adds them up too, and ignores a part that was made from anything else. A keeper
+// can do it again if it went wrong.
+export circuit openTotal(slot: Uint<8>, hints: Vector<3, JubjubPoint>): [] {
+  assert(blockTimeGte(votingEnds), "Voting is still open");
+  const mine = disclose(slot);
+  const sums = disclose(hints);
+  assert(keepers.member(mine), "There is no such keeper");
+  const secret = keeperSecret();
+  assert(disclose(ecMulGenerator(secret) == keepers.lookup(mine)), "That is not this keeper's key");
+  opened.insert(mine, Opened { hints: sums, parts: disclose(map((hint): JubjubPoint => ecMul(hint, secret), sums)) });
+}

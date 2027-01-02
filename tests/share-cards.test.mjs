@@ -25,8 +25,8 @@ test("every hosted page has a share card", async (t) => {
     if (card) used.add(card);
     if (html.includes("data-not-built")) {
       // Either its card is added once it is built, or the app brings its own.
-      const app = route.split("/").at(-2);
-      if (!card) assert.deepEqual(size(await readFile(new URL(`apps/${app}/public/share-card.png`, repo))), [1200, 630], route);
+      const [, app, page = ""] = route.match(/^tools\/([^/]+)\/(.*)$/) ?? [];
+      if (!card) assert.deepEqual(size(await readFile(new URL(`apps/${app}/public/${page}share-card.png`, repo))), [1200, 630], route);
       continue;
     }
     assert.ok(card, route);

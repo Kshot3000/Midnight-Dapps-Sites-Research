@@ -60,7 +60,7 @@ test("the directory renders one card per dataset entry, best score first", async
   const cards = page.locator(".entry-card");
   await cards.nth(DIRECTORY.length - 1).waitFor({ state: "visible" });
   assert.equal(await cards.count(), DIRECTORY.length);
-  const firstGrade = await cards.first().locator(".grade").textContent();
+  const firstGrade = await cards.first().locator(".flat .grade").textContent();
   assert.match(firstGrade, /A · 100/);
   assert.match(await page.locator("#result-count").textContent(), new RegExp(`Showing ${DIRECTORY.length} of ${DIRECTORY.length} entries`));
 });
@@ -75,7 +75,7 @@ test("every card names its evidence file and its network label", async (t) => {
     assert.ok(text.includes(entry.network), `missing network label for ${entry.id}`);
   }
   assert.ok(text.includes("Silent Gavel"), "the caveat-scored entry must be present");
-  assert.match(text, /finalizer/, "Silent Gavel's off-chain caveat must be visible on its card, not hidden");
+  assert.match(text, /the host reads every opened bid/, "Silent Gavel's off-chain caveat must be visible on its card, not hidden");
 });
 
 test("the network filter narrows the directory to that network only", async (t) => {
@@ -98,11 +98,34 @@ test("a card links to its app and to the file its rating was read from", async (
   assert.deepEqual(await hrefs("android-prover"), [`${repo}apps/android-prover/README.md`], "no page on the hub, so no link to one");
 });
 
-test("where the points went stays folded until someone opens it", async (t) => {
+test("a window opens to show where the points went, one window at a time", async (t) => {
   const page = await openDirectory(t);
-  const why = page.locator('[data-entry-id="renters-pass"] details');
-  const deduction = why.getByText(/Hands data off-chain \(−15\): your pay and eviction history/);
+  const card = page.locator('[data-entry-id="renters-pass"]'), flat = card.locator(".flat");
+  const deduction = card.locator(".steps li", { hasText: "−15" }).filter({ hasText: "Hands data off-chain your pay and eviction history" });
   assert.equal(await deduction.isVisible(), false);
-  await why.getByText("Why this score").click();
-  assert.equal(await deduction.isVisible(), true);
+  await flat.click();
+  await deduction.waitFor({ state: "visible" });
+  // The blind ends where the score is, after going up a notch for each cost.
+  await card.locator(".big-window .grade", { hasText: "D · 50" }).waitFor();
+  const costs = await card.locator(".steps b").allTextContents();
+  assert.equal(100 - costs.reduce((sum, cost) => sum + Number(cost.replace("−", "")), 0), 50);
+
+  await page.locator('[data-entry-id="silent-gavel"] .flat').click();
+  assert.equal(await card.locator(".inside").isVisible(), false);
+  assert.match(await page.locator('[data-entry-id="silent-gavel"] .inside').innerText(), /the host reads every opened bid/, "the caveat is on the card");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".inside:visible").count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.entryId), "silent-gavel");
+});
+
+test("visitors can score an app of their own with the same rubric", async (t) => {
+  const page = await openDirectory(t);
+  await page.getByRole("button", { name: /^Sends data to a server/ }).click();
+  await page.getByRole("button", { name: /^Publishes something personal/ }).click();
+  await page.getByRole("button", { name: /^Proves a fact without showing it/ }).click();
+  assert.match(await page.locator("#tally").textContent(), /^75 Grade B\./);
+  assert.deepEqual(await page.locator("#yours-steps b").allTextContents(), ["−15", "−10", "0"]);
+  await page.getByRole("button", { name: "Start again" }).click();
+  assert.match(await page.locator("#tally").textContent(), /^100 Grade A\./);
 });

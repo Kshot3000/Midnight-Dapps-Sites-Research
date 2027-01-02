@@ -1,6 +1,70 @@
-# ROSCA — rotating savings circle contract simulator
+# Savings Circle
 
-**Slice 2 (CLAUDE-ROSCA-2)** adds a browser simulator UI (`index.html`): Organizer (start the circle), Members (join + contribute), Draw & payout (commit / reveal / draw / claim / set an unclaimed pot aside) and Close early (notice / close / refund), over the same compiled contract, with a live simulated-ledger panel. Simulated ledger only — no proof bytes, no wallet, no network. Run it with `npm run compile && npm run build && npm run preview` from this directory after `npm ci`; the browser tests are `npm run test:browser`.
+Friends save together and take turns with the pot, the way families do all over the world with a tontine, a susu, a chama or a tanda. This folder holds two contracts and one page:
+
+- **[A real circle](#a-real-circle)** on Midnight's Preview **testnet**: two to eight people draw an order, pay whoever's turn it is in private test dollars, and can prove to a lender that they always paid on time.
+- **[The practice table](#the-practice-contract)**, a simulator in your browser, where Ada, Bo and Cy play a whole circle and you can try to spoil it.
+
+Live: [midnight.kshot.tech/ideas/rotating-savings/simulator/](https://midnight.kshot.tech/ideas/rotating-savings/simulator/#real)
+
+Test dollars have no value. Real money has never been in either contract, and nobody outside this project has audited them.
+
+## A real circle
+
+1. Somebody names the circle and sets how many people, how much each pays and how long a round lasts. That deploys a contract that nobody can change, and takes the first seat.
+2. The others open the circle's link, type their name and take a seat.
+3. Everyone opens the secret number they sealed when they sat down. Added up, the numbers decide who has the first turn. From there it goes around the table.
+4. In each round everyone else pays the person whose turn it is, straight from wallet to wallet. Nobody holds the pot, the contract included.
+5. A lender types a name, a minimum and a date, and sends that question as a link. They need no wallet. The member's page makes the proof, and the lender sees one word.
+
+All proofs are made in the browser. The wallet adds the money and the fee, and sends the transaction.
+
+### How it works
+
+[`contract/real-circle.compact`](contract/real-circle.compact) has four circuits:
+
+| Circuit | What it does |
+| --- | --- |
+| `join` | Takes the next free seat, for somebody who has the circle's link. Seals their secret number for the draw. |
+| `show` | Opens a sealed number. The last one starts the circle: the total is hashed, and what is left after dividing by the number of seats is the seat with the first turn. |
+| `pay` | Names a shielded coin of the agreed amount for the wallet in the seat whose turn it is. The network refuses the call unless a transaction with exactly that coin comes along. Files a receipt if the payment was on time. |
+| `prove` | Shows that up to six receipts, each counted once, made out to this name and this member's key and not older than the date, add up to the minimum. Records one number that stands for the lender's question. |
+
+The circle's link holds a secret number. Names and wallets are kept in the contract under a lock that the link opens (AES-GCM), and a payment's tag can only be matched to a seat with it. So the members all see who paid and who didn't, and nobody else does.
+
+Before the page lets you join or pay, it checks that the contract has this page's rules, that nobody can change them, that every locked name matches the seat the contract pays, and that a new circle has no payments or receipts in it already.
+
+### What the network sees
+
+| Public | Only with the circle's link |
+| --- | --- |
+| The circle's name, its size and how long a round lasts | Everybody's name and wallet |
+| Which seat has the turn, by its number | How much everyone pays |
+| That a payment was made, when, for which seat and whether it was late | Who made it |
+| That a lender's question was answered, and when | The question isn't shown to the members either |
+
+### What it does not do
+
+- **It can't make anybody pay.** Somebody who has had the pot can stop. Everyone in the circle sees it, and their record stops growing, but the others lose what they put in. Save with people you know.
+- **A record is only as good as the circle.** One person can fill every seat and pay themselves. The lender's page says so and shows the circle's address, to check with somebody else in it. A record also doesn't say that a payment was ever missed.
+- **It doesn't check who somebody is.** The name is the one they typed.
+- **The last one to open their number knows the result first.** They can refuse, but then the circle never starts, and nobody has paid anything yet.
+- **Everyone with the link sees the names.** If it ends up in the wrong hands, so does the list of who paid. It doesn't let anybody pay or answer for you.
+- **Your seat is only in your browser.** If you clear its storage you still get paid, because your wallet is in the contract, but you can't pay from that seat or use its record any more.
+- A late payment settles the round and doesn't count for the record. Paying early is fine.
+- The contract uses `transientHash`, which Midnight may change between versions of its proof system, so this isn't a record to keep for years.
+
+### What was tried
+
+- [A recorded run on Preview](RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-circle) on 2027-01-01: three people took their seats, drew and paid each other six times, and one of them answered a lender. Fifteen attempts to cheat were refused. Contract `049d8cf40732ecc880fbb855814a4bd3700bf684dc4265f79d6469c0ca26ea3f`.
+- The page with released wallets on Preview, the same day: 1AM 6.4.37 opened a circle for two and Lace 2.5.3 joined it. Both opened their numbers at the same moment, so 1AM's page had to make its proof again, and its owner approved twice. Then they paid each other at the same moment and both payments landed, and Lace answered a lender. Payments took 70 and 76 seconds. Contract `74a14867b2dd5b59047311f62a406212226de5db16561720f6c758e7012f3b72`.
+- `npm test` runs the rules against the ledger's own code, with a late payment, a full circle of eight and doctored contracts, and plays one circle with real proofs. In it two people open their numbers in the same second, and both land. `npm run test:browser` plays a circle in two browsers.
+
+The test dollars are [Escrow's](../escrow/README.md#test-dollars). The page gives out 10,000 at a time, free.
+
+## The practice contract
+
+**The practice table (CLAUDE-ROSCA-2)** is the first part of `index.html`. It plays a whole circle on the same compiled contract: Ada, Bo and Cy are three clay jars around a table, each with 30. They pay in, draw whose turn it is and hand over the pot, three times. Anyone can be told not to pay, which shows late payments, a member who can't be drawn and a circle that closes early. **Try to spoil it** runs six tricks, each on a fresh circle: paying twice, always picking the largest number, changing a number after seeing the others, taking someone else's pot, skipping a payment, and never collecting. Simulated ledger only: no proof bytes, no wallet, no network. Run it with `npm run compile && npm run build && npm run preview` from this directory after `npm ci`; the browser tests are `npm run test:browser`.
 
 A ROSCA is a savings circle: N members each pay a fixed amount every round, one member takes the whole pot each round, and after N rounds everyone has received once. This slice models that circle in compiled Compact circuits against a simulated ledger. It generates no proofs, connects to no wallet or network, and moves no assets — contributions and pots are unit records, exactly as Silent Gavel's deposit is a unit record. Design source: [`research/rosca-feasibility.md`](../../research/rosca-feasibility.md) (GROK-27).
 
@@ -13,10 +77,11 @@ cd apps/rosca
 compact update 0.36.1
 npm ci
 npm run compile
+npm run keys
 npm test
 ```
 
-The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the simulator pins Compact runtime **0.21.0**.
+The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the simulator pins Compact runtime **0.21.0**. `npm run keys` makes the proving files that a real circle and its tests need, in the ignored `public/keys/`.
 
 ## Circle rules in this slice
 
@@ -57,11 +122,11 @@ The compiler uses Compact toolchain **0.36.1** (language **0.28.0**) and the sim
 | Who paid stays hidden | Compiled local simulator. From the same state, contributions by three different members have identical public data except for the one-time code and its tree hash, and a member's entry into a later draw contains neither. This checks the transaction's public data, not timing, wallets or the network. |
 | Largest circle | Compiled local simulator. Eight members over eight rounds complete, which fills both trees. |
 | Secrets stay off the ledger | Compiled local simulator. The ledger holds commitments and per-round nullifiers; member secrets never appear in public state. |
-| Browser full circle | Browser simulator (headless Chromium). The three-panel UI plays all three rounds: each member drawn once, total paid out 90 units, circle completes; a second contribution in a round is rejected in the UI. A phone-size run covers the rigging attempt and a member who never reveals. |
+| Browser full circle | Browser simulator (headless Chromium). The page plays all three rounds: each member is drawn once and ends with what they started with. A second contribution in a round and a number changed after the others were revealed are rejected. |
 | Live run | Verified on Preview (testnet), 2027-01-01. Four circles covered every circuit: one paid everybody, and the others dealt with a late payment, a member who stopped paying and a circle that closed early. Paying twice, entering a draw unpaid and taking somebody else's pot were refused. Contracts `863e8660cdb359619d2d6cf9350103f8c26740411102ddca52b0cf65b08c5071`, `f384a0818acb9bda83109e1928df4d0b15f15dcb1b551c2e476c657012c39317`, `38a273cc8930704b7bc93770fe11953274960ed216233ab4ccbc368f5de69895`, `ff9ac650dc8ddda8ef0211767dbb702ab1c183f572f18a6e4dada6358b1fd32b`. [Every step](RUNBOOK-LIVE-PREVIEW.md#latest-run). |
 | Size | On 2027-01-01 Preview refused this contract with 13 circuits: the deployment was too large for one block. It has 10 now. `contribute` also pays for a missed round, `claim` also collects a pot that was set aside, and `moveOn` either sets a pot aside or closes the circle. |
 | Live full circle (earlier contract) | Live Preview (testnet), 2026-11-30 (CLAUDE-LIVE-7). Contract `025080cd705b5a77d3bd8d0982103b6582cbfc120bde99e07d510a2b1d854eca`: three joins, three full rounds, a duplicate contribution rejected, every member paid exactly once (totalPaidOut 90 unit records), indexer read-back verified. See `RUNBOOK-LIVE-PREVIEW.md` + `live-run-results-2026-11-30.json`. |
-| Token custody and funded payout | Open. The live run moved no tokens — contributions and pots are unit records; key generation and circuit evaluation establish the rules only. |
+| Token custody and funded payout | This contract moves no tokens; [a real circle](#a-real-circle) does. The live run moved no tokens — contributions and pots are unit records; key generation and circuit evaluation establish the rules only. |
 
 Pattern references: [ROSCA feasibility brief](../../research/rosca-feasibility.md), [Compact pattern cards](../../research/compact-patterns/README.md) (A4 round-scoped derivation, B6 nullifiers, D3 membership, E1 commit–reveal, E8 settlement deposits).
 

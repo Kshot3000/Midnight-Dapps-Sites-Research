@@ -46,7 +46,7 @@
         </div>
       </div>
 
-      <section class="tool wrap" id="try" aria-label="Try it" tabindex="-1">
+      <section class="tool" id="try" aria-label="Try it" tabindex="-1"><div class="wrap">
         <div class="bar">
           <fieldset class="mode"><legend class="visually-hidden">Where to run it</legend>
             <label><input type="radio" name="mode" value="practice" checked><span>Practice</span></label>
@@ -80,6 +80,7 @@
 
         <div class="sides">
           <article class="renter" aria-labelledby="renter-title">
+            <i class="ring" aria-hidden="true"></i>
             <h2 id="renter-title">You’re renting</h2>
 
             <form id="step-apply">
@@ -105,6 +106,7 @@
               <p class="big">You applied, and you’re still a stranger.</p>
               <p>The landlord sees household <b class="plate" id="my-plate"></b> and the share of the rent it covers. Now play the landlord and invite it.</p>
               <p id="roommate-code" hidden>Roommates join you with this code: <code id="my-code"></code> <button type="button" class="plain" id="copy-code">Copy</button></p>
+              <button type="button" class="primary" id="to-landlord">Play the landlord</button>
               <button type="button" class="plain" id="withdraw">Take my application back</button>
             </div>
 
@@ -117,10 +119,10 @@
 
             <div id="step-done" hidden>
               <p class="big">You’ve met. Here’s who knows what.</p>
-              <h3>The landlord knows</h3>
-              <ul class="knows" id="knows"></ul>
-              <h3>The landlord never saw</h3>
-              <ul class="never" id="never"></ul>
+              <div class="sill knows-pane"><h3>The landlord knows</h3>
+              <ul class="knows" id="knows"></ul></div>
+              <div class="sill never-pane"><h3>The landlord never saw</h3>
+              <ul class="never" id="never"></ul></div>
               <button type="button" class="plain" id="restart">Start over</button>
             </div>
             <p class="status" id="status" role="status"></p>
@@ -137,9 +139,14 @@
             </form>
             <div id="building" hidden>
               <div class="house">
-                <p class="sign"><b>For rent</b><span id="sign"></span></p>
-                <ul class="windows" id="windows"></ul>
-                <div class="street" aria-hidden="true"><i class="door"></i></div>
+                <i class="tank" aria-hidden="true"></i><i class="tree" aria-hidden="true"></i><i class="tree far" aria-hidden="true"></i>
+                <div class="front-wall">
+                  <p class="sign"><b>For rent</b><span id="sign"></span></p>
+                  <ul class="windows" id="windows"></ul>
+                  <div class="street" aria-hidden="true"><i class="shop"></i><i class="door"></i></div>
+                </div>
+                <i class="lamp" aria-hidden="true"></i>
+                <svg class="van" viewBox="0 0 150 76" aria-hidden="true"><path d="M44 8h98a6 6 0 0 1 6 6v46H44z" fill="#eef3f5"/><path d="M44 42h104v9H44z" fill="#ffd166"/><path d="M4 60V42c0-5 3-7 7-8l8-15c1-2 3-3 6-3h19v44z" fill="#0f6b5c"/><path d="M17 34l6-11c1-1 2-2 4-2h9v13z" fill="#bfe3ef"/><circle cx="26" cy="62" r="12" fill="#101c23"/><circle cx="26" cy="62" r="5" fill="#8fa5af"/><circle cx="118" cy="62" r="12" fill="#101c23"/><circle cx="118" cy="62" r="5" fill="#8fa5af"/></svg>
               </div>
               <p class="status" id="landlord-status" role="status"></p>
               <p id="share-link" hidden><button type="button" class="plain" id="copy-link">Copy the link to this home</button> <button type="button" class="plain" id="another">Post another home</button></p>
@@ -147,32 +154,32 @@
             </div>
           </article>
         </div>
-      </section>
+      </div></section>
     </main>
   </div>
 
-  <section class="wrap" aria-labelledby="compare-title">
+  <section class="compare" aria-labelledby="compare-title"><div class="wrap">
     <h2 id="compare-title">What a landlord ends up holding</h2>
-    <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-title"><table>
-      <thead><tr><th scope="col"><span class="visually-hidden">Detail</span></th><th scope="col">Usual application</th><th scope="col">Renter’s Pass</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Your pay</th><td>Payslips and bank statements</td><td>Only that it’s enough</td></tr>
-        <tr><th scope="row">Your employer</th><td>Name and phone number</td><td>Nothing</td></tr>
-        <tr><th scope="row">Social Security number</th><td>Often, for a background check</td><td>Nothing. One screening company has it</td></tr>
-        <tr><th scope="row">Evictions</th><td>The whole report</td><td>Only that there’s none in the last three years</td></tr>
-        <tr><th scope="row">Your name</th><td>Before they decide</td><td>After they invite you</td></tr>
-        <tr><th scope="row">If they turn you down</th><td>They keep all of it</td><td>They never knew who you were</td></tr>
+    <table role="table">
+      <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="visually-hidden">Detail</span></th><th scope="col" role="columnheader">Usual application</th><th scope="col" role="columnheader">Renter’s Pass</th></tr></thead>
+      <tbody role="rowgroup">
+        <tr role="row"><th scope="row" role="rowheader">Your pay</th><td role="cell" class="bare"><span>Payslips and bank statements</span></td><td role="cell" class="shut"><span>Only that it’s enough</span></td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Your employer</th><td role="cell" class="bare"><span>Name and phone number</span></td><td role="cell" class="shut"><span>Nothing</span></td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Social Security number</th><td role="cell" class="bare"><span>Often, for a background check</span></td><td role="cell" class="shut"><span>Nothing. One screening company has it</span></td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Evictions</th><td role="cell" class="bare"><span>The whole report</span></td><td role="cell" class="shut"><span>Only that there’s none in the last three years</span></td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Your name</th><td role="cell" class="bare"><span>Before they decide</span></td><td role="cell" class="shut"><span>After they invite you</span></td></tr>
+        <tr role="row"><th scope="row" role="rowheader">If they turn you down</th><td role="cell" class="bare"><span>They keep all of it</span></td><td role="cell" class="shut"><span>They never knew who you were</span></td></tr>
       </tbody>
-    </table></div>
-  </section>
+    </table>
+  </div></section>
 
   <section class="wrap" aria-labelledby="how-title">
     <h2 id="how-title">Why a landlord can trust it</h2>
     <div class="how">
-      <div><h3>Companies sign your records</h3><p>A payroll company signs what you earn. A screening company signs what it found. Each record is tied to your pass, your name and your birthday, so a friend’s payslip won’t work.</p></div>
-      <div><h3>The contract checks them unseen</h3><p>Your browser makes a proof that the signatures are real, the pay adds up and the records are recent. The Midnight contract checks the proof. Change one dollar and it’s refused.</p></div>
-      <div><h3>Everyone meets the same rules</h3><p>The rules are fixed when the home is posted. Landlords choose between households that qualify, before they know a name.</p></div>
-      <div><h3>A fake landlord learns little</h3><p>Somebody who posts a home they don’t own learns only that a stranger could afford it. You decide whether to introduce yourself.</p></div>
+      <div class="reason"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M14 8h40a4 4 0 0 1 4 4v52H14z" fill="#fff"/><path d="M22 20h28M22 30h28M22 40h16" stroke="#9fb6c0" stroke-width="4" stroke-linecap="round"/><circle cx="54" cy="56" r="15" fill="#c9473a"/><path d="M47 56l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Companies sign your records</h3><p>A payroll company signs what you earn. A screening company signs what it found. Each record is tied to your pass, your name and your birthday, so a friend’s payslip won’t work.</p></div>
+      <div class="reason"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="10" width="64" height="60" rx="5" fill="#fff"/><rect x="14" y="16" width="52" height="48" fill="#ffd166"/><path d="M14 20h52M14 29h52M14 38h52M14 47h52" stroke="#d5e2e8" stroke-width="6"/><circle cx="53" cy="55" r="14" fill="#0f6b5c"/><path d="M46 55l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>The contract checks them unseen</h3><p>Your browser makes a proof that the signatures are real, the pay adds up and the records are recent. The Midnight contract checks the proof. Change one dollar and it’s refused.</p></div>
+      <div class="reason"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="6" y="22" width="68" height="12" rx="6" fill="#b98a5f"/><rect x="36" y="14" width="8" height="54" rx="4" fill="#8a6247"/><path d="M8 52h22c0 8-5 12-11 12S8 60 8 52zM50 52h22c0 8-5 12-11 12s-11-4-11-12z" fill="#ffd166"/><path d="M19 30v22M61 30v22" stroke="#12303f" stroke-width="3"/></svg><h3>Everyone meets the same rules</h3><p>The rules are fixed when the home is posted. Landlords choose between households that qualify, before they know a name.</p></div>
+      <div class="reason"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="14" y="8" width="7" height="64" rx="3" fill="#8a6247"/><rect x="14" y="12" width="56" height="7" rx="3" fill="#8a6247"/><rect x="28" y="26" width="40" height="30" rx="4" fill="#fff"/><path d="M36 19v8M60 19v8" stroke="#12303f" stroke-width="3"/><text x="48" y="49" text-anchor="middle" font-size="24" font-weight="800" fill="#a3271b" font-family="Gabarito Variable, sans-serif">?</text></svg><h3>A fake landlord learns little</h3><p>Somebody who posts a home they don’t own learns only that a stranger could afford it. You decide whether to introduce yourself.</p></div>
     </div>
   </section>
 

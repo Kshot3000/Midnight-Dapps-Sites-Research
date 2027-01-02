@@ -1,0 +1,128 @@
+{
+ "network": "preview",
+ "date": "2027-01-02T02:17:47.194Z",
+ "address": "a371e2cf150a188fe82a2c623fef1632175b7cfeade1134ecdf1591d9e832935",
+ "source": "9c9754c82d6a446d3d992715619652f59b7830904a0bd5189ba9377bbba48119",
+ "terms": {
+  "question": "Practice: should big spending votes be secret ballots?",
+  "list": "anyone",
+  "byAda": false,
+  "least": 0
+ },
+ "totals": {
+  "yes": "2",
+  "no": "1",
+  "abstain": "1"
+ },
+ "steps": [
+  {
+   "step": "ballot started",
+   "seconds": 21,
+   "tx": "0e4c677b56e683718635c1aa423770d791d8f6239a299ff583d08b3206cddf0e",
+   "block": 803960
+  },
+  {
+   "step": "keeper 2 took a key",
+   "seconds": 43,
+   "tx": "203c7ca04d72b78ab86ae4d5817ee9958b0790cd127986de8159da32e13b9dff",
+   "block": 803967
+  },
+  {
+   "step": "keeper 3 took a key",
+   "seconds": 41,
+   "tx": "cf0731e0bfb0707cc4560eb977351cf92c806b0b4ec59e9d4b8243b80eaf6a27",
+   "block": 803974
+  },
+  {
+   "step": "voter 1 signed in: stake_test1uzgq7szea…",
+   "seconds": 24,
+   "tx": "9b7a6ea6a3a2c0d5f4caecf0b7894e2db47e6968fdd33325b46a6b2fa073bc15",
+   "block": 803978
+  },
+  {
+   "step": "voter 2 signed in: stake_test1upjs2gv0u…",
+   "seconds": 24,
+   "tx": "3a51f717e5a4a0b506e092a1cb424707d478b4bd6ca59ffaa9eece0e6f51bdf1",
+   "block": 803982
+  },
+  {
+   "step": "voter 3 signed in: stake_test1uq6dhqllt…",
+   "seconds": 24,
+   "tx": "3a1d10ff15a5136d757f452176f228d119824ed3f9bb36ca94bf3cb0865f1fc2",
+   "block": 803986
+  },
+  {
+   "step": "voter 4 signed in: stake_test1upr6q2j5d…",
+   "seconds": 24,
+   "tx": "06a303bb08d47c6e1dd09ee746ddcbeb912468ad1f03ae1053d18ea22e83167f",
+   "block": 803990
+  },
+  {
+   "step": "somebody posted a sign-in with a signature for another ticket",
+   "seconds": 24,
+   "tx": "47677344ba54cd692253c27fde6fe84eb946233aca542a461a60aaf03e4d4627",
+   "block": 803994
+  },
+  {
+   "step": "voter 1 voted",
+   "seconds": 39,
+   "tx": "3a8df3f11f6b2d595ff150e5b1a9bc721b4da3d43c05c89b219b407dbf2605d0",
+   "block": 804029
+  },
+  {
+   "step": "voter 2 voted",
+   "seconds": 36,
+   "tx": "701bd76be76cff03d3da6b1af664e48ce8d7259d642f0cb0c13610b116320f2c",
+   "block": 804035
+  },
+  {
+   "step": "voter 3 voted",
+   "seconds": 36,
+   "tx": "1c6220bcbfc94071fd0007932b413166d3cd9f1316127165a1b182daf2d1294b",
+   "block": 804041
+  },
+  {
+   "step": "voter 4 voted",
+   "seconds": 36,
+   "tx": "83315684d242966a95c2abcf927df7a79fe45979b063260bb78018cbce27618a",
+   "block": 804047
+  },
+  {
+   "step": "somebody sent a vote worth 1,000,000 from a roll of their own",
+   "seconds": 36,
+   "tx": "71f4038f67f38d695f2d021d17a3097ac490896e9acf97e5e9875b90f617bc3b",
+   "block": 804053
+  },
+  {
+   "step": "keeper 1 opened something else than the sum",
+   "seconds": 28,
+   "tx": "6bd29a0443859aee6e5222d1902af0246e224f5822d801965a7e398f31aa2e48",
+   "block": 804088
+  },
+  {
+   "step": "keeper 1 turned their key",
+   "seconds": 30,
+   "tx": "82e3f624aad03acaede515d6c3a6f5898cf0b4c11a1b0ad59e0a008f3d15c53f",
+   "block": 804093
+  },
+  {
+   "step": "keeper 3 turned their key",
+   "seconds": 29,
+   "tx": "7ad5fca9c069f15615c4eadd2313c403ed174ac62994ec2e17b9dcaba32674e8",
+   "block": 804098
+  }
+ ],
+ "refused": [
+  "a keeper with the wrong invitation",
+  "a vote while people are signing in",
+  "a second vote with the same ticket",
+  "a keeper who opens the totals early",
+  "a keeper with a wrong key"
+ ],
+ "checks": [
+  "four wallets are on the roll, and the sign-in with the wrong signature is not",
+  "four votes count, and the one from another roll does not",
+  "the part that keeper 1 opened wrongly is ignored",
+  "every browser reads 2 yes, 1 no and 1 abstain"
+ ]
+}

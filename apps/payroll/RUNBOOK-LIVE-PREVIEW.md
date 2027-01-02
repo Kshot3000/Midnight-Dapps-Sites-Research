@@ -61,6 +61,37 @@ Contract: `ded08e3a85444350979ec2ad233270604a7c9eb31892e5b7032f84173536c5c1`
 | The public data shows a yes to 60,000, and not to any other number |  | Read from the public indexer |
 <!-- /latest-run -->
 
+The page's "Hold a real payday" part uses a second contract, [`payday.compact`](contract/payday.compact). It moves real coins of the test network, so the page's own sender ran it.
+
+<!-- payday-run -->
+## Latest payday run
+
+On January 1, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 5 transactions, every circuit called at least once, and 9 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`payday-run-preview.json`](live/payday-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `0927b7f66ac2aa088418b36aff0164451694f662df7a32caefd58553b222d282`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| Took 10,000 test dollars | `take` | `37f0fae0f9f1f923ea5704991ef7dc6a68006cb38011e74b85d739623295a177`, block 801,553 |
+| Moonrise Bakery opened a payroll | New contract | `a2724909a64b99eb95c42613f481872862dbbb7f25004298c24c14e5ddb94e09`, block 801,557 |
+| It is this page's contract, and nobody can change it |  | Read from the public indexer |
+| Somebody else can't pay from it | `pay` | Refused: "Only the employer can pay" |
+| A payday can't be backdated | `pay` | Refused: "more than fifteen minutes ago" |
+| Payday: four people were paid in one transaction | `pay` | `265a149ef8e6ea831b641439eefac8aaac3888891b3b357137e081eebc71d863`, block 801,568 |
+| Sam got a bonus | `pay` | `b9343e7a08267f2cc2720bb361dd8e5e026d67f5a033d5e133951d4d5a3cea96`, block 801,574 |
+| Sam's browser found his two payslips, and Ada's only found hers |  | Read from the public indexer |
+| One payslip isn't enough for 500 | `prove` | Refused: "don't add up to that much" |
+| The same payslip can't count twice | `prove` | Refused: "A payslip counts only once" |
+| Somebody else's payslip doesn't count | `prove` | Refused: "That payslip isn't yours" |
+| Nobody can write a higher amount on a payslip | `prove` | Refused: "That payslip isn't yours" |
+| A friend can't answer in Sam's name | `prove` | Refused: "That payslip isn't yours" |
+| A payslip from before the date doesn't count | `prove` | Refused: "too old for this question" |
+| Sam proved he was paid at least 500 in the last 30 days, with two payslips | `prove` | `54acad68e8fda15a399abcd08ae1177cbc1fdf0b36932599f128e4e4be22630e`, block 801,579 |
+| The answer can't be used again | `prove` | Refused: "already been answered" |
+| The landlord finds a yes to exactly that question, and to no other amount or name |  | Read from the public indexer |
+| Every test dollar that was paid out arrived |  | Read from the public indexer |
+<!-- /payday-run -->
+
 ## Stack (project matrix)
 
 Compact 0.36.1 / language 0.28.0 · Midnight.js 5.0.1 · Wallet SDK 2.0.1 ·

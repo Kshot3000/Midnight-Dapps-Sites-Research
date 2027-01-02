@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Show a landlord or lender that you earn enough without handing over your payslip. They get one yes or no. Try it in your browser.">
+  <meta name="description" content="Pay a team in private, and show a landlord that you earn enough without handing over your payslip. Try it with free test money on Midnight’s test network.">
   <meta name="theme-color" content="#1c36c9">
   <title>Payroll Proof · Show you earn enough, not how much</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M2%207h28v19H2z'%20fill%3D'%23fff'%2F%3E%3Cpath%20d%3D'm2%207%2014%2010L30%207'%20fill%3D'none'%20stroke%3D'%231c36c9'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M5%2018h11v5H5z'%20fill%3D'%23ffd84a'%2F%3E%3C%2Fsvg%3E">
@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">You earn enough. That’s all they need.</h1>
             <p class="intro">A landlord or lender asks if your pay, or your time in the job, reaches their minimum. They get a yes or a no, never the figures.</p>
-            <p class="go"><a class="button primary" href="#try">Try it as all three people</a></p>
+            <p class="go"><a class="button primary" href="#real">Hold a real payday</a> <a class="button" href="#try">Practise first</a></p>
           </div>
           <div class="still" aria-hidden="true"><b>Over 50,000?<i>Yes</i></b></div>
         </section>
@@ -38,113 +38,155 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Employer, employee, landlord: play all three</h2>
-    <p class="mode-note">Alice earns 85,000 and Bob earns 42,000, and Bob will try to cheat. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and checks no real-world payroll record. All results stay in this tab, and a reload starts again.</p>
+    <section class="post" id="try" tabindex="-1" aria-labelledby="post-title">
+      <div class="wrap">
+        <h2 class="try-title" id="post-title">Write your own payslip</h2>
+        <p class="mode-note">Then see what your landlord gets to see. The employer is made up. This browser runs a simulated contract. Nothing leaves this tab.</p>
+        <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+        <p id="boot-status" class="boot-status" role="status" hidden></p>
+        <form class="desk" id="desk">
+          <fieldset class="payslip" id="payslip" disabled>
+            <legend>Payslip</legend>
+            <label for="salary">Yearly pay <output id="salary-out" for="salary">68,000</output></label>
+            <input id="salary" type="range" min="20000" max="200000" step="1000" value="68000">
+            <label for="months">Time in the job <output id="months-out" for="months">14 months</output></label>
+            <input id="months" type="range" min="0" max="120" value="14">
+            <p class="signed">Signed by your employer</p>
+          </fieldset>
+          <fieldset class="letter" id="letter" disabled>
+            <legend>From the landlord</legend>
+            <div class="facts">
+              <input type="radio" name="fact" id="ask-salary" value="salary" checked><label for="ask-salary">Your pay</label>
+              <input type="radio" name="fact" id="ask-tenure" value="tenure"><label for="ask-tenure">Your time there</label>
+            </div>
+            <label for="minimum"><span id="asks">Do you earn at least</span> <output id="minimum-out" for="minimum">50,000</output></label>
+            <input id="minimum" type="range" min="20000" max="200000" step="1000" value="50000">
+            <button class="button primary" id="send">Send the answer</button>
+          </fieldset>
+          <div class="envelope" id="envelope" aria-hidden="true">
+            <div class="back"></div>
+            <div class="slip"><p>Payslip</p><p class="secret" id="slip-salary"></p><p class="secret" id="slip-months"></p><div class="answer"><span id="slip-asks"></span><b>Yes</b></div></div>
+            <div class="front"></div>
+            <p class="to">To the landlord</p>
+            <svg class="mark" viewBox="0 0 150 70"><g fill="none" stroke="#10195a" stroke-width="2"><path d="M2 20q9-7 18 0t18 0 18 0M2 32q9-7 18 0t18 0 18 0M2 44q9-7 18 0t18 0 18 0"/><circle cx="78" cy="33" r="22"/><circle cx="78" cy="33" r="15"/></g><path d="M102 4h44v58h-44z" fill="#fff" stroke="#1c36c9" stroke-width="2.500"/><path d="M107 9h34v40h-34z" fill="#d9e0ff"/><path d="M129 16a13 13 0 1 0 8 20 11 11 0 0 1-8-20z" fill="#1c36c9"/><text x="124" y="58" font-size="7.500" text-anchor="middle" fill="#10195a">Testnet</text></svg>
+            <div class="flap"></div>
+          </div>
+          <p class="status" id="status" role="status"></p>
+        </form>
+      </div>
+    </section>
 
-    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
-    <p id="boot-status" class="boot-status" role="status" hidden></p>
-    <div class="workspace">
-      <div class="workbench">
-        <nav class="role-nav" aria-label="Payroll Proof roles">
-          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
-          <button type="button" data-role="holder" aria-controls="holder" aria-pressed="false">Holder</button>
-          <button type="button" data-role="verifier" aria-controls="verifier" aria-pressed="false">Verifier</button>
+    <section class="wrap guess" aria-labelledby="guess-title">
+      <div>
+        <h2 class="try-title" id="guess-title">What the landlord can work out</h2>
+        <p class="mode-note" id="guess">Nothing yet.</p>
+      </div>
+      <div class="ruler" id="ruler" aria-hidden="true"><i></i></div>
+      <p class="tip">Every question gives a little away. Ask for 50,000, then 60,000, then 70,000, and a landlord can narrow down your pay. That’s why you see each question before you answer it.</p>
+    </section>
+
+    <section class="cheats" id="cheats" aria-labelledby="cheats-title">
+      <div class="wrap">
+        <h2 class="try-title" id="cheats-title">Try to fool the landlord</h2>
+        <p class="mode-note">Alice earns 85,000 and Bob earns 42,000. The landlord wants 50,000. Each try gets a fresh copy of the contract.</p>
+        <ul class="letters">
+          <li data-cheat="raise"><h3>Give yourself a raise</h3><p>Bob earns 42,000. He writes 90,000 on his payslip.</p><button type="button" class="button" aria-label="Try it: Give yourself a raise">Try it</button><p class="outcome" role="status"></p><span class="returned" aria-hidden="true"><b></b></span></li>
+          <li data-cheat="easier"><h3>Answer an easier question</h3><p>The landlord asks for 50,000. Bob proves 40,000 instead.</p><button type="button" class="button" aria-label="Try it: Answer an easier question">Try it</button><p class="outcome" role="status"></p><span class="returned" aria-hidden="true"><b></b></span></li>
+          <li data-cheat="boss"><h3>Let the boss answer</h3><p>Alice’s employer knows her pay, and answers in her name.</p><button type="button" class="button" aria-label="Try it: Let the boss answer">Try it</button><p class="outcome" role="status"></p><span class="returned" aria-hidden="true"><b></b></span></li>
+          <li data-cheat="quit"><h3>Use an old payslip</h3><p>Alice quit, and she kept everything from when she worked there.</p><button type="button" class="button" aria-label="Try it: Use an old payslip">Try it</button><p class="outcome" role="status"></p><span class="returned" aria-hidden="true"><b></b></span></li>
+          <li data-cheat="again"><h3>Send it twice</h3><p>One answer, used for two applications.</p><button type="button" class="button" aria-label="Try it: Send it twice">Try it</button><p class="outcome" role="status"></p><span class="returned" aria-hidden="true"><b></b></span></li>
+          <li data-cheat="stale"><h3>Wait too long</h3><p>The payslip has run out by the time it’s sent.</p><button type="button" class="button" aria-label="Try it: Wait too long">Try it</button><p class="outcome" role="status"></p><span class="returned" aria-hidden="true"><b></b></span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="payday" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Hold a real payday</h2>
+        <p class="mode-note">Pay your team in private test dollars on Midnight’s Preview test network. Everyone gets a sealed payslip for exactly what was paid, and can show a landlord it’s enough. Test dollars are free and worth nothing.</p>
+        <div class="pile" id="pile"></div>
+        <nav class="sides" id="pay-sides" aria-label="You are">
+          <button type="button" data-side="employer" disabled>I pay people</button>
+          <button type="button" data-side="employee" disabled>I get paid</button>
+          <button type="button" data-side="landlord" disabled>I need proof</button>
         </nav>
 
-        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
-          <h2 id="issuer-title">Attest a payroll credential</h2>
-          <p class="role-intro">The issuer — an employer or payroll provider — attests two facts once: Alice at a salary of 85000 with 30 months' tenure, Bob at 42000 with 8 months, in this simulated session. Both facts are bound into one credential commitment, and only the commitment lands on the ledger. Each holder makes their own secret and sends the issuer only a holder key made from it, so an employer can attest but cannot answer for its employees. Credentials are valid through epoch 3 and fail from epoch 4. Revoking Alice removes her leaf from the active tree, the step an issuer takes when employment ends. A revoked credential cannot be issued again.</p>
-          <fieldset id="issuer-controls" disabled>
-            <div class="actions">
-              <button id="issue-alice" class="button primary" type="button">Issue Alice's credential</button>
-              <button id="issue-bob" class="button" type="button">Issue Bob's credential</button>
-              <button id="revoke-alice" class="button" type="button">Revoke Alice's credential</button>
-              <button id="advance-epoch" class="button" type="button">Advance epoch</button>
-            </div>
-            <h3>Can the issuer pose as an employee?</h3>
-            <p class="hint">Issue Alice's credential and make a request in the Verifier panel. Then let the issuer try to answer it with everything it holds about Alice.</p>
-            <div class="actions">
-              <button id="impersonate-alice" class="button" type="button">Try to answer as Alice</button>
-            </div>
-          </fieldset>
-          <p id="issuer-status" class="feedback" role="status"></p>
-        </section>
+        <div id="pay-employer-side">
+          <form id="pay-open" hidden>
+            <p><label for="pay-title">Who’s paying?</label><input id="pay-title" type="text" maxlength="64" required autocomplete="off" placeholder="Moonrise Bakery"></p>
+            <p><button class="button primary">Open the payroll</button></p>
+            <p class="hint">This name is public. The people you pay, and how much, are not.</p>
+          </form>
+          <div id="pay-office" hidden>
+            <h3 id="pay-name"></h3>
+            <p class="purse"><span id="pay-purse"></span> <button type="button" class="button" id="pay-take">Get 10,000 test dollars</button></p>
+            <ol class="how"><li>Send your team the payroll’s link. <button type="button" class="button" id="pay-link">Copy the link</button></li><li><form id="pay-add"><label for="pay-code">They send back a pay code. Put it here.</label><span class="row"><input id="pay-code" type="text" required autocomplete="off" spellcheck="false" placeholder="pay-…"><button class="button">Add</button></span></form></li></ol>
+            <form id="pay-run" hidden>
+              <ul class="tray" id="pay-team"></ul>
+              <p><label for="pay-memo">A line for the payslip</label><input id="pay-memo" type="text" maxlength="40" autocomplete="off" placeholder="January pay"></p>
+              <p><button class="button primary big" id="pay-go"></button></p>
+              <p class="hint">Your wallet asks once for up to four people. Everybody can see that payslips were filed and when, but no names and no amounts. The key to this payroll is only in this browser.</p>
+            </form>
+          </div>
+        </div>
 
-        <section id="holder" class="role-panel" aria-labelledby="holder-title" hidden>
-          <h2 id="holder-title">Answer the verifier's request</h2>
-          <p class="role-intro">The holder sees who is asking and for what, then answers themselves. The circuit checks the attested fact against the minimum without revealing it, or the fact that was not asked about. A failed answer uses nothing up.</p>
-          <p class="asked"><span>Request</span> <strong id="asked">No request yet. Make one in the Verifier panel.</strong></p>
-          <fieldset id="holder-controls" disabled>
-            <div class="actions">
-              <button id="present-alice" class="button primary" type="button">Answer as Alice</button>
-              <button id="present-bob" class="button" type="button">Answer as Bob</button>
-              <button id="cheat-minimum" class="button" type="button">Bob lowers the minimum</button>
-              <button id="cheat-fact" class="button" type="button">Bob answers about the other fact</button>
-            </div>
-            <p class="hint">Bob meets neither minimum. The last two buttons are cheating attempts: he answers an easier question than the one the verifier asked.</p>
-          </fieldset>
-          <p id="holder-status" class="feedback" role="status"></p>
-        </section>
+        <div id="pay-employee-side" hidden>
+          <p class="lead" id="pay-nojob">Ask your employer for their payroll’s link and open it here.</p>
+          <div id="pay-question" class="question" hidden>
+            <p class="asked" id="pay-asked"></p>
+            <p class="hint">If you say yes, that’s all they learn: not how much you earned, and not how many payslips it took.</p>
+            <div class="actions" id="pay-answer"></div>
+          </div>
+          <h3 id="pay-employer"></h3>
+          <form id="pay-join" hidden>
+            <p><label for="pay-who">Your full name, as your landlord would write it</label><input id="pay-who" type="text" maxlength="64" required autocomplete="name"></p>
+            <p><button class="button primary">Copy my pay code</button></p>
+            <p class="hint">The code tells your employer where to send the money. Your payslips open only in this browser, so come back to it.</p>
+          </form>
+          <div id="pay-mine" hidden>
+            <p class="lead" id="pay-total"></p>
+            <ul class="slips" id="pay-slips"></ul>
+            <p><button type="button" class="button" id="pay-again">Copy my pay code again</button></p>
+          </div>
+        </div>
 
-        <section id="verifier" class="role-panel" aria-labelledby="verifier-title" hidden>
-          <h2 id="verifier-title">Ask one question</h2>
-          <p class="role-intro">The verifier picks a question and makes a new request for each person. The request ties together the verifier, the fact, the minimum and a random number, so an answer to an easier question, about the other fact, or to another verifier does not count. An accepted answer cannot be used twice in this contract.</p>
-          <fieldset id="verifier-controls" disabled>
-            <label for="question">Question</label>
-            <select id="question">
-              <option value="salary" selected>Salary of 50000 or higher</option>
-              <option value="tenure">Tenure of 24 months or more</option>
-            </select>
-            <div class="actions">
-              <button id="new-request" class="button primary" type="button">New request</button>
-            </div>
-          </fieldset>
-          <p id="verifier-status" class="feedback" role="status"></p>
-        </section>
+        <div id="pay-landlord-side" class="two" hidden>
+          <form id="pay-ask">
+            <p><label for="pay-tenant">Who wants to rent from you?</label><input id="pay-tenant" type="text" maxlength="64" required autocomplete="off" placeholder="Sam Rivera"></p>
+            <p><label for="pay-least">What should they have been paid, at least?</label><input id="pay-least" type="number" min="1" max="1000000000" step="1" value="3000" required></p>
+            <fieldset><legend>Since when?</legend>
+              <label><input type="radio" name="pay-since" value="30" checked><span>30 days ago</span></label>
+              <label><input type="radio" name="pay-since" value="91"><span>3 months ago</span></label>
+              <label><input type="radio" name="pay-since" value="365"><span>A year ago</span></label>
+            </fieldset>
+            <p><button class="button primary">Copy the question as a link</button></p>
+            <p class="hint">You don’t need a wallet. They open the link, and send you back one with the answer.</p>
+          </form>
+          <div class="verdict" id="pay-verdict">
+            <div class="seen"><span id="pay-about"></span><b id="pay-yes"></b></div>
+            <p id="pay-check"></p>
+            <p id="pay-stranger"><strong>You didn’t ask this from this browser.</strong> Make sure it’s the question you asked, word for word.</p>
+          </div>
+          <div id="pay-askedlist" hidden><h3>You asked</h3><ul id="pay-questions"></ul></div>
+        </div>
+
+        <div id="pay-connect">
+          <div class="actions" id="pay-wallets"></div>
+          <p class="hint" id="pay-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+        </div>
+        <p class="feedback" id="pay-status" role="status"></p>
       </div>
+    </section>
 
-      <aside class="context" aria-label="Simulation and privacy">
-        <section class="context-card" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">Simulated ledger</h2>
-          <dl class="ledger">
-            <div><dt>Credentials issued</dt><dd id="issued">—</dd></div>
-            <div><dt>Answers accepted</dt><dd id="accepted">—</dd></div>
-            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
-            <div><dt>Alice's credential</dt><dd id="alice-status">—</dd></div>
-            <div><dt>Bob's credential</dt><dd id="bob-status">—</dd></div>
-          </dl>
-        </section>
-        <section class="context-card" aria-labelledby="issuer-view-title">
-          <h2 id="issuer-view-title">What the issuer holds</h2>
-          <dl class="ledger">
-            <div><dt>Alice's holder key</dt><dd id="alice-key">—</dd></div>
-            <div><dt>Bob's holder key</dt><dd id="bob-key">—</dd></div>
-            <div><dt>Holders' secrets</dt><dd>Never sent</dd></div>
-          </dl>
-        </section>
-        <section class="context-card" aria-labelledby="verifier-view-title">
-          <h2 id="verifier-view-title">What the verifier sees</h2>
-          <dl class="ledger">
-            <div><dt>Request key</dt><dd id="request">—</dd></div>
-            <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
-          </dl>
-        </section>
-      </aside>
-
-      <section class="context-card privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">What the circuit reveals</h2>
-        <dl>
-          <dt>Private throughout</dt>
-          <dd>Each holder's secret, which not even the issuer receives, and the issuer's secret. The salary, the tenure and the holder key are known only to that holder and the issuer. The ledger holds only credential commitments, status records and accepted request keys.</dd>
-          <dt>Public on a deployed contract</dt>
-          <dd>The issuer digest, the commitments, expiry epochs, a key for each accepted request, and whether it was about salary or tenure. The key hides the verifier and its minimum from anyone who does not have the request. A contract run by one employer points to that employer. Transaction timing and metadata can still reveal patterns.</dd>
-          <dt>Honest limits</dt>
-          <dd>A verifier that asks one person for 50000, then 60000, then 70000 can narrow down their salary, so the holder should always see the minimum. An answer shows that someone eligible replied, not that it was the person in front of you. This slice generates no proofs and verifies no real-world payroll record: a proof shows the issuer attested the fact — it does not show the underlying payroll record was honest. There is no passive employer feed and no viewing key.</dd>
-        </dl>
-      </section>
-    </div>
-    </div>
+    <section class="wrap knows" aria-labelledby="knows-title">
+      <h2 class="try-title" id="knows-title">Who knows what</h2>
+      <dl>
+        <div><dt>The landlord</dt><dd>That you were paid at least that much since that date. Not how much, and not in how many payslips. On a real payday your name is sealed into the payslip, so a friend can’t answer for you. In the practice part, one could.</dd></div>
+        <div><dt>Your employer</dt><dd>Your pay, as always. They write the payslip, but they can’t answer for you. Nobody can look you up, because there is no passive employer feed and no viewing key.</dd></div>
+        <div><dt>Everyone else</dt><dd>The payroll’s name, how many payslips it filed and when, and that questions were answered. No names of people, no amounts, no questions.</dd></div>
+        <div><dt>Nobody</dt><dd>Whether the employer is real. On a real payday the contract files a payslip only together with the money it names. But anyone can open a payroll and pay a friend, so a landlord still has to ask the employer if it’s theirs.</dd></div>
+      </dl>
+    </section>
   </main>
 
   <footer class="site-footer">

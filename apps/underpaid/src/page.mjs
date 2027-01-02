@@ -1,4 +1,5 @@
 import run from "../live/last-run-preview.json";
+import { MACHINE, coinStack, postage, stacks } from "./adder.mjs";
 import { readContract } from "./chain.mjs";
 import { CLAIMS, readGroup, readGroups, seatNumber } from "./contract.mjs";
 import { fromHex, toHex } from "./hex.mjs";
@@ -86,20 +87,74 @@ function phase({ practice, group, number, full }) {
   return full ? "answer" : "wait";
 }
 
+$("machine").innerHTML = MACHINE;
+
 function envelopes({ group, number }) {
   const names = group.seats.map(({ sealedPay }) => seatName(sealedPay));
   const list = $("envelopes");
   const seats = names.map((name, index) => {
-    const node = list.querySelector(`[data-seat="${index}"]`) ?? el("li", { "data-seat": index }, el("div", { className: "envelope" }, el("span", { className: "name" })));
+    const old = list.querySelector(`[data-seat="${index}"]`);
+    const node = old ?? el("li", { "data-seat": index }, el("div", { className: "envelope" }, el("span", { className: "name" })));
+    if (!old) node.firstChild.insertAdjacentHTML("beforeend", postage(group.seats[index].sealedPay));
     node.firstChild.classList.toggle("you", index === number);
     node.querySelector(".name").textContent = name;
     node.querySelector(".name").toggleAttribute("aria-current", index === number);
-    if (group.seats[index].added && !node.querySelector(".stamp")) node.firstChild.append(el("span", { className: "stamp", text: "Added" }));
+    if (group.seats[index].added && !node.querySelector(".stamp")) {
+      if (old) feed(node.firstChild);
+      node.firstChild.append(el("span", { className: "stamp", text: "Added" }));
+    }
     return node;
   });
   if (group.stage === "seating" && number < 0) seats.push(el("li", {}, el("div", { className: "empty", text: "Yours" })));
   list.replaceChildren(...seats);
   $("seats-title").textContent = group.stage === "seating" ? `${plural(names.length, "envelope")} sealed` : `${group.added} of ${names.length} added`;
+}
+
+/** A copy of the envelope flies from the desk into the machine. */
+function feed(envelope) {
+  if (still.matches || !envelope.isConnected) return;
+  const from = envelope.getBoundingClientRect(), machine = $("machine").getBoundingClientRect();
+  const copy = envelope.cloneNode(true);
+  copy.classList.add("flying");
+  copy.setAttribute("aria-hidden", "true");
+  Object.assign(copy.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px` });
+  document.body.append(copy);
+  const scale = machine.width * .42 / from.width;
+  const x = machine.left + machine.width / 2 - from.left - from.width / 2, y = machine.top + machine.height * .19 - from.top - from.height / 2;
+  copy.animate([
+    { transform: "none" },
+    { transform: `translate(${x}px, ${y - from.height * scale}px) scale(${scale}) rotate(-5deg)`, clipPath: "inset(-20% -20% -20%)", offset: .68, easing: "ease-in" },
+    { transform: `translate(${x}px, ${y}px) scale(${scale})`, clipPath: "inset(-20% -20% 50%)", offset: .84 },
+    { transform: `translate(${x}px, ${y + from.height * scale * .5}px) scale(${scale})`, clipPath: "inset(-20% -20% 100%)" },
+  ], { duration: 780, easing: "cubic-bezier(.3, .1, .3, 1)" }).finished.finally(() => copy.remove());
+}
+
+/** The digits are the contract's own locked total, which looks like noise until everyone is in. */
+let digits = "", rolling;
+function adder({ group, number, full, total }) {
+  const sum = group.stage === "done" ? group.total : total;
+  const open = full && sum !== undefined;
+  const people = group.seats.length;
+  const next = open ? cash(sum / people) : group.added ? String(group.lockedSum.x).slice(-9).replace(/(...)(?=.)/g, "$1 ") : "--- --- ---";
+  $("adder").classList.toggle("open", open);
+  $("m-label").textContent = open ? "Average" : group.added ? "Locked total" : "Empty";
+  if (next !== digits) {
+    clearInterval(rolling);
+    let turns = still.matches || !digits ? 0 : 9;
+    const roll = () => { $("m-digits").textContent = turns-- > 0 ? next.replace(/\d/g, () => Math.floor(Math.random() * 10)) : next; if (turns < 0) clearInterval(rolling); };
+    roll();
+    if (turns >= 0) rolling = setInterval(roll, 45);
+  }
+  digits = next;
+  const lines = group.seats.filter(({ added }) => added).map((seat) => el("p", { className: seat.number === number ? "line mine" : "line", text: String(seat.number + 1).padStart(2, "0") }, el("i")));
+  const key = `${lines.length}${open}`;
+  if ($("tape").dataset.key === key) return;
+  $("tape").dataset.key = key;
+  $("tape").replaceChildren(el("p", { className: "heading", text: "PAY, ADDED UP" }), ...lines, ...(open ? [el("p", { className: "sum", text: "Average" }, el("b", { text: cash(sum / people) }))] : []));
+  if (!still.matches) {
+    $("tape").animate([{ transform: `translateY(${open ? 6 : 1.9}rem)` }, { transform: "none" }], { duration: open ? 900 : 260, easing: open ? "steps(14)" : "steps(5)" });
+    $("machine").animate([{ transform: "translateY(3px)" }, { transform: "none" }], { duration: 120 });
+  }
 }
 
 const action = (text, work) => el("button", { type: "button", className: "button primary", text, on: () => act(text, work) });
@@ -151,6 +206,7 @@ const STEPS = {
       el("p", { className: "note", text: "If nobody claims one, stop here. A fake person makes your pay easier to work out." }),
       ...(shared.length ? [el("p", { className: "outcome bad", text: `Two envelopes are both called ${shared.join(" and ")}. Make sure each has its own person.` })] : []),
       action("Everyone’s here, add my pay", async () => {
+        $("adder").scrollIntoView({ block: "nearest" });
         if (room.practice) await room.everyoneIsHere(), await room.refresh();
         await room.add();
         await update();
@@ -185,11 +241,11 @@ function answer() {
   const { average, words } = standing(pay, total, people);
   $("answer-title").textContent = words;
   $("answer-note").textContent = `That’s across ${people} people. One very high or very low salary pulls an average, so treat it as the start of a conversation.`;
-  const most = Math.max(pay, average);
-  $("bars").replaceChildren(...[["You", pay, "mine"], ["Average", average, ""]].map(([label, amount, className]) => {
-    const bar = el("span", { text: cash(amount) });
-    bar.style.setProperty("--share", 100 * amount / most);
-    return el("div", { className }, label, bar);
+  const { coins } = stacks(pay, average);
+  $("bars").replaceChildren(...[["You", pay, "mine"], ["Average", average, "theirs"]].map(([label, amount, className], index) => {
+    const stack = el("div", { className }, el("p", { text: label }, el("b", { text: cash(amount) })));
+    stack.insertAdjacentHTML("beforeend", coinStack(coins[index], !index));
+    return stack;
   }));
   $("claims").replaceChildren(...CLAIMS.map((percent) => {
     const count = group.claims[percent];
@@ -209,11 +265,12 @@ function render() {
   const { practice, group } = room;
   document.body.classList.toggle("in-group", !practice);
   $("hero").hidden = $("real").hidden = !practice;
-  $("room-title").textContent = practice ? "Try it" : "Your group";
+  $("room-title").textContent = practice ? "Pay day" : "Your group";
   $("room-note").textContent = practice
     ? "Five made-up coworkers have sealed their pay. Add yours to open the average. The real contract runs here in your browser, and nothing is sent anywhere."
     : `This is a real group on Midnight’s Preview testnet. It accepts yearly pay from ${cash(group.lowest)} to ${cash(group.highest)}. The app has had no outside security audit.`;
   envelopes(room);
+  adder(room);
   const now = phase(room);
   const key = [now, now === "join" ? "" : group.seats.length, now === "wait" ? group.added : ""].join();
   if (key !== shown) $("step").replaceChildren(...STEPS[now]());
@@ -238,6 +295,7 @@ async function act(label, work) {
   busy = true;
   render();
   let result = "", bad = false;
+  say("outcome");
   try {
     if (!mine.practice) {
       say("outcome", "Connecting to your wallet…");
@@ -253,7 +311,7 @@ async function act(label, work) {
   say("outcome", result, bad);
   if (!mine.practice) showMine();
   const now = render();
-  if (now === "answer" && before !== "answer") show("answer");
+  if (now === "answer" && before !== "answer") { await pause(1500); if (mine === room) show("answer"); }
 }
 
 async function speak(percent) {
@@ -286,12 +344,13 @@ async function enter(next) {
   say("speak-outcome");
   $("wallets").replaceChildren();
   $("envelopes").replaceChildren();
+  digits = "";
   render();
 }
 
 const practice = async () => {
   $("desk").hidden = false;
-  const next = await openPractice(async () => { await update(); await pause(380); });
+  const next = await openPractice(async () => { await update(); await pause(560); });
   await enter(next);
 };
 $("again").addEventListener("click", async () => { await practice(); show("room"); });

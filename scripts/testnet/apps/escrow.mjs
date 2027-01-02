@@ -1,94 +1,125 @@
 import assert from "node:assert/strict";
+import { TEST_DOLLARS, escrow, pureCircuits, testDollars } from "../../../apps/escrow/src/contracts.mjs";
+import { fromHex, readContract } from "../../../apps/escrow/src/chain.mjs";
+import { dueTo, lockedCoin, readNote, sealNote } from "../../../apps/escrow/src/job.mjs";
+import * as sender from "../../../apps/escrow/src/send.mjs";
+import { loadForPage } from "../page-sender.mjs";
 import { random, seconds, waitUntil } from "../scenario.mjs";
 
 const [RELEASED, REFUNDED, SPLIT] = [4n, 5n, 6n];
-const WEEK = 7 * 24 * 3600;
+const WEEK = 7 * 24 * 3600, color = fromHex(TEST_DOLLARS.color);
 
 export default {
-  witnesses: {
-    clientSecret: ({ privateState }) => [privateState, privateState.secret],
-    freelancerSecret: ({ privateState }) => [privateState, privateState.secret],
-    arbiterSecret: ({ privateState }) => [privateState, privateState.secret],
-    amountOpening: ({ privateState }) => [privateState, privateState.amount],
-    splitTerms: ({ privateState }) => [privateState, privateState.split],
-  },
+  // The contract holds real coins of the test network, so the page's own sender runs it.
+  load: (provider, app) => loadForPage(provider, app, { contract: escrow, pure: pureCircuits, sender, read: (address) => readContract("preview", address) }),
 
-  async run({ deploy, pure, check }) {
-    const amount = { amount: 500n, nonce: random() };
-    const [client, freelancer, arbiter, stranger] = [1, 2, 3, 4].map(() => ({ secret: random(), amount }));
-    const work = random();
+  async run({ deploy, pure, check, wallet, uses }) {
+    // One test wallet plays everybody. So whatever goes into the jobs has to come back to it.
+    const had = await wallet.holds(TEST_DOLLARS.color);
+    await uses("Took 10,000 test dollars", "take", testDollars, TEST_DOLLARS.address, "take", { freshNonce: random() }, async ({ holds }) => await holds(TEST_DOLLARS.color) > had);
+    await wallet.settled();
+    const start = await wallet.holds(TEST_DOLLARS.color);
 
+    const person = (secrets) => ({ clientSecret: random(), freelancerSecret: random(), arbiterSecret: random(), inviteSecret: random(), ...secrets });
     // Deadlines are seconds from now: delivery, review, and the arbiter's answer.
-    const open = (what, ...deadlines) => {
-      const tag = random();
-      return deploy(what, [
-        tag, pure.clientKey(client.secret), pure.freelancerKey(freelancer.secret), pure.arbiterKey(arbiter.secret),
-        pure.amountCommitment(tag, amount.amount, amount.nonce), ...deadlines.map((after) => BigInt(seconds() + after)),
+    const open = async (what, amount, ...deadlines) => {
+      const tag = random(), locked = { amount, nonce: random() }, invite = random();
+      const [client, freelancer, arbiter, stranger] = [1, 2, 3, 4].map(() => person({ amountOpening: locked }));
+      const job = await deploy(what, [
+        tag, color, pure.clientKey(client.clientSecret), pure.inviteKey(invite), pure.arbiterKey(arbiter.arbiterSecret),
+        pure.amountCommitment(tag, locked.amount, locked.nonce), ...deadlines.map((after) => BigInt(seconds() + after)),
       ]);
+      return { ...job, locked, client, freelancer: { ...freelancer, inviteSecret: invite }, arbiter, stranger, note: await sealNote(locked, "https://example.com/work.zip") };
     };
-    const ends = async (job, phase, what) => { assert.equal((await job.read()).phase, phase); check(what); };
+    const begin = async (job) => {
+      await job.does("The client locked the money", job.client, "fund");
+      await job.does("The freelancer took the job with the client's invitation", job.freelancer, "join");
+    };
+    /** One side takes what is theirs out of the contract. left: what the other side left behind. */
+    const collect = (job, what, asFreelancer, left) => job.does(what, { ...job[asFreelancer ? "freelancer" : "client"], coin: lockedCoin(job.locked, color, left) }, "collect", asFreelancer);
+    const ends = async (job, phase, what) => {
+      const record = await job.read();
+      assert.equal(record.phase, phase);
+      assert.equal(dueTo(job.locked, record, true) + dueTo(job.locked, record, false), job.locked.amount);
+      check(what);
+    };
 
-    const paid = await open("A client hired a freelancer", WEEK, 2 * WEEK, 3 * WEEK);
-    await paid.refuses("Work can't be delivered before the client commits", "Escrow is not funded", freelancer, "claimDelivery", work);
-    await paid.refuses("The client can't commit a different amount", "does not match the committed amount", { ...client, amount: { ...amount, amount: 400n } }, "fund");
-    await paid.does("The client committed the amount, kept sealed", client, "fund");
-    await paid.refuses("A stranger can't deliver", "Freelancer authorization required", stranger, "claimDelivery", work);
-    await paid.does("The freelancer delivered", freelancer, "claimDelivery", work);
-    await paid.refuses("The freelancer can't accept their own work", "Client authorization required", freelancer, "acceptRelease");
-    await paid.does("The client accepted", client, "acceptRelease");
-    await paid.refuses("It can't be refunded after that", "nothing to refund", freelancer, "freelancerRefund");
-    await ends(paid, RELEASED, "The first job ended released");
+    const paid = await open("A client hired a freelancer", 750n, WEEK, 2 * WEEK, 3 * WEEK);
+    await paid.refuses("Work can't be delivered before the money is in", "Escrow is not funded", paid.freelancer, "claimDelivery", paid.note);
+    await paid.refuses("The client can't lock less than agreed", "does not match the committed amount", { ...paid.client, amountOpening: { ...paid.locked, amount: 400n } }, "fund");
+    await paid.does("The client locked 750 test dollars, a private coin", paid.client, "fund");
+    await sender.inspect(await readContract("preview", paid.address), { contract: escrow, address: paid.address, coin: lockedCoin(paid.locked, color), color, prover: paid.prover });
+    check("The freelancer checked that the money is really there and that nobody can change the contract");
+    await paid.refuses("A stranger can't take the job", "This invitation is for another job", paid.stranger, "join");
+    await paid.does("The freelancer took the job with the client's invitation", paid.freelancer, "join");
+    await paid.refuses("The client can't call it off any more", "no delivery to accept", paid.client, "endEarly", false);
+    await paid.refuses("A stranger can't deliver", "Freelancer authorization required", paid.stranger, "claimDelivery", paid.note);
+    await paid.does("The freelancer delivered, with a locked note", paid.freelancer, "claimDelivery", paid.note);
+    assert.equal(await readNote(paid.locked, (await paid.read()).delivery), "https://example.com/work.zip");
+    assert.equal(await readNote({ nonce: random() }, (await paid.read()).delivery), undefined);
+    check("The client read the note, and a stranger couldn't");
+    await paid.refuses("The freelancer can't accept their own work", "Client authorization required", paid.freelancer, "endEarly", false);
+    await paid.refuses("Nobody can take the money before the job is over", "The money is still locked", { ...paid.freelancer, coin: lockedCoin(paid.locked, color) }, "collect", true);
+    await paid.does("The client accepted the work", paid.client, "endEarly", false);
+    await paid.refuses("The client can't take the money back after that", "went to the other side", { ...paid.client, coin: lockedCoin(paid.locked, color) }, "collect", false);
+    await collect(paid, "The freelancer collected 750 test dollars", true);
+    await paid.refuses("It can't be collected twice", "already collected", { ...paid.freelancer, coin: lockedCoin(paid.locked, color) }, "collect", true);
+    await ends(paid, RELEASED, "The first job ended paid");
 
-    const shared = await open("A second job started", WEEK, 2 * WEEK, 3 * WEEK);
-    const first = { share: 300n, nonce: random() };
-    const second = { share: 350n, nonce: random() };
-    await shared.does("The client committed the amount", client, "fund");
-    await shared.does("The client offered to split it", { ...client, split: first }, "offerSplit", false);
-    await shared.does("The client took the offer back", client, "withdrawSplit");
-    await shared.does("The freelancer offered another split", { ...freelancer, split: second }, "offerSplit", true);
-    await shared.refuses("The client can't accept different terms", "do not match the open offer", { ...client, split: first }, "acceptSplit");
-    await shared.does("The client accepted it", { ...client, split: second }, "acceptSplit");
-    await ends(shared, SPLIT, "The second job ended split, and the shares stayed sealed");
+    const shared = await open("A second job started", 500n, WEEK, 2 * WEEK, 3 * WEEK);
+    await begin(shared);
+    await shared.does("The client offered to split it", { ...shared.client, splitShare: 300n }, "offerSplit", false);
+    await shared.does("The client took the offer back", { ...shared.client, splitShare: 0n }, "offerSplit", false);
+    await shared.does("The freelancer offered another split", { ...shared.freelancer, splitShare: 350n }, "offerSplit", true);
+    await shared.refuses("The client can't accept different terms", "do not match the open offer", { ...shared.client, splitShare: 300n }, "acceptSplit");
+    await shared.does("The client accepted it", { ...shared.client, splitShare: 350n }, "acceptSplit");
+    await collect(shared, "The freelancer collected their share", true);
+    await collect(shared, "The client collected the rest", false, 150n);
+    await ends(shared, SPLIT, "The second job ended split, and the shares stayed private");
 
-    const disputed = await open("A third job started", WEEK, 2 * WEEK, 3 * WEEK);
-    await disputed.does("The client committed the amount", client, "fund");
-    await disputed.does("The freelancer delivered", freelancer, "claimDelivery", work);
-    await disputed.does("The client disputed the work", client, "openDispute", false);
-    await disputed.refuses("A stranger can't decide it", "Arbiter authorization required", stranger, "resolveDispute", true);
-    await disputed.does("The arbiter decided for the client", arbiter, "resolveDispute", false);
+    const disputed = await open("A third job started", 500n, WEEK, 2 * WEEK, 3 * WEEK);
+    await begin(disputed);
+    await disputed.does("The freelancer delivered", disputed.freelancer, "claimDelivery", disputed.note);
+    await disputed.does("The client disputed the work", disputed.client, "openDispute", false);
+    await disputed.refuses("A stranger can't decide it", "Arbiter authorization required", disputed.stranger, "resolveDispute", true);
+    await disputed.does("The arbiter decided for the client", disputed.arbiter, "resolveDispute", false);
+    await collect(disputed, "The client collected the money", false);
     await ends(disputed, REFUNDED, "The third job ended refunded");
 
-    const dropped = await open("A fourth job started", WEEK, 2 * WEEK, 3 * WEEK);
-    await dropped.does("The client committed the amount", client, "fund");
-    await dropped.does("The freelancer gave it back", freelancer, "freelancerRefund");
+    const dropped = await open("A fourth job started", 500n, WEEK, 2 * WEEK, 3 * WEEK);
+    await dropped.does("The client locked the money", dropped.client, "fund");
+    await dropped.does("Nobody had taken the job, so the client called it off", dropped.client, "endEarly", false);
+    await collect(dropped, "The client collected the money", false);
     await ends(dropped, REFUNDED, "The fourth job ended refunded");
 
     // These three end because a deadline passes.
-    const late = await open("A fifth job started, due in minutes", 300, 400, 500);
-    await late.does("The client committed the amount", client, "fund");
-    await late.refuses("The client can't take it back early", "has not passed", client, "settleOverdue");
-    const lateDue = Number((await late.read()).deliveryDeadline);
+    const late = await open("A fifth job started, due in minutes", 500n, 400, 500, 600);
+    await begin(late);
+    await late.refuses("The client can't take the money back early", "has not passed", late.client, "settleOverdue");
+    const ignored = await open("A sixth job started, reviewed in minutes", 500n, 500, 530, 1200);
+    await begin(ignored);
+    await ignored.does("The freelancer delivered", ignored.freelancer, "claimDelivery", ignored.note);
+    const undecided = await open("A seventh job started, decided in minutes", 500n, 500, 600, 630);
+    await begin(undecided);
+    await undecided.does("The freelancer delivered", undecided.freelancer, "claimDelivery", undecided.note);
+    await undecided.does("The freelancer asked for the arbiter", undecided.freelancer, "openDispute", true);
+    await undecided.refuses("It can't be settled while the arbiter has time", "still has time to decide", undecided.stranger, "settleOverdue");
 
-    const ignored = await open("A sixth job started, reviewed in minutes", 400, 430, 1000);
-    await ignored.does("The client committed the amount", client, "fund");
-    await ignored.does("The freelancer delivered", freelancer, "claimDelivery", work);
-    const ignoredDue = Number((await ignored.read()).reviewDeadline);
-
-    const undecided = await open("A seventh job started, decided in minutes", 400, 500, 530);
-    await undecided.does("The client committed the amount", client, "fund");
-    await undecided.does("The freelancer delivered", freelancer, "claimDelivery", work);
-    await undecided.does("The freelancer asked for the arbiter", freelancer, "openDispute", true);
-    await undecided.refuses("It can't be settled while the arbiter has time", "still has time to decide", stranger, "settleOverdue");
-    const undecidedDue = Number((await undecided.read()).resolveDeadline);
-
-    await waitUntil(lateDue);
-    await late.does("Nothing was delivered, so anyone could refund it", stranger, "settleOverdue");
+    await waitUntil(Number((await late.read()).deliveryDeadline));
+    await late.does("Nothing was delivered, so anyone could send the money back", late.stranger, "settleOverdue");
+    await collect(late, "The client collected the money", false);
     await ends(late, REFUNDED, "The fifth job ended refunded");
-    await waitUntil(ignoredDue);
-    await ignored.does("The client never answered, so anyone could release it", stranger, "settleOverdue");
-    await ends(ignored, RELEASED, "The sixth job ended released");
-    await waitUntil(undecidedDue);
-    await undecided.does("The arbiter never answered, so anyone could settle it", stranger, "settleOverdue");
-    await ends(undecided, RELEASED, "The seventh job ended released, because the work was delivered");
+    await waitUntil(Number((await ignored.read()).reviewDeadline));
+    await ignored.does("The client never answered, so anyone could release the money", ignored.stranger, "settleOverdue");
+    await collect(ignored, "The freelancer collected the money", true);
+    await ends(ignored, RELEASED, "The sixth job ended paid");
+    await waitUntil(Number((await undecided.read()).resolveDeadline));
+    await undecided.does("The arbiter never answered, so anyone could settle it", undecided.stranger, "settleOverdue");
+    await collect(undecided, "The freelancer collected the money", true);
+    await ends(undecided, RELEASED, "The seventh job ended paid, because the work was delivered");
+
+    await wallet.settled();
+    assert.equal(await wallet.holds(TEST_DOLLARS.color), start);
+    check("Every test dollar that went into the seven contracts came back out");
   },
 };

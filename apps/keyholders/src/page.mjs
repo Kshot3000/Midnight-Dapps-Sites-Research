@@ -1,5 +1,6 @@
 import { BuildError, readBuild } from "../../upgrade-check/src/build.mjs";
 import { ChainError, INDEXERS, fetchState } from "../../upgrade-check/src/chain.mjs";
+import { openDoor } from "./door.mjs";
 import { KeyholdersError } from "./hex.mjs";
 import { drawMoon } from "./moon.mjs";
 import { sampleFiles } from "./sample.mjs";
@@ -419,12 +420,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   });
 }
 
-// The pictures on the first screen: two of three people sign, and the moon clears.
-
-for (const node of document.querySelectorAll(".phases .moon")) {
-  const have = Number(node.dataset.have);
-  drawMoon(node)({ parts: 3, lit: [have > 0, false, have > 1], need: 2 });
-}
+openDoor({ load, sampleKeys: () => verifierKeys(sampleFiles("old")) });
 $("practice-too").addEventListener("click", () => $("practice").click());
 
 // The scene in the opening is an extra. The page works the same without it.

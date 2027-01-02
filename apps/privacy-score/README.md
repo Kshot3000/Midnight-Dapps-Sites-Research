@@ -18,11 +18,13 @@ Not rated: Compact Playground, Dapp Auditor, NightSage and Upgrade Check
 (tools for builders), Keyholders (a tool for people who run contracts)
 and Moonshroud (a browser extension).
 
-**Slice 2 (CLAUDE-SCORE-2) is the web page**: `index.html` renders one
-card per dataset entry — grade and score, network label, the four
-share / prove / keep-private / hands-off-chain sections, the findings
-that explain the score, and the entry's evidence path, with links to the
-app and to that file — sorted best score first, with a network filter. The page imports the same
+**Slice 2 (CLAUDE-SCORE-2) is the web page**: `index.html` draws one
+window per dataset entry on the front of a house, its blind down as far as the
+score. Opening a window shows the network label, what each thing given away
+cost, what the app proves and keeps private, and the entry's evidence path,
+with links to the app and to that file. Windows are sorted best score first, with a network
+filter. Below the house, visitors can score an app of their own with the same
+rubric. The page imports the same
 `src/directory.mjs` + `src/score.mjs` the node tests exercise, runs
 entirely in the browser, and makes no network requests. Serve the
 folder with any static file server (ES modules do not load from

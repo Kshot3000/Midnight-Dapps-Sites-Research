@@ -1,0 +1,90 @@
+{
+  "network": "preview",
+  "date": "2027-01-02T00:06:55.631Z",
+  "contracts": [
+    "81f34d28c144655a05fe98b47a4d8b8e205f19fce87842bab3a468f61e329666"
+  ],
+  "source": "6202e064e7ac7bdab7fe12e8c20324576f6d0a0806584888c0f2790006f377c8",
+  "circuits": {
+    "take": 2,
+    "enter": 2
+  },
+  "steps": [
+    {
+      "what": "Ada made a list for three guests",
+      "contract": "81f34d28c144655a05fe98b47a4d8b8e205f19fce87842bab3a468f61e329666",
+      "transaction": "9ae387beb73bd0d822fb352f51997ff81a92f0fef31b2e07019fff2e5acf1e7f",
+      "block": 802729
+    },
+    {
+      "what": "It is this page's contract, and nobody can change it",
+      "read": true
+    },
+    {
+      "what": "Ben swapped his invitation for a pass",
+      "circuit": "take",
+      "transaction": "615fa666d4c91747b860ccee9aac6a8c0a339a38b8580a70affe16034f57f041",
+      "block": 802733
+    },
+    {
+      "what": "Cleo swapped hers",
+      "circuit": "take",
+      "transaction": "3ba0ff0e53a2d6e54e31be53add8034188498806573bbad11a4fc9e3acbc60fb",
+      "block": 802737
+    },
+    {
+      "what": "An invitation works once",
+      "circuit": "take",
+      "refused": "This invitation was used already"
+    },
+    {
+      "what": "Nobody can make up an invitation",
+      "circuit": "take",
+      "refused": "This invitation was used already, or isn't on the list"
+    },
+    {
+      "what": "Dev has an invitation but no pass yet",
+      "circuit": "enter",
+      "refused": "This pass isn't on the list"
+    },
+    {
+      "what": "Somebody came in. It was Cleo, but the door can't tell",
+      "circuit": "enter",
+      "transaction": "c1fdec060996da531bc309cada27ef12d78a5cbdfa79a6e4c8db0e74300fe4fb",
+      "block": 802741
+    },
+    {
+      "what": "The door sees that its code was answered by a pass that hadn't come in before",
+      "read": true
+    },
+    {
+      "what": "A pass works once",
+      "circuit": "enter",
+      "refused": "This pass came in already"
+    },
+    {
+      "what": "A code works once",
+      "circuit": "enter",
+      "refused": "Somebody came in on this code already"
+    },
+    {
+      "what": "Somebody else came in on the next code",
+      "circuit": "enter",
+      "transaction": "c6d07ac0b2e57c1968730abd6b1785e125b6177b8d6c2e8761d3d2d86de53dfe",
+      "block": 802745
+    },
+    {
+      "what": "Two of three passes were picked up, and two came in",
+      "read": true
+    },
+    {
+      "what": "After closing time nobody gets a pass",
+      "circuit": "take",
+      "refused": "This list is closed"
+    },
+    {
+      "what": "The list is closed, and the public data says how many came in, but not who",
+      "read": true
+    }
+  ]
+}

@@ -1,7 +1,8 @@
-// Plays one app's scenario and writes what happened to apps/<app>/live/last-run-preview.json.
+// Plays one scenario and writes what happened to apps/<app>/live/last-run-preview.json.
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { placeOf } from "./notes.mjs";
 import { loadContract } from "./wallet.mjs";
 
 /** 32 random bytes: a secret, an id or a nonce. */
@@ -17,7 +18,7 @@ export async function waitUntil(time) {
 
 export async function runApp(wallet, app) {
   const { default: scenario } = await import(`./apps/${app}.mjs`);
-  const contract = await loadContract(wallet, app, scenario.witnesses);
+  const contract = await (scenario.load ?? loadContract)(wallet, app, scenario.witnesses);
   const steps = [];
   const contracts = [];
   const used = {};
@@ -30,6 +31,7 @@ export async function runApp(wallet, app) {
     note({ what, contract: deployed.address, transaction: deployed.transaction.txId, block: Number(deployed.transaction.blockHeight) });
     return {
       address: deployed.address,
+      prover: deployed.prover,
       read: deployed.read,
       /** Somebody calls a circuit, and it ends up on the chain. */
       async does(what, secrets, circuit, ...args) {
@@ -37,6 +39,12 @@ export async function runApp(wallet, app) {
         assert.equal(sent.status, "SucceedEntirely");
         used[circuit] = (used[circuit] ?? 0) + 1;
         note({ what, circuit, transaction: sent.txId, block: Number(sent.blockHeight) });
+      },
+      /** Several calls in one transaction: [secrets, circuit, ...args] each. All of them land, or none. */
+      async doesTogether(what, ...calls) {
+        const sent = await deployed.together(calls);
+        for (const [, circuit] of calls) used[circuit] = (used[circuit] ?? 0) + 1;
+        note({ what, circuit: [...new Set(calls.map(([, circuit]) => circuit))].join(", "), transaction: sent.txId, block: Number(sent.blockHeight) });
       },
       /** The contract's own rule stops a call, read against the chain's current data. Nothing is sent. */
       async refuses(what, message, secrets, circuit, ...args) {
@@ -49,14 +57,19 @@ export async function runApp(wallet, app) {
       },
     };
   };
-  await scenario.run({ deploy, pure: contract.pure, check: (what) => note({ what, read: true }) });
+  /** Somebody uses a contract that isn't the app's own. */
+  const uses = async (what, circuit, ...call) => {
+    const sent = await contract.other(...call);
+    note({ what, circuit, transaction: sent.txId, block: Number(sent.blockHeight) });
+  };
+  await scenario.run({ deploy, uses, wallet: contract.wallet, pure: contract.pure, check: (what) => note({ what, read: true }) });
 
   const circuits = Object.fromEntries(contract.circuits.map((name) => [name, used[name] ?? 0]));
   assert.ok(Object.values(circuits).every(Boolean), `Never used: ${Object.keys(circuits).filter((name) => !circuits[name])}`);
 
   const source = await readFile(new URL(`../../${scenario.source ?? `apps/${app}/contract/${app}.compact`}`, import.meta.url));
-  const folder = new URL(`../../apps/${app}/live/`, import.meta.url);
-  await mkdir(folder, { recursive: true });
+  const { run: file } = placeOf(app);
+  await mkdir(new URL("./", file), { recursive: true });
   const record = {
     network: "preview",
     date: new Date().toISOString(),
@@ -66,6 +79,6 @@ export async function runApp(wallet, app) {
     circuits,
     steps,
   };
-  await writeFile(new URL("last-run-preview.json", folder), `${JSON.stringify(record, null, 2)}\n`);
+  await writeFile(file, `${JSON.stringify(record, null, 2)}\n`);
   console.log(`  ${steps.filter(({ transaction }) => transaction).length} transactions, ${steps.filter(({ refused }) => refused).length} refusals`);
 }

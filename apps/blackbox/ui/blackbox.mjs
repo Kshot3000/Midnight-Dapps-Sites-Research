@@ -167,6 +167,7 @@ async function start() {
 
   window.addEventListener("hashchange", () => {
     const view = readHash();
+    if (view) get("bench").open = true;
     if (view) showView(view, true);
   });
 
@@ -353,6 +354,7 @@ async function start() {
   });
 
   populateCategories();
+  if (readHash()) get("bench").open = true;
   showView(readHash() ?? "report");
   get("demo-interface").hidden = false;
 }

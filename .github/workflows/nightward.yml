@@ -6,6 +6,7 @@ on:
       - 'apps/nightward/**'
       - 'sites/world/loop.mjs'
       - 'sites/world/opening.mjs'
+      - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/nightward.yml'
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - 'apps/nightward/**'
       - 'sites/world/loop.mjs'
       - 'sites/world/opening.mjs'
+      - 'scripts/setup-compact-ci.sh'
       - '.github/workflows/nightward.yml'
 
 permissions:
@@ -31,13 +33,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8 # v1
-        with:
-          compact-version: '0.36.1'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - run: bash ../../scripts/setup-compact-ci.sh
       - run: npm ci
-      - run: npm run compile
+      # The full compile, with proving keys, so a circuit that no longer fits fails here.
+      - run: compactc contract/nightward.compact managed/nightward
+      - run: compactc contract/real-consent.compact managed/real-consent
+      # The tests and the page make real proofs with these.
+      - run: npm run keys
       - run: npm test
       - run: npm run build
       - run: npx --no-install playwright install --with-deps --only-shell chromium

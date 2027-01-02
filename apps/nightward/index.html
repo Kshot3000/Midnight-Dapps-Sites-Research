@@ -8,6 +8,7 @@
   <title>NightWard · Say yes to research, keep your records</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cg%20fill%3D'none'%20stroke%3D'%238fe6ff'%20stroke-width%3D'2.600'%20stroke-linecap%3D'round'%3E%3Cpath%20d%3D'M16%204v24M16%209C9%208%206%2011%206%2015M16%209c7-1%2010%202%2010%206M16%2016c-5-1-8%201-8%205M16%2016c5-1%208%201%208%205M16%2022c-3%200-5%201-5%204M16%2022c3%200%205%201%205%204'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="./src/nightward.css">
+  <link rel="stylesheet" href="./src/study.css">
   <script src="./check-3d.js"></script>
   <script type="module" src="./src/nightward.js"></script>
 </head>
@@ -28,7 +29,7 @@
           <div class="hero-copy">
             <h1 id="title">Say yes to research. Keep your records.</h1>
             <p class="intro">Researchers ask if you agreed to what they want to do. NightWard gives them a yes or a no. Your scans and files stay where they are.</p>
-            <p class="go"><a class="button primary" href="#try">Try it from all three sides</a></p>
+            <p class="go"><a class="button primary" href="#real">Ask for a real yes</a> <a class="button" href="#try">Practise first</a></p>
           </div>
           <div class="still" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         </section>
@@ -38,130 +39,116 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Give consent, use it, take it back</h2>
-    <p class="mode-note">Be the hospital, the donor and the researcher. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, moves no tokens, delivers no data, and handles no real records. All results stay in this tab, and a reload starts again.</p>
-
-    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
-    <p id="boot-status" class="boot-status" role="status" hidden></p>
-    <div class="workspace">
-      <div class="workbench">
-        <nav class="role-nav" aria-label="NightWard roles">
-          <button type="button" data-role="issuer" aria-controls="issuer" aria-pressed="true">Issuer</button>
-          <button type="button" data-role="donor" aria-controls="donor" aria-pressed="false">Donor</button>
-          <button type="button" data-role="buyer" aria-controls="buyer" aria-pressed="false">Buyer–Auditor</button>
-        </nav>
-
-        <section id="issuer" class="role-panel" aria-labelledby="issuer-title">
-          <h2 id="issuer-title">Grant a scoped consent</h2>
-          <p class="role-intro">The issuer — the data controller — grants a scoped consent credential once: Alice consented to purpose 1 (“AI training”) / class 1 (“cohort A”) and Bob to purpose 2 (“clinical research”) / class 2 (“cohort B”) in this simulated session. Each donor makes their own secret and sends the issuer only a donor key made from it, so the issuer can grant consent but cannot answer for the donor. The commitment, its last epoch and its status land on the ledger; the records and the consented scope never do. Consent is valid through epoch 3 and fails from epoch 4. Revoking Alice removes her leaf from the active tree.</p>
-          <fieldset id="issuer-controls" disabled>
-            <div class="actions">
-              <button id="grant-alice" class="button primary" type="button">Grant Alice's consent</button>
-              <button id="grant-bob" class="button" type="button">Grant Bob's consent</button>
-              <button id="revoke-alice" class="button" type="button">Revoke Alice's consent</button>
-              <button id="advance-epoch" class="button" type="button">Advance epoch</button>
-            </div>
-            <h3>Can the issuer pose as a donor?</h3>
-            <p class="hint">Grant Alice's consent and make a request for AI training with cohort A in the Buyer–Auditor panel. Then let the issuer try to answer it with everything it holds about Alice.</p>
-            <div class="actions">
-              <button id="impersonate-alice" class="button" type="button">Try to answer as Alice</button>
-            </div>
-          </fieldset>
-          <p id="issuer-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="donor" class="role-panel" aria-labelledby="donor-title" hidden>
-          <h2 id="donor-title">Answer the request</h2>
-          <p class="role-intro">The donor sees who is asking and for what, then answers themselves, so there is no silent background check. The circuit checks that their consent covers exactly that purpose and class. The records and the donor's identity stay private. A failed answer uses nothing up.</p>
-          <p class="asked"><span>Request</span> <strong id="asked">No request yet. Make one in the Buyer–Auditor panel.</strong></p>
-          <fieldset id="donor-controls" disabled>
-            <div class="actions">
-              <button id="present-alice" class="button primary" type="button">Answer as Alice</button>
-              <button id="present-bob" class="button" type="button">Answer as Bob</button>
-              <button id="cheat-scope" class="button" type="button">Answer a different question</button>
-            </div>
-            <p class="hint">The last button is a cheating attempt: the donor whose consent does not cover the request answers about what they did agree to.</p>
-            <h3>Changed your mind?</h3>
-            <p class="hint">A donor can take back their own consent at any time, without asking the issuer. It is final: the same consent cannot be granted again.</p>
-            <div class="actions">
-              <button id="withdraw-alice" class="button" type="button">Withdraw Alice's consent</button>
-              <button id="withdraw-bob" class="button" type="button">Withdraw Bob's consent</button>
-            </div>
-          </fieldset>
-          <p id="donor-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="buyer" class="role-panel" aria-labelledby="buyer-title" hidden>
-          <h2 id="buyer-title">Ask about one scope</h2>
-          <p class="role-intro">The buyer or auditor makes a new request for each check. The request ties together who is asking, the kind of answer, the purpose, the class, any payment and a random number, so an answer to a different question does not count. An accepted answer cannot be used twice in this contract. The licence payment is a public stand-in and no tokens move.</p>
-          <fieldset id="buyer-controls" disabled>
-            <div class="field">
-              <label for="kind">Ask for</label>
-              <select id="kind">
-                <option value="criteria" selected>A yes or no on consent</option>
-                <option value="licence">A licence, payment 250</option>
-                <option value="audit">An audit check</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="scope">Scope</label>
-              <select id="scope">
-                <option value="1" selected>AI training with cohort A</option>
-                <option value="2">Clinical research with cohort B</option>
-              </select>
-            </div>
-            <div class="actions">
-              <button id="new-request" class="button primary" type="button">New request</button>
-            </div>
-          </fieldset>
-          <p id="buyer-status" class="feedback" role="status"></p>
-        </section>
+    <section class="wrap" id="try" tabindex="-1" aria-labelledby="try-title">
+      <h2 class="try-title" id="try-title">You’re the patient tonight</h2>
+      <p class="mode-note">Every night somebody comes to ask about your scans. You decide what they hear.</p>
+      <noscript><p class="boot-status">This part needs JavaScript.</p></noscript>
+      <p id="boot-status" class="boot-status" role="status" hidden></p>
+      <div class="ward" id="ward">
+        <div class="wall" aria-hidden="true"><div id="film"></div><div id="door"></div></div>
+        <div class="desk">
+          <p class="night" id="night">Night 1</p>
+          <h3 id="ward-title">What’s OK with you?</h3>
+          <p id="quote" class="quote"></p>
+          <p id="ward-status" role="status"></p>
+          <div class="choices" id="choices"></div>
+        </div>
       </div>
+      <div class="strip">
+        <h3 id="record-title">What everyone can see</h3>
+        <ol id="record" aria-labelledby="record-title" tabindex="0"></ol>
+      </div>
+    </section>
 
-      <aside class="context" aria-label="Simulation and privacy">
-        <section class="context-card" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">Simulated ledger</h2>
-          <dl class="ledger">
-            <div><dt>Consents granted</dt><dd id="granted">—</dd></div>
-            <div><dt>Presentations</dt><dd id="presentations">—</dd></div>
-            <div><dt>Audit presentations</dt><dd id="audits">—</dd></div>
-            <div><dt>Licences recorded</dt><dd id="licences">—</dd></div>
-            <div><dt>Current epoch</dt><dd id="epoch">—</dd></div>
-            <div><dt>Alice's consent</dt><dd id="alice-status">—</dd></div>
-            <div><dt>Bob's consent</dt><dd id="bob-status">—</dd></div>
-          </dl>
-        </section>
-        <section class="context-card" aria-labelledby="issuer-view-title">
-          <h2 id="issuer-view-title">What the issuer holds</h2>
-          <dl class="ledger">
-            <div><dt>Alice's donor key</dt><dd id="alice-key">—</dd></div>
-            <div><dt>Bob's donor key</dt><dd id="bob-key">—</dd></div>
-            <div><dt>Donors' secrets</dt><dd>Never sent</dd></div>
-          </dl>
-        </section>
-        <section class="context-card" aria-labelledby="asker-view-title">
-          <h2 id="asker-view-title">What the asker sees</h2>
-          <dl class="ledger">
-            <div><dt>Request key</dt><dd id="request">—</dd></div>
-            <div><dt>Its request met?</dt><dd id="answer">—</dd></div>
-          </dl>
-        </section>
-      </aside>
+    <section class="tricks wrap" id="tricks" aria-labelledby="tricks-title">
+      <h2 class="try-title" id="tricks-title">Get a yes you shouldn’t have</h2>
+      <p class="mode-note">Six ways to try. Each one gets a new patient and the same contract.</p>
+      <ul class="tiles">
+          <li data-trick="hospital"><span class="lamp-box" aria-hidden="true"></span><h3>Say yes for the patient</h3><p>The hospital knows your key, your choice and your place on the list. It tries to answer as you.</p><button type="button" class="button" disabled aria-label="Try it: Say yes for the patient">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="twice"><span class="lamp-box" aria-hidden="true"></span><h3>Use one yes twice</h3><p>A lab got a yes to its question, and sends the same one in again.</p><button type="button" class="button" disabled aria-label="Try it: Use one yes twice">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="swap"><span class="lamp-box" aria-hidden="true"></span><h3>Answer something else</h3><p>A university asks about a study. The patient answers about AI instead, and hopes nobody looks.</p><button type="button" class="button" disabled aria-label="Try it: Answer something else">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="old"><span class="lamp-box" aria-hidden="true"></span><h3>Use an old copy</h3><p>The patient took the yes back. Someone kept a copy of it from before.</p><button type="button" class="button" disabled aria-label="Try it: Use an old copy">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="late"><span class="lamp-box" aria-hidden="true"></span><h3>Come back too late</h3><p>A lab turns up on the fifth night, when the yes was good for four.</p><button type="button" class="button" disabled aria-label="Try it: Come back too late">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="undo"><span class="lamp-box" aria-hidden="true"></span><h3>Undo the patient’s no</h3><p>The patient took the yes back. The hospital tries to switch it on again.</p><button type="button" class="button" disabled aria-label="Try it: Undo the patient’s no">Try it</button><p class="outcome" role="status"></p></li>
+      </ul>
+    </section>
 
-      <section class="context-card privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">What the circuit reveals</h2>
-        <dl>
-          <dt>Private throughout</dt>
-          <dd>Each donor's secret, which not even the issuer receives, and the issuer's secret. The consented scope and the donor key are known only to that donor and the issuer. The records themselves are never on-chain — they stay off-chain by design. The ledger holds only consent commitments, status records, licences and accepted request keys.</dd>
-          <dt>Public on a deployed contract</dt>
-          <dd>The issuer digest, the commitments, window-end epochs, recorded licences (purpose, class and payment), a key for each accepted request, whether it was a check, a licence or an audit, and whether the donor or the issuer ended a consent. For checks and audits, the key hides the asker and scope from anyone who does not have the request. Transaction timing and metadata can still reveal patterns.</dd>
-          <dt>Honest limits</dt>
-          <dd>A consent proof is NOT legal compliance: it shows the issuer attested the consent, not that the consent was informed, freely given, or lawful. Revoking or withdrawing consent stops new licences and presentations — it cannot claw back data already delivered off-chain, prove a buyer deleted a copy, or erase licences already recorded. An answer shows that a donor with matching consent replied, not that it was the person in front of you. This slice generates no proofs, delivers no data, and moves no tokens.</dd>
-        </dl>
-      </section>
-    </div>
-    </div>
+    <section class="study" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Now ask for a real yes</h2>
+        <p class="mode-note">Ask people what you may do with the data they give you. They answer under a code instead of their name, and can change their mind any day. It runs on Midnight’s Preview test network.</p>
+        <div class="films" id="films"></div>
+        <div class="actions" id="study-mine" hidden></div>
+
+        <form id="study-new" hidden>
+          <div class="fields">
+            <p><label for="study-title">What’s the study called?</label><input id="study-title" type="text" maxlength="80" required autocomplete="off" placeholder="Sleep and heart scans"></p>
+            <p><label for="study-uses">What do you want to do with the data? One thing on each line, four at most.</label><textarea id="study-uses" rows="4" required autocomplete="off" placeholder="Train an AI on the scans&#10;Share them with other hospitals"></textarea></p>
+          </div>
+          <div class="fields">
+            <p><label for="study-names">Who are you asking? One name on each line.</label><textarea id="study-names" rows="4" required autocomplete="off" spellcheck="false" placeholder="Ben&#10;Cleo&#10;Dev"></textarea></p>
+            <fieldset class="spans"><legend>Every yes ends after</legend>
+              <label><input type="radio" name="study-days" value="30" checked><span>A month</span></label>
+              <label><input type="radio" name="study-days" value="90"><span>3 months</span></label>
+              <label><input type="radio" name="study-days" value="365"><span>A year</span></label>
+            </fieldset>
+            <p><button class="button primary">Ask them</button></p>
+          </div>
+          <p class="hint">The names stay in this browser, and only people with your link can read the questions. The network sees how many people there are, and a yes or no behind each code.</p>
+        </form>
+
+        <div id="study-desk" hidden>
+          <h3 id="desk-title"></h3>
+          <p class="lead" id="desk-count"></p>
+          <div class="actions" id="desk-act"></div>
+          <div id="desk-help"></div>
+          <form id="desk-look">
+            <p><label for="desk-code">Before you use somebody’s data, look up its code</label><input id="desk-code" type="text" required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7F 2QX"></p>
+            <p><button class="button">Look it up</button></p>
+            <p id="desk-said" role="status"></p>
+          </form>
+          <div class="board" id="desk-board" tabindex="0" role="region" aria-label="Every answer"></div>
+          <div id="desk-people-part" hidden>
+            <h4>Who you asked</h4>
+            <ul id="desk-people"></ul>
+          </div>
+        </div>
+
+        <div id="study-seat" hidden>
+          <div class="sticker" id="seat-sticker"><p>Put this on your data</p><b id="seat-code"></b><i id="seat-bars" aria-hidden="true"></i><p id="seat-until"></p></div>
+          <div>
+            <h3 id="seat-title"></h3>
+            <p class="lead" id="seat-next"></p>
+            <p class="warn" id="seat-alone"></p>
+            <div class="actions" id="seat-act"></div>
+            <form id="seat-answer" hidden>
+              <fieldset id="seat-uses"><legend>Tick what’s OK with you</legend></fieldset>
+              <div class="actions"><button class="button primary">Save my answer</button><button class="button" type="button" id="seat-back" hidden>Take it all back</button></div>
+            </form>
+            <div id="seat-help"></div>
+          </div>
+        </div>
+
+        <div id="study-help-home"><div id="study-help">
+          <div id="study-connect">
+            <div class="actions" id="study-wallets"></div>
+            <p class="hint" id="study-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+          </div>
+          <p class="told" id="study-status" role="status"></p>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="wrap limits" aria-labelledby="limits-title">
+      <h2 class="try-title" id="limits-title">What a yes can’t do</h2>
+      <dl>
+        <div><dt>It isn’t a lawyer</dt><dd>A consent proof is NOT legal compliance. It shows the hospital wrote down a yes, not that it was informed, freely given or lawful.</dd></div>
+        <div><dt>It can’t call data back</dt><dd>Taking your yes back stops new answers and licences. It can’t make anyone delete a copy they already have.</dd></div>
+        <div><dt>It doesn’t check faces</dt><dd>It shows that somebody with a matching yes answered. That may not be the person standing in front of you.</dd></div>
+        <div><dt>It doesn’t hide everything</dt><dd>When things happen is public, and so are the terms of a licence. Your hospital knows what you agreed to, but not the secret you answer with.</dd></div>
+      </dl>
+      <p class="small">The real part runs on a test network and nobody outside the project has checked it, so don’t use it for real medical data yet. The ward and the tricks above are practice. For those, this browser runs a simulated contract. It generates no proofs, connects to no wallet or network, moves no tokens, and handles no real records. A reload starts again.</p>
+    </section>
   </main>
 
   <footer class="site-footer">

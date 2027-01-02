@@ -43,6 +43,37 @@ Contract: `c676c547f76e5fd4c6d5fe4c467a1e0945d12a638f50ff400788071f28378a0a`
 | The public data shows two cases and four reports, and no insider |  | Read from the public indexer |
 <!-- /latest-run -->
 
+## A real box
+
+`contract/real-box.compact` is a contract of its own. Everybody in a group puts in one sealed envelope, and the reports only open if enough people wrote one. Its run uses the page's own sender, envelopes and proving files (`npm run keys`).
+
+<!-- real-box-run -->
+## Latest run of a real box
+
+On January 2, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 7 transactions, every circuit called at least once, and 5 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`real-box-run-preview.json`](live/real-box-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `02be9aa7d890cf405b6ccab969d030c4e1b327b7a59c2724e95413e6f36d5935`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| Ana started a box for four people. It takes two reports, and Mia reads them | New contract | `d13d8e796c9ec31df10dea76d2199e34e5b767232a177a686b4fe4a1209dd43e`, block 802,811 |
+| It is this page's contract, and nobody can change it |  | Read from the public indexer |
+| Ana took a seat | `join` | `539025e610d95f1d0ed4e33fb304f8133c10a74e45d2b7e36fab220c394b09bf`, block 802,815 |
+| Ben took a seat | `join` | `35cbc9b6b8a24dcf0b0baf7b458e21c5b7540e31f0224aca5219ed33f4dec5e9`, block 802,819 |
+| Cal took a seat | `join` | `6c886b2db186778e53d8c1a046cda20ef13f4518a27109e2a0f6388906150da8`, block 802,823 |
+| An invitation works once | `join` | Refused: "This invitation was used already" |
+| Nobody can make up an invitation | `join` | Refused: "This invitation was used already, or isn't for this box" |
+| Dia has an invitation but no seat yet | `put` | Refused: "This seat isn't in the group" |
+| An envelope went in. Ben wrote a report, but nobody can tell | `put` | `432dc0f371c4812f5fc015ce5a50baca59894e70543f16123f5f58c883a86226`, block 802,827 |
+| Ben can't put in a second one | `put` | Refused: "This seat put its envelope in already" |
+| Another one went in. It's empty, and looks the same | `put` | `3f348e12a6128523b767e787f381c58e16d3f3c92035afb9e5ab4be9d3ac8ebd`, block 802,831 |
+| Mia tried her key on both. The box stayed shut, and she can't tell if there is a report in it |  | Read from the public indexer |
+| A third one went in, with Ana's report | `put` | `2bf1923b07410051f9021b3dd675e913c53e8dfcf7135d4f570b87c91fb8344f`, block 802,835 |
+| Mia's key opened both reports. Somebody else's key opened nothing |  | Read from the public indexer |
+| After closing time nobody takes a seat | `join` | Refused: "This box is closed" |
+| The box is closed. The public data shows three sealed envelopes of the same size |  | Read from the public indexer |
+<!-- /real-box-run -->
+
 ## Stack (pinned, as run)
 
 - Compact toolchain **0.36.1**, language **0.28.0** (contract compiled

@@ -149,6 +149,26 @@ test("saves a contract and says later what changed", async (t) => {
   assert.equal(await page.evaluate(() => localStorage.getItem("upgrade-check.saved")), "[]");
 });
 
+test("a link opens straight on who controls a contract", async (t) => {
+  const page = await open(t);
+  const state = Buffer.from(await stateBytes({ keys: keysOf(OLD), committee: [] })).toString("hex");
+  const asked = [];
+  await page.route("https://indexer.preview.midnight.network/**", (route) => { asked.push(route.request().postDataJSON().variables.address); return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { data: { block: { height: 1 }, contract: { state } } } }); });
+  await page.goto("about:blank");
+  await page.goto(`${url}#contract=${"ab".repeat(32)}`);
+  assert.equal(await verdict(page), "Nobody can change this contract");
+  assert.equal(await page.getByRole("link", { name: "Link to this answer" }).getAttribute("href"), `#contract=${"ab".repeat(32)}`);
+  await page.waitForFunction(() => document.activeElement.id === "result" && document.getElementById("lock").getBoundingClientRect().top >= 0 && document.getElementById("verdict").getBoundingClientRect().bottom < innerHeight);
+  await shoot(page, "from-a-link");
+  await page.evaluate(() => { location.hash = "#contract=%3Cb%3E"; });
+  await page.getByText("A contract address is 64 hexadecimal characters.").waitFor();
+  assert.deepEqual(asked, ["ab".repeat(32)]);
+  // The examples are not contracts anyone can link to.
+  await page.getByRole("button", { name: "who controls it", exact: true }).click();
+  await page.getByText("One key can change this contract").waitFor();
+  assert.equal(await page.locator("#answer-link").isHidden(), true);
+});
+
 test("survives damaged browser storage", async (t) => {
   const page = await open(t);
   for (const value of ["{", "7", '[null,{"source":"preview","look":{}}]']) {
@@ -194,4 +214,29 @@ test("fits a phone without sideways scrolling", async (t) => {
   await verdict(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await shoot(page, "phone");
+});
+
+test("the lock shows one pin for each circuit, and new pins fit only where somebody can change them", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(url);
+  const pins = (state) => page.locator(`#lock .pin.${state}`).count();
+  const settled = (state) => page.locator(`#lock[data-state="${state}"]`).waitFor();
+
+  await page.getByRole("button", { name: "nothing to do" }).click();
+  await settled("open");
+  assert.deepEqual([await pins("fits"), await pins("stuck"), await page.locator("#fit").isVisible()], [4, 0, false]);
+
+  await page.getByRole("button", { name: "contract is locked" }).click();
+  await settled("stuck");
+  await page.getByRole("button", { name: "Fit the new pins" }).click();
+  await page.getByText("They won’t go in.").waitFor();
+  assert.deepEqual([await pins("fits"), await pins("stuck")], [0, 3]);
+
+  // Pressed while the key is still sliding in.
+  await page.getByRole("button", { name: "keys changed" }).click();
+  await page.getByRole("button", { name: "Fit the new pins" }).click();
+  await page.getByText("After 6 maintenance transactions like these").waitFor();
+  await settled("open");
+  assert.deepEqual([await pins("fits"), await pins("stuck")], [3, 0]);
 });

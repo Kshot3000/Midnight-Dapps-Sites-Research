@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#d4622f">
   <title>VeilVote · Vote in private, count in public</title>
-  <meta name="description" content="Run a small vote where nobody sees a ballot until voting closes, and everybody can check the count. Try it in your browser.">
+  <meta name="description" content="Ask your friends something and vote in secret, from your own browsers. Nobody ever opens a ballot, and only the total comes out.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M11%203h10v3l-2%203c6%202%208%206%207%2011-1%204-4%207-6%208v2h-8v-2c-2-1-5-4-6-8-1-5%201-9%207-11l-2-3z'%20fill%3D'%231b1210'%2F%3E%3Cpath%20d%3D'M6.300%2015h19.400v3H6.300z'%20fill%3D'%23f0dcc0'%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="./src/style.css">
   <script src="./check-3d.js"></script>
@@ -27,7 +27,7 @@
           <div class="hero-copy">
             <h1 id="title">Vote in private. Count in public.</h1>
             <p class="intro">People once voted by dropping pebbles in an urn. VeilVote does it with sealed ballots: nobody sees yours until voting closes, and everyone can check the count.</p>
-            <p class="go"><a class="button primary" href="#try">Run a small vote</a></p>
+            <p class="go"><a class="button primary" href="#real">Hold a real vote</a> <a class="button ghost" href="#try">Practise first</a></p>
           </div>
           <div class="still" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         </section>
@@ -37,128 +37,133 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Run a vote with a few friends</h2>
-    <p class="mode-note">Set up the question, vote as each person, and watch what everyone else can see. Ballots stay sealed until voting closes, then each voter opens their own or has a helper do it. Simulation. It runs the compiled Midnight contract in this tab, with no wallet, network or real proofs.</p>
-
-    <noscript><p>Turn on JavaScript to run the simulator.</p></noscript>
-    <div id="workspace" hidden>
-      <ol class="steps" aria-label="Stages of the vote">
-        <li data-phase="setup" aria-current="step">Set up</li>
-        <li data-phase="enrolled">Voter list</li>
-        <li data-phase="voting">Voting</li>
-        <li data-phase="counting">Counting</li>
-        <li data-phase="ended">Result</li>
-      </ol>
-      <div class="desk">
-        <div>
-          <div class="roles" role="group" aria-label="Choose who you are">
-            <button type="button" aria-pressed="true" data-role="organizer">Organizer</button>
-            <button type="button" aria-pressed="false" data-role="voter">Voter</button>
-            <button type="button" aria-pressed="false" data-role="helper">Helper</button>
+    <section class="agora" id="try" tabindex="-1" aria-labelledby="try-title">
+      <div class="wrap">
+        <h2 class="try-title" id="try-title">Ask your friends something</h2>
+        <p class="mode-note">Four friends, one urn, and nobody can see what anybody picked. Not even you.</p>
+        <noscript><p>This part needs JavaScript.</p></noscript>
+      </div>
+      <div id="vase"></div>
+      <div class="ground"><div class="wrap">
+        <div class="desk">
+          <div><h3 id="stage"></h3><p id="feedback" role="status"></p></div>
+          <div>
+            <form id="ask" hidden><label for="question">A yes or no question</label><input type="text" id="question" maxlength="90" value="Should we get a dog?" required autocomplete="off"><button class="button main" type="submit">Ask them</button></form>
+            <div class="choices" id="choices"></div>
           </div>
-          <section class="panel" id="organizer" aria-labelledby="organizer-title">
-            <h2 id="organizer-title" tabindex="-1">Organizer</h2>
-            <form id="setup-form">
-              <label for="question">Question</label>
-              <input type="text" id="question" maxlength="140" value="Should the community fund a second workshop?" required>
-              <label for="names">Voters, one per line (2 to 12)</label>
-              <textarea id="names" rows="5" required>Ada
-Ben
-Cleo
-Dev</textarea>
-              <button class="button" type="submit">Create the vote</button>
+        </div>
+        <div class="public">
+          <h3 id="public-title">What everyone can see</h3>
+          <ul id="ballots" aria-labelledby="public-title"></ul>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="assembly" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Now ask your real friends</h2>
+        <p class="mode-note">Three to sixteen people vote from their own browsers, on Midnight’s Preview test network. Here no ballot is ever opened. When the last vote is in, the total comes out, and nothing else.</p>
+        <div class="cup" id="cup"></div>
+        <div class="actions" id="group-mine" hidden></div>
+
+        <form id="group-open" hidden>
+          <div class="fields">
+            <p><label for="group-question">What do you want to ask?</label><input id="group-question" type="text" maxlength="140" required autocomplete="off" placeholder="Where do we eat on Friday?"></p>
+            <fieldset class="answers"><legend>The answers, two to four</legend>
+              <input data-answer type="text" maxlength="40" required autocomplete="off" aria-label="First answer" value="Yes">
+              <input data-answer type="text" maxlength="40" required autocomplete="off" aria-label="Second answer" value="No">
+              <input data-answer type="text" maxlength="40" autocomplete="off" aria-label="Third answer" placeholder="One more?">
+              <input data-answer type="text" maxlength="40" autocomplete="off" aria-label="Fourth answer" placeholder="One more?">
+            </fieldset>
+          </div>
+          <div class="fields">
+            <p><label for="group-host">Your name</label><input id="group-host" type="text" maxlength="64" required autocomplete="name"></p>
+            <p><label for="group-size">How many people, with you?</label><input id="group-size" type="number" min="3" max="16" step="1" value="3" required></p>
+            <fieldset class="spans"><legend>Voting ends after</legend>
+              <label><input type="radio" name="group-hours" value="1"><span>An hour</span></label>
+              <label><input type="radio" name="group-hours" value="24" checked><span>A day</span></label>
+              <label><input type="radio" name="group-hours" value="168"><span>A week</span></label>
+            </fieldset>
+            <p><button class="button main">Open the vote</button></p>
+          </div>
+          <p class="hint">The question, the answers and the names are locked with the vote’s link. Everybody else sees how many people there are and how many have voted.</p>
+        </form>
+
+        <div id="group-table" hidden>
+          <div class="asking">
+            <h3 id="group-name"></h3>
+            <ol id="group-result" hidden></ol>
+            <form id="group-join" hidden>
+              <p><label for="group-who">Your name</label><input id="group-who" type="text" maxlength="64" required autocomplete="name"></p>
+              <p><button class="button main">Take a seat</button></p>
+              <p class="hint">Everyone with the link sees your name and whether you’ve voted. Your seat belongs to this browser, so come back to it.</p>
             </form>
-            <div id="manage" hidden>
-              <p id="manage-text"></p>
-              <button class="button" id="advance" type="button"></button>
-            </div>
-          </section>
-          <section class="panel" id="voter" aria-labelledby="voter-title" hidden>
-            <h2 id="voter-title" tabindex="-1">Voter</h2>
-            <p id="voter-wait">The organizer has to create the vote first.</p>
-            <div id="voter-desk" hidden>
-              <label for="who">You are</label>
-              <select id="who"></select>
-              <p id="voter-text"></p>
-              <form id="cast-form">
-                <fieldset>
-                  <legend>Your vote</legend>
-                  <label><input type="radio" name="vote" value="0" required> Yes</label>
-                  <label><input type="radio" name="vote" value="1"> No</label>
-                  <label><input type="radio" name="vote" value="2"> Abstain</label>
-                </fieldset>
-                <button class="button" id="cast" type="submit"></button>
+            <div id="group-todo">
+              <p class="lead" id="group-next"></p>
+              <form id="group-ballot" hidden>
+                <fieldset><legend class="unseen">Your vote</legend><div id="group-options"></div></fieldset>
+                <p><button class="button main">Vote in secret</button></p>
               </form>
-              <button class="button" id="open-ballot" type="button">Open my ballot</button>
-              <dl id="receipt">
-                <dt>Only on your device</dt><dd id="receipt-vote"></dd>
-                <dt>Your ballot’s public marker</dt><dd><code id="receipt-marker"></code></dd>
-              </dl>
-              <details id="share">
-                <summary>Can’t come back to open it?</summary>
-                <p>Give this code to one person you trust. They can open your ballot after voting closes. They can read your vote right away, but they can’t change it.</p>
-                <label for="code">Your opening code</label>
-                <textarea id="code" rows="5" readonly spellcheck="false"></textarea>
-                <button class="button" id="copy-code" type="button">Copy code</button>
-              </details>
+              <div class="actions" id="group-act"></div>
             </div>
-          </section>
-          <section class="panel" id="helper" aria-labelledby="helper-title" hidden>
-            <h2 id="helper-title" tabindex="-1">Helper</h2>
-            <p id="helper-text"></p>
-            <form id="helper-form">
-              <label for="helper-code">Opening code from a voter</label>
-              <textarea id="helper-code" rows="4" required spellcheck="false" autocomplete="off"></textarea>
-              <button class="button" type="submit">Open this ballot</button>
-            </form>
-          </section>
-          <p id="feedback" role="status" aria-live="polite"></p>
+          </div>
+          <div class="seated">
+            <ul id="group-seats" aria-label="Seats"></ul>
+            <p class="warn" id="group-twice"></p>
+          </div>
         </div>
 
-        <section class="public" aria-labelledby="public-title">
-          <h2 id="public-title">What everyone can see</h2>
-          <p id="public-question"></p>
-          <dl class="tally">
-            <div><dt>Yes</dt><dd id="yes">0</dd></div>
-            <div><dt>No</dt><dd id="no">0</dd></div>
-            <div><dt>Abstain</dt><dd id="abstain">0</dd></div>
-          </dl>
-          <p id="turnout"></p>
-          <p id="result" hidden></p>
-          <ul id="ballots" aria-label="Ballots on the simulated ledger"></ul>
-          <details>
-            <summary>Public voter list</summary>
-            <ul id="roster"></ul>
-          </details>
-        </section>
+        <div id="group-help-home"><div id="group-help">
+          <div id="group-connect">
+            <div class="actions" id="group-wallets"></div>
+            <p class="hint" id="group-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+          </div>
+          <p class="told" id="group-status" role="status"></p>
+        </div></div>
       </div>
-    </div>
+    </section>
 
+    <section class="wrap tricks" id="tricks" aria-labelledby="tricks-title">
+      <h2 class="try-title" id="tricks-title">Try to rig it</h2>
+      <p class="mode-note">Back to the practice vote. Athenians scratched their votes on broken pots. Each shard gets a new vote and the same contract. ΟΧΙ is Greek for no.</p>
+      <ul class="shards">
+        <li data-trick="twice"><h3>Vote twice</h3><p>Ada liked voting so much, here comes another one.</p><button type="button" class="button" disabled aria-label="Try it: Vote twice">Try it</button><p class="outcome" role="status"></p><b lang="el" aria-hidden="true">ΟΧΙ</b></li>
+        <li data-trick="stranger"><h3>Let a stranger vote</h3><p>Someone who isn’t on the list borrows another voter’s place.</p><button type="button" class="button" disabled aria-label="Try it: Let a stranger vote">Try it</button><p class="outcome" role="status"></p><b lang="el" aria-hidden="true">ΟΧΙ</b></li>
+        <li data-trick="early"><h3>Count early</h3><p>The vote is close, and somebody opens a ballot to see how it’s going.</p><button type="button" class="button" disabled aria-label="Try it: Count early">Try it</button><p class="outcome" role="status"></p><b lang="el" aria-hidden="true">ΟΧΙ</b></li>
+        <li data-trick="swap"><h3>Flip a ballot</h3><p>A helper opens Dev’s ballot, and says it was a yes when it was a no.</p><button type="button" class="button" disabled aria-label="Try it: Flip a ballot">Try it</button><p class="outcome" role="status"></p><b lang="el" aria-hidden="true">ΟΧΙ</b></li>
+        <li data-trick="late"><h3>Vote late</h3><p>Cleo sees how the count is going, and votes then.</p><button type="button" class="button" disabled aria-label="Try it: Vote late">Try it</button><p class="outcome" role="status"></p><b lang="el" aria-hidden="true">ΟΧΙ</b></li>
+        <li data-trick="stuff"><h3>Bring more friends</h3><p>The organizer adds another voter halfway through.</p><button type="button" class="button" disabled aria-label="Try it: Bring more friends">Try it</button><p class="outcome" role="status"></p><b lang="el" aria-hidden="true">ΟΧΙ</b></li>
+      </ul>
+    </section>
+
+    <div class="wrap">
     <section class="limits" aria-labelledby="limits-title">
-      <h2 id="limits-title">What this design does and doesn’t hide</h2>
+      <h2 id="limits-title">What it hides, and what it doesn’t</h2>
       <div>
         <h3>Hidden</h3>
         <ul>
-          <li>Your vote, from everyone including the organizer, until your ballot is opened. Anyone you give your opening code to can read it sooner.</li>
-          <li>Which voter on the list cast a ballot. The contract only checks that one of them did.</li>
+          <li>In a real vote, everybody’s vote, for good. Only the total is ever readable, and only once everyone has voted. Without the link, nobody can read the question or the names either.</li>
+          <li>In the practice vote, your vote until your ballot is opened, and which voter cast it. Anyone you give your opening code to can read it sooner.</li>
         </ul>
       </div>
       <div>
         <h3>Not hidden</h3>
         <ul>
-          <li>The voter list, the number of ballots and when each one arrived.</li>
-          <li>Each opened ballot’s vote. A unanimous result reveals everyone’s.</li>
-          <li>On a real network, a fee payment or timing could link you to your ballot.</li>
+          <li>How many people can vote, which seats have voted, and when. People with the link see whose seats those are.</li>
+          <li>A unanimous result reveals everyone’s vote. And if everybody else compares notes, the total gives yours away.</li>
+          <li>In the practice vote, what each opened ballot says.</li>
         </ul>
       </div>
       <div>
         <h3>Not prevented</h3>
         <ul>
           <li>A voter can prove how they voted, so this does not stop vote buying or pressure.</li>
-          <li>A voter can leave a ballot unopened, even after seeing the count so far. It stays visible as uncounted.</li>
+          <li>One person can take two seats in a real vote, so check the names before you vote.</li>
+          <li>Whoever votes last could work out the others’ total first, with a program of their own.</li>
+          <li>When somebody misses the deadline of a real vote, everyone who did vote has to come back once, or there’s no result.</li>
         </ul>
       </div>
+      <p class="small">The urn and the shards are a simulation. They run a compiled Midnight contract in this tab, and the four friends are made up. A real vote has a contract of its own on the Preview test network. Nobody outside this project has audited either one.</p>
     </section>
     </div>
   </main>

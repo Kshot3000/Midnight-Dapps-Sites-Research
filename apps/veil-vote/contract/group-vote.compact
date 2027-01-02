@@ -1,0 +1,117 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// VeilVote for a group of friends. One contract is one vote.
+//
+// Everybody takes a seat with a public key, and when the seats are full the voting
+// starts. A vote goes in under a lock made from all the other seats' keys. One locked
+// vote says nothing. All of them added up do: the locks cancel out and the totals are
+// left (Hao, Ryan and Zielinski, "Anonymous voting by two-round public discussion",
+// 2010). So nobody holds a key that opens one ballot, and no ballot is ever opened.
+//
+// When somebody doesn't vote in time, the locks can't cancel out. After the deadline
+// everybody who did vote takes the missing people out of their own lock with `release`.
+//
+// Public: how many seats and answers there are, when voting ends, and which seats have
+// voted. Only people with the vote's link can read the question, the answers and the names.
+//
+// What this cannot do: hide one vote from everybody else in the group working together,
+// stop somebody from taking two seats, or make the people who voted come back to `release`.
+
+struct Seat {
+  key: JubjubPoint,
+  // The keys of all lower seats, added up.
+  before: JubjubPoint,
+  // The name, locked with the vote's link.
+  name: Bytes<96>
+}
+
+// The question and the answers, locked with the vote's link.
+export sealed ledger question: Bytes<512>;
+export sealed ledger answers: Uint<8>;
+export sealed ledger size: Uint<8>;
+export sealed ledger deadline: Uint<64>;
+
+export ledger seats: Map<Uint<8>, Seat>;
+export ledger joined: Uint<8>;
+export ledger keys: JubjubPoint;
+export ledger ballots: Map<Uint<8>, JubjubPoint>;
+export ledger released: Map<Uint<8>, JubjubPoint>;
+
+witness seatSecret(): JubjubScalar;
+witness choice(): Uint<8>;
+
+// Whoever opens the vote has the first seat already.
+constructor(asked: Bytes<512>, options: Uint<8>, people: Uint<8>, ends: Uint<64>, key: JubjubPoint, name: Bytes<96>) {
+  assert(disclose(options) >= 2 && disclose(options) <= 4, "A vote has two to four answers");
+  assert(disclose(people) >= 3 && disclose(people) <= 16, "A vote has three to sixteen people");
+  question = disclose(asked);
+  answers = disclose(options);
+  size = disclose(people);
+  deadline = disclose(ends);
+  keys = ecMulGenerator(0 as JubjubScalar);
+  takeSeat(0, key, name);
+}
+
+circuit takeSeat(number: Uint<8>, key: JubjubPoint, name: Bytes<96>): [] {
+  seats.insert(disclose(number), Seat { key: disclose(key), before: keys, name: disclose(name) });
+  keys = ecAdd(keys, disclose(key));
+  joined = (disclose(number) + 1) as Uint<8>;
+}
+
+export pure circuit seatKey(secret: JubjubScalar): JubjubPoint { return ecMulGenerator(secret); }
+
+// Each answer has its own place in the sum, wide enough for sixteen votes.
+export pure circuit weight(answer: Uint<8>): Uint<16> {
+  assert(answer < 4, "There is no such answer");
+  return answer == 0 ? 1 : answer == 1 ? 17 : answer == 2 ? 289 : 4913;
+}
+
+circuit minus(point: JubjubPoint): JubjubPoint { return ecNeg(point); }
+
+export circuit join(name: Bytes<96>): [] {
+  const number = joined;
+  assert(number < size, "Every seat is taken");
+  assert(blockTimeLt(deadline), "This vote is over");
+  takeSeat(number, seatKey(seatSecret()), name);
+}
+
+export circuit vote(seat: Uint<8>): [] {
+  const number = disclose(seat);
+  assert(joined == size, "Not everybody has a seat yet");
+  assert(blockTimeLt(deadline), "Voting has ended");
+  assert(seats.member(number), "There is no such seat");
+  assert(!ballots.member(number), "This seat has already voted");
+  const mine = seats.lookup(number), secret = seatSecret(), answer = choice();
+  assert(disclose(seatKey(secret) == mine.key), "This isn't your seat");
+  assert(disclose(answer < answers), "There is no such answer");
+  // before - after, where after = keys - before - mine
+  const lock = ecAdd(ecAdd(mine.before, mine.before), ecAdd(mine.key, minus(keys)));
+  ballots.insert(number, disclose(ecAdd(ecMul(lock, secret), ecMulGenerator(weight(answer) as JubjubScalar))));
+}
+
+// Only needed when somebody missed the deadline. Takes the missing people's keys out
+// of this seat's lock. Once everybody who voted has done it, the totals can be read.
+export circuit release(seat: Uint<8>): [] {
+  const number = disclose(seat);
+  assert(joined == size, "Not everybody has a seat yet");
+  assert(blockTimeGte(deadline), "People can still vote");
+  assert(ballots.member(number), "This seat didn't vote");
+  assert(!released.member(number), "This seat has already done this");
+  const voted = ballots.size();
+  assert(voted < (size as Uint<64>), "Everybody voted, so the totals can be read already");
+  // With two votes, the totals would tell each of the two what the other one chose.
+  assert(voted >= 3, "Too few people voted to keep their votes secret");
+  const secret = seatSecret();
+  assert(disclose(seatKey(secret) == seats.lookup(number).key), "This isn't your seat");
+  const missing = fold((sum: JubjubPoint, other: Uint<8>): JubjubPoint => {
+    if (other < size && !ballots.member(other)) {
+      const key = seats.lookup(other).key;
+      return ecAdd(sum, other < number ? key : ecNeg(key));
+    } else {
+      return sum;
+    }
+  }, ecMulGenerator(0 as JubjubScalar), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as Vector<16, Uint<8>>);
+  released.insert(number, disclose(ecMul(missing, secret)));
+}

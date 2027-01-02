@@ -6,7 +6,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { MAINNET, TESTNET } from "../src/cardano.mjs";
-import { practiceWallet } from "../src/practice.mjs";
+import { practiceWallet } from "../src/made-up.mjs";
 import { walletSign } from "./helpers.mjs";
 
 const shots = process.env.VEILVOTE_SCREENSHOTS;

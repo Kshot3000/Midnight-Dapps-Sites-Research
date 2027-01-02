@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Save with friends. Everyone pays in each round and one person takes the pot, until everybody has had it once. Try it in your browser.">
+  <meta name="description" content="Save with friends in private. Everyone pays whoever’s turn it is, until everybody has had the pot once. Try it with free test money on Midnight’s test network.">
   <meta name="theme-color" content="#cdb9ff">
   <title>Savings Circle · Save together, take turns with the pot</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M5%2013h22c0%209-3.500%2015-11%2015S5%2022%205%2013z'%20fill%3D'%23f2602a'%2F%3E%3Cpath%20d%3D'M4%2010.500h24v4H4z'%20fill%3D'%232b1245'%2F%3E%3Ccircle%20cx%3D'16'%20cy%3D'5.500'%20r%3D'3.500'%20fill%3D'%231f8a53'%2F%3E%3C%2Fsvg%3E">
@@ -28,7 +28,7 @@
           <div class="hero-copy">
             <h1 id="title">Save with friends. Take turns with the pot.</h1>
             <p class="intro">A savings circle is how families everywhere save without a bank. This one keeps the list, runs the draw, and shows everyone the same count.</p>
-            <p class="go"><a class="button primary" href="#try">Run a circle of three</a></p>
+            <p class="go"><a class="button primary" href="#real">Start a real circle</a> <a class="button" href="#try">Practise first</a></p>
           </div>
           <div class="still" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
         </section>
@@ -39,152 +39,133 @@
       </div>
     </div>
 
-    <div class="wrap" id="try" tabindex="-1">
-    <h2 class="try-title">Run three rounds with Ada, Bo and Cy</h2>
-    <p class="mode-note">Local simulation. Open the circle, pay in, draw who gets the pot, and see what happens when somebody doesn’t pay. This browser runs a simulated contract. It generates no proofs, connects to no wallet or network, and moves no assets: contributions and pots are unit records. All results stay in this tab, and a reload starts again.</p>
+    <section class="kitchen" id="try" tabindex="-1" aria-labelledby="table-title">
+      <div class="wrap">
+        <h2 class="try-title" id="table-title">Three rounds at the table</h2>
+        <p class="mode-note">Ada, Bo and Cy start with 30 each. Local simulation: this browser runs the real contract’s rules and moves no assets.</p>
+        <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
+        <p id="boot-status" class="boot-status" role="status" hidden></p>
+        <div class="scene-row">
+          <div class="table" id="table" aria-hidden="true"></div>
+          <div class="side">
+            <ol class="rounds" id="rounds" aria-label="Rounds"><li>1</li><li>2</li><li>3</li></ol>
+            <p class="status" id="status" role="status"></p>
+            <button type="button" class="button primary" id="next" disabled>Everyone pays 10</button>
+            <div id="tickets" class="tickets" hidden>
+              <h3>How it was decided</h3>
+              <ul id="ticket-list"></ul>
+              <p>The secret numbers are added up, and the total gives everyone a ticket. The highest ticket wins.</p>
+            </div>
+          </div>
+        </div>
+        <ul class="people" id="people"></ul>
+      </div>
+    </section>
 
-    <noscript><p class="boot-status">Enable JavaScript to run the local Compact simulator.</p></noscript>
-    <p id="boot-status" class="boot-status" role="status" hidden></p>
-    <div class="workspace">
-      <div class="workbench">
-        <nav class="role-nav" aria-label="ROSCA roles">
-          <button type="button" data-role="organizer" aria-controls="organizer" aria-pressed="true">Organizer</button>
-          <button type="button" data-role="members" aria-controls="members" aria-pressed="false">Members</button>
-          <button type="button" data-role="draw" aria-controls="draw" aria-pressed="false">Draw &amp; payout</button>
-          <button type="button" data-role="close" aria-controls="close" aria-pressed="false">Close early</button>
+    <section class="tricks" id="tricks" aria-labelledby="tricks-title">
+      <div class="wrap">
+        <h2 class="try-title" id="tricks-title">Try to spoil it</h2>
+        <p class="mode-note">Every family has one. Each try gets a fresh circle and the same contract.</p>
+        <ul class="tiles">
+          <li data-trick="twice"><h3>Pay twice</h3><p>Ada pays again, to get ahead of the others.</p><button type="button" class="button" aria-label="Try it: Pay twice">Try it</button><p class="outcome" role="status"></p><span class="grump" aria-hidden="true"></span></li>
+          <li data-trick="biggest"><h3>Pick the biggest number</h3><p>Cy hands in the largest number there is, twelve draws in a row.</p><button type="button" class="button" aria-label="Try it: Pick the biggest number">Try it</button><p class="outcome" role="status"></p><span class="grump" aria-hidden="true"></span></li>
+          <li data-trick="switch"><h3>Change your number</h3><p>Cy sees the other numbers, then wants a different one.</p><button type="button" class="button" aria-label="Try it: Change your number">Try it</button><p class="outcome" role="status"></p><span class="grump" aria-hidden="true"></span></li>
+          <li data-trick="grab"><h3>Take someone’s pot</h3><p>The pot isn’t yours this round. You reach for it anyway.</p><button type="button" class="button" aria-label="Try it: Take someone’s pot">Try it</button><p class="outcome" role="status"></p><span class="grump" aria-hidden="true"></span></li>
+          <li data-trick="owe"><h3>Skip a payment</h3><p>Bo doesn’t pay, and still wants a turn with the pot.</p><button type="button" class="button" aria-label="Try it: Skip a payment">Try it</button><p class="outcome" role="status"></p><span class="grump" aria-hidden="true"></span></li>
+          <li data-trick="vanish"><h3>Never pick it up</h3><p>You get the pot, and then nobody can reach you.</p><button type="button" class="button" aria-label="Try it: Never pick it up">Try it</button><p class="outcome" role="status"></p><span class="grump" aria-hidden="true"></span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="together" id="real" tabindex="-1" aria-labelledby="real-title">
+      <div class="wrap">
+        <h2 class="try-title" id="real-title">Start a real circle</h2>
+        <p class="mode-note">Two to eight people pay each other in private test dollars on Midnight’s Preview test network. The money goes straight to whoever’s turn it is, so nobody holds the pot. Test dollars are free and worth nothing.</p>
+        <div class="round" id="round"></div>
+        <nav class="sides" id="circle-sides" aria-label="You want to">
+          <button type="button" data-side="saver" disabled>Save together</button>
+          <button type="button" data-side="lender" disabled>Check a saver</button>
         </nav>
 
-        <section id="organizer" class="role-panel" aria-labelledby="organizer-title">
-          <h2 id="organizer-title">Open the circle</h2>
-          <p class="role-intro">The organizer's digest was sealed when the circle was deployed. Only the organizer can start the circle, and only once at least two members have joined — use the Members panel first, then start. Starting opens round 1 and closes joining.</p>
-          <fieldset id="organizer-controls" disabled>
-            <div class="actions">
-              <button id="start-circle" class="button primary" type="button">Start circle</button>
-            </div>
-          </fieldset>
-          <p id="organizer-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="members" class="role-panel" aria-labelledby="members-title" hidden>
-          <h2 id="members-title">Join and contribute</h2>
-          <p class="role-intro">Joining records only a commitment — a hash of the member's private secret — in the slot the ledger assigns. Contributing proves the member belongs to the circle without saying which member they are, and leaves a one-time code (a nullifier), so nobody can pay twice in a round. This private contribution ledger is invented for this project: no official example covers it. The amount is fixed at 10 units, once per member per round.</p>
-          <fieldset id="members-controls" disabled>
-            <div class="actions">
-              <button id="join-ada" class="button" type="button">Join as Ada</button>
-              <button id="join-bo" class="button" type="button">Join as Bo</button>
-              <button id="join-cy" class="button" type="button">Join as Cy</button>
-              <button id="contribute-ada" class="button primary" type="button">Contribute as Ada</button>
-              <button id="contribute-bo" class="button" type="button">Contribute as Bo</button>
-              <button id="contribute-cy" class="button" type="button">Contribute as Cy</button>
-            </div>
-            <h3>Missed a round?</h3>
-            <p id="late-hint" class="hint"></p>
-            <div class="actions">
-              <button id="late-ada" class="button" type="button" disabled>Pay missed round as Ada</button>
-              <button id="late-bo" class="button" type="button" disabled>Pay missed round as Bo</button>
-              <button id="late-cy" class="button" type="button" disabled>Pay missed round as Cy</button>
-            </div>
-          </fieldset>
-          <p id="members-status" class="feedback" role="status"></p>
-        </section>
-
-        <section id="draw" class="role-panel" aria-labelledby="draw-title" hidden>
-          <h2 id="draw-title">Draw the round's receiver</h2>
-          <p class="role-intro">Each member who has paid every round and not yet received a pot commits a secret number, then reveals it. Reveals open only when commits are closed, so nobody can pick a number after seeing another. The numbers are added together and hashed into one ticket per member, and the highest ticket takes the pot. A bigger number does not give a better ticket. This multi-party draw is invented for this project: no official example covers it.</p>
-          <fieldset id="draw-controls" disabled>
-            <label class="check"><input id="rig-cy" type="checkbox"> Let Cy try to rig the draw by committing the largest possible number</label>
-            <div class="actions">
-              <button id="commit-ada" class="button" type="button">Commit draw as Ada</button>
-              <button id="commit-bo" class="button" type="button">Commit draw as Bo</button>
-              <button id="commit-cy" class="button" type="button">Commit draw as Cy</button>
-              <button id="reveal-ada" class="button" type="button">Reveal draw as Ada</button>
-              <button id="reveal-bo" class="button" type="button">Reveal draw as Bo</button>
-              <button id="reveal-cy" class="button" type="button">Reveal draw as Cy</button>
-              <button id="wait-window" class="button" type="button">Wait one hour</button>
-              <button id="run-draw" class="button primary" type="button">Run draw</button>
-              <button id="claim-pot" class="button primary" type="button">Claim pot</button>
-            </div>
-            <h3>Receiver never claimed?</h3>
-            <p id="claim-hint" class="hint"></p>
-            <div class="actions">
-              <button id="set-aside" class="button" type="button" disabled>Set pot aside</button>
-              <button id="collect-ada" class="button" type="button" disabled>Collect saved pot as Ada</button>
-              <button id="collect-bo" class="button" type="button" disabled>Collect saved pot as Bo</button>
-              <button id="collect-cy" class="button" type="button" disabled>Collect saved pot as Cy</button>
-            </div>
-          </fieldset>
-          <p id="draw-status" class="feedback" role="status"></p>
-          <div id="draw-result" class="draw-result" hidden>
-            <h3>How this draw was decided</h3>
-            <ul id="draw-lines"></ul>
-            <p class="hint">Rebuilt from public ledger data, so any observer can check it.</p>
+        <div id="circle-saver-side">
+          <div id="circle-question" class="question" hidden>
+            <p class="asked" id="circle-asked"></p>
+            <p class="hint">If you say yes, that’s all they learn: not how much you saved, not how many payments, and not with whom.</p>
+            <div class="actions" id="circle-answer"></div>
           </div>
-        </section>
+          <div class="actions" id="circle-mine" hidden></div>
+          <form id="circle-open" hidden>
+            <p class="field"><label for="circle-title">What’s your circle called?</label><input id="circle-title" type="text" maxlength="64" required autocomplete="off" placeholder="Sunday Savers"></p>
+            <p class="field"><label for="circle-host">Your full name</label><input id="circle-host" type="text" maxlength="64" required autocomplete="name"></p>
+            <p class="field"><label for="circle-amount">Everyone pays, each round</label><span class="unit"><input id="circle-amount" type="number" min="1" max="1000000" step="1" value="50" required> test dollars</span></p>
+            <p class="field"><label for="circle-size">How many people, with you?</label><input id="circle-size" type="number" min="2" max="8" step="1" value="3" required></p>
+            <fieldset><legend>A round lasts</legend>
+              <label><input type="radio" name="circle-pace" value="3600"><span>An hour</span></label>
+              <label><input type="radio" name="circle-pace" value="86400"><span>A day</span></label>
+              <label><input type="radio" name="circle-pace" value="604800" checked><span>A week</span></label>
+              <label><input type="radio" name="circle-pace" value="2592000"><span>A month</span></label>
+            </fieldset>
+            <p><button class="button primary big">Start the circle</button></p>
+            <p class="hint">The circle’s name, its size and its pace are public. Your names and how much you save are not.</p>
+          </form>
+          <div id="circle-table" hidden>
+            <h3 id="circle-name"></h3>
+            <p class="lead" id="circle-terms"></p>
+            <ul class="jars" id="circle-jars"></ul>
+            <form id="circle-join" hidden>
+              <p class="field"><label for="circle-who">Your full name</label><input id="circle-who" type="text" maxlength="64" required autocomplete="name"></p>
+              <p><button class="button primary big">Take a seat</button></p>
+              <p class="hint">Everyone with the circle’s link sees your name and whether you’ve paid. Your seat belongs to this browser, so come back to it.</p>
+            </form>
+            <div id="circle-todo">
+              <p class="lead" id="circle-next"></p>
+              <div class="actions" id="circle-act"></div>
+              <p class="purse" id="circle-purse"></p>
+            </div>
+            <ol class="turns" id="circle-rounds"></ol>
+            <p class="record" id="circle-record"></p>
+          </div>
+        </div>
 
-        <section id="close" class="role-panel" aria-labelledby="close-title" hidden>
-          <h2 id="close-title">Close a stuck circle</h2>
-          <p class="role-intro">If members owe for earlier rounds and never pay, nobody can enter the draw and this round's payments are stuck. Any member can give notice, without showing which member they are. If one hour then passes with nobody entering the draw, the circle can be closed, and each member who paid this round takes that payment back. A new draw entry cancels the notice.</p>
-          <fieldset id="close-controls" disabled>
-            <h3>1. Give notice</h3>
-            <div class="actions">
-              <button id="notice-ada" class="button" type="button">Give notice as Ada</button>
-              <button id="notice-bo" class="button" type="button">Give notice as Bo</button>
-              <button id="notice-cy" class="button" type="button">Give notice as Cy</button>
-            </div>
-            <h3>2. Close when time is up</h3>
-            <div class="actions">
-              <button id="wait-notice" class="button" type="button">Let one hour pass</button>
-              <button id="close-circle" class="button primary" type="button">Close circle</button>
-            </div>
-            <h3>3. Take this round's payments back</h3>
-            <div class="actions">
-              <button id="refund-ada" class="button" type="button">Take refund as Ada</button>
-              <button id="refund-bo" class="button" type="button">Take refund as Bo</button>
-              <button id="refund-cy" class="button" type="button">Take refund as Cy</button>
-            </div>
-          </fieldset>
-          <p id="close-status" class="feedback" role="status"></p>
-        </section>
+        <div id="circle-lender-side" class="two" hidden>
+          <form id="circle-ask">
+            <p class="field"><label for="circle-borrower">Who wants to borrow from you?</label><input id="circle-borrower" type="text" maxlength="64" required autocomplete="off" placeholder="Ada Moon"></p>
+            <p class="field"><label for="circle-least">How much should they have paid in on time, at least?</label><input id="circle-least" type="number" min="1" max="1000000000" step="1" value="100" required></p>
+            <fieldset><legend>Since when?</legend>
+              <label><input type="radio" name="circle-since" value="30"><span>30 days ago</span></label>
+              <label><input type="radio" name="circle-since" value="183" checked><span>6 months ago</span></label>
+              <label><input type="radio" name="circle-since" value="365"><span>A year ago</span></label>
+            </fieldset>
+            <p><button class="button primary">Copy the question as a link</button></p>
+            <p class="hint">You don’t need a wallet. They open the link, and send you back one with the answer.</p>
+          </form>
+          <div class="verdict" id="circle-verdict">
+            <div class="seen"><span id="circle-about"></span><b id="circle-yes"></b></div>
+            <p id="circle-check"></p>
+            <p id="circle-stranger"><strong>You didn’t ask this from this browser.</strong> Make sure it’s the question you asked, word for word.</p>
+          </div>
+          <div id="circle-askedlist" hidden><h3>You asked</h3><ul id="circle-questions"></ul></div>
+        </div>
+
+        <div id="circle-help-home"><div id="circle-help">
+          <div id="circle-connect">
+            <div class="actions" id="circle-wallets"></div>
+            <p class="hint" id="circle-none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+          </div>
+          <p class="feedback" id="circle-status" role="status"></p>
+        </div></div>
       </div>
+    </section>
 
-      <aside class="context" aria-label="Simulation and privacy">
-        <section class="context-card" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">Simulated ledger</h2>
-          <dl class="ledger">
-            <div><dt>Members joined</dt><dd id="joined">—</dd></div>
-            <div><dt>Current round</dt><dd id="round">—</dd></div>
-            <div><dt>Contributions this round</dt><dd id="contributions">—</dd></div>
-            <div><dt>This round's receiver</dt><dd id="receiver">—</dd></div>
-            <div><dt>Members paid</dt><dd id="paid">—</dd></div>
-            <div><dt>Total paid out (units)</dt><dd id="total-paid">—</dd></div>
-            <div><dt>Pots set aside</dt><dd id="set-aside-pots">—</dd></div>
-            <div><dt>Notice to close</dt><dd id="notice">—</dd></div>
-            <div><dt>Total returned (units)</dt><dd id="total-refunded">—</dd></div>
-            <div><dt>Ada</dt><dd id="ada-status">—</dd></div>
-            <div><dt>Bo</dt><dd id="bo-status">—</dd></div>
-            <div><dt>Cy</dt><dd id="cy-status">—</dd></div>
-          </dl>
-        </section>
-        <section class="context-card" aria-labelledby="payments-title">
-          <h2 id="payments-title">Payments anyone can see this round</h2>
-          <p id="payments-empty" class="hint">None yet.</p>
-          <ul id="payments" class="payments"></ul>
-        </section>
-      </aside>
-
-      <section class="context-card privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">What the circuit reveals</h2>
-        <dl>
-          <dt>Private throughout</dt>
-          <dd>Which payment came from which member, each member's secret, each draw salt and the organizer's secret. A draw number stays private only until it is revealed.</dd>
-          <dt>Public on a deployed contract</dt>
-          <dd>Member commitments by slot, how many members paid each round, which round a late payment is for, which slots enter each draw, revealed draw numbers, each round's receiver slot, payout totals, any pot set aside and when it is collected, any notice to close, and which payments were returned after closing (by one-time code, not by slot).</dd>
-          <dt>Honest limits</dt>
-          <dd>Only members who have paid every round can enter a draw, so entering shows that slot is paid up, and when everyone has paid, everyone knows. If a payment is missing, the circle sees that one is missing, not always whose. A late payment followed by the same member entering a draw makes the payer easy to guess. Timing, or the wallet and network used, can also give a payer away. There is no trustless on-chain randomness. One member with a random, secret number is enough to stop anyone choosing the winner in advance, but whoever reveals last can see the result first and withhold: that forfeits their draw for the round but still lets them choose between two outcomes. The contract cannot make a member contribute next round — a ROSCA is a trust circle, not a bank, and pays out only what members paid in. Closing early returns only the current round's payments. What went into earlier pots stays with the members who received them, so a member who was never drawn can still lose money.</dd>
-        </dl>
-      </section>
-    </div>
-    </div>
+    <section class="wrap honest" aria-labelledby="honest-title">
+      <h2 class="try-title" id="honest-title">Before you save with anyone</h2>
+      <div class="plates">
+        <div><h3>People can stop paying</h3><p>Banks call this a ROSCA, and a ROSCA is a trust circle, not a bank. Nobody can be made to pay next round. If people stop after their turn, whoever is still waiting can lose money. Closing early returns only the current round.</p></div>
+        <div><h3>Who sees what</h3><p>At the practice table, nobody sees whose payment is missing. In a real circle everyone with the link sees who paid, and the rest of the world only sees that a payment was made.</p></div>
+        <div><h3>The last one to show has a choice</h3><p>They can see the draw coming and stay silent. At the practice table that costs them their round. A real circle has one draw, and can’t start until everyone has shown.</p></div>
+      </div>
+      <p class="small">At the practice table nothing leaves this tab, and the amounts are only numbers. In a real circle the payments are private test coins and the proofs are made in your browser. No outsider has checked either contract yet.</p>
+    </section>
   </main>
 
   <footer class="site-footer">

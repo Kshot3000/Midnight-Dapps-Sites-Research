@@ -7,10 +7,10 @@
   <meta name="description" content="DUST Planner Pro models how much DUST a given amount of registered NIGHT can generate over time. Check whether your NIGHT is registered. DUST amounts are modelled estimates. This is a planner, not a wallet.">
   <title>DUST Planner Pro · Know what your NIGHT can pay for</title>
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="stylesheet" href="./planner.css?v=5">
-  <script src="./check-3d.js?v=5"></script>
-  <script defer type="module" src="./opening.js?v=5"></script>
-  <script defer type="module" src="./planner.js?v=5"></script>
+  <link rel="stylesheet" href="./planner.css?v=6">
+  <script src="./check-3d.js?v=6"></script>
+  <script defer type="module" src="./opening.js?v=6"></script>
+  <script defer type="module" src="./planner.js?v=6"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -34,7 +34,7 @@
           <div class="hero-copy">
             <h1 id="hero-title">Know what your NIGHT can pay for</h1>
             <p class="hero-intro">On Midnight, holding NIGHT makes DUST, and DUST pays the fees. See if yours is making any, whether a fee fits, and how much NIGHT covers your day.</p>
-            <p class="go"><a class="button button-primary" href="#check">Check my NIGHT</a> <a class="button" href="#planner">Plan a balance</a></p>
+            <p class="go"><a class="button button-primary" href="#check">Check my NIGHT</a> <a class="button" href="#jar">Play with the jar</a></p>
           </div>
           <div class="still" aria-hidden="true"></div>
         </section>
@@ -44,9 +44,28 @@
       </div>
     </div>
 
-    <div class="wrap honest">
-      <p><strong>Every figure is a modelled estimate, never a promise.</strong> This is a static planner. It does not connect to a wallet, request keys, or submit transactions. Only the address check reads a network, and only when you ask. Preview &amp; Preprod are testnets, so there your amounts are Testnet tNIGHT / tDUST.</p>
-    </div>
+    <section class="jar" id="jar" aria-labelledby="jar-title">
+      <div class="wrap">
+        <h2 id="jar-title">A week in fourteen seconds</h2>
+        <div class="jar-play"><div class="jar-stage">
+          <canvas id="jar-canvas" aria-hidden="true"></canvas>
+          <div class="jar-read"><p id="jar-day">Day 0</p><p class="jar-big" id="jar-now">0</p><p id="jar-cap"></p><p id="jar-fees"></p></div>
+        </div>
+        <div><fieldset id="jar-controls" disabled>
+          <legend class="sr-only">The jar</legend>
+          <div class="jar-amount"><label for="jar-night">You hold <strong id="jar-night-now">10 NIGHT</strong></label><input id="jar-night" type="range" min="0" max="4" step="1" value="1"></div>
+          <div class="jar-buttons">
+            <button type="button" class="button button-primary" data-send="1">Send 1 transaction</button>
+            <button type="button" class="button button-primary" data-send="100">Send 100</button>
+            <button type="button" class="button" id="jar-hold">Spend your NIGHT</button>
+            <button type="button" class="button" id="jar-play">Let time run</button>
+            <button type="button" class="button" id="jar-skip">Skip a day</button>
+          </div>
+        </fieldset>
+        <p id="jar-note" role="status"></p></div></div>
+        <noscript><p>This part needs JavaScript.</p></noscript>
+      </div>
+    </section>
 
     <section class="section" id="check" aria-labelledby="check-title">
       <div class="wrap planner-layout">
@@ -223,7 +242,12 @@
     </section>
 
     <section class="section" id="sources" aria-labelledby="sources-title">
+    <div class="wrap honest">
+      <p><strong>Every figure is a modelled estimate, never a promise.</strong> This is a static planner. It does not connect to a wallet, request keys, or submit transactions. Only the address check reads a network, and only when you ask. Preview &amp; Preprod are testnets, so there your amounts are Testnet tNIGHT / tDUST.</p>
+    </div>
+
       <div class="wrap">
+      <details class="fine"><summary>Where the numbers come from</summary>
         <div class="section-intro">
           <h2 id="sources-title">Official sources and parameters</h2>
           <p>The planner uses documented ledger&nbsp;9 DUST parameters. It does not copy Ledger&nbsp;8-era numbers, and it does not treat the older tokenomics whitepaper speck ratio as authoritative. These are ledger parameters, not constants: each network stores its own set, and governance can replace it. This page does not read live parameters from an indexer, so the address check uses these values too.</p>
@@ -260,6 +284,7 @@
             <dd>10,800 seconds (3 hours). Transaction timestamp validity window, not a decay delay. This planner does not add it to the time-to-zero estimate.<span class="cite">Source: DUST architecture initial dust_grace_period; DUST guide field definition and Mainnet example.</span></dd>
           </div>
         </dl>
+      </details>
       </div>
     </section>
   </main>

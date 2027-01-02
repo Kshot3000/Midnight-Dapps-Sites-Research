@@ -23,150 +23,100 @@ after(async () => {
   await server?.close();
 });
 
-function role(page, name) {
-  return page.getByRole("button", { name, exact: true }).click();
-}
-
-function click(page, name) {
-  return page.getByRole("button", { name, exact: true }).click();
-}
-
-function message(page, text) {
-  return page.getByText(text, { exact: false }).waitFor({ state: "visible" });
-}
+const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
+const says = (page, text) => page.locator("#night-status").getByText(text).waitFor();
+const real = (page) => click(page, "Show your pass at members.example");
+const fake = (page) => click(page, "Show your pass at members-login.example");
+const count = (page, id) => page.locator(id).textContent();
 
 async function screenshot(page, filename) {
   if (screenshots) await page.screenshot({ path: join(screenshots, filename), fullPage: true });
 }
 
-test("three roles use the compiled simulator and preserve the ledger through rejection, expiry and revocation", async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  const errors = [];
-  const requests = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("request", (request) => requests.push(request.url()));
-  try {
-    await page.goto(url);
-    await role(page, "Holder");
-    await click(page, "Create simulated passport");
-    const commitment = await page.getByLabel("Commitment to share with issuer").inputValue();
-    assert.match(commitment, /^[0-9a-f]{64}$/);
+async function open(options) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, ...options });
+  page.errors = [];
+  page.asked = [];
+  page.on("pageerror", (error) => page.errors.push(error.message));
+  page.on("request", (request) => page.asked.push(request.url()));
+  await page.goto(url);
+  await page.getByRole("button", { name: "Get a pass", disabled: false }).waitFor();
+  return page;
+}
 
-    await role(page, "Verifier");
-    await click(page, "Issue fresh challenge");
-    const first = await page.getByLabel("Current simulated challenge").inputValue();
-    assert.match(first, /^[0-9a-f]{64}$/);
-    await click(page, "Check simulated result");
-    await message(page, "Pending in simulation");
+test("the real door opens, the copycat gets nothing, and a pass runs out", async (t) => {
+  const page = await open();
+  t.after(() => page.close());
+  assert.equal(await page.getByRole("button", { name: "Show your pass at members.example" }).isDisabled(), true);
+  await click(page, "Get a pass");
+  await says(page, "It works for two nights.");
+  assert.equal(await count(page, "#active"), "1");
 
-    await role(page, "Holder");
-    await click(page, "Use verifier challenge");
-    await click(page, "Simulate presentation");
-    await message(page, "unregistered or revoked");
+  await real(page);
+  await says(page, "Open. The door knows a working pass answered");
+  assert.match(await page.locator("#door-real").getAttribute("class"), /\bopen\b/);
+  assert.equal(await count(page, "#accepted"), "1");
+  await screenshot(page, "01-open.png");
 
-    await role(page, "Issuer");
-    await click(page, "Use holder commitment");
-    assert.equal(await page.getByLabel("Credential commitment").inputValue(), commitment);
-    await page.getByLabel("Expires at epoch").fill("2");
-    await click(page, "Register commitment");
-    await message(page, "Commitment registered in the simulated ledger.");
-    assert.equal(await page.locator("#active").textContent(), "1");
-    await screenshot(page, "01-simulated-issuer.png");
-    await click(page, "Register commitment");
-    await message(page, "Credential commitment has already been issued");
+  // The copycat passes the real door's question on. Its answer is recorded, and the real door still has none.
+  await fake(page);
+  await says(page, "Every answer is made for one address.");
+  assert.match(await page.locator("#door-real").getAttribute("class"), /\bshut\b/);
+  assert.equal(await count(page, "#accepted"), "2");
+  assert.equal(await page.locator("#door-real .asks i").innerHTML(), await page.locator("#door-fake .asks i").innerHTML());
+  await screenshot(page, "02-copycat.png");
 
-    // A copycat site relays the real site's challenge: its answer is no use at the real site.
-    await role(page, "Holder");
-    await page.getByLabel("Site you are on").selectOption("https://members-login.example");
-    await click(page, "Simulate presentation");
-    await message(page, "Answered for members-login.example only.");
-    await screenshot(page, "05-simulated-copycat.png");
-    await role(page, "Verifier");
-    await click(page, "Check simulated result");
-    await message(page, "members.example has no answer to this challenge.");
-
-    await role(page, "Holder");
-    await page.getByLabel("Site you are on").selectOption("https://members.example");
-    await click(page, "Simulate presentation");
-    await message(page, "Simulated presentation accepted.");
-    await screenshot(page, "02-simulated-holder.png");
-    await click(page, "Simulate presentation");
-    await message(page, "Verifier challenge has already been used");
-
-    await role(page, "Verifier");
-    await click(page, "Check simulated result");
-    await message(page, "Accepted in simulation.");
-
-    // Expiry: advance the epoch past the credential's expiry (epoch 2),
-    // then a fresh presentation must fail as expired.
-    await role(page, "Issuer");
-    for (const expected of ["1", "2", "3"]) {
-      await click(page, "Advance epoch");
-      await page.waitForFunction((value) => document.getElementById("epoch").textContent === value, expected);
-    }
-    assert.equal(await page.locator("#epoch").textContent(), "3");
-
-    await role(page, "Verifier");
-    await click(page, "Issue fresh challenge");
-    const second = await page.getByLabel("Current simulated challenge").inputValue();
-    assert.notEqual(second, first);
-    await screenshot(page, "03-simulated-verifier.png");
-
-    await role(page, "Holder");
-    await click(page, "Use verifier challenge");
-    await click(page, "Simulate presentation");
-    await message(page, "Credential has expired");
-
-    await role(page, "Verifier");
-    await click(page, "Check simulated result");
-    await message(page, "Pending in simulation");
-
-    await role(page, "Issuer");
-    await click(page, "Revoke commitment");
-    await message(page, "Commitment revoked in the simulated ledger.");
-    assert.equal(await page.locator("#active").textContent(), "0");
-    assert.equal(await page.locator("#accepted").textContent(), "2");
-    assert.equal(await page.locator("#issued").textContent(), "1");
-    assert.deepEqual(errors, []);
-    assert.ok(requests.every((request) => request.startsWith(url)), "simulator made an external request");
-
-    await page.reload();
-    await page.getByRole("button", { name: "Register commitment" }).waitFor();
-    await page.waitForFunction(() => document.getElementById("issued").textContent === "0");
-    assert.equal(await page.locator("#accepted").textContent(), "0");
-    assert.equal(await page.locator("#epoch").textContent(), "0");
-  } finally {
-    await page.close();
+  for (const night of ["1", "2", "3"]) {
+    await click(page, "Next night");
+    await page.waitForFunction((value) => document.getElementById("epoch").textContent === value, night);
+    if (night === "2") { await real(page); await says(page, "Open."); }
   }
+  await real(page);
+  await says(page, "This pass ran out after night 2.");
+  assert.equal(await count(page, "#accepted"), "3");
+
+  await click(page, "Start a new night");
+  await says(page, "It works for two nights.");
+  assert.equal(await count(page, "#epoch"), "0");
+  await click(page, "Cancel the pass");
+  await says(page, "Cancelled.");
+  assert.equal(await count(page, "#active"), "0");
+  await real(page);
+  await says(page, "off the list");
+  assert.deepEqual(page.errors, []);
+  assert.ok(page.asked.every((request) => request.startsWith(url)), "the page made an outside request");
 });
 
-test("a narrow viewport keeps roles keyboard-accessible and attribution text exact", async () => {
-  const page = await browser.newPage({ viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true });
-  try {
-    await page.goto(url);
-    await page.keyboard.press("Tab");
-    assert.equal(await page.locator(":focus").textContent(), "Skip to workspace");
-    await page.getByRole("button", { name: "Verifier", exact: true }).focus();
-    await page.keyboard.press("Enter");
-    await click(page, "Issue fresh challenge");
-    await message(page, "Fresh simulated challenge issued.");
-    await role(page, "Holder");
-    await page.getByLabel("Site you are on").waitFor();
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    await screenshot(page, "06-simulated-holder-mobile.png");
-    await role(page, "Verifier");
-    assert.equal(await page.getByRole("button", { name: "Verifier", exact: true }).getAttribute("aria-pressed"), "true");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    const footer = await page.locator("footer p").allTextContents();
-    assert.deepEqual(footer, [
-      "Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",
-      "Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
-      "@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.",
-    ]);
-    await screenshot(page, "04-simulated-verifier-mobile.png");
-  } finally {
-    await page.close();
+test("every way to sneak in is refused by the contract", async (t) => {
+  const page = await open();
+  t.after(() => page.close());
+  const posters = page.locator("[data-sneak]");
+  for (const [name, outcome] of [["Print your own", "can add to it"], ["Use an answer twice", "good for one answer"], ["Scratch out the date", "a different pass"], ["Bring a cancelled pass", "means nothing"], ["Come back too late", "keeps count"]]) {
+    await click(page, `Try it: ${name}`);
+    await posters.filter({ hasText: name }).getByText(outcome).waitFor();
   }
+  assert.equal(await page.locator("[data-sneak].refused").count(), await posters.count());
+  await screenshot(page, "03-sneak.png");
+  assert.deepEqual(page.errors, []);
+});
+
+test("a narrow phone fits, the keyboard works and the addresses are exact", async (t) => {
+  const page = await open({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  t.after(() => page.close());
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").textContent(), "Skip to workspace");
+  await page.getByRole("button", { name: "Get a pass" }).focus();
+  await page.keyboard.press("Enter");
+  await says(page, "It works for two nights.");
+  await fake(page);
+  await says(page, "Every answer is made for one address.");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await screenshot(page, "04-phone.png");
+  assert.deepEqual(await page.locator("footer p").allTextContents(), [
+    "Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v",
+    "Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q",
+    "@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.",
+  ]);
 });
 
 test("the 3D opening draws, and the words stay reachable", async (t) => {
@@ -183,7 +133,7 @@ test("the 3D opening draws, and the words stay reachable", async (t) => {
   await page.evaluate(() => { const hero = document.getElementById("hero"); scrollTo(0, hero.offsetHeight - innerHeight); });
   await page.locator('#hero[data-part="copycat"]').waitFor();
   await page.evaluate(() => scrollTo(0, 0));
-  await page.getByRole("link", { name: "Try it from all three sides" }).click();
+  await page.getByRole("link", { name: "Practise first" }).click();
   await page.waitForFunction(() => Math.abs(document.getElementById("try").getBoundingClientRect().top) < 60);
   assert.deepEqual(errors, []);
 });

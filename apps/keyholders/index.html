@@ -45,14 +45,38 @@
       </div>
       </div>
 
-      <section class="wrap" aria-labelledby="how-title">
-        <h2 id="how-title">How a change happens</h2>
-        <ol class="phases">
-          <li><div class="moon" data-have="0"></div><div><h3>Someone proposes it</h3><p>New code, a circuit to switch off, or different keyholders.</p></div></li>
-          <li><div class="moon" data-have="1"></div><div><h3>The others read and sign</h3><p>Each on their own computer, in plain words, with their own key.</p></div></li>
-          <li><div class="moon" data-have="2"></div><div><h3>It goes through</h3><p>With enough signatures, any wallet can send it.</p></div></li>
-        </ol>
-        <p class="try"><button type="button" class="button" id="practice-too">Try these steps yourself</button></p>
+      <section class="play" id="play" aria-labelledby="how-title">
+        <div class="wrap play-inner">
+          <div class="table">
+            <h2 id="how-title">Two keys open it</h2>
+            <p class="lead">Three people look after this contract. Press a name to read the change and sign it, then send it. Send it early if you like.</p>
+            <p class="said" id="door-said" role="status"></p>
+            <div class="buttons"><button type="button" class="primary" id="door-pull" disabled>Send the change</button><button type="button" class="primary" id="door-again" hidden>Shut it again</button></div>
+          </div>
+          <div class="vault" id="vault">
+            <div class="inside"><div class="paper" aria-hidden="true"><b>Contract</b><ul id="sheet-circuits"><li data-circuit="increment1">increment1</li><li data-circuit="increment2">increment2</li><li data-circuit="reset">reset</li></ul></div></div>
+            <div class="leaf" id="leaf"><div class="back" aria-hidden="true"></div><div class="front">
+              <i class="wheel" aria-hidden="true"></i>
+              <button type="button" class="hole red" aria-pressed="false" disabled aria-label="Mina signs"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="rim" cx="40" cy="40" r="35"/><g class="turn"><path class="slit" d="M40 24a9 9 0 0 1 5 16.500L48 58H32l3-17.500A9 9 0 0 1 40 24Z"/><path class="keytop" fill-rule="evenodd" d="M40 7a16 16 0 0 1 6 31v12q0 5-6 5t-6-5V38a16 16 0 0 1 6-31Zm0 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></g></svg><span>Mina</span></button>
+              <button type="button" class="hole gold" aria-pressed="false" disabled aria-label="Otto signs"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="rim" cx="40" cy="40" r="35"/><g class="turn"><path class="slit" d="M40 24a9 9 0 0 1 5 16.500L48 58H32l3-17.500A9 9 0 0 1 40 24Z"/><path class="keytop" fill-rule="evenodd" d="M40 7a16 16 0 0 1 6 31v12q0 5-6 5t-6-5V38a16 16 0 0 1 6-31Zm0 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></g></svg><span>Otto</span></button>
+              <button type="button" class="hole mint" aria-pressed="false" disabled aria-label="Ravi signs"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="rim" cx="40" cy="40" r="35"/><g class="turn"><path class="slit" d="M40 24a9 9 0 0 1 5 16.500L48 58H32l3-17.500A9 9 0 0 1 40 24Z"/><path class="keytop" fill-rule="evenodd" d="M40 7a16 16 0 0 1 6 31v12q0 5-6 5t-6-5V38a16 16 0 0 1 6-31Zm0 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></g></svg><span>Ravi</span></button>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap cheats" aria-labelledby="cheats-title">
+        <h2 id="cheats-title">Now try to get in alone</h2>
+        <ul class="tricks">
+          <li data-trick="force"><i class="mini" aria-hidden="true"></i><h3>Say one is enough</h3><p>Mina sends the change with her signature only, and claims that’s all it takes.</p><button type="button" class="button" disabled aria-label="Try it: Say one is enough">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="twice"><i class="mini" aria-hidden="true"></i><h3>Sit in two seats</h3><p>Mina signs, and hands in the same signature as Otto’s.</p><button type="button" class="button" disabled aria-label="Try it: Sit in two seats">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="stranger"><i class="mini" aria-hidden="true"></i><h3>Bring a friend</h3><p>Mina and somebody who isn’t a keyholder both sign.</p><button type="button" class="button" disabled aria-label="Try it: Bring a friend">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="edit"><i class="mini" aria-hidden="true"></i><h3>Swap the page after</h3><p>Two people sign. Then the change quietly names a different circuit.</p><button type="button" class="button" disabled aria-label="Try it: Swap the page after">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="takeover"><i class="mini" aria-hidden="true"></i><h3>Throw the others out</h3><p>Mina proposes herself as the only keyholder.</p><button type="button" class="button" disabled aria-label="Try it: Throw the others out">Try it</button><p class="outcome" role="status"></p></li>
+          <li data-trick="replay"><i class="mini" aria-hidden="true"></i><h3>Use it twice</h3><p>A change went through fairly. Somebody sends the same one again.</p><button type="button" class="button" disabled aria-label="Try it: Use it twice">Try it</button><p class="outcome" role="status"></p></li>
+        </ul>
+        <p class="note">Midnight’s own ledger code runs in this tab, on a contract that exists only here. Real keyholders each sign on their own computer, and the chain sees keys, not people.</p>
+        <p class="try"><button type="button" class="button" id="practice-too">Make a change of your own</button></p>
       </section>
 
       <section class="wrap" aria-labelledby="lookup-title">

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060607">
+  <meta name="description" content="A box for a real group. Everybody puts in one envelope, and the reports only open if enough people wrote one. On Midnight’s Preview testnet.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: https://indexer.preview.midnight.network; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>A real box · BlackBox</title>
+  <link rel="icon" href="../ui/icon.svg">
+  <link rel="stylesheet" href="../ui/blackbox.css">
+  <link rel="stylesheet" href="./src/real.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to the box</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>BlackBox</a>
+      <nav class="hub-link" aria-label="Project">
+        <a href="../">About BlackBox</a>
+        <a href="https://midnight.kshot.tech/">More apps</a>
+        <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/blackbox">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div id="home">
+      <section class="wrap first" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">Say it together, or not at all</h1>
+          <p class="hero-intro">Everybody in a group puts in one envelope. Some have a report in them, and nobody can tell which. They only open if enough of you wrote one.</p>
+          <div class="actions"><button type="button" class="button primary" id="go-start">Start a box</button><button type="button" class="button" id="go-read">Be the one who reads</button></div>
+          <div id="mine" hidden><h2>Your boxes</h2><div class="actions" id="mine-list"></div></div>
+        </div>
+        <div class="post" aria-hidden="true">
+          <div class="envelopes"><i></i><i></i><i></i><i></i><i></i></div>
+          <svg viewBox="0 0 300 300"><path d="M30 92 210 104V284L30 268z" fill="#b9bcc6"/><path d="M210 104 274 70V240L210 284z" fill="#777b88"/><path d="M26 84 94 54 278 64 212 98z" fill="#d9dce4"/><path d="M26 84 212 98V108L26 94z" fill="#9498a5"/><path d="M212 98 278 64V74L212 108z" fill="#686c79"/><path d="M98 72 206 79" stroke="#16171d" stroke-width="7" stroke-linecap="round"/></svg>
+        </div>
+      </section>
+
+      <section class="wrap" aria-labelledby="why-title">
+        <h2 class="title" id="why-title">The first one to speak never stands alone</h2>
+        <ol class="why">
+          <li><h3>Pick a reader</h3><p>A union rep, a teacher, a journalist. Somebody the group trusts, who isn’t in it. They make a key in their own browser.</p></li>
+          <li><h3>Everybody puts one in</h3><p>With a report, or empty. All envelopes are the same size and sealed the same way, and nobody can trace one to a person.</p></li>
+          <li><h3>Enough, or nothing</h3><p>If three people were needed and three wrote, all three reports open. If two wrote, the box stays shut, and not even the reader finds out that there were two.</p></li>
+        </ol>
+      </section>
+      <div class="wrap" id="help-home"></div>
+    </div>
+
+    <section class="wrap sheet" id="be-reader" aria-labelledby="be-reader-title" hidden>
+      <h1 id="be-reader-title">You read the reports</h1>
+      <form id="become">
+        <p class="lead">Your browser makes a key and keeps it. You don’t need a wallet. Don’t be the reader of a group you’re in.</p>
+        <p><label for="reader-name">Your name, as the group knows you</label><input id="reader-name" type="text" maxlength="40" required autocomplete="off" placeholder="Mia"></p>
+        <p><button class="button primary">Make my key</button></p>
+      </form>
+      <div id="is-reader" hidden>
+        <p class="lead">Send your link to whoever starts the box. People may ask you for your code, so they know the box is really for you:</p>
+        <p class="code" id="my-code"></p>
+        <div class="actions" id="reader-share"></div>
+        <p class="hint">The key is only in this browser. If you clear its storage, nobody can open the reports.</p>
+      </div>
+      <div id="help-become"></div>
+    </section>
+
+    <section class="wrap sheet" id="starting" aria-labelledby="starting-title" hidden>
+      <h1 id="starting-title">Start a box</h1>
+      <div id="need-reader">
+        <p class="lead">First you need a reader. Ask somebody the group trusts, who isn’t in it. They make a key and send you a link of their own. Open that link here and you can start.</p>
+        <div class="actions"><button type="button" class="button primary" id="ask-reader">Copy a link to ask somebody</button></div>
+      </div>
+      <p class="lead" id="start-reader" hidden></p>
+      <form id="start" hidden>
+        <div class="two">
+          <div>
+            <p><label for="box-title">What’s it about?</label><input id="box-title" type="text" maxlength="80" required autocomplete="off" placeholder="The Friday night shift"></p>
+            <fieldset><legend>It opens if this many people write a report</legend>
+              <div class="choices"><label><input type="radio" name="needed" value="2"><span>2</span></label><label><input type="radio" name="needed" value="3" checked><span>3</span></label><label><input type="radio" name="needed" value="4"><span>4</span></label><label><input type="radio" name="needed" value="5"><span>5</span></label></div>
+            </fieldset>
+            <fieldset><legend>Envelopes go in for</legend>
+              <div class="choices"><label><input type="radio" name="days" value="3"><span>3 days</span></label><label><input type="radio" name="days" value="7" checked><span>A week</span></label><label><input type="radio" name="days" value="30"><span>A month</span></label></div>
+            </fieldset>
+          </div>
+          <div>
+            <p><label for="box-names">Who’s in the group? One name on each line.</label><textarea id="box-names" rows="8" required autocomplete="off" spellcheck="false" placeholder="Ana&#10;Ben&#10;Cal&#10;Dia&#10;Eli"></textarea></p>
+            <p class="hint">The names stay in this browser. The more people there are, the better each one is hidden.</p>
+          </div>
+        </div>
+        <p><button class="button primary">Start the box</button></p>
+      </form>
+      <div id="help-start"></div>
+    </section>
+
+    <div id="at-box" hidden>
+      <section class="real-stage" id="stage" aria-labelledby="box-name">
+        <div class="wrap">
+          <div class="facts">
+            <h1 id="box-name"></h1>
+            <p class="count" id="box-count" role="status"></p>
+            <p id="box-rule"></p>
+            <p class="hint" id="box-reader"></p>
+          </div>
+          <div class="post" aria-hidden="true">
+            <div class="papers" id="papers"></div>
+            <svg viewBox="0 0 300 300"><path d="M30 92 210 104V284L30 268z" fill="#b9bcc6"/><path d="M210 104 274 70V240L210 284z" fill="#777b88"/><path class="inside" d="M34 88 96 62 270 72 211 100z" fill="#0b0b10"/><g class="lid"><path d="M26 84 94 54 278 64 212 98z" fill="#d9dce4"/><path d="M26 84 212 98V108L26 94z" fill="#9498a5"/><path d="M212 98 278 64V74L212 108z" fill="#686c79"/><path d="M98 72 206 79" stroke="#16171d" stroke-width="7" stroke-linecap="round"/></g></svg>
+          </div>
+          <div class="slots" id="slots"></div>
+        </div>
+      </section>
+
+      <div class="wrap roles">
+        <section id="member" aria-labelledby="member-title" hidden>
+          <h2 class="title" id="member-title"></h2>
+          <p class="lead" id="member-next"></p>
+          <p class="warn" id="member-wait"></p>
+          <div class="actions" id="member-act"></div>
+          <form id="write" hidden>
+            <label for="report">What happened?</label>
+            <textarea id="report" rows="7" autocomplete="off" aria-describedby="report-note report-left"></textarea>
+            <p class="hint" id="report-note">Only the reader sees this, and only if enough people wrote one. Say how they can reach you if you want them to. Your name isn’t on it otherwise.</p>
+            <p class="hint" id="report-left" role="status"></p>
+            <div class="actions"><button class="button primary">Seal my report</button><button type="button" class="button" id="empty">Nothing to report, send an empty one</button></div>
+          </form>
+          <div id="help-member"></div>
+        </section>
+
+        <section id="starter" aria-labelledby="starter-title" hidden>
+          <h2 class="title" id="starter-title">Invite the group</h2>
+          <p class="lead">Each person gets an invitation of their own. You can see who took a seat. You can’t see who put in what.</p>
+          <ul id="people" aria-label="The group"></ul>
+          <div class="actions" id="starter-act"></div>
+          <div id="help-starter"></div>
+        </section>
+
+        <section id="reader" aria-labelledby="reader-title" hidden>
+          <h2 class="title" id="reader-title"></h2>
+          <p class="lead" id="reader-next"></p>
+          <ul id="reports" aria-label="Reports"></ul>
+          <div class="actions" id="reader-act"></div>
+          <div id="help-reader"></div>
+        </section>
+
+        <section id="watcher" hidden><p class="lead">This link shows how the box is doing. To put an envelope in, open your own invitation. To read, open this link in the browser where you made your reader’s key.</p></section>
+        <div class="actions" id="switch"></div>
+      </div>
+    </div>
+
+    <div class="wrap"><p><button type="button" class="button quiet" id="back" hidden>Back to the start</button></p></div>
+
+    <div id="help">
+      <div id="connect" hidden>
+        <div class="actions" id="wallets"></div>
+        <p class="hint" id="none">You need a Midnight wallet in this browser. <a href="https://1am.xyz/">1AM</a> set to Preview is the quickest, because it pays the test fees for you. <a href="https://www.lace.io/">Lace</a> works too.</p>
+      </div>
+      <p class="told" id="status" role="status"></p>
+    </div>
+
+    <section class="wrap limits" aria-labelledby="limits-title">
+      <h2 class="title" id="limits-title">What it can’t do</h2>
+      <ul>
+        <li><h3>It doesn’t know what’s true</h3><p>It counts people who wrote something. They could be wrong, or make it up together.</p></li>
+        <li><h3>Two people have to stay honest</h3><p>Whoever starts the box hands out the parts of the key. Together with the reader they could open a single report, so those two should be different people who wouldn’t do that.</p></li>
+        <li><h3>Your words can give you away</h3><p>If the box opens, the reader sees what you wrote. Leave out what only you could know, unless you want to be found.</p></li>
+        <li><h3>It’s a test</h3><p>It runs on Midnight’s Preview test network and nobody outside the project has checked it. Don’t use it for something that could hurt you yet.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Cardano (ADA): addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</p>
+    <p>Midnight (shielded): mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</p>
+    <p>@kshot9000 · Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+  </footer>
+  <script type="module" src="./src/live.mjs"></script>
+</body>
+</html>

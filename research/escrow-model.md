@@ -1,5 +1,7 @@
 # HERMES-14 — Escrow lifecycle-model design brief
 
+*Note, 2027-01-01: this is about the contract of November 2026, which kept records only. The contract holds real shielded test coins now. The [README](../apps/escrow/README.md) describes it.*
+
 **Task:** lifecycle model for the Confidential Freelance Escrow app (CLAUDE-ESC-1 contract + CLAUDE-ESC-2 UI, `apps/escrow/`) — the constructor plus eight transitions: open → funded → delivered → released / refunded / disputed → arbiter-resolved, each with its circuit, role secret, phase assert, deadline assert, and ledger-vs-witness split; what Compact 0.36.1 (language 0.28.0) / Midnight.js 5.0.1 express today versus cannot, with the invented pieces named against the HERMES-2 gap list; the deadline model on Preview and in the simulator; the honesty lines kept exact. **Checked:** 2026-11-30. **Network:** no new chain interaction — a model brief over the merged app tree; the CLAUDE-LIVE-4 verified live Preview (testnet) run is cited as evidence, not re-run.
 
 **Stack this brief assumes (repo pin sheet, [`stack-versions.md`](stack-versions.md)):** Compact toolchain 0.36.1 (language 0.28.0), Midnight.js 5.0.1, Wallet SDK 2.0.1, DApp Connector 4.1.0, proof server 9.0.2, indexer 4.4.101, ledger 9.

@@ -360,13 +360,16 @@ test("rosca: the inputs that become public are named", async () => {
 // expected. The ones listed are real: ROSCA names the member's slot and
 // reveals draw seeds, and Silent Gavel publishes the winning
 // price. Its opened bids go on the ledger encrypted, which the auditor
-// cannot tell from a plain disclosure, so it warns there too.
+// cannot tell from a plain disclosure, so it warns there too. Escrow's are
+// the same kind: it hands its shielded coin to the network, which hides it, and
+// seals a split offer with a pad, and the auditor can see neither.
 for (const [path, secrets, expected] of [
   ["nightattest/contract/nightattest", ["holderSecret"], []],
   ["nightpass/contract/nightpass", ["holderSecret"], []],
   ["blackbox/contract/threshold-escrow", ["reporterSecret"], []],
   ["eligibility/contract/eligibility", ["holderSecret", "holderAttribute"], []],
-  ["escrow/contract/escrow", ["arbiterSecret"], []],
+  ["escrow/contract/escrow", ["arbiterSecret"], ["witness-disclosed:amountOpening:collect", "witness-disclosed:amountOpening:fund",
+    "witness-disclosed:coinIndex:collect", "witness-disclosed:payTo:collect", "witness-disclosed:splitShare:offerSplit"]],
   ["nightward/contract/nightward", ["holderSecret", "holderPurpose", "holderCriteriaClass"], []],
   ["payroll/contract/payroll", ["holderSecret", "holderSalary"], []],
   ["veil-vote/contract/veil-vote", ["secretKey"], []],

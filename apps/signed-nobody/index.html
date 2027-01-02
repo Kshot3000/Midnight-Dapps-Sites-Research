@@ -52,11 +52,12 @@
   </div>
 
   <main id="main" tabindex="-1">
-    <section class="wrap" id="try" aria-labelledby="try-title" tabindex="-1">
+    <section class="room" id="try" aria-labelledby="try-title" tabindex="-1">
+      <div class="wrap">
       <h2 id="try-title">Send a practice report</h2>
       <p class="note">You play both sides here. The company, the newspaper and the people are made up. The real contract runs in your browser and nothing is sent anywhere.</p>
       <div class="desks">
-        <section class="desk" aria-labelledby="you-title">
+        <section class="desk writer" aria-labelledby="you-title">
           <h3 id="you-title">You, at Harbor Foods</h3>
           <div class="mail" aria-label="An email you sent yourself">
             <dl>
@@ -67,8 +68,12 @@
           </div>
           <p class="note small">Some weeks ago you emailed yourself from work. Your company’s mail server signed that email, as many do. The number looks like a parcel number, but it is made from a secret only you have.</p>
           <form id="report-form">
-            <label for="text">Your report</label>
-            <textarea id="text" rows="5" maxlength="1500" required>The cold room at the harbor plant has been above 45°F since May. The log is filled in by hand every Friday, for the whole week.</textarea>
+            <div class="sheet">
+              <p class="sheet-head" aria-hidden="true">To: The Evening Ledger<br>From: <span class="name">Dana Reyes</span>, Harbor Foods</p>
+              <label class="visually-hidden" for="text">Your report</label>
+              <textarea id="text" rows="6" maxlength="1500" required>The cold room at the harbor plant has been above 45°F since May. The log is filled in by hand every Friday, for the whole week.</textarea>
+              <p class="sheet-sign" aria-hidden="true">Signed,<br><span class="name">Dana Reyes</span></p>
+            </div>
             <label class="check"><input type="checkbox" id="may-publish" checked> The Evening Ledger may publish this</label>
             <button class="primary" id="send" disabled>Send, signed by nobody</button>
           </form>
@@ -81,11 +86,12 @@
           </form>
         </section>
 
-        <section class="desk" aria-labelledby="reader-title">
-          <h3 id="reader-title">The Evening Ledger</h3>
+        <section class="desk press" aria-labelledby="reader-title">
+          <h3 id="reader-title" class="masthead">The Evening Ledger</h3>
           <p class="note small" id="reader-empty">No reports yet. When you send yours, it opens here.</p>
           <div id="reader-open" hidden>
             <p class="stamp" id="reader-stamp">Sent from inside<br>harborfoods.example</p>
+            <article class="front" id="front" hidden></article>
             <div id="reader-letters" class="letters"></div>
             <form id="answer-form" class="write">
               <label for="answer-text">Answer, without knowing who it is</label>
@@ -102,17 +108,24 @@
         <h3 id="public-title">What everyone can see</h3>
         <dl id="public-record"></dl>
       </div>
+      </div>
     </section>
 
-    <section class="wrap" aria-labelledby="cheat-title">
+    <section class="lineup" aria-labelledby="cheat-title">
+      <div class="wrap">
       <h2 id="cheat-title">Try to get in without working there</h2>
       <p class="note">Each of these people has a real signed email. The contract checks it and decides.</p>
+      <svg class="visually-hidden" aria-hidden="true"><symbol id="suspect" viewBox="0 0 120 190">
+        <path d="M26 190V92c0-17 13-28 34-28s34 11 34 28v98z" fill="#171b2b"/><path d="M60 66v124M47 68l13 20 13-20" fill="none" stroke="#39415f" stroke-width="2.5"/>
+        <circle cx="60" cy="42" r="23" fill="#8f9bf0"/><path d="M36 36h48v11H36z" fill="#fff"/><path d="M26 29h68c4 0 4-6 0-6H82L79 7c-1-5-37-5-38 0l-3 16H26c-4 0-4 6 0 6z" fill="#0b0d14"/>
+      </symbol></svg>
       <ul class="cheats" id="cheats">
-        <li><div><h3>A customer</h3><p>Uses an order confirmation that Harbor Foods sent them.</p></div><button type="button" class="button" data-cheat="customer">Try it</button><p class="outcome" role="status"></p></li>
-        <li><div><h3>An outsider with an answer</h3><p>Emails Harbor Foods with their own number in the subject, and uses the reply.</p></div><button type="button" class="button" data-cheat="answered">Try it</button><p class="outcome" role="status"></p></li>
-        <li><div><h3>A forger</h3><p>Gets hold of your email and types their own number over yours.</p></div><button type="button" class="button" data-cheat="edited">Try it</button><p class="outcome" role="status"></p></li>
-        <li><div><h3>Somebody at another firm</h3><p>Does everything right, from the wrong company.</p></div><button type="button" class="button" data-cheat="rival">Try it</button><p class="outcome" role="status"></p></li>
+        <li><svg class="suspect" viewBox="0 0 120 190" aria-hidden="true"><use href="#suspect"/></svg><div><h3>A customer</h3><p>Uses an order confirmation that Harbor Foods sent them.</p></div><button type="button" class="button" data-cheat="customer">Try it</button><p class="outcome" role="status"></p></li>
+        <li><svg class="suspect" viewBox="0 0 120 190" aria-hidden="true"><use href="#suspect"/></svg><div><h3>An outsider with an answer</h3><p>Emails Harbor Foods with their own number in the subject, and uses the reply.</p></div><button type="button" class="button" data-cheat="answered">Try it</button><p class="outcome" role="status"></p></li>
+        <li><svg class="suspect" viewBox="0 0 120 190" aria-hidden="true"><use href="#suspect"/></svg><div><h3>A forger</h3><p>Gets hold of your email and types their own number over yours.</p></div><button type="button" class="button" data-cheat="edited">Try it</button><p class="outcome" role="status"></p></li>
+        <li><svg class="suspect" viewBox="0 0 120 190" aria-hidden="true"><use href="#suspect"/></svg><div><h3>Somebody at another firm</h3><p>Does everything right, from the wrong company.</p></div><button type="button" class="button" data-cheat="rival">Try it</button><p class="outcome" role="status"></p></li>
       </ul>
+      </div>
     </section>
 
     <section class="risks" aria-labelledby="risks-title">

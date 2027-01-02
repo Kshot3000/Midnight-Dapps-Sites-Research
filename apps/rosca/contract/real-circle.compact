@@ -1,0 +1,257 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// Savings Circle, the part with real test money. One contract is one circle.
+//
+// The contract never holds the money. Each round every member pays the one whose
+// turn it is, straight from wallet to wallet, and the contract files a receipt for
+// exactly that coin. It knows whose turn it is, so a payment to anybody else, or of
+// any other amount, is refused. Receipts that were on time add up to a record that a
+// member can show a lender.
+//
+// Public: the circle's name, its size and its pace, which seat's turn it is, and that
+// a payment was made, when, and whether it was late. Only people with the circle's link
+// can read the names, the amount, and who has paid.
+//
+// The contract cannot make anybody pay. Everyone in the circle sees who didn't.
+
+// What a seat stands for. The network only sees its hash.
+struct Seat {
+  domain: Bytes<32>,
+  holder: Field,
+  name: Field,
+  wallet: ZswapCoinPublicKey,
+  number: Uint<8>,
+  link: Field
+}
+
+// What the circle agreed on, from the link.
+struct Terms {
+  domain: Bytes<32>,
+  amount: Uint<64>,
+  link: Field
+}
+
+struct Paid {
+  at: Uint<64>,
+  late: Boolean
+}
+
+struct Receipt {
+  domain: Bytes<32>,
+  holder: Field,
+  name: Field,
+  amount: Uint<64>,
+  at: Uint<64>,
+  tag: Field
+}
+
+struct Question {
+  domain: Bytes<32>,
+  name: Field,
+  minimum: Uint<64>,
+  since: Uint<64>,
+  nonce: Bytes<32>
+}
+
+// One of up to six receipts in an answer. An unused place has used = false.
+struct Proof {
+  used: Boolean,
+  amount: Uint<64>,
+  at: Uint<64>,
+  tag: Field,
+  path: MerkleTreePath<6, Field>
+}
+
+// What the network hashes to name a coin that belongs to a wallet.
+struct CoinPreimage {
+  domain: Bytes<21>,
+  coin: ShieldedCoinInfo,
+  forWallet: Boolean,
+  owner: Bytes<32>
+}
+
+export sealed ledger token: Bytes<32>;
+export sealed ledger title: Bytes<64>;
+export sealed ledger terms: Field;
+export sealed ledger size: Uint<8>;
+export sealed ledger pace: Uint<64>;
+
+export ledger joined: Uint<8>;
+export ledger seats: Map<Uint<8>, Field>;
+export ledger seatTree: HistoricMerkleTree<3, Field>;
+// Each seat once more, locked with the circle's link, so members can read it.
+export ledger locked: Map<Uint<8>, Bytes<192>>;
+export ledger seals: Map<Uint<8>, Field>;
+export ledger shown: Set<Uint<8>>;
+export ledger total: Field;
+// Zero until everyone has shown their secret number.
+export ledger startedAt: Uint<64>;
+export ledger first: Uint<8>;
+export ledger paid: Map<Field, Paid>;
+export ledger receipts: HistoricMerkleTree<6, Field>;
+export ledger answers: Set<Field>;
+
+witness link(): Field;
+witness amount(): Uint<64>;
+witness memberSecret(): Bytes<32>;
+witness mySeat(): Seat;
+witness seatPath(): MerkleTreePath<3, Field>;
+witness theirSeat(): Seat;
+witness coinNonce(): Bytes<32>;
+witness myNumber(): Field;
+witness quotient(): Field;
+witness chosen(): Vector<6, Proof>;
+
+// Whoever opens the circle has the first seat already.
+constructor(color: Bytes<32>, name: Bytes<64>, agreed: Field, people: Uint<8>, seconds: Uint<64>, seat: Field, note: Bytes<192>, seal: Field) {
+  assert(disclose(people) >= 2 && disclose(people) <= 8, "A circle has two to eight people");
+  // Half an hour to about three months.
+  assert(disclose(seconds) >= 1800 && disclose(seconds) <= 8000000, "A round takes half an hour to three months");
+  token = disclose(color);
+  title = disclose(name);
+  terms = disclose(agreed);
+  size = disclose(people);
+  pace = disclose(seconds);
+  takeSeat(0, seat, note, seal);
+}
+
+circuit takeSeat(number: Uint<8>, seat: Field, note: Bytes<192>, seal: Field): [] {
+  seats.insert(disclose(number), disclose(seat));
+  seatTree.insert(disclose(seat));
+  locked.insert(disclose(number), disclose(note));
+  seals.insert(disclose(number), disclose(seal));
+  joined = (disclose(number) + 1) as Uint<8>;
+}
+
+export pure circuit termsKey(value: Uint<64>, secretLink: Field): Field {
+  return transientHash<Terms>(Terms { domain: pad(32, "circle:terms:v1"), amount: value, link: secretLink });
+}
+// Made from a secret that never leaves the member's browser, so nobody else can show their record.
+export pure circuit holderKey(secret: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "circle:holder:v1"), secret]);
+}
+export pure circuit nameKey(name: Bytes<64>): Field { return transientHash<Bytes<64>>(name); }
+export pure circuit seatKey(seat: Seat): Field { return transientHash<Seat>(seat); }
+export pure circuit numberSeal(number: Field, seat: Uint<8>): Field {
+  return transientHash<Vector<3, Field>>([0x6e756d626572 as Field, number, seat as Field]);
+}
+// The draw, made from everybody's numbers added up.
+export pure circuit rollOf(numbers: Field): Uint<64> {
+  return (slice<8>(persistentHash<Field>(numbers), 0) as Field) as Uint<64>;
+}
+// Stands for one payment: this seat, this round. Only people with the link can work it out.
+export pure circuit paymentTag(secretLink: Field, seat: Uint<8>, round: Uint<8>): Field {
+  return transientHash<Vector<4, Field>>([0x746167 as Field, secretLink, seat as Field, round as Field]);
+}
+export pure circuit receiptLeaf(holder: Field, name: Field, value: Uint<64>, at: Uint<64>, tag: Field): Field {
+  return transientHash<Receipt>(Receipt { domain: pad(32, "circle:receipt:v1"), holder: holder, name: name, amount: value, at: at, tag: tag });
+}
+// Names one question: about this person, this amount, since this date, asked once.
+export pure circuit questionKey(name: Field, minimum: Uint<64>, since: Uint<64>, nonce: Bytes<32>): Field {
+  return transientHash<Question>(Question { domain: pad(32, "circle:question:v1"), name: name, minimum: minimum, since: since, nonce: nonce });
+}
+
+circuit coinName(coin: ShieldedCoinInfo, owner: ZswapCoinPublicKey): Bytes<32> {
+  return persistentHash<CoinPreimage>(CoinPreimage { domain: pad(21, "midnight:zswap-cc[v1]"), coin: coin, forWallet: true, owner: owner.bytes });
+}
+
+// A contract can compare the time but not read it, so the caller says it.
+circuit checkNow(now: Uint<64>): [] {
+  assert(blockTimeGte(now), "That time is in the future");
+  assert(blockTimeLt((now + 900) as Uint<64>), "That time is more than fifteen minutes ago");
+}
+
+export circuit join(note: Bytes<192>): [] {
+  const number = joined;
+  assert(number < size, "This circle is full");
+  const secretLink = link();
+  assert(disclose(termsKey(amount(), secretLink) == terms), "This invitation is for another circle");
+  const seat = mySeat();
+  assert(disclose(seat.holder == holderKey(memberSecret()) && seat.number == number && seat.link == secretLink && seat.domain == pad(32, "circle:seat:v1")), "Somebody has just taken this seat");
+  takeSeat(number, seatKey(seat), note, numberSeal(myNumber(), number));
+}
+
+// Everyone shows the secret number they sealed when they joined. The sum decides who
+// has the first turn, and from there it goes around the table. Nobody can know the
+// result before the last number is shown.
+export circuit show(seat: Uint<8>, now: Uint<64>): [] {
+  const number = disclose(seat);
+  assert(joined == size, "Not everybody has joined yet");
+  assert(number < size, "There is no such seat");
+  assert(!shown.member(number), "This number has already been shown");
+  const mine = disclose(myNumber());
+  assert(numberSeal(mine, number) == seals.lookup(number), "That isn't the number this seat sealed");
+  shown.insert(number);
+  total = total + mine;
+  if (shown.size() == (size as Uint<64>)) {
+    checkNow(disclose(now));
+    const roll = rollOf(total);
+    const times = disclose(quotient()) as Uint<64>;
+    const rest = roll - ((times * (size as Uint<64>)) as Uint<64>);
+    assert(rest < (size as Uint<64>), "The draw was worked out wrongly");
+    first = rest as Uint<8>;
+    startedAt = disclose(now);
+  }
+}
+
+export circuit pay(round: Uint<8>, now: Uint<64>): [] {
+  const turn = disclose(round), at = disclose(now);
+  assert(startedAt > 0, "The circle hasn't started yet");
+  assert(turn >= 1 && turn <= size, "There is no such round");
+  checkNow(at);
+  const place = (first + (turn - 1)) as Uint<8>;
+  const receiver = place >= size ? place - size : place;
+
+  const secretLink = link(), value = amount();
+  assert(disclose(termsKey(value, secretLink) == terms), "That isn't what this circle agreed on");
+  const me = mySeat(), path = seatPath(), holder = holderKey(memberSecret());
+  assert(disclose(me.holder == holder && me.link == secretLink && path.leaf == seatKey(me)), "You don't have a seat in this circle");
+  assert(seatTree.checkRoot(disclose(merkleTreePathRoot<3, Field>(path))), "You don't have a seat in this circle");
+  assert(disclose(me.number != receiver), "It's your turn, so you don't pay");
+  const them = theirSeat();
+  assert(disclose(seatKey(them) == seats.lookup(receiver)), "It isn't their turn");
+
+  const tag = disclose(paymentTag(secretLink, me.number, turn));
+  assert(!paid.member(tag), "You have already paid for this round");
+  const coin = ShieldedCoinInfo { nonce: coinNonce(), color: token, value: value as Uint<128> };
+  createZswapOutput(disclose(coin), disclose(left<ZswapCoinPublicKey, ContractAddress>(them.wallet)));
+  kernel.claimZswapCoinSpend(disclose(coinName(coin, them.wallet)));
+  const late = at > startedAt + (turn as Uint<64>) * pace;
+  paid.insert(tag, Paid { at: at, late: late });
+  // A late payment settles the round, and doesn't count for the record.
+  if (!late) {
+    receipts.insert(disclose(receiptLeaf(holder, me.name, value, at, tag)));
+  }
+}
+
+circuit counted(proof: Proof, holder: Field, name: Field, since: Uint<64>): Uint<64> {
+  const leaf = receiptLeaf(holder, name, proof.amount, proof.at, proof.tag);
+  const root = merkleTreePathRoot<6, Field>(proof.path);
+  assert(disclose(!proof.used || proof.path.leaf == leaf), "That receipt isn't yours");
+  assert(disclose(!proof.used || proof.at >= since), "That receipt is too old for this question");
+  // An unused place still has to show a real root. The page repeats the first receipt's path there.
+  assert(receipts.checkRoot(disclose(root)), "That receipt isn't from this circle");
+  return proof.used ? proof.amount : 0;
+}
+
+export circuit prove(name: Field, minimum: Uint<64>, since: Uint<64>, nonce: Bytes<32>): [] {
+  assert(disclose(minimum > 0), "The minimum must be more than nothing");
+  const holder = holderKey(memberSecret());
+  const p = chosen();
+  // Six different receipts, or unused places. Every receipt has a tag of its own.
+  assert(disclose(p[0].used), "No receipts chosen");
+  assert(disclose((!p[1].used || differs(p[1], p[0]))
+    && (!p[2].used || (differs(p[2], p[0]) && differs(p[2], p[1])))
+    && (!p[3].used || (differs(p[3], p[0]) && differs(p[3], p[1]) && differs(p[3], p[2])))
+    && (!p[4].used || (differs(p[4], p[0]) && differs(p[4], p[1]) && differs(p[4], p[2]) && differs(p[4], p[3])))
+    && (!p[5].used || (differs(p[5], p[0]) && differs(p[5], p[1]) && differs(p[5], p[2]) && differs(p[5], p[3]) && differs(p[5], p[4])))), "A receipt counts only once");
+  const sum = counted(p[0], holder, name, since) + counted(p[1], holder, name, since) + counted(p[2], holder, name, since)
+    + counted(p[3], holder, name, since) + counted(p[4], holder, name, since) + counted(p[5], holder, name, since);
+  assert(disclose(sum >= minimum), "Your receipts don't add up to that much");
+  const key = disclose(questionKey(name, minimum, since, nonce));
+  assert(!answers.member(key), "This question has already been answered");
+  answers.insert(key);
+}
+circuit differs(a: Proof, b: Proof): Boolean { return !b.used || a.tag != b.tag; }

@@ -9,10 +9,13 @@ that site. The credential secret and the Merkle path are private inputs
 and never touch the ledger. The credential carries no attributes such as
 an age or a name; [Eligibility](../eligibility/) covers those.
 
-**Slices so far: the Compact contract core + local simulator tests
-(CLAUDE-NP-1), and the three-role simulator UI (CLAUDE-NP-2, this
-slice).** No wallet, no network, no proof generation — the same honest
-labelling as the NightAttest simulator slices. The live Preview
+The page does two things. You can [run a real guest list](#a-real-guest-list)
+on Midnight's Preview test network, with a wallet and real proofs. You can
+also practise with [two doors](#the-practice-page-claude-np-2), one of them
+fake, which needs no wallet and makes no proofs.
+
+**The passport itself, in slices: the Compact contract core + local simulator
+tests (CLAUDE-NP-1), and the practice page (CLAUDE-NP-2).** The live Preview
 (testnet) run for the underlying protocol is NightAttest's (PR #117,
 verified 2026-11-28). NightPass completed its own
 [run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md) on 2026-11-29 with an
@@ -20,28 +23,71 @@ earlier contract, and [another](RUNBOOK-LIVE-PREVIEW.md#latest-run) on
 2027-01-01 with the contract as it is now, which ties each answer to one
 site: `e55c33450ea69def5b6eb0f05ddba266722b74a618040fca046d4d49d48c04b8`.
 
-## Three-role simulator UI (CLAUDE-NP-2)
+## A real guest list
+
+[midnight.kshot.tech/ideas/nightpass/simulator/#real](https://midnight.kshot.tech/ideas/nightpass/simulator/#real) runs a guest list for two to twenty-four people on Midnight's Preview test network. It needs a Midnight wallet on Preview. 1AM pays the test fees itself.
+
+1. The host names the party and its guests, and sends each guest their own invitation link.
+2. A guest swaps the invitation for a pass. The pass is a secret that only the guest's browser knows.
+3. At the party the host opens the door on a screen. It shows a new six-character code for every guest.
+4. The guest types the code. Their browser proves "I hold one of these passes, and it hasn't been in yet", and the door opens.
+
+The host knows whom they invited and sees who picked up a pass. Who of them is coming in right now stays secret, from the host as well.
+
+### How it works
+
+[`contract/guest-list.compact`](contract/guest-list.compact) is a contract of its own, one for each list. It has two circuits:
+
+| Circuit | Rows | What it does |
+| --- | --- | --- |
+| `take` | 310 | Uses up an invitation and puts a hash of the guest's new secret in a Merkle tree. |
+| `enter` | 609 | Proves that a pass is in the tree without saying which, and leaves a stamp, so it can't come in twice. It answers one code from the door. |
+
+The browser makes the proofs. The two proving files are 0.4 and 0.9 MB. Before the page lets anybody use a list, it checks that the contract has this page's rules and that nobody can change them. No host can start a list with a pass already on it that nobody sees: a page that finds one turns the list away.
+
+If two guests pick up a pass in the same second, the page makes a new proof for the one that came second.
+
+### What the network sees
+
+| Public | Only with the list's link | Nobody |
+| --- | --- | --- |
+| How many guests there are, and when the list closes | What the list is for | Which pass came in |
+| How many have a pass, and how many came in | | The guests' names, which stay in the host's browser |
+| When each of those things happened | | |
+
+### What it does not do
+
+- **It can't hide you in an empty room.** If only one pass has been picked up, or only one is still outside, the door knows whose it is. The page tells the guest when there's nobody to hide among.
+- **The host has all the invitations.** They could use one themselves, and the guest would notice, because their invitation wouldn't work any more. They could also invite people who don't exist, so the crowd you hide in looks bigger than it is.
+- **It can't hide your face.** Somebody at the door who knows you still knows you. What it leaves out is the name, the ticket number and a record of who came.
+- **A pass doesn't know your face.** You can hand it to a friend, and it lets in whoever brings it, once.
+- **Your pass is only in your browser.** If you clear its storage, nobody can bring the pass back.
+- A wallet's fee payment, an IP address or the time could link a person to a pass. Use a different wallet at the door than the one you picked the pass up with if that matters.
+- It hasn't had an outside audit.
+
+### What was tried
+
+- [A recorded run on Preview](RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-guest-list) on 2027-01-02, with real proofs and every refusal the contract has, including one after closing time. Contract `81f34d28c144655a05fe98b47a4d8b8e205f19fce87842bab3a468f61e329666`.
+- The page with released wallets on Preview, the evening before. 1AM 6.4.37 made a list for three in 22 seconds. Then a guest with Lace 2.5.3 and a guest with 1AM picked up their passes at the same moment (24 and 29 seconds), and came in through the door one after the other (27 and 28 seconds). Contract `55543877072c66c1000186b7f825f340111467f86803a52deda332f48a529278`.
+- `npm test` runs the rules against the ledger's own code. `npm run test:browser` plays a whole party in several browsers with real proofs, with two guests picking up a pass in the same second.
+
+## The practice page (CLAUDE-NP-2)
 
 `index.html` + `src/` run the compiled contract in the browser through
-the Compact simulator — the same pattern as NightAttest's role UI, with
-the expiry surface added:
+the Compact simulator. The page is two club doors at night:
 
-- **Issuer** registers a commitment with an **expiry epoch** (bound
-  into the Merkle leaf at registration), revokes it, and advances the
-  epoch counter.
-- **Holder** creates the credential locally (the secret never leaves
-  the tab) and presents against the verifier's fresh challenge; the
-  presentation carries the expiry the issuer granted.
-- **Verifier** plays the site `members.example`: it issues single-use
-  challenges and checks for an answer made for that site.
-- **The copycat.** In Holder, set "Site you are on" to the fake site and
-  present. The copycat's answer is recorded, and the real site still sees
-  none.
-- The simulated-ledger panel shows commitments issued, active
-  credentials, challenges accepted and the **current epoch**; advancing
-  the epoch past a credential's expiry makes its next presentation fail
-  with "Credential has expired" — exercised end to end in
-  `tests/roles.browser.mjs`.
+- **Your pass.** "Get a pass" creates the credential in the tab and
+  registers its commitment with an **expiry epoch**, bound into the Merkle
+  leaf. "Next night" advances the epoch counter and "Cancel the pass"
+  revokes it. The page plays the issuer for you.
+- **The real door**, `members.example`, asks a new single-use question
+  each time and opens once the contract holds an answer made for that site.
+- **The copycat.** `members-login.example` passes the real door's question
+  on to you. Your answer is recorded, and the real door still sees none.
+- **Try to sneak in** has five cheats, each on a fresh copy of the
+  contract: issuing your own pass, using an answer twice, changing the
+  date, keeping the path of a cancelled pass, and coming after the last
+  night ("Credential has expired"). `tests/roles.browser.mjs` runs them all.
 
 Simulated only: the simulator evaluates the circuits without generating
 proof bytes, and nothing leaves the tab.
@@ -113,9 +159,10 @@ UI slices, not to this local simulator slice).
 
 ```sh
 npm install
-npm run compile   # compact compile +0.36.1 contract/nightpass.compact managed/nightpass
+npm run compile   # both contracts, with Compact 0.36.1
+npm run keys      # the proving files for the real guest list
 npm test          # node --test tests/*.test.mjs
-npm run dev       # the three-role simulator UI (vite)
+npm run dev       # the practice page (vite)
 npm run build     # production build of the UI
 npm run test:browser   # playwright role-flow tests (needs CHROMIUM_PATH)
 ```

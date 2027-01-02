@@ -57,6 +57,9 @@ async function render() {
   $("reader-empty").hidden = sent;
   $("reader-open").hidden = !sent;
   $("reader-letters").replaceChildren(...letters.map((item) => letter(item, "reader")));
+  $("front").hidden = !published;
+  if (published && !$("front").childElementCount) $("front").append(el("p", { className: "front-name", text: READER }), el("p", { className: "front-line" }, el("span", { text: "Late edition" }), el("span", { text: "Practice copy" })),
+    el("h4", { text: "“Somebody who works there” speaks up" }), el("p", { className: "front-text", text: published }), el("p", { className: "front-by" }, "By ", el("i"), el("span", { className: "visually-hidden", text: "a name that isn’t shown" })));
   $("publish").hidden = !found?.mayPublish || Boolean(published);
   if (!sent) { $("public-record").replaceChildren(row("Reports", "None yet")); return; }
   $("public-record").replaceChildren(
@@ -88,6 +91,9 @@ $("report-form").addEventListener("submit", (event) => {
   const text = $("text").value.trim();
   if (!text) return;
   act($("send"), $("send-outcome"), "Checking your company’s signature…", async () => {
+    // Black out the name before anything leaves the desk.
+    $("report-form").classList.add("struck");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise((done) => setTimeout(done, 900));
     await practice.send(text, $("may-publish").checked);
     return `Sent. The contract knows it comes from somebody at ${COMPANY}, and that is all it was told.`;
   });
@@ -123,6 +129,7 @@ $("cheats").addEventListener("click", async ({ target }) => {
   if (!kind) return;
   const status = target.nextElementSibling;
   target.disabled = true;
+  target.closest("li").classList.remove("refused");
   outcome(status, "Checking…");
   try {
     await (await world).cheat(kind);
@@ -130,6 +137,7 @@ $("cheats").addEventListener("click", async ({ target }) => {
   } catch (error) {
     const [pattern, text] = REFUSALS[kind];
     outcome(status, pattern.test(error.message) ? text : trouble(error), true);
+    target.closest("li").classList.toggle("refused", pattern.test(error.message));
   }
   target.disabled = false;
 });

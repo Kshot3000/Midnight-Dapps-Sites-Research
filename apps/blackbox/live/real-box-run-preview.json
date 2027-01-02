@@ -1,0 +1,97 @@
+{
+  "network": "preview",
+  "date": "2027-01-02T00:18:11.170Z",
+  "contracts": [
+    "02be9aa7d890cf405b6ccab969d030c4e1b327b7a59c2724e95413e6f36d5935"
+  ],
+  "source": "0d22391acbdf2d38b2f90925b0e5e0237f65bdad6f7698e35b84483b7df75241",
+  "circuits": {
+    "join": 3,
+    "put": 3
+  },
+  "steps": [
+    {
+      "what": "Ana started a box for four people. It takes two reports, and Mia reads them",
+      "contract": "02be9aa7d890cf405b6ccab969d030c4e1b327b7a59c2724e95413e6f36d5935",
+      "transaction": "d13d8e796c9ec31df10dea76d2199e34e5b767232a177a686b4fe4a1209dd43e",
+      "block": 802811
+    },
+    {
+      "what": "It is this page's contract, and nobody can change it",
+      "read": true
+    },
+    {
+      "what": "Ana took a seat",
+      "circuit": "join",
+      "transaction": "539025e610d95f1d0ed4e33fb304f8133c10a74e45d2b7e36fab220c394b09bf",
+      "block": 802815
+    },
+    {
+      "what": "Ben took a seat",
+      "circuit": "join",
+      "transaction": "35cbc9b6b8a24dcf0b0baf7b458e21c5b7540e31f0224aca5219ed33f4dec5e9",
+      "block": 802819
+    },
+    {
+      "what": "Cal took a seat",
+      "circuit": "join",
+      "transaction": "6c886b2db186778e53d8c1a046cda20ef13f4518a27109e2a0f6388906150da8",
+      "block": 802823
+    },
+    {
+      "what": "An invitation works once",
+      "circuit": "join",
+      "refused": "This invitation was used already"
+    },
+    {
+      "what": "Nobody can make up an invitation",
+      "circuit": "join",
+      "refused": "This invitation was used already, or isn't for this box"
+    },
+    {
+      "what": "Dia has an invitation but no seat yet",
+      "circuit": "put",
+      "refused": "This seat isn't in the group"
+    },
+    {
+      "what": "An envelope went in. Ben wrote a report, but nobody can tell",
+      "circuit": "put",
+      "transaction": "432dc0f371c4812f5fc015ce5a50baca59894e70543f16123f5f58c883a86226",
+      "block": 802827
+    },
+    {
+      "what": "Ben can't put in a second one",
+      "circuit": "put",
+      "refused": "This seat put its envelope in already"
+    },
+    {
+      "what": "Another one went in. It's empty, and looks the same",
+      "circuit": "put",
+      "transaction": "3f348e12a6128523b767e787f381c58e16d3f3c92035afb9e5ab4be9d3ac8ebd",
+      "block": 802831
+    },
+    {
+      "what": "Mia tried her key on both. The box stayed shut, and she can't tell if there is a report in it",
+      "read": true
+    },
+    {
+      "what": "A third one went in, with Ana's report",
+      "circuit": "put",
+      "transaction": "2bf1923b07410051f9021b3dd675e913c53e8dfcf7135d4f570b87c91fb8344f",
+      "block": 802835
+    },
+    {
+      "what": "Mia's key opened both reports. Somebody else's key opened nothing",
+      "read": true
+    },
+    {
+      "what": "After closing time nobody takes a seat",
+      "circuit": "join",
+      "refused": "This box is closed"
+    },
+    {
+      "what": "The box is closed. The public data shows three sealed envelopes of the same size",
+      "read": true
+    }
+  ]
+}

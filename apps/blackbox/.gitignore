@@ -1,3 +1,5 @@
 /managed/
 /node_modules/
 /dist/
+/real/public/keys/
+real/dist/

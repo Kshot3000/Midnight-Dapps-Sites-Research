@@ -58,7 +58,7 @@ export const cards = {
   nightpass: {
     name: "NightPass", bg: "#6d1630", ink: "#fff3e0", size: 104,
     headline: "Show|the pass.|Not yourself.",
-    line: "A private credential on Midnight’s testnet.",
+    line: "Run a guest list that never learns who came.",
     alt: "Show the pass. Not yourself. An open passport with the photo and name blacked out and a stamp that says valid.",
     art: `<g transform="rotate(7 930 320)"><rect x="716" y="62" width="420" height="250" rx="16" fill="#f6dfb4"/><rect x="716" y="312" width="420" height="270" rx="16" fill="#fff3e0"/><path d="M716 312h420" stroke="#c9a667" stroke-width="4"/>
       <g fill="none" stroke="#dcb870" stroke-width="3">${[30, 54, 78, 102].map((r) => `<circle cx="926" cy="187" r="${r}"/>`).join("")}</g>
@@ -68,7 +68,7 @@ export const cards = {
   veilvote: {
     name: "VeilVote", bg: "#ff6a3d", ink: "#26100a", size: 104,
     headline: "Secret votes.|Public|count.",
-    line: "Try both sides of a Midnight ballot.",
+    line: "Ask your friends. Only the total ever comes out.",
     alt: "Secret votes. Public count. A sealed ballot dropping into a ballot box.",
     art: `<g transform="rotate(-6 930 180)"><rect x="806" y="44" width="250" height="300" fill="#fff6ec"/><rect x="838" y="84" width="46" height="46" fill="none" stroke="#26100a" stroke-width="7"/><rect x="906" y="90" width="116" height="34" fill="#26100a"/><rect x="838" y="158" width="46" height="46" fill="none" stroke="#26100a" stroke-width="7"/><rect x="906" y="164" width="116" height="34" fill="#26100a"/></g>
       <path d="M700 292h464l36 60v278H664V352z" fill="#26100a"/><path d="M700 292h464l36 60H664z" fill="#4a2417"/><path d="M780 314h304l8 16H772z" fill="#120603"/><path d="M793 200l278-28 12 142H789z" fill="none"/>
@@ -84,7 +84,7 @@ export const cards = {
   escrow: {
     name: "Confidential Freelance Escrow", bg: "#00606b", ink: "#eafffb", size: 100,
     headline: "Finish|the work.|Free the pay.",
-    line: "A private escrow on Midnight’s testnet. This version moves no tokens.",
+    line: "A private escrow on Midnight. Try it with free test money.",
     alt: "Finish the work. Free the pay. A coin held in a locked case between two people.",
     art: `${people(740, 496, 118, "#ffb39c")}${people(1124, 496, 118, "#ffd76a")}
       <rect x="812" y="108" width="240" height="250" rx="18" fill="#eafffb" fill-opacity=".16" stroke="#eafffb" stroke-width="10"/><circle cx="932" cy="226" r="72" fill="#ffc24d"/><circle cx="932" cy="226" r="52" fill="none" stroke="#b97a00" stroke-width="7"/><path d="M932 190a36 36 0 0 1 0 72z" fill="#b97a00"/>
@@ -101,7 +101,7 @@ export const cards = {
   payroll: {
     name: "Private Payroll Proof", bg: "#cfc6ff", ink: "#1b1145", size: 104,
     headline: "Earns enough.|The rest|is private.",
-    line: "Prove pay on Midnight’s testnet.",
+    line: "Pay a team in private on Midnight. Try it with free test money.",
     alt: "Earns enough. The rest is private. A bar that clears the line marked needed, with its top hidden.",
     art: `<rect x="846" y="330" width="180" height="300" fill="#5a3df0"/><rect x="820" y="62" width="232" height="226" fill="#1b1145"/><text x="936" y="206" text-anchor="middle" font-size="96" font-weight="900" fill="#cfc6ff">?</text>
       <rect x="846" y="288" width="180" height="44" fill="#5a3df0"/><path d="M690 400h510" stroke="#1b1145" stroke-width="8" stroke-dasharray="22 14"/><text x="690" y="446" font-size="32" font-weight="700" fill="#1b1145">Needed</text><circle cx="1122" cy="490" r="52" fill="#0a8f5b"/>${tick(1122, 490, 54, "#fff")}`,
@@ -136,9 +136,9 @@ export const cards = {
     art: `<circle cx="944" cy="196" r="140" fill="#f4f1ff"/><circle cx="996" cy="160" r="118" fill="#0a0f2c"/><g fill="#ffc24d">${Array.from({ length: 150 }, (_, i) => { const t = noise(i + 1); return `<circle cx="${(930 + (noise(i + 400) - .5) * (110 + t * 250)).toFixed(1)}" cy="${(345 + t * 190).toFixed(1)}" r="${(2 + noise(i + 900) * 5).toFixed(1)}"/>`; }).join("")}<path d="M660 630Q820 610 930 500Q1040 610 1200 630z"/></g>`,
   },
   rosca: {
-    name: "ROSCA", bg: "#b8401f", ink: "#fff1dc", size: 100,
+    name: "Savings Circle", bg: "#b8401f", ink: "#fff1dc", size: 100,
     headline: "All chip in.|One takes|the pot.",
-    line: "A private savings circle on Midnight’s testnet.",
+    line: "Save with friends on Midnight. Try it with free test money.",
     alt: "All chip in. One takes the pot. Eight people around a pot of coins, one of them highlighted.",
     art: `<g transform="translate(-10 0)"><circle cx="920" cy="315" r="206" fill="none" stroke="#fff1dc" stroke-opacity=".35" stroke-width="6"/>${ring(8, (a, i) => { const x = 920 + Math.cos(a) * 206, y = 315 + Math.sin(a) * 206; return `<circle cx="${x}" cy="${y}" r="58" fill="${i === 1 ? "#ffc24d" : "#5c1a0a"}"/>${people(x, y + 6, 46, i === 1 ? "#5c1a0a" : "#fff1dc")}`; })}
       <g fill="#ffc24d" stroke="#b8401f" stroke-width="5">${rows([[864, 372], [920, 372], [976, 372], [892, 332], [948, 332], [920, 292]], ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="42" ry="25"/><ellipse cx="${x}" cy="${y - 12}" rx="42" ry="25"/>`)}</g></g>`,
@@ -183,9 +183,16 @@ export const cards = {
   blackbox: {
     name: "BlackBox", bg: "#070908", ink: "#f2f5f2", size: 108,
     headline: "No one opens it alone.",
-    line: "A simulated evidence vault, designed for Midnight’s testnet.",
+    line: "Evidence that stays sealed until enough insiders speak up.",
     photo: { file: "apps/blackbox/ui/assets/vault.webp", left: 380, width: 960, light: 1.7 },
     alt: "No one opens it alone. A black steel vault in the dark.",
+  },
+  "real-box": {
+    name: "BlackBox", bg: "#060607", ink: "#ffffff", size: 104,
+    headline: "Say it|together, or|not at all.",
+    line: "Reports that only open if enough people wrote one.",
+    alt: "Say it together, or not at all. Five identical white envelopes above a grey box with a slot.",
+    art: `<ellipse cx="930" cy="560" rx="330" ry="70" fill="#4b5080"/><path d="M890 0h90l250 560H640z" fill="#23253a"/><g transform="translate(800 120) rotate(-17)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(925 78) rotate(7)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(1066 128) rotate(18)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(870 206) rotate(10)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><g transform="translate(1005 214) rotate(-8)"><rect x="-75.0" y="-50.0" width="150" height="100.0" rx="6" fill="#fff" stroke="#23253a" stroke-width="5"/><path d="M-75.0 -50.0L0 15.0L75.0 -50.0" fill="none" stroke="#a3a7bd" stroke-width="3"/></g><path d="M744 338 1000 356V614L744 590z" fill="#b9bcc6"/><path d="M1000 356 1092 306V552L1000 614z" fill="#777b88"/><path d="M738 326 836 284 1098 298 1003 346z" fill="#d9dce4"/><path d="M738 326 1003 346V361L738 341z" fill="#9498a5"/><path d="M1003 346 1098 298V313L1003 361z" fill="#686c79"/><path d="M842 309 996 319" stroke="#16171d" stroke-width="10" stroke-linecap="round"/>`,
   },
   "upgrade-check": {
     name: "Upgrade Check", bg: "#ffb000", ink: "#231600", size: 104,

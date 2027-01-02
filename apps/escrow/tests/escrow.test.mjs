@@ -1,22 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PHASE, amountCommitment, arbiterKey, clientKey, freelancerKey, openSimulator, splitCommitment } from "../src/simulator.mjs";
+import { PHASE, amountCommitment, arbiterKey, clientKey, freelancerKey, inviteKey, openSimulator } from "../src/simulator.mjs";
+import { coinNonce } from "../src/contracts.mjs";
+import { offeredShare, readNote, sealNote } from "../src/job.mjs";
 
-const bytes = (fill) => new Uint8Array(32).fill(fill);
+const hex = (value) => Buffer.from(value).toString("hex");
+
+const bytes = (fill, length = 32) => new Uint8Array(length).fill(fill);
 const escrowId = bytes(1);
 const clientSecret = bytes(11);
 const freelancerSecret = bytes(22);
 const arbiterSecret = bytes(33);
 const strangerSecret = bytes(44);
+const inviteSecret = bytes(45);
 const amount = { amount: 500n, nonce: bytes(55) };
-const workDigest = bytes(66);
+const note = bytes(66, 128);
 const deliveryEnd = 100;
 const reviewEnd = 200;
 const resolveEnd = 300;
 const options = {
   escrowId,
+  token: bytes(88),
   clientDigest: clientKey(clientSecret),
-  freelancerDigest: freelancerKey(freelancerSecret),
+  inviteDigest: inviteKey(inviteSecret),
   arbiterDigest: arbiterKey(arbiterSecret),
   amountDigest: amountCommitment(escrowId, amount.amount, amount.nonce),
   deliveryDeadline: BigInt(deliveryEnd),
@@ -24,33 +30,34 @@ const options = {
   resolveDeadline: BigInt(resolveEnd),
 };
 
-async function funded() {
-  const sim = await openSimulator(options);
+async function funded(changes) {
+  const sim = await openSimulator({ ...options, ...changes });
   await sim.fund(clientSecret, amount);
+  await sim.join(inviteSecret, freelancerSecret);
   return sim;
 }
 
 async function delivered() {
   const sim = await funded();
-  await sim.claimDelivery(freelancerSecret, workDigest);
+  await sim.claimDelivery(freelancerSecret, note);
   return sim;
 }
 
 test("deployment seals the role digests, the amount commitment and ordered deadlines", async () => {
   await assert.rejects(openSimulator({ ...options, reviewDeadline: 100n }), /ordered/);
   await assert.rejects(openSimulator({ ...options, resolveDeadline: 200n }), /ordered/);
-  await assert.rejects(openSimulator({ ...options, clientDigest: bytes(0) }), /Client digest must be nonzero/);
-  await assert.rejects(openSimulator({ ...options, freelancerDigest: options.clientDigest }), /different roles/);
-  await assert.rejects(openSimulator({ ...options, amountDigest: bytes(0) }), /Amount commitment must be nonzero/);
+  await assert.rejects(openSimulator({ ...options, clientDigest: 0n }), /Client digest must be nonzero/);
+  await assert.rejects(openSimulator({ ...options, inviteDigest: 0n }), /Invitation digest must be nonzero/);
+  await assert.rejects(openSimulator({ ...options, token: bytes(0) }), /token must be nonzero/);
+  await assert.rejects(openSimulator({ ...options, amountDigest: 0n }), /Amount commitment must be nonzero/);
   const sim = await openSimulator(options);
   const state = sim.ledger();
   assert.equal(state.phase, PHASE.OPEN);
-  assert.deepEqual(state.clientDigest, options.clientDigest);
-  assert.notDeepEqual(state.clientDigest, clientSecret);
-  assert.notDeepEqual(state.freelancerDigest, freelancerSecret);
+  assert.equal(state.clientDigest, options.clientDigest);
+  assert.equal(state.freelancerDigest, 0n);
   // Role keys are domain-separated: the same secret is not interchangeable across roles.
-  assert.notDeepEqual(clientKey(clientSecret), freelancerKey(clientSecret));
-  assert.notDeepEqual(amountCommitment(bytes(9), amount.amount, amount.nonce), options.amountDigest);
+  assert.notEqual(clientKey(clientSecret), freelancerKey(clientSecret));
+  assert.notEqual(amountCommitment(bytes(9), amount.amount, amount.nonce), options.amountDigest);
 });
 
 test("only the client can fund, and only with the committed amount opening", async () => {
@@ -59,7 +66,9 @@ test("only the client can fund, and only with the committed amount opening", asy
   await assert.rejects(sim.fund(strangerSecret, amount), /Client authorization/);
   await assert.rejects(sim.fund(clientSecret, { ...amount, amount: 499n }), /does not match the committed amount/);
   await assert.rejects(sim.fund(clientSecret, { ...amount, nonce: bytes(56) }), /does not match the committed amount/);
-  await assert.rejects(sim.fund(clientSecret, { amount: 0n, nonce: bytes(57) }), /must be positive/);
+  const nothing = { amount: 0n, nonce: bytes(57) };
+  const empty = await openSimulator({ ...options, amountDigest: amountCommitment(escrowId, 0n, nothing.nonce) });
+  await assert.rejects(empty.fund(clientSecret, nothing), /must be positive/);
   assert.equal(sim.ledger().phase, PHASE.OPEN);
   await sim.fund(clientSecret, amount);
   assert.equal(sim.ledger().phase, PHASE.FUNDED);
@@ -69,25 +78,24 @@ test("only the client can fund, and only with the committed amount opening", asy
 test("the locked amount and its nonce never land in the public ledger fields", async () => {
   const sim = await delivered();
   const state = sim.ledger();
-  assert.deepEqual(state.amountDigest, options.amountDigest);
-  assert.notDeepEqual(state.amountDigest, amount.nonce);
-  assert.deepEqual(state.workDigest, workDigest);
+  assert.equal(state.amountDigest, options.amountDigest);
+  assert.deepEqual(state.delivery, note);
   assert.equal("amount" in state, false);
 });
 
 test("only the freelancer can claim delivery, and only before the delivery deadline", async () => {
   const sim = await funded();
-  await assert.rejects(sim.claimDelivery(clientSecret, workDigest), /Freelancer authorization/);
-  await assert.rejects(sim.claimDelivery(freelancerSecret, bytes(0)), /Work commitment must be nonzero/);
+  await assert.rejects(sim.claimDelivery(clientSecret, note), /Freelancer authorization/);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, bytes(0, 128)), /delivery note must not be empty/);
   sim.advanceTo(deliveryEnd);
-  await assert.rejects(sim.claimDelivery(freelancerSecret, workDigest), /Delivery deadline has passed/);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, note), /Delivery deadline has passed/);
   assert.equal(sim.ledger().phase, PHASE.FUNDED);
 
   const inTime = await funded();
   inTime.advanceTo(deliveryEnd - 1);
-  await inTime.claimDelivery(freelancerSecret, workDigest);
+  await inTime.claimDelivery(freelancerSecret, note);
   assert.equal(inTime.ledger().phase, PHASE.DELIVERED);
-  await assert.rejects(inTime.claimDelivery(freelancerSecret, workDigest), /not funded/);
+  await assert.rejects(inTime.claimDelivery(freelancerSecret, note), /not funded/);
 });
 
 test("client acceptance releases, and a released escrow can never refund", async () => {
@@ -106,7 +114,7 @@ test("an undelivered escrow refunds after the delivery deadline and can never re
   sim.advanceTo(deliveryEnd);
   await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.REFUNDED);
-  await assert.rejects(sim.claimDelivery(freelancerSecret, workDigest), /not funded/);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, note), /not funded/);
   await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
 });
 
@@ -141,18 +149,16 @@ test("a freelancer dispute resolved for release ends released", async () => {
 });
 
 test("nobody can dispute an escrow without an arbiter, so it still refunds or releases", async () => {
-  const noArbiter = { ...options, arbiterDigest: bytes(0) };
-  const undelivered = await openSimulator(noArbiter);
-  await undelivered.fund(clientSecret, amount);
+  const noArbiter = { arbiterDigest: 0n };
+  const undelivered = await funded(noArbiter);
   await assert.rejects(undelivered.clientDispute(clientSecret), /no arbiter/);
   await assert.rejects(undelivered.freelancerDispute(freelancerSecret), /no arbiter/);
   undelivered.advanceTo(deliveryEnd);
   await undelivered.settleOverdue();
   assert.equal(undelivered.ledger().phase, PHASE.REFUNDED);
 
-  const claimed = await openSimulator(noArbiter);
-  await claimed.fund(clientSecret, amount);
-  await claimed.claimDelivery(freelancerSecret, workDigest);
+  const claimed = await funded(noArbiter);
+  await claimed.claimDelivery(freelancerSecret, note);
   await assert.rejects(claimed.clientDispute(clientSecret), /no arbiter/);
   claimed.advanceTo(reviewEnd);
   await claimed.settleOverdue();
@@ -211,12 +217,12 @@ test("the arbiter can decide up to the last moment", async () => {
 test("a client who disputes early cannot lock the freelancer out of claiming delivery", async () => {
   const sim = await funded();
   await sim.clientDispute(clientSecret);
-  await assert.rejects(sim.claimDelivery(clientSecret, workDigest), /Freelancer authorization/);
-  await sim.claimDelivery(freelancerSecret, workDigest);
+  await assert.rejects(sim.claimDelivery(clientSecret, note), /Freelancer authorization/);
+  await sim.claimDelivery(freelancerSecret, note);
   assert.equal(sim.ledger().phase, PHASE.DISPUTED);
   assert.equal(sim.ledger().disputedFrom, PHASE.DELIVERED);
-  assert.deepEqual(sim.ledger().workDigest, workDigest);
-  await assert.rejects(sim.claimDelivery(freelancerSecret, bytes(67)), /not funded/);
+  assert.deepEqual(sim.ledger().delivery, note);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, bytes(67, 128)), /not funded/);
   sim.advanceTo(resolveEnd);
   await sim.settleOverdue();
   assert.equal(sim.ledger().phase, PHASE.RELEASED);
@@ -224,7 +230,7 @@ test("a client who disputes early cannot lock the freelancer out of claiming del
   const late = await funded();
   await late.clientDispute(clientSecret);
   late.advanceTo(deliveryEnd);
-  await assert.rejects(late.claimDelivery(freelancerSecret, workDigest), /Delivery deadline has passed/);
+  await assert.rejects(late.claimDelivery(freelancerSecret, note), /Delivery deadline has passed/);
 });
 
 test("either side can end a dispute, but only in the other side's favour", async () => {
@@ -258,8 +264,9 @@ test("either side can end a dispute, but only in the other side's favour", async
 });
 
 test("the freelancer can hand the job back without a dispute or an arbiter", async () => {
-  for (const arbiterDigest of [options.arbiterDigest, bytes(0)]) {
+  for (const arbiterDigest of [options.arbiterDigest, 0n]) {
     const sim = await openSimulator({ ...options, arbiterDigest });
+    await sim.join(inviteSecret, freelancerSecret);
     await assert.rejects(sim.freelancerRefund(freelancerSecret), /nothing to refund/);
     await sim.fund(clientSecret, amount);
     await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
@@ -273,8 +280,8 @@ test("the freelancer can hand the job back without a dispute or an arbiter", asy
   assert.equal(claimed.ledger().phase, PHASE.REFUNDED);
 });
 
-const split = { share: 300n, nonce: bytes(77) };
-const other = { share: 200n, nonce: bytes(78) };
+const split = 300n;
+const other = 200n;
 
 async function disputed() {
   const sim = await delivered();
@@ -313,19 +320,17 @@ test("each side can offer a split and only the other side can accept it", async 
 
 test("a split must be a real part of the agreed amount, and only the exact offer can be accepted", async () => {
   const sim = await disputed();
-  for (const share of [0n, 500n, 501n, 2n ** 64n - 1n]) {
-    await assert.rejects(sim.clientOfferSplit(clientSecret, amount, { ...split, share }), /leave both sides something/);
+  for (const share of [500n, 501n, 2n ** 64n - 1n]) {
+    await assert.rejects(sim.clientOfferSplit(clientSecret, amount, share), /leave both sides something/);
   }
-  await assert.rejects(sim.clientOfferSplit(clientSecret, amount, { ...split, nonce: bytes(0) }), /nonce must be nonzero/);
   await assert.rejects(sim.clientOfferSplit(clientSecret, { ...amount, amount: 900n }, split), /committed amount/);
   assert.equal(sim.ledger().splitFrom, 0n);
   await sim.clientOfferSplit(clientSecret, amount, split);
-  await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, amount, { ...split, share: 301n }), /do not match the open offer/);
-  await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, amount, { ...split, nonce: bytes(79) }), /do not match the open offer/);
+  await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, amount, 301n), /do not match the open offer/);
   await assert.rejects(sim.freelancerAcceptSplit(freelancerSecret, { ...amount, amount: 501n }, split), /committed amount/);
   assert.equal(sim.ledger().phase, PHASE.DISPUTED);
   for (const share of [1n, 499n]) {
-    await sim.clientOfferSplit(clientSecret, amount, { ...split, share });
+    await sim.clientOfferSplit(clientSecret, amount, share);
   }
 });
 
@@ -337,16 +342,15 @@ test("an offer that was replaced, withdrawn or overtaken by events cannot be acc
   await replaced.freelancerOfferSplit(freelancerSecret, amount, split);
   await assert.rejects(replaced.clientAcceptSplit(freelancerSecret, amount, split), /Client authorization/);
   assert.equal(replaced.ledger().phase, PHASE.DELIVERED);
-  await assert.rejects(replaced.freelancerWithdrawSplit(clientSecret), /Freelancer authorization/);
-  await assert.rejects(replaced.freelancerWithdrawSplit(strangerSecret), /Freelancer authorization/);
-  await replaced.freelancerWithdrawSplit(freelancerSecret);
+  await assert.rejects(replaced.freelancerOfferSplit(strangerSecret, amount, 0n), /Freelancer authorization/);
+  await replaced.freelancerOfferSplit(freelancerSecret, amount, 0n);
   await assert.rejects(replaced.clientAcceptSplit(clientSecret, amount, split), /no split offer/);
-  await assert.rejects(replaced.freelancerWithdrawSplit(freelancerSecret), /no split offer/);
+  await assert.rejects(replaced.freelancerOfferSplit(freelancerSecret, amount, 0n), /no split offer/);
 
   // The freelancer offers a cheap way out, then delivers after all.
   const claimed = await funded();
   await claimed.freelancerOfferSplit(freelancerSecret, amount, other);
-  await claimed.claimDelivery(freelancerSecret, workDigest);
+  await claimed.claimDelivery(freelancerSecret, note);
   await assert.rejects(claimed.clientAcceptSplit(clientSecret, amount, other), /no split offer/);
 
   await claimed.freelancerOfferSplit(freelancerSecret, amount, other);
@@ -356,7 +360,7 @@ test("an offer that was replaced, withdrawn or overtaken by events cannot be acc
   const early = await funded();
   await early.clientDispute(clientSecret);
   await early.freelancerOfferSplit(freelancerSecret, amount, other);
-  await early.claimDelivery(freelancerSecret, workDigest);
+  await early.claimDelivery(freelancerSecret, note);
   await assert.rejects(early.clientAcceptSplit(clientSecret, amount, other), /no split offer/);
 });
 
@@ -384,25 +388,107 @@ test("splits close exactly when the escrow could settle on its own, and the old 
 });
 
 test("a split is final, needs a funded escrow, works with no arbiter and stays private", async () => {
-  const sim = await openSimulator({ ...options, arbiterDigest: bytes(0) });
-  const split = { share: 317n, nonce: bytes(77) }; // Neither part equals a public deadline.
-  await assert.rejects(sim.clientOfferSplit(clientSecret, amount, split), /nothing to split/);
+  const sim = await openSimulator({ ...options, arbiterDigest: 0n });
+  const share = 317n; // Neither part equals a public deadline.
+  await assert.rejects(sim.clientOfferSplit(clientSecret, amount, share), /nothing to split/);
   await sim.fund(clientSecret, amount);
-  await sim.clientOfferSplit(clientSecret, amount, split);
-  await sim.freelancerAcceptSplit(freelancerSecret, amount, split);
-  const state = sim.ledger();
-  assert.deepEqual(state.splitDigest, splitCommitment(escrowId, split.share, split.nonce));
-  assert.notDeepEqual(splitCommitment(bytes(9), split.share, split.nonce), state.splitDigest);
-  for (const value of Object.values(state)) {
-    assert.notEqual(value, split.share);
-    assert.notEqual(value, amount.amount - split.share);
-    assert.notDeepEqual(value, split.nonce);
+  await sim.join(inviteSecret, freelancerSecret);
+  await sim.clientOfferSplit(clientSecret, amount, share);
+  const { splitSeal } = sim.ledger();
+  // The same offer looks different each time, so nobody can tell a repeat from a change.
+  await sim.clientOfferSplit(clientSecret, amount, share);
+  assert.notEqual(sim.ledger().splitSeal, splitSeal);
+  assert.equal(offeredShare(amount, sim.ledger()), share);
+  await sim.freelancerAcceptSplit(freelancerSecret, amount, share);
+  for (const value of Object.values(sim.ledger())) {
+    assert.notEqual(value, share);
+    assert.notEqual(value, amount.amount - share);
+    assert.notDeepEqual(value, amount.nonce);
   }
   sim.advanceTo(resolveEnd);
   await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
   await assert.rejects(sim.freelancerRefund(freelancerSecret), /nothing to refund/);
   await assert.rejects(sim.settleOverdue(), /nothing to settle/);
-  await assert.rejects(sim.claimDelivery(freelancerSecret, workDigest), /not funded/);
+  await assert.rejects(sim.claimDelivery(freelancerSecret, note), /not funded/);
   await assert.rejects(sim.clientDispute(clientSecret), /Only a funded or delivered/);
-  await assert.rejects(sim.clientWithdrawSplit(clientSecret), /nothing to split/);
+});
+
+test("only the invitation takes the job, once, and until then the client can call it off", async () => {
+  const sim = await openSimulator(options);
+  await assert.rejects(sim.join(strangerSecret, strangerSecret), /for another job/);
+  await sim.fund(clientSecret, amount);
+  await assert.rejects(sim.clientDispute(clientSecret), /Nobody has taken this job/);
+  await sim.join(inviteSecret, freelancerSecret);
+  assert.equal(sim.ledger().freelancerDigest, freelancerKey(freelancerSecret));
+  await assert.rejects(sim.join(inviteSecret, strangerSecret), /already taken/);
+  // From here on the client can't simply take the money back.
+  await assert.rejects(sim.acceptRelease(clientSecret), /no delivery to accept/);
+
+  const alone = await openSimulator(options);
+  await alone.fund(clientSecret, amount);
+  await alone.acceptRelease(clientSecret);
+  assert.equal(alone.ledger().phase, PHASE.REFUNDED);
+  await assert.rejects(alone.join(inviteSecret, freelancerSecret), /can no longer be taken/);
+
+  const late = await openSimulator(options);
+  late.advanceTo(deliveryEnd);
+  await assert.rejects(late.join(inviteSecret, freelancerSecret), /deadline has passed/);
+});
+
+const clientWallet = bytes(91), freelancerWallet = bytes(92);
+const value = ({ outputs }) => outputs.map(({ coinInfo, recipient }) => [coinInfo.value, recipient.is_left ? Number(`0x${recipient.left.slice(0, 2)}`) : "contract"]);
+
+test("funding takes exactly the agreed coin", async () => {
+  const sim = await openSimulator(options);
+  const { inputs, outputs: [{ coinInfo, recipient }] } = await sim.fund(clientSecret, amount);
+  assert.deepEqual(inputs, []);
+  assert.deepEqual(coinInfo, { nonce: hex(coinNonce(amount.nonce)), type: hex(options.token), value: 500n });
+  assert.deepEqual([recipient.is_left, recipient.right], [false, sim.address]);
+});
+
+test("the winner collects everything, once, and the other side nothing", async () => {
+  for (const [end, winner, loser] of [
+    [(sim) => sim.acceptRelease(clientSecret), "freelancer", "client"],
+    [(sim) => sim.freelancerRefund(freelancerSecret), "client", "freelancer"],
+  ]) {
+    const sim = await delivered();
+    const collect = { client: () => sim.clientCollect(clientSecret, amount, clientWallet), freelancer: () => sim.freelancerCollect(freelancerSecret, amount, freelancerWallet) };
+    await assert.rejects(collect[winner](), /still locked/);
+    await end(sim);
+    await assert.rejects(collect[loser](), /went to the other side/);
+    await assert.rejects(sim[`${winner}Collect`](strangerSecret, amount, bytes(93)), /authorization/);
+    await assert.rejects(sim[`${winner}Collect`](winner === "client" ? clientSecret : freelancerSecret, { ...amount, amount: 501n }, bytes(93)), /committed amount/);
+    const moved = await collect[winner]();
+    assert.deepEqual(moved.inputs, [{ nonce: hex(coinNonce(amount.nonce)), type: hex(options.token), value: 500n, mt_index: 0n }]);
+    assert.deepEqual(value(moved), [[500n, winner === "client" ? 91 : 92]]);
+    await assert.rejects(collect[winner](), /already collected/);
+    await assert.rejects(collect[loser](), /went to the other side/);
+  }
+});
+
+test("after a split both collect their own share, in either order, and nothing is left", async () => {
+  for (const order of [["client", "freelancer"], ["freelancer", "client"]]) {
+    const sim = await delivered();
+    await sim.clientOfferSplit(clientSecret, amount, split);
+    await sim.freelancerAcceptSplit(freelancerSecret, amount, split);
+    const shares = { client: [200n, 91], freelancer: [300n, 92] };
+    const collect = { client: () => sim.clientCollect(clientSecret, amount, clientWallet), freelancer: () => sim.freelancerCollect(freelancerSecret, amount, freelancerWallet) };
+    const first = await collect[order[0]](), rest = shares[order[1]][0];
+    assert.deepEqual(value(first), [shares[order[0]], [rest, "contract"]]);
+    await assert.rejects(collect[order[0]](), /already collected/);
+    const second = await collect[order[1]]();
+    // The contract's own sum for the coin that stayed behind is the one the network made.
+    assert.deepEqual(second.inputs, [{ ...first.outputs[1].coinInfo, mt_index: 0n }]);
+    assert.deepEqual(value(second), [shares[order[1]]]);
+    await assert.rejects(collect[order[1]](), /already collected/);
+  }
+});
+
+test("only the two sides can read the delivery note", async () => {
+  const sealed = await sealNote(amount, "https://example.com/logo.zip – viel Spaß");
+  assert.equal(sealed.length, 128);
+  assert.equal(await readNote(amount, sealed), "https://example.com/logo.zip – viel Spaß");
+  assert.equal(await readNote({ nonce: bytes(56) }, sealed), undefined);
+  assert.notDeepEqual(await sealNote(amount, "same"), await sealNote(amount, "same"));
+  await assert.rejects(sealNote(amount, "x".repeat(101)), /up to 100 letters/);
 });
