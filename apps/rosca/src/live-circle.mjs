@@ -3,7 +3,7 @@
 // were on time add up to a record that somebody can show a lender.
 import { Buffer } from "buffer/";
 import { openBook } from "./book.mjs";
-import { TEST_DOLLARS, nameKey, questionKey, realCircle, seatKey, termsKey, testDollars } from "./contracts.mjs";
+import { TEST_DOLLARS, nameKey, questionKey, realCircle, seatKey, startedWith, termsKey, testDollars } from "./contracts.mjs";
 import { portrait } from "./jars.mjs";
 import { answerLink, askLink, circleLink, publicKey, readLink } from "./links.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
@@ -46,7 +46,9 @@ const read = (address) => chain.readContract(NETWORK, address);
 /** Throws unless this is a circle with this page's rules, which nobody can change. */
 async function genuine(address, record) {
   if (known.has(address)) return;
-  await (await import("./send.mjs")).inspect(record, { contract: realCircle, prover: await proving() });
+  const [{ inspect, checkStart }, first] = await Promise.all([import("./send.mjs"), chain.readFirst(NETWORK, address)]), ours = { contract: realCircle, prover: await proving() };
+  await inspect(record, ours);
+  await checkStart(first, { ...ours, args: startedWith });
   known.add(address);
 }
 

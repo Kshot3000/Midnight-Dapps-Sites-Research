@@ -8,7 +8,7 @@ import { ballotLink, readLink } from "../src/links.mjs";
 import { LISTS, openList, weightOf } from "../src/lists.mjs";
 import { connectWallet, findWallets as findMidnightWallets } from "../src/midnight-wallet.mjs";
 import { FEWEST, addVotes, checkTerms, hasVoted, keeperSlot, placeOf, readBallot, termsId, tidy } from "../src/open-ballot.mjs";
-import { ballotMarker, invitationHash, openContract, readOpenLedger, ticketFor } from "../src/open-contract.mjs";
+import { ballotMarker, invitationHash, openContract, readOpenLedger, startedWith, ticketFor } from "../src/open-contract.mjs";
 import { bars, make, number } from "../src/parts.mjs";
 import { SAID_NO_CODES, explain } from "../src/reasons.mjs";
 import { publicKeyOf, randomLocks, randomScalar } from "../src/tally.mjs";
@@ -56,7 +56,11 @@ const readRecord = async (address) => (network ??= await import("../src/chain.mj
 async function read({ address, terms, invited }) {
   const record = await readRecord(address);
   // Throws unless this is a ballot with this page's rules, which nobody can change.
-  if (!genuine.has(address)) await (await import("../src/send.mjs")).inspect(record, { contract: openContract, prover: await proving() });
+  if (!genuine.has(address)) {
+    const [{ inspect, checkStart }, first] = await Promise.all([import("../src/send.mjs"), network.readFirst(NETWORK, address, { parse: readOpenLedger })]), ours = { contract: openContract, prover: await proving() };
+    await inspect(record, ours);
+    await checkStart(first, { ...ours, args: startedWith });
+  }
   genuine.add(address);
   const time = Math.min(now(), Math.floor(record.block.timestamp / 1000)) - LATE;
   const view = await readBallot(record.ledger, { address, terms, find: (hash) => listOf(terms).find(hash), now: time });

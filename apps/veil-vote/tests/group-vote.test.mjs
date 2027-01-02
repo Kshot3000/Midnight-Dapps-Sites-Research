@@ -6,10 +6,10 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { ContractMaintenanceAuthority, ContractState, createConstructorContext, ecAdd, ecMulGenerator } from "@midnight-ntwrk/compact-runtime";
 import { openBook } from "../src/book.mjs";
-import { readContract } from "../src/chain.mjs";
-import { contract, countUp, ledger, lockName, lockQuestion, newLinkKey, newSecret, readVote, seatFor, seatKey, weight } from "../src/group.mjs";
+import { readContract, readFirst } from "../src/chain.mjs";
+import { contract, countUp, ledger, lockName, lockQuestion, newLinkKey, newSecret, readVote, seatFor, seatKey, startedWith, weight } from "../src/group.mjs";
 import { readLink, voteLink } from "../src/links.mjs";
-import { inspect } from "../src/send.mjs";
+import { checkStart, inspect } from "../src/send.mjs";
 import { smallNetwork } from "./small-network.mjs";
 import { voteOn } from "./vote-on.mjs";
 
@@ -44,6 +44,9 @@ test("only the total comes out, and not before the last vote is in", options, as
   network.advance(3_600_000);
   assert.deepEqual((await vote.view()).counts, [1, 1, 2]);
   await assert.rejects(vote.release(ada), /Everybody voted/);
+  // A contract that had all of this in it from the start, without anybody asking its rules, is no good.
+  await checkStart(await readFirst("preview", vote.address), { prover, args: startedWith });
+  await assert.rejects(checkStart(await readContract("preview", vote.address), { prover, args: startedWith }), /isn’t a vote from this page/);
   assert.deepEqual(network.refused, []);
 });
 

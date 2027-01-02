@@ -1,7 +1,7 @@
 // A real vote for a group, on Midnight's Preview network. Everybody votes from their
 // own browser. No ballot is ever opened: only all of them together say anything.
 import { openBook } from "./book.mjs";
-import { lockName, lockQuestion, newLinkKey, newSecret, readVote, seatFor, seatKey, tidy } from "./group.mjs";
+import { lockName, lockQuestion, newLinkKey, newSecret, readVote, seatFor, seatKey, startedWith, tidy } from "./group.mjs";
 import { readLink, voteLink } from "./links.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { SAID_NO_CODES, explain } from "./reasons.mjs";
@@ -35,7 +35,11 @@ const proving = async () => (prover ??= (await import("./prover.mjs")).openProve
 async function look(address = here.address, link = here.link) {
   const record = await chain.readContract(NETWORK, address);
   // Throws unless this is a vote with this page's rules, which nobody can change.
-  if (!known.has(address)) await (await import("./send.mjs")).inspect(record, await proving());
+  if (!known.has(address)) {
+    const [{ inspect, checkStart }, first] = await Promise.all([import("./send.mjs"), chain.readFirst(NETWORK, address)]);
+    await inspect(record, await proving());
+    await checkStart(first, { prover: await proving(), args: startedWith });
+  }
   known.add(address);
   const view = await readVote(record.ledger, link);
   here = { address, link, view, me: seatFor(view, book.votes()[address]?.secret) };

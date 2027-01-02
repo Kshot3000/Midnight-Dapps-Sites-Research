@@ -121,6 +121,7 @@ For a mainnet ballot the same 1AM was switched to mainnet, gave the page its mai
 - It's for trying out. It runs on Midnight's Preview test network, and nobody outside the project has reviewed it.
 - The stake addresses that sign in stay on the test network, next to the question.
 - Unlike the big contract, this one doesn't refuse a fake sign-in or a wrong sum. The browsers ignore them. Somebody who reads the contract without checking could be fooled, so count with the page or with `src/open-ballot.mjs`.
+- Whoever starts a ballot also writes the contract's first record, and the network takes anything. So the page makes that record again from the ballot's own terms and turns away a ballot that started with sign-ins, votes or a result in it.
 - The list is as good as its source. The page checks that it's the one the ballot names, and you can build it again. It doesn't check it against Cardano's own signatures.
 - Your ticket, your key and the record that you voted are only in the browser you used. If you clear its data before the end, your vote can't be cast, or your key can't be turned.
 - Two keepers together could open single votes, as in the big contract.

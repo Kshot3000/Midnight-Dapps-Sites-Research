@@ -107,3 +107,6 @@ export async function readVote(record, link, now = Math.floor(Date.now() / 1000)
 
 /** Which seat this browser's secret belongs to, if any. */
 export const seatFor = (vote, secret) => secret && vote.seats.find(({ key }) => samePoint(key, seatKey(secret)));
+
+/** What a contract was started with, read back from its first record. */
+export const startedWith = ({ question, answers, size, deadline, seats }) => [question, answers, size, deadline, seats.lookup(0n).key, seats.lookup(0n).name];

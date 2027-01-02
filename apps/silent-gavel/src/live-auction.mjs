@@ -4,7 +4,7 @@
 import { Buffer } from "buffer/";
 import { allPlaces, digestOf, lockedCoin, readBids, sealed } from "./bids.mjs";
 import { openBook } from "./book.mjs";
-import { OUTCOME, TEST_DOLLARS, fundedAuction, publicHostKey, reserveCommitment, testDollars } from "./contracts.mjs";
+import { OUTCOME, TEST_DOLLARS, fundedAuction, publicHostKey, reserveCommitment, startedWith, testDollars } from "./contracts.mjs";
 import { NotGenuine, Older, checkAuction, isOlder } from "./genuine.mjs";
 import { publicKey } from "./keys.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
@@ -77,11 +77,14 @@ async function check(here) {
     const found = await chain.readContract(NETWORK, here);
     if (isOlder(found.state)) throw new Older();
     const coins = found.ledger.bidCount ? (await import("./send.mjs")).lockedCoins(found.block, here) : 0;
-    try { await checkAuction(found, { verifierKey, coins }); return found; } catch (error) {
+    try { await checkAuction(found, { verifierKey, coins }); } catch (error) {
       // A bid may have landed between the two halves of the answer.
       if (!(error instanceof NotGenuine) || !again) throw error;
       await new Promise((resolve) => setTimeout(resolve, 3000));
+      continue;
     }
+    await (await import("./send.mjs")).checkStart(await chain.readFirst(NETWORK, here), { contract: fundedAuction, prover: { verifierKey }, args: startedWith });
+    return found;
   }
 }
 

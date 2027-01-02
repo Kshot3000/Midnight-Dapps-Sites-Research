@@ -19,7 +19,7 @@ test("the chart shows the measured rows, longest bar first", () => {
 
 test("every note links to something that is really here", () => {
   const notes = [...page.matchAll(/<article>([\s\S]*?)<\/article>/g)].map(([, html]) => html);
-  assert.equal(notes.length, 12);
+  assert.equal(notes.length, 13);
   for (const html of notes) assert.match(html, /<a href=|<pre>/);
   const files = [...page.matchAll(/Midnight-Dapps-Sites-Research\/blob\/main\/([^"]+)"/g)].map(([, path]) => path);
   assert.ok(files.length >= 10);

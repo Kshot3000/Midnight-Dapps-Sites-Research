@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { voteLink } from "../src/links.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 import { voteOn } from "./vote-on.mjs";
 
 const shots = process.env.VEIL_VOTE_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
@@ -119,6 +119,10 @@ test("when somebody misses the deadline, the others count without them", { timeo
   await visitor.sees("Yes wins.");
   assert.equal(await visitor.page.locator("#group-connect").isVisible(), false);
   await visitor.shoot("28-real-result-visitor-phone");
+  // The same result counts for nothing in a vote that started with the ballots in it.
+  const wary = await open(t, rigged(network), { link });
+  await wary.sees("This isn’t a vote from this page");
+  assert.equal(await wary.page.getByText("Yes wins.").count(), 0);
 });
 
 test("the page says what's wrong with a link, and with a vote that won't work", async (t) => {

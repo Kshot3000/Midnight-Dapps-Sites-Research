@@ -6,11 +6,11 @@ import { test } from "node:test";
 import { ContractMaintenanceAuthority, ContractState, createCircuitContext, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
 import { Contract } from "../managed/real-box/contract/index.js";
 import { openBook } from "../real/src/book.mjs";
-import { codesFor, contract, envelopeStamp, hasPut, hasSeat, isUnused, ledger, lockTitle, newLinkKey, newSecret, placeOf, readBox, readNames, seatCode } from "../real/src/box.mjs";
-import { readContract } from "../real/src/chain.mjs";
+import { codesFor, contract, envelopeStamp, hasPut, hasSeat, isUnused, ledger, lockTitle, newLinkKey, newSecret, placeOf, readBox, readNames, seatCode, startedWith } from "../real/src/box.mjs";
+import { readContract, readFirst } from "../real/src/chain.mjs";
 import { ENVELOPE, LONGEST, fill, newLock, newPair, open, readerCode, sizeOf } from "../real/src/envelope.mjs";
 import { askLink, boxLink, invitationLink, readLink, readerLink } from "../real/src/links.mjs";
-import { inspect } from "../real/src/send.mjs";
+import { checkStart, inspect } from "../real/src/send.mjs";
 import { boxOn } from "./box-on.mjs";
 import { remembers, swapped, uncounted, withTree } from "./hidden-seat.mjs";
 import { smallNetwork } from "./small-network.mjs";
@@ -42,6 +42,9 @@ test("the reports open when enough people wrote one, and not before", options, a
   assert.deepEqual([reports.sort(), unreadable], [["Dia here. They lock the fire door. Call me: 555 0100", "Somebody put a chain on the fire exit é ✓", "The fire door is chained at night."], 0]);
   // Nobody else's key opens it, however many reports there are.
   assert.equal(await box.opens(await newPair()), undefined);
+  // A contract that had all of this in it from the start, without anybody asking its rules, is no good.
+  await checkStart(await readFirst("preview", box.address), { prover, args: startedWith });
+  await assert.rejects(checkStart(await readContract("preview", box.address), { prover, args: startedWith }), /isn’t a box from this page/);
   assert.deepEqual(network.refused, []);
 });
 

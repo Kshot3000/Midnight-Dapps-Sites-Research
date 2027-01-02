@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import { boxLink, invitationLink } from "../real/src/links.mjs";
 import { boxOn } from "./box-on.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.BLACKBOX_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const prover = { verifierKey: async (circuit) => new Uint8Array(await readFile(new URL(`../real/public/keys/${circuit}.verifier`, import.meta.url))) };
@@ -157,6 +157,8 @@ test("the page says what's wrong with a link, and when a box is closed", async (
   await page.page.getByLabel("What happened?").fill("é".repeat(272));
   await page.sees("That’s 2 too many.");
   network.advance(3_601_000);
+  const wary = await open(t, rigged(network), { link: boxLink("http://x/", box.address, box.link) });
+  await wary.sees("This isn’t a box from this page");
   const late = await open(t, network, { link: boxLink("http://x/", box.address, box.link), ...phone });
   await late.sees("The box is closed");
   await late.fits();

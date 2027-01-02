@@ -43,7 +43,7 @@ The host knows whom they invited and sees who picked up a pass. Who of them is c
 | `take` | 310 | Uses up an invitation and puts a hash of the guest's new secret in a Merkle tree. |
 | `enter` | 609 | Proves that a pass is in the tree without saying which, and leaves a stamp, so it can't come in twice. It answers one code from the door. |
 
-The browser makes the proofs. The two proving files are 0.4 and 0.9 MB. Before the page lets anybody use a list, it checks that the contract has this page's rules and that nobody can change them. No host can start a list with a pass already on it that nobody sees: a page that finds one turns the list away.
+The browser makes the proofs. The two proving files are 0.4 and 0.9 MB. Before the page lets anybody use a list, it checks that the contract has this page's rules and that nobody can change them. No host can start a list with a pass already on it that nobody sees: a page that finds one turns the list away. Whoever deploys a contract can write anything into its first record. So the page makes that record again from the list's own terms, and turns away a list that started with guests already in it.
 
 If two guests pick up a pass in the same second, the page makes a new proof for the one that came second.
 

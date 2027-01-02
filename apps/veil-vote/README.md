@@ -32,7 +32,7 @@ Each lock is made from your secret and everybody else's public keys, added for t
 
 If somebody doesn't vote in time, the locks can't cancel out. Then everyone who did vote presses one more button, and the total of their votes comes out. With fewer than three votes the contract refuses, because a total that small would give them away.
 
-The question, the answers and the names are in the contract under a lock that the vote's link opens (AES-GCM). Before the page lets you join or vote, it checks that the contract has this page's rules, that nobody can change them, that the seats' keys add up, and that a new vote has no votes in it already.
+The question, the answers and the names are in the contract under a lock that the vote's link opens (AES-GCM). Before the page lets you join or vote, it checks that the contract has this page's rules, that nobody can change them, that the seats' keys add up, and that a new vote has no votes in it already. Somebody who only comes to see the result can't tell that from a finished vote, so the page also makes the vote's first record again and compares every byte. A vote that started with ballots in it is turned away.
 
 ### What the network sees
 

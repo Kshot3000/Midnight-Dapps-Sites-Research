@@ -8,10 +8,10 @@ import { ContractMaintenanceAuthority, ContractState, createCircuitContext, crea
 import { Contract } from "../managed/real-consent/contract/index.js";
 import { bars } from "../src/barcode.mjs";
 import { openBook } from "../src/book.mjs";
-import { readContract } from "../src/chain.mjs";
+import { readContract, readFirst } from "../src/chain.mjs";
 import { invitationLink, readLink, teamLink } from "../src/links.mjs";
-import { inspect } from "../src/send.mjs";
-import { answerOf, codesFor, contract, dataCode, hasSeat, isUnused, ledger, lockAbout, newLinkKey, newSecret, placeOf, readCode, readNames, readStudy, readUses, seatCode, shortCode, spaced } from "../src/study.mjs";
+import { checkStart, inspect } from "../src/send.mjs";
+import { answerOf, codesFor, contract, dataCode, hasSeat, isUnused, ledger, lockAbout, newLinkKey, newSecret, placeOf, readCode, readNames, readStudy, readUses, seatCode, shortCode, spaced, startedWith } from "../src/study.mjs";
 import { remembers, swapped, uncounted, withTree } from "./hidden-seat.mjs";
 import { smallNetwork } from "./small-network.mjs";
 import { studyOn } from "./study-on.mjs";
@@ -43,6 +43,9 @@ test("people answer by code, and only they can change their own answer", options
   assert.deepEqual([await says(ben), await says(cleo), view.answers.length, view.said], [[false, false], [true, false], 2, 3]);
   assert.deepEqual([answerOf(view, ben.secret), answerOf(view, dev.secret)], [[false, false, false, false], undefined]);
   await assert.rejects(study.answer({ secret: newSecret() }, [true, true]), /isn't in the study/);
+  // A contract that had all of this in it from the start, without anybody asking its rules, is no good.
+  await checkStart(await readFirst("preview", study.address), { prover, args: startedWith });
+  await assert.rejects(checkStart(await readContract("preview", study.address), { prover, args: startedWith }), /isn’t a study from this page/);
   assert.deepEqual(network.refused, []);
 });
 

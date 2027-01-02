@@ -102,3 +102,6 @@ export async function readList(record, link, now = Math.floor(Date.now() / 1000)
 export const isUnused = ({ record }, invitation) => record.invitations.member(invitationCode(invitation));
 export const hasPass = ({ record }, secret) => Boolean(placeOf(record.passes, secret));
 export const isInside = ({ record }, secret) => record.stamps.member(passStamp(secret));
+
+/** What a contract was started with, read back from its first record. */
+export const startedWith = ({ title, size, closes, invitations }) => [title, size, closes, Object.assign(Array(MOST).fill(0n), [...invitations].slice(0, MOST))];

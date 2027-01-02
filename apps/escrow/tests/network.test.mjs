@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import * as ledger9 from "@midnightntwrk/ledger-v9";
-import { fromHex, readContract } from "../src/chain.mjs";
-import { amountCommitment, clientKey, escrow, freelancerKey, inviteKey, testDollars } from "../src/contracts.mjs";
+import { fromHex, readContract, readFirst } from "../src/chain.mjs";
+import { amountCommitment, clientKey, escrow, freelancerKey, inviteKey, startedWith, testDollars } from "../src/contracts.mjs";
 import { dueTo, lockedCoin } from "../src/job.mjs";
 import { openProver } from "../src/prover.mjs";
-import { call, deploy, inspect } from "../src/send.mjs";
+import { call, checkStart, deploy, inspect } from "../src/send.mjs";
 import { nodeWorker } from "./node-worker.mjs";
 import { smallNetwork } from "./small-network.mjs";
 
@@ -20,7 +20,7 @@ test("the locked money is real: it comes out of one wallet and goes into the oth
   const prover = openProver({ start: nodeWorker, from: keys.href, most: 4 });
   t.after(() => prover.close());
   const network = smallNetwork();
-  const read = (address) => readContract("preview", address, async (_, { body }) => Response.json(network.answer(JSON.parse(body).variables.address)));
+  const ask = async (_, { body }) => Response.json(network.answer(JSON.parse(body).variables.address)), read = (address) => readContract("preview", address, ask);
   const client = network.wallet(prover), freelancer = network.wallet(prover);
   const step = async (who, contract, address, circuit, options) => { await call({ api: who.api, network: "preview", contract, address, circuit, prover, read, pause: 20, patience: 5000, ...options }); };
 
@@ -58,6 +58,10 @@ test("the locked money is real: it comes out of one wallet and goes into the oth
     other.verifierKey = state.operation("endEarly").verifierKey;
     state.setOperation("collect", other);
   }), /untouched escrow/);
+  // One that said "funded" from the start is no good either, because nobody locked any money.
+  const ours = { contract: escrow, prover, args: startedWith };
+  await checkStart(await readFirst("preview", address, ask), ours);
+  await assert.rejects(checkStart(funded, ours), /untouched escrow/);
 
   await step(freelancer, escrow, address, "join", { privateState: { ...takes, inviteSecret: invite }, landed: ({ ledger }) => ledger.freelancerDigest !== 0n });
   await step(client, escrow, address, "offerSplit", { privateState: { ...pays, splitShare: 7_000n }, args: [false], landed: ({ ledger }) => ledger.splitFrom === 1n });
