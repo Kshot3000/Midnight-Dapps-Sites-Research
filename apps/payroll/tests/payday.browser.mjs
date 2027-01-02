@@ -13,7 +13,7 @@ import { openProver } from "../src/prover.mjs";
 import { deploy, prepare } from "../src/send.mjs";
 import { choose, findSlips, lockSlip, nameNumber, places, publicBox } from "../src/slips.mjs";
 import { nodeWorker } from "./node-worker.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.PAYROLL_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const keys = new URL("../public/keys/", import.meta.url).href;
@@ -131,6 +131,10 @@ test("a payslip reaches only its owner, and a landlord gets one word", { timeout
   await landlord.sees("The payroll calls itself “Moonrise Bakery” and has filed 2 payslips.");
   assert.doesNotMatch(await landlord.real.innerText(), /4,200|3,100/);
   await landlord.shoot("23-real-verdict");
+  // The same yes counts for nothing in a payroll that started with it.
+  const wary = await open(t, rigged(network), { link: landlord.page.url() });
+  await wary.sees("This isn’t a payroll from this page");
+  assert.equal(await wary.page.locator("#pay-yes", { hasText: /^Yes$/ }).count(), 0);
 
   // A question that already has its yes only gives the link again.
   await employee.page.goto(`${url}${new URL(askLink("http://x/", question)).hash}`);

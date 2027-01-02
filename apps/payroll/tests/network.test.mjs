@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import * as ledger9 from "@midnightntwrk/ledger-v9";
-import { fromHex, readContract } from "../src/chain.mjs";
-import { employerKey, holderKey, payday, questionKey, testDollars } from "../src/contracts.mjs";
+import { fromHex, readContract, readFirst } from "../src/chain.mjs";
+import { employerKey, holderKey, payday, questionKey, startedWith, testDollars } from "../src/contracts.mjs";
 import { openProver } from "../src/prover.mjs";
-import { call, deploy, inspect } from "../src/send.mjs";
+import { call, checkStart, deploy, inspect } from "../src/send.mjs";
 import { choose, findSlips, lockSlip, nameNumber, places, publicBox } from "../src/slips.mjs";
 import { nodeWorker } from "./node-worker.mjs";
 import { smallNetwork } from "./small-network.mjs";
@@ -21,7 +21,7 @@ test("one approval pays three people, and one of them proves it to a landlord", 
   const prover = openProver({ start: nodeWorker, from: keys.href, most: 4 });
   t.after(() => prover.close());
   const network = smallNetwork();
-  const read = (address) => readContract("preview", address, async (_, { body }) => Response.json(network.answer(JSON.parse(body).variables.address)));
+  const ask = async (_, { body }) => Response.json(network.answer(JSON.parse(body).variables.address)), read = (address) => readContract("preview", address, ask);
   const boss = network.wallet(prover);
   const send = (who, contract, address, options) => call({ api: who.api, network: "preview", contract, address, prover, read, pause: 20, patience: 5000, ...options });
 
@@ -76,6 +76,10 @@ test("one approval pays three people, and one of them proves it to a landlord", 
     landed: ({ ledger: now }) => now.answers.member(key),
   });
   assert.deepEqual(network.refused, []);
+  // A payroll that had this yes in it from the start is no good, because nobody was paid.
+  const ours = { contract: payday, prover, args: startedWith };
+  await checkStart(await readFirst("preview", address, ask), ours);
+  await assert.rejects(checkStart(await read(address), ours), /isn’t a payroll from this page/);
 
   const everything = network.landed.map((transaction) => transaction.toString(false)).join("\n") + hex((await read(address)).bytes);
   for (const hidden of [secret, sam.secret, sam.box, sam.nonce, asked.nonce]) assert.ok(!everything.includes(hex(hidden)));

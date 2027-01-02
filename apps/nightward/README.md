@@ -25,7 +25,7 @@ The asker knows whom they invited and sees who has a code. Which code is whose s
 | `join` | 310 | Uses up an invitation and puts a hash of the person's new secret in a Merkle tree. |
 | `answer` | 536 | Proves that the sender has a seat in the tree without saying which, and writes their four yeses and noes under a code made from the same secret. A new answer replaces the last one. |
 
-The browser makes the proofs. The two proving files are 0.2 and 0.3 MB. Before the page lets anybody use a study, it checks that the contract has this page's rules and that nobody can change them. No asker can start a study with a seat already in it that nobody sees: a page that finds one turns the study away.
+The browser makes the proofs. The two proving files are 0.2 and 0.3 MB. Before the page lets anybody use a study, it checks that the contract has this page's rules and that nobody can change them. No asker can start a study with a seat already in it that nobody sees: a page that finds one turns the study away. Whoever deploys a contract can write anything into its first record. So the page makes that record again from the study's own terms, and turns away a study that started with answers in it.
 
 Two people can join or answer in the same second, and both get through with the proof they have. An old yes that somebody recorded can't be sent in again after a no, because the network takes each transaction once.
 

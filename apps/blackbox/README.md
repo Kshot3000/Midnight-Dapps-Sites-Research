@@ -39,7 +39,7 @@ The older contract counts reports in public and leaves it to the investigator's 
 
 When an envelope has landed, the writer's browser deletes the secret that could show which one it was. When somebody has taken their seat, the browser that invited them deletes their part of the key.
 
-Whoever starts a box also writes its first record. So the page checks that nobody is in the group already without being counted, because hidden seats could put in extra envelopes and open a box that too few people reported to. It turns such a box away.
+Whoever starts a box also writes its first record. So the page checks that nobody is in the group already without being counted, because hidden seats could put in extra envelopes and open a box that too few people reported to. It turns such a box away. It also makes the whole first record again from the box's own terms and compares every byte, so a box can't start with envelopes in it either.
 
 ### What the network sees
 

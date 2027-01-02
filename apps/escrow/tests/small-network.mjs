@@ -9,7 +9,7 @@ const realNow = Date.now.bind(Date);
 
 export function smallNetwork(name = "preview") {
   let state = ledger.LedgerState.blank(name), ahead = 0;
-  const landed = [], refused = [], locals = new Map();
+  const landed = [], refused = [], firsts = new Map(), locals = new Map();
   const time = () => realNow() + ahead;
 
   return {
@@ -18,7 +18,7 @@ export function smallNetwork(name = "preview") {
     /** What the indexer says when a page asks it about a contract. */
     answer(address) {
       const contract = state.index(address);
-      return { data: { block: { timestamp: time(), ledgerParameters: toHex(state.parameters.serialize()), contractZswapState: toHex(state.zswap.filter(address).serialize()) }, contract: contract && { state: toHex(contract.serialize()) } } };
+      return { data: { block: { timestamp: time(), ledgerParameters: toHex(state.parameters.serialize()), contractZswapState: toHex(state.zswap.filter(address).serialize()) }, contract: contract && { state: toHex(contract.serialize()) }, contractAction: { deploy: { state: firsts.get(address) } } } };
     },
     /** A wallet for shielded coins. It adds what a transaction is short of, and keeps the change. */
     wallet(prover) {
@@ -72,7 +72,14 @@ export function smallNetwork(name = "preview") {
     const [next, result] = state.apply(transaction.wellFormed(state, strictness, now), context);
     if (result.type !== "success") { refused.push(String(result.error)); throw new Error("The network turned it down."); }
     state = next.postBlockUpdate(now);
+    for (const { actions } of transaction.intents?.values() ?? []) for (const { address, initialState } of actions) if (initialState) firsts.set(address, toHex(initialState.serialize()));
     landed.push(transaction);
     for (const [secret, local] of locals) if (transaction.guaranteedOffer) locals.set(secret, local.apply(secret, transaction.guaranteedOffer));
   }
 }
+
+/** The same network, if all its contracts had held everything that is in them from the start, without anybody asking their rules. */
+export const rigged = (network) => ({ ...network, answer(address) {
+  const { data } = network.answer(address);
+  return { data: { ...data, contractAction: { deploy: data.contract } } };
+} });

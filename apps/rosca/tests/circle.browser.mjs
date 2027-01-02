@@ -11,7 +11,7 @@ import { answerLink, askLink, circleLink } from "../src/links.mjs";
 import { openProver } from "../src/prover.mjs";
 import { circleOn, random } from "./circle-on.mjs";
 import { nodeWorker } from "./node-worker.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.ROSCA_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const keys = new URL("../public/keys/", import.meta.url).href;
@@ -115,6 +115,10 @@ test("a circle shows whose turn it is, who paid and who didn't, and a lender get
   await lender.sees("You didn’t ask this from this browser.");
   await lender.sees("The circle calls itself “Sunday Savers” and has 4 seats.");
   await lender.shoot("25-real-verdict");
+  // The same yes counts for nothing in a circle that started with it.
+  const wary = await open(t, rigged(network), { link: lender.page.url() });
+  await wary.sees("This isn’t a circle from this page");
+  assert.equal(await wary.page.locator("#circle-yes", { hasText: /^Yes$/ }).count(), 0);
 
   await saver.page.goto(`${url}${hash(askLink("http://x/", question))}`);
   await saver.press("Copy the link to your answer");

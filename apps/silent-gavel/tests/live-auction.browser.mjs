@@ -18,7 +18,7 @@ import { deploy, lockedCoins, prepare } from "../src/send.mjs";
 import { contract as older, handoffKey, randomScalar } from "../src/simulator.mjs";
 import { newBid, random } from "./auction-on.mjs";
 import { nodeWorker } from "./node-worker.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.SILENT_GAVEL_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const keys = new URL("../public/keys/", import.meta.url);
@@ -216,6 +216,9 @@ test("a look-alike auction is refused before anyone can bid", async (t) => {
     assert.deepEqual(await Promise.all(["#live-auction", "#live-host", "#live-connect"].map((id) => fake.page.locator(id).isVisible())), [false, false, false]);
     if (address === other.address) await fake.shoot("27-live-look-alike-phone");
   }
+  // An auction that started with a bid in it, which nobody had to follow the rules for.
+  const rig = await open(t, rigged(network), { hash: `#auction=${real.address}` });
+  await rig.sees("Don’t bid here.");
 });
 
 test("when the host never closes the auction, anyone can end it and bidders get their money back", { timeout: 600_000 }, async (t) => {

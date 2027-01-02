@@ -113,3 +113,6 @@ export const isUnused = ({ record }, invitation) => record.invitations.member(in
 export const hasSeat = ({ record }, secret) => Boolean(placeOf(record.seats, secret));
 /** What somebody's answer is now: a yes or no for each of the four places. Undefined if they haven't answered. */
 export const answerOf = ({ record }, secret) => { const number = dataCode(secret); return record.answers.member(number) ? record.answers.lookup(number) : undefined; };
+
+/** What a contract was started with, read back from its first record. */
+export const startedWith = ({ about, size, ends, invitations }) => [about, size, ends, Object.assign(Array(MOST).fill(0n), [...invitations].slice(0, MOST))];

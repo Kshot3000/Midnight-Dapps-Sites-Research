@@ -97,6 +97,14 @@
           <p>The ledger lets a contract have several owners and ask for a number of their signatures. Midnight.js 6.0.0 and 7.0.0-rc.1 add one, always as the first owner. We collect the others outside it and build the transaction ourselves.</p>
           <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/keyholders/README.md">How Keyholders does it</a></p>
         </article>
+        <article>
+          <h3>A contract can start with answers in it</h3>
+          <p>Whoever deploys a contract also writes its first record, and the network doesn’t ask whether your constructor made it. The keys can be right, nobody can change a thing, and a vote still holds ballots nobody cast. So our pages run the constructor again with the terms from that first record, and compare every byte.</p>
+          <pre><code>contractAction(address: $address) {
+  ... on ContractDeploy { state }
+  ... on ContractCall { deploy { state } } }</code></pre>
+          <p class="links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/src/send.mjs">The check, <code>checkStart</code></a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightpass/tests/hidden-pass.mjs">How to rig one</a></p>
+        </article>
       </div>
     </section>
     <section class="group" aria-labelledby="wallets">

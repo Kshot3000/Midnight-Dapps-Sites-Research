@@ -2,7 +2,7 @@
 // envelope, with a report in it or not, and the reader can open the reports only if enough
 // people reported.
 import { openBook } from "./book.mjs";
-import { codesFor, hasPut, hasSeat, invitationCode, isUnused, lockTitle, newLinkKey, newSecret, readBox, readNames, tidy } from "./box.mjs";
+import { codesFor, hasPut, hasSeat, invitationCode, isUnused, lockTitle, newLinkKey, newSecret, readBox, readNames, startedWith, tidy } from "./box.mjs";
 import * as chain from "./chain.mjs";
 import { LONGEST, fill, newLock, newPair, open, readerCode, sizeOf } from "./envelope.mjs";
 import { askLink, boxLink, invitationLink, readLink, readerLink } from "./links.mjs";
@@ -40,7 +40,11 @@ const mine = () => book.boxes()[here?.address] ?? {};
 async function look(box = here) {
   const record = await chain.readContract(NETWORK, box.address);
   // Throws unless this is a box with this page's rules, which nobody can change.
-  if (!known.has(box.address)) await (await import("./send.mjs")).inspect(record, await proving());
+  if (!known.has(box.address)) {
+    const [{ inspect, checkStart }, first] = await Promise.all([import("./send.mjs"), chain.readFirst(NETWORK, box.address)]);
+    await inspect(record, await proving());
+    await checkStart(first, { prover: await proving(), args: startedWith });
+  }
   known.add(box.address);
   here = { ...box, view: await readBox(box.address, record.ledger, box.link) };
   looked = now();

@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { invitationLink, teamLink } from "../src/links.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 import { studyOn } from "./study-on.mjs";
 
 const shots = process.env.NIGHTWARD_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
@@ -142,6 +142,8 @@ test("the page says what's wrong with a link, and when a study is over", async (
   await study.join(cleo);
   await study.answer(cleo, [true]);
   network.advance(3_601_000);
+  const wary = await open(t, rigged(network), { link: teamLink("http://x/", study.address, study.link) });
+  await wary.sees("This isn’t a study from this page");
   const late = await open(t, network, { link: teamLink("http://x/", study.address, study.link), ...phone });
   await late.sees("The study ended on");
   await late.looksUp(await late.page.locator("#desk-board tr + tr th").textContent(), "The study is over.");

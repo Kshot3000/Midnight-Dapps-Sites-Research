@@ -9,3 +9,6 @@ export const openContract = new Contract(Object.fromEntries(
   ["invitation", "keeperSecret", "ticketSecret", "ticketWeight", "rollPath", "choice", "locks"].map((name) => [name, given(name)])));
 export { ledger as readOpenLedger };
 export const { ballotMarker, invitationHash, rollLine, rollNode, signInId, ticketFor } = pureCircuits;
+
+/** What a contract was started with, read back from its first record. */
+export const startedWith = ({ terms, signInEnds, votingEnds, invitations, keepers }) => [terms, signInEnds, votingEnds, invitations, keepers.lookup(0n)];

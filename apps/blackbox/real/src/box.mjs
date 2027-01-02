@@ -89,3 +89,6 @@ export async function readBox(address, record, link, now = Math.floor(Date.now()
 export const isUnused = ({ record }, code) => record.invitations.member(code);
 export const hasSeat = ({ record }, secret) => Boolean(placeOf(record.seats, secret));
 export const hasPut = ({ record }, secret) => record.envelopes.member(envelopeStamp(secret));
+
+/** What a contract was started with, read back from its first record. */
+export const startedWith = ({ title, people, needed, closes, reader, lock, check, invitations }) => [title, people, needed, closes, reader, lock, check, Object.assign(Array(MOST).fill(0n), [...invitations].slice(0, MOST))];

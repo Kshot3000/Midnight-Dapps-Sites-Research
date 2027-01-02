@@ -3,7 +3,7 @@
 import { openBook } from "./book.mjs";
 import { PASS, door as doorMarkup } from "./club.mjs";
 import { doorLink, invitationLink, readLink } from "./links.mjs";
-import { codesFor, hasPass, isInside, isUnused, lockTitle, newDoorCode, newLinkKey, newSecret, questionFor, readList, readNames, tidy } from "./list.mjs";
+import { codesFor, hasPass, isInside, isUnused, lockTitle, newDoorCode, newLinkKey, newSecret, questionFor, readList, readNames, startedWith, tidy } from "./list.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { SAID_NO_CODES, explain } from "./reasons.mjs";
 
@@ -35,7 +35,11 @@ const mine = () => book.lists()[here?.address] ?? {};
 async function look(list = here) {
   const record = await chain.readContract(NETWORK, list.address);
   // Throws unless this is a list with this page's rules, which nobody can change.
-  if (!known.has(list.address)) await (await import("./send.mjs")).inspect(record, await proving());
+  if (!known.has(list.address)) {
+    const [{ inspect, checkStart }, first] = await Promise.all([import("./send.mjs"), chain.readFirst(NETWORK, list.address)]);
+    await inspect(record, await proving());
+    await checkStart(first, { prover: await proving(), args: startedWith });
+  }
   known.add(list.address);
   const view = await readList(record.ledger, list.link);
   here = { ...list, view };

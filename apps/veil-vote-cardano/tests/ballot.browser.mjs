@@ -13,7 +13,7 @@ import { ballotLink } from "../src/links.mjs";
 import { LISTS, packList, sizeOf } from "../src/lists.mjs";
 import { cardanoWallet } from "./ballot-on.mjs";
 import { walletSign } from "./helpers.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.VEILVOTE_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const phone = { viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 };
@@ -140,6 +140,10 @@ test("three people keep the keys, sign in, vote and open the result", { timeout:
   await visitor.sees("The answer is yes.");
   assert.deepEqual(await visitor.page.locator("#totals .amount").allTextContents(), ["2 votes, 66.7%", "1 vote, 33.3%", "0 votes, 0.0%"]);
   assert.equal(await visitor.page.locator("#connect").isVisible(), false);
+  // The same result counts for nothing in a ballot that started with the votes in it.
+  const wary = await open(t, rigged(network), { link: voters });
+  await wary.sees("This isn’t a vote from this page");
+  assert.equal(await wary.page.getByText("The answer is yes.").count(), 0);
   assert.deepEqual(network.refused, []);
 
   // Nobody's choice is kept anywhere, and the outside world only hears which contract they look at.

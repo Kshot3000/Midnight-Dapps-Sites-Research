@@ -8,13 +8,12 @@ export const INDEXERS = {
 };
 export const fromHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
-/** The contract as it is on chain now, with what a new transaction needs to know about the latest block. */
-export async function readContract(network, address, fetch = globalThis.fetch) {
-  const ask = async () => {
+async function ask(network, query, address, fetch) {
+  const once = async () => {
     const response = await fetch(INDEXERS[network], {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: "query ($address: HexEncoded!) { block { timestamp ledgerParameters contractZswapState(address: $address) } contract(address: $address) { state } }", variables: { address } }),
+      body: JSON.stringify({ query, variables: { address } }),
       signal: AbortSignal.timeout(20_000),
     });
     const { data, errors } = await response.json();
@@ -22,11 +21,24 @@ export async function readContract(network, address, fetch = globalThis.fetch) {
     return data;
   };
   // The public indexer leaves a question unanswered now and then, so ask twice.
-  const data = await ask().catch(ask).catch((cause) => { throw new Error("The test network isn’t answering. Try again in a minute.", { cause }); });
+  return once().catch(once).catch((cause) => { throw new Error("The test network isn’t answering. Try again in a minute.", { cause }); });
+}
+
+/** The contract as it is on chain now, with what a new transaction needs to know about the latest block. */
+export async function readContract(network, address, fetch = globalThis.fetch) {
+  const data = await ask(network, "query ($address: HexEncoded!) { block { timestamp ledgerParameters contractZswapState(address: $address) } contract(address: $address) { state } }", address, fetch);
   if (!data.contract?.state) throw new Error("The test network has no contract at this address.");
   const bytes = fromHex(data.contract.state), state = ContractState.deserialize(bytes);
   // The ledger is only there for an escrow. The test dollars keep nothing.
   return { bytes, state, block: data.block, get ledger() { return ledger(state.data); } };
+}
+
+/** The contract as somebody put it on the network, before anyone used it. */
+export async function readFirst(network, address, fetch = globalThis.fetch) {
+  const { contractAction: last } = await ask(network, "query ($address: HexEncoded!) { contractAction(address: $address) { ... on ContractDeploy { state } ... on ContractCall { deploy { state } } } }", address, fetch);
+  const bytes = fromHex(last?.deploy?.state ?? last?.state ?? "");
+  if (!bytes.length) throw new Error("The test network doesn’t say how this contract started. Try again in a minute.");
+  return { bytes, ledger: ledger(ContractState.deserialize(bytes).data) };
 }
 
 /** Waits until the chain shows what a sent transaction should have changed. */

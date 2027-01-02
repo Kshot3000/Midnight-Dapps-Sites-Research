@@ -33,6 +33,8 @@ A payslip is a hash in a Merkle tree, so an answer doesn't show which ones were 
 
 The question is a hash of the name, the minimum, the date and a random number. The landlord's page works out the same hash and looks for it, so an answer to an easier question, or about somebody else, is a different number and doesn't count.
 
+Whoever deploys a contract can write anything into its first record, a yes for a landlord included. So before the page trusts a payroll, it makes that first record again from the payroll's own name and key and compares every byte. A payroll that started with payslips or answers in it is turned away.
+
 ### What the network sees
 
 | Public | Not public |

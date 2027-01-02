@@ -14,7 +14,7 @@ import { openProver } from "../src/prover.mjs";
 import { timetable } from "../src/rules.mjs";
 import { deploy, prepare } from "../src/send.mjs";
 import { nodeWorker } from "./node-worker.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.ESCROW_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const keys = new URL("../public/keys/", import.meta.url).href;
@@ -103,6 +103,11 @@ test("each side sees what it can do at every point, and outsiders see no amount"
   await invited.sees("750 test dollars are waiting for you in this contract.");
   await invited.sees("Take the job");
   await invited.sees("the client has 1 day to look at it. If they say nothing, you get paid.");
+  // The same job from a contract that said "locked" before anybody locked anything.
+  const wary = await open(t, rigged(network), { hash: link });
+  await wary.press("Connect Night Wallet");
+  await wary.press("Take the job");
+  await wary.sees("This isn’t an untouched escrow from this page.");
   await outsider.sees("You’re looking in from outside.");
   assert.doesNotMatch(await outsider.real.innerText(), /750/);
   await Promise.all([client.shoot("20-real-locked"), invited.shoot("21-real-invited-phone"), outsider.shoot("22-real-outsider")]);
@@ -168,9 +173,9 @@ test("a job nobody delivers, a broken link and an arbiter’s code", { timeout: 
   const cheat = await open(t, later, { hash: new URL(invitation("http://x/", address, { ...job, amount: 9_000n })).hash });
   await cheat.sees("The amount in this link isn’t the one in the contract.");
   // A client who never has to answer: silence would pay in a hundred years.
-  const slow = smallNetwork(), rigged = await jobOn(t, slow, { times: ([deliver, review, resolve]) => [deliver, review + 3_153_600_000n, resolve + 3_153_600_000n] });
-  await rigged.step("fund");
-  const careful = await open(t, slow, { hash: rigged.link, viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 });
+  const slow = smallNetwork(), hopeless = await jobOn(t, slow, { times: ([deliver, review, resolve]) => [deliver, review + 3_153_600_000n, resolve + 3_153_600_000n] });
+  await hopeless.step("fund");
+  const careful = await open(t, slow, { hash: hopeless.link, viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 });
   await careful.sees("The deadlines or the offer in this job weren’t made by this page");
   assert.equal(await careful.real.getByRole("button", { name: "Take the job" }).count(), 0);
   await careful.shoot("29-real-rigged-phone");

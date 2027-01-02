@@ -14,3 +14,6 @@ export const OUTCOME = { RUNNING: 0n, SOLD: 1n, UNSOLD: 2n, ABANDONED: 3n };
 // The test dollars on Preview that real auctions on this page are paid in, and their colour: the
 // name the network gives this contract's coins. Nobody can change that contract.
 export const TEST_DOLLARS = { address: "f771f6e18bd5e72158dcf7b8fde3297f6e15c954b509773fdf56ad5d47db1373", color: "0a5b410765eab6095a29d8ae7fd2938464094b944d40be15043d44d239d79a98" };
+
+/** What a contract was started with, read back from its first record. */
+export const startedWith = ({ lot, auctionId, token, commitDeadline, revealDeadline, finalizeDeadline, hostKey, reserveDigest }) => [lot, auctionId, token, commitDeadline, revealDeadline, finalizeDeadline, hostKey, reserveDigest];

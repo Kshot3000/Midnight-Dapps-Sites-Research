@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { readContract } from "../src/chain.mjs";
-import { pureCircuits, realCircle } from "../src/contracts.mjs";
+import { readContract, readFirst } from "../src/chain.mjs";
+import { pureCircuits, realCircle, startedWith } from "../src/contracts.mjs";
 import { answerLink, askLink, circleLink, readLink } from "../src/links.mjs";
 import { openProver } from "../src/prover.mjs";
-import { inspect } from "../src/send.mjs";
+import { checkStart, inspect } from "../src/send.mjs";
 import { choose, isFresh, nameNumber, readCircle, secretNumber, seatFor } from "../src/seats.mjs";
 import * as ledger9 from "@midnightntwrk/ledger-v9";
 import { circleOn, random } from "./circle-on.mjs";
@@ -85,6 +85,10 @@ test("payments on time add up to a yes, and every shortcut is refused", options,
   await assert.rejects(circle.prove(me, question), /already been answered/);
   const { answers } = await circle.read(), key = ({ name, minimum, since: from, nonce }) => pureCircuits.questionKey(nameNumber(name), minimum, from, nonce);
   assert.ok(answers.member(key(question)) && !answers.member(key({ ...question, minimum: 99n })));
+  // A circle that had this yes in it from the start is no good, because nobody paid for it.
+  const ours = { contract: realCircle, prover, args: startedWith };
+  await checkStart(await readFirst("preview", circle.address), ours);
+  await assert.rejects(checkStart(await readContract("preview", circle.address), ours), /isn’t a circle from this page/);
 });
 
 test("two to eight people fit, at a sensible pace", options, async (t) => {

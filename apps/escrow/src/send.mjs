@@ -151,19 +151,24 @@ export async function call({ api, network, contract, address, circuit, privateSt
   }
 }
 
+/** What goes on the network for a new contract: its first record and its public verifier keys. */
+const begin = async (contract, args) => (await contract.initialState(createConstructorContext({}, NOBODY), ...args)).currentContractState;
+async function withKeys(state, prover) {
+  for (const circuit of state.operations()) {
+    const operation = state.operation(circuit);
+    operation.verifierKey = await prover.verifierKey(circuit);
+    state.setOperation(circuit, operation);
+  }
+  return state.serialize();
+}
+
 /**
  * Puts a new contract on the network. That needs no proof, only the public
  * verifier keys. Nobody can change the contract afterwards: it has no keyholders.
  * onAddress hears the address before the wallet is asked, so nothing gets lost.
  */
 export async function deploy({ api, network, contract, args, prover, onAddress, onStep = () => {} }) {
-  const { currentContractState: state } = await contract.initialState(createConstructorContext({}, NOBODY), ...args);
-  for (const circuit of state.operations()) {
-    const operation = state.operation(circuit);
-    operation.verifierKey = await prover.verifierKey(circuit);
-    state.setOperation(circuit, operation);
-  }
-  const made = new ledger9.ContractDeploy(ledger9.ContractState.deserialize(state.serialize()));
+  const made = new ledger9.ContractDeploy(ledger9.ContractState.deserialize(await withKeys(await begin(contract, args), prover)));
   onAddress(made.address);
   const unproven = ledger9.Transaction.fromPartsRandomized(network, undefined, undefined, ledger9.Intent.new(inMinutes(30)).addDeploy(made));
   const nothing = async () => { throw new Error("A new contract has nothing to prove."); };
@@ -194,4 +199,17 @@ export async function inspect({ bytes, block, ledger }, { contract, address, coi
   const { phase, freelancerDigest, splitFrom, clientCollected, freelancerCollected } = ledger;
   if (phase !== 1n || freelancerDigest || splitFrom === 2n || clientCollected || freelancerCollected || !same(ledger.token, color)) throw wrong;
   findCoin(ledger9.ZswapChainState.deserialize(fromHex(block.contractZswapState)), address, coin);
+}
+
+/**
+ * Whoever puts a contract on the network also writes its first record, and can write things there
+ * that its rules would never allow. So this page writes that record again, the way it would have
+ * itself, and compares every byte. From there on, only the rules can have changed it.
+ * first: as readFirst gives it. args(ledger): what the contract was started with, read back from its record.
+ */
+export async function checkStart(first, { contract, prover, args }) {
+  const wrong = new Error("This isn’t an untouched escrow from this page. Don’t start work for it, and ask for a new link.");
+  // The record can hold things that no contract can be started with.
+  const state = await Promise.resolve().then(() => begin(contract, args(first.ledger))).catch(() => { throw wrong; });
+  if (!same(await withKeys(state, prover), first.bytes)) throw wrong;
 }

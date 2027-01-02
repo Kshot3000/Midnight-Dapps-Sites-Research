@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import { doorLink, invitationLink } from "../src/links.mjs";
 import { listOn } from "./list-on.mjs";
-import { smallNetwork } from "./small-network.mjs";
+import { rigged, smallNetwork } from "./small-network.mjs";
 
 const shots = process.env.NIGHTPASS_SCREENSHOTS, INDEXER = "https://indexer.preview.midnight.network/";
 const prover = { verifierKey: async (circuit) => new Uint8Array(await readFile(new URL(`../public/keys/${circuit}.verifier`, import.meta.url))) };
@@ -133,6 +133,8 @@ test("the page says what's wrong with a link, and when a list is closed", async 
   await page.press("Get in");
   await page.sees("Type the six letters and numbers");
   network.advance(3_601_000);
+  const wary = await open(t, rigged(network), { link: doorLink("http://x/", list.address, list.link) });
+  await wary.sees("This isn’t a guest list from this page");
   const late = await open(t, network, { link: doorLink("http://x/", list.address, list.link), ...phone });
   await late.sees("The list is closed.");
   await late.shoot("28-list-closed-phone");

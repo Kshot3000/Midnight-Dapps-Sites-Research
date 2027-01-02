@@ -32,7 +32,7 @@ All proofs are made in the browser. The wallet adds the money and the fee, and s
 
 The circle's link holds a secret number. Names and wallets are kept in the contract under a lock that the link opens (AES-GCM), and a payment's tag can only be matched to a seat with it. So the members all see who paid and who didn't, and nobody else does.
 
-Before the page lets you join or pay, it checks that the contract has this page's rules, that nobody can change them, that every locked name matches the seat the contract pays, and that a new circle has no payments or receipts in it already.
+Before the page lets you join or pay, it checks that the contract has this page's rules, that nobody can change them, that every locked name matches the seat the contract pays, and that a new circle has no payments or receipts in it already. A lender's page checks the start as well: whoever deploys a contract can write anything into its first record, so the page makes that record again from the circle's own terms and compares every byte. A circle that started with a yes in it gets no answer.
 
 ### What the network sees
 

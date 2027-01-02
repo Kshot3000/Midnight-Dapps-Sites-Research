@@ -6,7 +6,7 @@ import { openBook } from "./book.mjs";
 import { invitationLink, readLink, teamLink } from "./links.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { SAID_NO_CODES, explain } from "./reasons.mjs";
-import { USES, answerOf, codesFor, dataCode, hasSeat, isUnused, lockAbout, newLinkKey, newSecret, readCode, readNames, readStudy, readUses, shortCode, spaced, tidy } from "./study.mjs";
+import { USES, answerOf, codesFor, dataCode, hasSeat, isUnused, lockAbout, newLinkKey, newSecret, readCode, readNames, readStudy, readUses, shortCode, spaced, startedWith, tidy } from "./study.mjs";
 
 const $ = (id) => document.getElementById(id);
 const NETWORK = "preview", book = openBook();
@@ -37,7 +37,11 @@ const controls = () => document.querySelectorAll("#real button, #real input, #re
 async function look(study = here) {
   const record = await chain.readContract(NETWORK, study.address);
   // Throws unless this is a study with this page's rules, which nobody can change.
-  if (!known.has(study.address)) await (await import("./send.mjs")).inspect(record, await proving());
+  if (!known.has(study.address)) {
+    const [{ inspect, checkStart }, first] = await Promise.all([import("./send.mjs"), chain.readFirst(NETWORK, study.address)]);
+    await inspect(record, await proving());
+    await checkStart(first, { prover: await proving(), args: startedWith });
+  }
   known.add(study.address);
   here = { ...study, view: await readStudy(record.ledger, study) };
   looked = now();

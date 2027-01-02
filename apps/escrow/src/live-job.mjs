@@ -2,7 +2,7 @@
 // page, and whoever gets the link can do the work and be paid.
 import { Buffer } from "buffer/";
 import { openBook } from "./book.mjs";
-import { PHASE, TEST_DOLLARS, amountCommitment, arbiterKey, clientKey, escrow, freelancerKey, inviteKey, testDollars } from "./contracts.mjs";
+import { PHASE, TEST_DOLLARS, amountCommitment, arbiterKey, clientKey, escrow, freelancerKey, inviteKey, startedWith, testDollars } from "./contracts.mjs";
 import { dueTo, lockedCoin, offeredShare, readNote, sealNote, soundOffer } from "./job.mjs";
 import { arbiterCode, invitation, publicKey, readArbiterCode, readLink } from "./links.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
@@ -102,9 +102,10 @@ const ended = (phase) => phase === PHASE.RELEASED || phase === PHASE.REFUNDED ||
 const DO = {
   fund: { words: () => `Lock ${money(job.amount)} test dollars`, run: () => send("fund", {}, { landed: ({ phase }) => phase !== PHASE.OPEN, thanks: "The money is locked. Copy the link and send it to your freelancer." }) },
   join: { words: () => "Take the job", run: async () => {
-    const before = await chain.readContract(NETWORK, address), { inspect } = await import("./send.mjs");
+    const before = await chain.readContract(NETWORK, address), { inspect, checkStart } = await import("./send.mjs");
     say("Checking the contract and the money in it…");
     await inspect(before, { contract: escrow, address, coin: lockedCoin(job, color), color, prover });
+    await checkStart(await chain.readFirst(NETWORK, address), { contract: escrow, prover, args: startedWith });
     if (rigged(before.ledger)) throw new Error(RIGGED);
     book.note(address, { freelancer: job.freelancer ?? random() });
     job = book.of(address);

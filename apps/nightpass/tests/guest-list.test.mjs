@@ -7,10 +7,10 @@ import { test } from "node:test";
 import { ContractMaintenanceAuthority, ContractState, createCircuitContext, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
 import { Contract } from "../managed/guest-list/contract/index.js";
 import { openBook } from "../src/book.mjs";
-import { readContract } from "../src/chain.mjs";
+import { readContract, readFirst } from "../src/chain.mjs";
 import { doorLink, invitationLink, readLink } from "../src/links.mjs";
-import { codesFor, contract, hasPass, isInside, isUnused, ledger, lockTitle, newDoorCode, newLinkKey, newSecret, passCode, passStamp, placeOf, questionFor, readList, readNames } from "../src/list.mjs";
-import { inspect } from "../src/send.mjs";
+import { codesFor, contract, hasPass, isInside, isUnused, ledger, lockTitle, newDoorCode, newLinkKey, newSecret, passCode, passStamp, placeOf, questionFor, readList, readNames, startedWith } from "../src/list.mjs";
+import { checkStart, inspect } from "../src/send.mjs";
 import { remembers, swapped, uncounted, withTree } from "./hidden-pass.mjs";
 import { listOn } from "./list-on.mjs";
 import { smallNetwork } from "./small-network.mjs";
@@ -45,6 +45,9 @@ test("an invitation gets one pass, and a pass gets in once", options, async (t) 
   await list.enter(dev);
   await list.enter(ben);
   assert.equal((await list.view()).inside, 3);
+  // A contract that had all of this in it from the start, without anybody asking its rules, is no good.
+  await checkStart(await readFirst("preview", list.address), { prover, args: startedWith });
+  await assert.rejects(checkStart(await readContract("preview", list.address), { prover, args: startedWith }), /isn’t a guest list from this page/);
   assert.deepEqual(network.refused, []);
 });
 

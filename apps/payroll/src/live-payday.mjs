@@ -2,7 +2,7 @@
 // test dollars, everybody finds their own payslip here, and can prove it to a landlord.
 import { Buffer } from "buffer/";
 import { openBook } from "./book.mjs";
-import { TEST_DOLLARS, employerKey, holderKey, payday, questionKey, testDollars } from "./contracts.mjs";
+import { TEST_DOLLARS, employerKey, holderKey, payday, questionKey, startedWith, testDollars } from "./contracts.mjs";
 import { answerLink, askLink, payCode, payrollLink, publicKey, readLink, readPayCode } from "./links.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { SAID_NO_CODES, explain } from "./reasons.mjs";
@@ -42,7 +42,11 @@ const seen = new Map();    // payslips already tried, by payroll
 const proving = async () => (prover ??= (await import("./prover.mjs")).openProver());
 const read = (address) => chain.readContract(NETWORK, address);
 /** Throws unless this is a payroll with this page's rules, which nobody can change. */
-const genuine = async (record) => (await import("./send.mjs")).inspect(record, { contract: payday, prover: await proving() });
+async function genuine(address, record) {
+  const [{ inspect, checkStart }, first] = await Promise.all([import("./send.mjs"), chain.readFirst(NETWORK, address)]), ours = { contract: payday, prover: await proving() };
+  await inspect(record, ours);
+  await checkStart(first, { ...ours, args: startedWith });
+}
 
 async function busy(text, work) {
   if (working) return;
@@ -202,7 +206,7 @@ $("pay-link").addEventListener("click", () => copy(payrollLink(page(), paying), 
 async function lookAtJob(address = job.address) {
   const record = await read(address), { ledger } = record, mine = book.jobs()[address];
   if (!seen.has(address)) {
-    await genuine(record);
+    await genuine(address, record);
     seen.set(address, new Map());
   }
   const slips = mine ? await findSlips(ledger, mine, seen.get(address)) : [];
@@ -295,7 +299,7 @@ $("pay-ask").addEventListener("submit", (event) => {
 async function judge(address, asked) {
   verdict = undefined;
   const now = await read(address);
-  await genuine(now);
+  await genuine(address, now);
   verdict = { yes: now.ledger.answers.member(keyOf(asked)), title: titleOf(now.ledger), address, count: now.ledger.count, mine: book.questions().some((each) => keyOf(each) === keyOf(asked)) };
 }
 
