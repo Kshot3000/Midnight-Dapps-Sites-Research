@@ -95,7 +95,7 @@ async function verifyBlackBox(desktop, phone, origin) {
   await phone.setViewportSize({ width: 320, height: 850 });
   await phone.goto(new URL("ideas/", origin).href);
   const directoryDemo = phone.getByRole("region", { name: "BlackBox", exact: true });
-  assert.match(await directoryDemo.innerText(), /Simulated demo · Preview testnet design/i);
+  assert.match(await directoryDemo.innerText(), /Simulated demo · Real boxes on Preview testnet/i);
   await directoryDemo.getByRole("link", { name: "Open BlackBox simulator" }).tap();
   await phone.waitForURL(appUrl);
   const credential = phone.getByLabel("Sample credential");

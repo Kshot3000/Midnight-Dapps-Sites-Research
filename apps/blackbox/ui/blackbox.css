@@ -29,7 +29,7 @@ button:enabled, select { cursor: pointer; }
 h1, h2, h3, .caption { font-weight: 800; letter-spacing: -.045em; text-wrap: balance; }
 h1 { font-size: clamp(3.1rem, 7.4vw, 6.6rem); line-height: .9; }
 .hero-intro { max-width: 29rem; margin-top: 1.4rem; color: #d9d9e0; font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.5; text-wrap: pretty; }
-.go { margin-top: 1.7rem; }
+.go { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.7rem; }
 .still { position: relative; isolation: isolate; width: min(21rem, 90%); aspect-ratio: 1.08; margin-inline: auto; } .still i { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; background: #ff2a1a; mix-blend-mode: screen; top: 0; left: 20%; } .still i:nth-child(2) { top: 34%; left: 0; background: #1dff5a; } .still i:nth-child(3) { top: 34%; left: 40%; background: #2a48ff; }
 
 /* With a graphics chip, the opening is the scene itself. */

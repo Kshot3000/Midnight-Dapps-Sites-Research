@@ -3,8 +3,8 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-// Payroll, Savings Circle, VeilVote and NightPass have two contracts, so the second one's run has a place of its own.
-const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" }, "real-circle": { app: "rosca", name: "real-circle-run", title: "Latest run of a real circle" }, "group-vote": { app: "veil-vote", name: "group-vote-run", title: "Latest run of a real vote" }, "guest-list": { app: "nightpass", name: "guest-list-run", title: "Latest run of a real guest list" } };
+// Payroll, Savings Circle, VeilVote, NightPass and BlackBox have two contracts, so the second one's run has a place of its own.
+const OTHERS = { payday: { app: "payroll", name: "payday-run", title: "Latest payday run" }, "real-circle": { app: "rosca", name: "real-circle-run", title: "Latest run of a real circle" }, "group-vote": { app: "veil-vote", name: "group-vote-run", title: "Latest run of a real vote" }, "guest-list": { app: "nightpass", name: "guest-list-run", title: "Latest run of a real guest list" }, "real-box": { app: "blackbox", name: "real-box-run", title: "Latest run of a real box" } };
 /** Where a scenario's run is kept, and where it goes in the runbook. */
 export function placeOf(scenario) {
   const { app, name, title } = OTHERS[scenario] ?? { app: scenario, name: "last-run", title: "Latest run" };

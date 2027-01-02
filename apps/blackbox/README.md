@@ -1,12 +1,69 @@
 # BlackBox — Threshold Whistleblower Escrow
 
-**Status: contract core, local simulator and a simulated page. The
-contract completed a [live run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md)
+**Two parts. [A real box](#a-real-box) runs on Midnight's Preview testnet
+with a wallet and real proofs, and its reports only open if enough people
+wrote one. The older design below is a contract core, a local simulator and
+a [simulated page](https://midnight.kshot.tech/blackbox/). That contract completed a [live run on Preview (testnet)](RUNBOOK-LIVE-PREVIEW.md)
 on 2026-11-29, and [another](RUNBOOK-LIVE-PREVIEW.md#latest-run) with the same
-code on 2027-01-01. The page and simulator touch no network, wallet or real
+code on 2027-01-01. The simulated page touches no network, wallet or real
 funds.** Design: [`research/blackbox-spec.md`](../../research/blackbox-spec.md)
 (Phase 1, CLAUDE-WHISTLE-1). Network: Midnight **Preview testnet**
 only (a testnet — labelled as such everywhere).
+
+## A real box
+
+[midnight.kshot.tech/blackbox/real/](https://midnight.kshot.tech/blackbox/real/) runs a box for a group of three to twenty-four people on Midnight's Preview test network. Putting an envelope in needs a Midnight wallet on Preview, and 1AM pays the test fees itself. The reader needs no wallet.
+
+1. The **reader** is somebody the group trusts and who isn't in it, such as a union rep. They make a key in their own browser and send a link.
+2. Somebody starts a box with that link, says how many reports it takes (two to five), and sends everybody in the group their own invitation.
+3. Everybody takes a seat and puts in **one sealed envelope, with a report in it or empty**. All envelopes are 768 bytes and look alike.
+4. If enough people wrote a report, the reader's key opens all the reports at once. If fewer did, it opens nothing, and the reader can't tell whether there is one report in the box or none.
+
+The older contract counts reports in public and leaves it to the investigator's software to wait for enough of them (L2 below). Here the limit is in the mathematics, and there is no public count that says "somebody has spoken".
+
+### How it works
+
+[`contract/real-box.compact`](contract/real-box.compact) has two circuits:
+
+| Circuit | Rows | What it does |
+| --- | --- | --- |
+| `join` | 310 | Uses up an invitation and puts a hash of the person's new secret in a Merkle tree. |
+| `put` | 2,338 | Proves that the sender holds one of the seats without saying which, leaves a stamp so that nobody gets a second envelope in, and stores the envelope. |
+
+[`real/src/envelope.mjs`](real/src/envelope.mjs) does the sealing in the browser, with the browser's own P-256 and AES-256-GCM:
+
+- Reports are locked with the box's public key. The key that opens them is cut into parts with Shamir's secret sharing, one part for each invitation, and a report carries its writer's part.
+- An empty envelope carries random numbers in place of a part. Both look the same until there are enough true parts.
+- The whole envelope is then sealed for the reader. Each seal uses a new key that nobody keeps, so the writer can't prove afterwards what was in it.
+- The reader's browser tries every set of envelopes (42,504 at most, about two seconds). A hash in the contract says when the parts give the right key.
+
+When an envelope has landed, the writer's browser deletes the secret that could show which one it was. When somebody has taken their seat, the browser that invited them deletes their part of the key.
+
+### What the network sees
+
+| Public | Only with the box's link | Nobody |
+| --- | --- | --- |
+| How many people are in the group, how many reports it takes and when the box closes | What the box is about and the reader's name | Who put in which envelope |
+| How many seats are taken and how many envelopes are in, and when | | Whether there is any report in it, while there are too few |
+
+### What it does not do
+
+- **Whoever starts the box hands out the parts of the key.** Together with the reader they could open a single report. They have to be two different people who wouldn't do that. People in the group who hand their own parts to the reader also lower the number that is needed.
+- **It can't tell what's true**, or whether the reports are about the same thing. It counts people who wrote something.
+- **Whoever starts the box could hand out parts that don't work.** Then it never opens, and nobody would know why.
+- **Your words can give you away** to the reader once the box opens.
+- **Only people who take part hide each other.** If two people have a seat when an envelope goes in, it came from one of those two. The page tells people to wait for the others.
+- A wallet's fee payment, an IP address or the time could link a person to an envelope.
+- The reader's key and everybody's seat are only in their own browsers. Lost storage can't be brought back.
+- It is a test on a test network, and it hasn't had an outside audit. **Don't rely on it for something that could hurt you.**
+
+### What was tried
+
+- [A recorded run on Preview](RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-box) on 2027-01-02, with real proofs, two reports, an empty envelope and five things the contract should refuse. Contract `02be9aa7d890cf405b6ccab969d030c4e1b327b7a59c2724e95413e6f36d5935`.
+- The page with released wallets on Preview, the same day. 1AM 6.4.37 started a box for three in 19 seconds. A person with Lace 2.5.3 and one with 1AM took their seats at the same moment (29 and 24 seconds) and put an envelope in at the same moment (32 and 50 seconds). The reader tried after one report and got nothing, and after the second report both opened. Contract `d1de9690f1132d13d3182094189de01ceb63136749471db324097a351d502529`.
+- `npm test` runs the rules against the ledger's own code, with twenty-four people, copied envelopes and doctored contracts. `npm run test:browser` plays a whole box in five browsers with real proofs, with three people taking a seat in the same second.
+
+## The older design
 
 BlackBox lets verified insiders of an organization report misconduct
 without exposing themselves. A report's evidence bundle is encrypted
@@ -108,8 +165,11 @@ NightAttest Preview run — stands unchanged.
 
 ```sh
 npm install
-npm run compile   # compact compile +0.36.1, language 0.28.0
-npm test          # simulator acceptance tests
+npm run compile   # both contracts, with Compact 0.36.1, language 0.28.0
+npm run keys      # the proving files for a real box
+npm test          # the rules of both contracts
+npm run build     # the page for a real box, in real/dist
+npm run test:browser   # a whole box in several browsers (needs CHROMIUM_PATH)
 ```
 
 Stack pins (verified matrix): Compact toolchain 0.36.1 / language

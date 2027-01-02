@@ -81,3 +81,13 @@ test("a step that already happened isn't sent twice, and one the contract refuse
   await room.join(50_000);
   assert.equal(asked.length, before);
 });
+
+test("a question the test network leaves unanswered is asked once more", async () => {
+  let asked = 0;
+  const silent = async () => { asked++; throw new DOMException("signal timed out", "TimeoutError"); };
+  await assert.rejects(readChain("00", silent), /isn’t answering/);
+  assert.equal(asked, 2);
+  asked = 0;
+  const late = async () => (asked ? Response.json({ data: { contract: null } }) : silent());
+  await assert.rejects(readChain("00", late), /no contract at this address/);
+});

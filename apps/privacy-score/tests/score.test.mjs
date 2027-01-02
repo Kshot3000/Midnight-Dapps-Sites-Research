@@ -109,7 +109,7 @@ test("a caveat that an app's own README states always costs points", () => {
     escrow: "75 B",
     nightward: "70 C",
     payroll: "70 C",
-    blackbox: "50 D",
+    blackbox: "55 D",
     "same-price": "80 B",
     underpaid: "85 B",
     "veil-vote-cardano": "65 C",
@@ -125,13 +125,12 @@ test("a caveat that an app's own README states always costs points", () => {
   assert.match(handsOff("payroll"), /salary and tenure/);
   assert.match(handsOff("nightward"), /records/);
   assert.match(handsOff("escrow"), /arbiter/);
-  assert.match(handsOff("blackbox"), /administrator.*investigator/);
+  assert.match(handsOff("blackbox"), /together with the reader.*reports/);
   assert.match(handsOff("veil-vote-cardano"), /two of the three keepers/);
   assert.match(handsOff("renters-pass"), /payroll and screening companies.*landlord/);
   assert.match(handsOff("signed-nobody"), /mail server.*reader/);
   const sensitive = (id) => DIRECTORY.find((entry) => entry.id === id).shares.filter((share) => share.sensitive).map((share) => share.item).join(" ");
   assert.match(sensitive("veil-vote"), /unanimous result/);
-  assert.match(sensitive("blackbox"), /can be guessed/);
   assert.match(sensitive("same-price"), /the shop can work out/);
   assert.match(sensitive("renters-pass"), /share of the rent/);
   assert.match(sensitive("signed-nobody"), /hidden only among.*first letter/);
