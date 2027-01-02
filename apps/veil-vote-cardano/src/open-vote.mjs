@@ -17,6 +17,7 @@ const STEPS = {
   sending: "Approve the fee in your wallet. It never sees how you voted.",
   waiting: "Your wallet is still finishing its last transaction. Trying again in a minute.",
   submitting: "Sent. Waiting for the network to confirm it.",
+  again: "Somebody else got in first. Making your proof again.",
 };
 
 const say = (text, bad = false) => { $("real-status").textContent = text; $("real-status").classList.toggle("bad", bad); };
@@ -85,18 +86,19 @@ $("real-booth").addEventListener("submit", (event) => {
   const choice = new FormData(event.currentTarget).get("real-choice");
   if (!choice) return say("Mark one box first.", true);
   busy("Finding you a ticket…", async () => {
-    const [{ call }, { readLedger, waitFor }, { CHOICES }, { freeTickets }, { randomLocks }] = await Promise.all([import("./send.mjs"), import("./chain.mjs"), import("./contract.mjs"), import("./tickets.mjs"), import("./tally.mjs")]);
+    const [{ call }, { readLedger }, { CHOICES, bigContract: contract }, { freeTickets }, { randomLocks }] = await Promise.all([import("./send.mjs"), import("./chain.mjs"), import("./contract.mjs"), import("./tickets.mjs"), import("./tally.mjs")]);
     const free = freeTickets(vote, await readLedger(vote.address));
     if (!free.length) throw new Error("Every ticket has been used for now. We add more, so please look again later.");
     const { secret, ada, marker } = free[crypto.getRandomValues(new Uint32Array(1))[0] % free.length];
     $("real-head").textContent = `Borrowed ticket, ${number(ada)} ADA`;
     say("Loading the proving files, 9 MB.");
+    let state;
     await call({
-      api, network: vote.network, address: vote.address, circuit: "vote", prover,
+      api, network: vote.network, contract, address: vote.address, circuit: "vote", prover,
       privateState: { ticket: { secret, ada }, choice: CHOICES.indexOf(choice), locks: randomLocks() },
+      landed: ({ ledger }) => { state = ledger; return ledger.ballots.member(marker); },
       onStep: (step) => { if (step === "submitting") keep(marker); say(STEPS[step]); },
     });
-    const state = await waitFor(vote.network, vote.address, (now) => now.ballots.member(marker));
     $("real-booth").reset();
     working = false;
     say("");

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d3123">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' data: https://indexer.preview.midnight.network; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Ask ADA holders a question. They sign in with their own Cardano wallet and vote on Midnight’s test network. Only the totals come out.">
+  <title>Start a secret ballot · VeilVote for Cardano</title>
+  <link rel="canonical" href="https://midnight.kshot.tech/tools/veil-vote-cardano/ballot/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://midnight.kshot.tech/tools/veil-vote-cardano/ballot/">
+  <meta property="og:site_name" content="Midnight Dapps">
+  <meta property="og:title" content="Start a secret ballot for ADA holders">
+  <meta property="og:description" content="They sign in with their own Cardano wallet and vote on Midnight’s test network. Only the totals come out.">
+  <meta property="og:image" content="https://midnight.kshot.tech/tools/veil-vote-cardano/ballot/share-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The words: ask ADA holders, keep their votes secret. Below, a ballot paper with three brass keys says that two of three keys open the total.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c4f3c'/%3E%3Crect x='7' y='7' width='18' height='18' fill='%23fff'/%3E%3Cpath d='M10 10l12 12M22 10L10 22' stroke='%23c3262e' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../src/style.css">
+  <link rel="stylesheet" href="./ballot.css">
+  <script type="module" src="./ballot.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" tabindex="-1">
+    <section class="booth" id="room" aria-labelledby="title">
+      <span class="rosette" data-rosette="16 5 30" data-strands="30"></span>
+      <header class="top wrap">
+        <a class="brand" href="../">VeilVote for Cardano</a>
+        <nav aria-label="Project"><a href="https://midnight.kshot.tech/">More apps</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/veil-vote-cardano">Source</a></nav>
+      </header>
+      <div class="intro wrap">
+        <h1 id="title">Ask ADA holders.<br> Keep their votes secret.</h1>
+        <p class="lead">Send one link. People sign in with their own Cardano wallet and vote on Midnight’s Preview test network. Nobody can read a vote, and everybody can check the result.</p>
+        <p class="example"><a href="#ballot=caabaa01f5c26736cd368e6c98425dcc8eaaf9953e0aec2ee74993fd3ad94e8e&amp;asks=WyJTaG91bGQgdHJlYXN1cnkgdm90ZXMgb3ZlciAxIG1pbGxpb24gQURBIGJlIHNlY3JldD8iLCJhbnlvbmUiLGZhbHNlLDBd">See a finished ballot</a></p>
+      </div>
+
+      <div class="desk wrap">
+        <div class="ballot" id="paper">
+          <div class="ballot-head"><p id="kind">New ballot</p><p id="when"></p></div>
+
+          <form id="start" class="ask">
+            <label class="question-box" for="question">Your question<textarea id="question" rows="2" maxlength="200" required placeholder="Should our pool give 2% to the food bank?"></textarea></label>
+            <p class="fine">People answer yes, no or abstain.</p>
+            <fieldset><legend>Who may vote</legend>
+              <label><input type="radio" name="list" value="mainnet-677" checked><span><b>ADA holders</b> Cardano wallets that had ADA staked when epoch 677 began. Signing in moves nothing.</span></label>
+              <label><input type="radio" name="list" value="preprod-333"><span><b>Preprod wallets</b> The same with test ADA, from epoch 333.</span></label>
+              <label><input type="radio" name="list" value="anyone"><span><b>Anyone</b> For trying this out. An empty wallet will do, or a made-up one.</span></label>
+            </fieldset>
+            <div id="amounts">
+              <fieldset><legend>How votes count</legend>
+                <label><input type="radio" name="count" value="once" checked><span><b>Every wallet once</b></span></label>
+                <label><input type="radio" name="count" value="ada"><span><b>By ADA</b> Rounded down to 1, 2, 5, 10, 20 and so on, because exact amounts would give votes away.</span></label>
+              </fieldset>
+              <label class="line" for="least">Smallest stake that may vote
+                <select id="least"><option value="6">100 ADA</option><option value="9">1,000 ADA</option><option value="12">10,000 ADA</option><option value="15">100,000 ADA</option></select></label>
+            </div>
+            <label class="line" for="time">Time to sign in, and then again to vote
+              <select id="time"><option value="600">10 minutes</option><option value="3600" selected>1 hour</option><option value="86400">1 day</option><option value="259200">3 days</option></select></label>
+            <button type="submit" class="primary" id="start-button" hidden>Start the ballot</button>
+          </form>
+
+          <div id="ballot" hidden>
+            <h2 id="asked"></h2>
+            <p id="next"></p>
+            <div id="act" class="stage"></div>
+            <form class="stage" id="booth" hidden>
+              <fieldset><legend class="visually-hidden">Your vote</legend>
+                <label><input type="radio" name="choice" value="yes"><span class="box" aria-hidden="true"></span>Yes</label>
+                <label><input type="radio" name="choice" value="no"><span class="box" aria-hidden="true"></span>No</label>
+                <label><input type="radio" name="choice" value="abstain"><span class="box" aria-hidden="true"></span>Abstain</label>
+              </fieldset>
+              <p class="fine" id="alone"></p>
+              <button type="submit" class="primary">Seal it and send it</button>
+            </form>
+            <div id="totals"></div>
+          </div>
+
+          <div id="connect" class="stage">
+            <p id="why"></p>
+            <div class="wallets" id="midnight-wallets"></div>
+            <p id="no-wallet" hidden>You need a Midnight wallet in this browser. Add <a href="https://1am.xyz/">1AM</a> or <a href="https://www.lace.io/">Lace</a> on a computer, switch it to Preview and reload this page. 1AM pays the test fee for you.</p>
+          </div>
+          <p class="status" id="status" role="status"></p>
+          <div id="links" hidden></div>
+        </div>
+
+        <div class="record box" id="box" aria-labelledby="seen-title">
+          <span class="slot" aria-hidden="true"></span>
+          <h2 id="seen-title">What everyone can see</h2>
+          <ul class="keys" id="keys" aria-label="The three keepers"></ul>
+          <div id="seen"></div>
+          <div id="mine" hidden><h3 id="mine-title">Your ballots in this browser</h3><div id="mine-list"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="how-title">
+      <h2 id="how-title">Who checks what</h2>
+      <ol class="how">
+        <li><h3>Every browser checks the wallets</h3><p>Sign-ins are public. Each voter’s browser checks every signature, looks up every wallet’s ADA in the same list from Cardano, and builds the same roll of voters. A fake sign-in gets nobody in.</p></li>
+        <li><h3>Midnight checks the votes</h3><p>A vote comes with a proof that it’s from someone on that roll, that they haven’t voted before, and that it’s worth what it may be worth. The proof doesn’t say who it was.</p></li>
+        <li><h3>Three keepers hold the keys</h3><p>You’re one, and you pick two more. After voting, any two of them open the sum of all votes. One alone can’t open anything.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap" aria-labelledby="limits-title">
+      <h2 id="limits-title">What it can’t do</h2>
+      <ul class="limits">
+        <li><h3>Hide that you took part</h3><p>Everyone with a look at the test network sees which Cardano addresses signed in. That stays there.</p></li>
+        <li><h3>Hide votes from a small group</h3><p>If everyone says yes, you know what everyone said. When ADA counts and nobody else has your size, the totals can point to you. The page says so before you vote.</p></li>
+        <li><h3>Protect you from two dishonest keepers</h3><p>Two of them together could open single votes. Pick people who wouldn’t.</p></li>
+        <li><h3>Count without two keys</h3><p>The keys are in the keepers’ browsers. If two are lost, there is no result.</p></li>
+        <li><h3>Stop people from selling votes</h3><p>Someone who gives away their secrets can prove how they voted.</p></li>
+        <li><h3>Decide anything real</h3><p>It runs on a test network and nobody outside has audited it.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer id="support">
+    <div class="wrap">
+      <h2>Support this work</h2>
+      <p>If VeilVote is useful to you, tips are welcome.</p>
+      <details><summary>Show tip addresses</summary>
+      <dl class="tips">
+        <div><dt>Cardano (ADA)</dt><dd><code id="tip-cardano">addr1q8hnl6vl5a6k3rw3n5g3jtte696zcl76kfatzv7gpswa9r0dj7fma6klq55y4ffm7tf0em09udnyhuk4ah92pl5x9jpqjae44v</code></dd><dd><button type="button" class="copy" data-copy="tip-cardano" aria-label="Copy Cardano address">Copy</button></dd></div>
+        <div><dt>Midnight (shielded)</dt><dd><code id="tip-midnight">mn_shield-addr1k5vrk8kh4cj9l6cetlumrjy3w0l9p5tt9mux4mnn2pxn6ck70hlrxasc88v202l8w0c4ne5r03du7s4pxawd6r54a2sw0rgnq253lgsdksa2q</code></dd><dd><button type="button" class="copy" data-copy="tip-midnight" aria-label="Copy Midnight address">Copy</button></dd></div>
+        <div><dt>Bitcoin (BTC)</dt><dd><code id="tip-bitcoin">3GnR7TWBXAB3pPztBWpNF4LMNEX5yX8vZK</code></dd><dd><button type="button" class="copy" data-copy="tip-bitcoin" aria-label="Copy Bitcoin address">Copy</button></dd></div>
+        <div><dt>USDC (Base)</dt><dd><code id="tip-usdc">0xf7ce20703C9dA8AEAF62D5f7F15C68eEEd2E72d0</code></dd><dd><button type="button" class="copy" data-copy="tip-usdc" aria-label="Copy USDC address">Copy</button></dd></div>
+      </dl>
+      </details>
+      <p>Built by kshot, <a href="https://x.com/kshot9000">@kshot9000</a>. Independent builder — not affiliated with the Midnight Foundation or IOG.</p>
+    </div>
+  </footer>
+  <p id="copied" class="visually-hidden" role="status"></p>
+</body>
+</html>

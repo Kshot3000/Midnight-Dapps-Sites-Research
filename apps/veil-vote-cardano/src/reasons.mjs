@@ -5,7 +5,7 @@ const STILL_BUSY = /already pending|isn['’]t spendable yet/i;
 const NO_FUNDS = /insufficient|not enough|\bdust\b/i;
 const SAID_NO = /\b(rejected|declined|denied|cancell?ed)\b/i;
 // The codes of Midnight's DApp Connector.
-const SAID_NO_CODES = ["Rejected", "PermissionRejected"];
+export const SAID_NO_CODES = ["Rejected", "PermissionRejected"];
 
 const answer = (error) => [error?.reason, error?.message ?? (typeof error === "string" ? error : "")].filter(Boolean).join(" ");
 export const isStillBusy = (error) => STILL_BUSY.test(answer(error));

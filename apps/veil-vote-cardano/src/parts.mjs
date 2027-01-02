@@ -9,13 +9,14 @@ export const make = (tag, props = {}, ...children) => {
   return node;
 };
 
-export function bars(totals) {
+/** unit: what is being counted. ADA stays ADA, but one vote and two votes differ. */
+export function bars(totals, unit) {
   const total = Number(totals.yes + totals.no + totals.abstain) || 1, most = Math.max(...CHOICES.map((choice) => Number(totals[choice]))) || 1;
   return make("div", { className: "bars" }, ...CHOICES.map((choice) => {
     const share = Number(totals[choice]) / total;
     const fill = make("span", { className: `fill ${choice}` });
     fill.style.setProperty("--tall", Number(totals[choice]) / most);
     return make("div", { className: "bar" }, make("b", { textContent: LABELS[choice] }), make("span", { className: "track" }, fill),
-      make("span", { className: "amount", textContent: `${number(totals[choice])} ADA, ${(share * 100).toFixed(1)}%` }));
+      make("span", { className: "amount", textContent: `${number(totals[choice])} ${unit ? totals[choice] === 1n ? unit : `${unit}s` : "ADA"}, ${(share * 100).toFixed(1)}%` }));
   }));
 }

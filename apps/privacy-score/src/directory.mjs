@@ -328,9 +328,9 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/tools/veil-vote-cardano/",
     network: "Preview testnet",
     summary:
-      "A secret ballot that counts ADA, with a Cardano wallet as the sign-in. The page has a practice version that sends nothing and an open vote on Preview (testnet), where you vote with a borrowed ticket and the makers hold all the keepers' keys. The contract completed a whole vote there on 2026-12-31. Caveats from its README: a voter can prove how they voted, so votes can be sold, and whoever deploys the contract could change its rules.",
+      "A secret ballot that counts ADA, with a Cardano wallet as the sign-in. The page has a practice version that sends nothing and an open vote on Preview (testnet), where you vote with a borrowed ticket and the makers hold all the keepers' keys. Anyone can also start their own ballot there, where people sign in with their own Cardano wallet and two invited people hold keys. There the voters' browsers check the wallets, not the contract. Caveats from its README: a voter can prove how they voted, so votes can be sold, and whoever deploys the contract could change its rules.",
     shares: [
-      { item: "the stake address of everyone who signs in, and its ADA", sensitive: true },
+      { item: "the stake address of everyone who signs in, and its ADA (in a ballot of your own: their public key, from which anyone can look both up)", sensitive: true },
       { item: "each encrypted ballot and its one-time marker", sensitive: false },
       { item: "the question, the list of who may vote (as one fingerprint) and the three totals", sensitive: false },
     ],

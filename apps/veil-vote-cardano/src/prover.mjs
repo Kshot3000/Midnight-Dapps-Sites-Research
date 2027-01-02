@@ -47,5 +47,5 @@ export function openProver({ start = newWorker, from = new URL("./keys/", docume
       mine.worker.postMessage({ id, job: name, input, from });
     });
   };
-  return { lookupKey: ask("lookupKey"), check: ask("check"), prove: ask("prove") };
+  return { lookupKey: ask("lookupKey"), verifierKey: ask("verifierKey"), check: ask("check"), prove: ask("prove") };
 }

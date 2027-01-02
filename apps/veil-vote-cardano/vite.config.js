@@ -5,7 +5,8 @@ export default defineConfig({
   base: "./",
   plugins: [wasm()],
   worker: { format: "es", plugins: () => [wasm()] },
-  build: { target: "esnext" },
+  // The ballots people start have a page of their own.
+  build: { target: "esnext", rolldownOptions: { input: ["index.html", "ballot/index.html"] } },
   server: { fs: { allow: ["../.."] } },
   optimizeDeps: {
     exclude: ["@midnight-ntwrk/compact-runtime", "@midnightntwrk/onchain-runtime-v4"],
