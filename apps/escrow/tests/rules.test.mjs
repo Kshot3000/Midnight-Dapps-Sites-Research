@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openBook } from "../src/book.mjs";
-import { amountCommitment, arbiterKey, clientKey, inviteKey } from "../src/contracts.mjs";
+import { amountCommitment, arbiterKey, clientKey, inviteKey, splitPad } from "../src/contracts.mjs";
 import { arbiterCode, invitation, publicKey, readArbiterCode, readLink } from "../src/links.mjs";
-import { clock, stepsFor, timetable } from "../src/rules.mjs";
+import { offeredShare, soundOffer } from "../src/job.mjs";
+import { clock, fairTimes, reviewTime, stepsFor, timetable } from "../src/rules.mjs";
 import { openSimulator } from "../src/simulator.mjs";
 
 const bytes = (fill, length = 32) => new Uint8Array(length).fill(fill);
@@ -85,6 +86,26 @@ test("the deadlines leave time to lock the money, and never less than half an ho
   assert.deepEqual(timetable(1800, 0), [2160n, 4020n, 5880n]);
   assert.deepEqual(timetable(604_800, 0), [605_160n, 605_160n + 259_260n, 605_160n + 2n * 259_260n]);
   assert.deepEqual([0, 61, 3600, 172_800].map(clock), ["0:00", "1:01", "1:00:00", "2 days"]);
+});
+
+test("a job with deadlines this page never gives is refused, and the others say how long a review takes", () => {
+  for (const [seconds, words] of [[1800, "30 minutes"], [86_400, "1 day"], [604_800, "3 days"]]) {
+    const [deliver, review, resolve] = timetable(seconds, START), times = { deliveryDeadline: deliver, reviewDeadline: review, resolveDeadline: resolve };
+    assert.ok(fairTimes(times));
+    assert.equal(reviewTime(times), words);
+    // A silent client would never pay, the freelancer's win would come in a hundred years, or a dispute would be over at once.
+    for (const wrong of [{ reviewDeadline: review + 3_153_600_000n, resolveDeadline: resolve + 3_153_600_000n }, { resolveDeadline: resolve + 3_153_600_000n }, { resolveDeadline: 1n }, { reviewDeadline: deliver + 60n }]) {
+      assert.ok(!fairTimes({ ...times, ...wrong }));
+    }
+  }
+});
+
+test("an offer that could never be paid is noticed", () => {
+  const offer = (share, splitFrom = 1n) => ({ splitFrom, splitRound: 1n, splitSeal: splitPad(amount.nonce, 1n) + share });
+  assert.equal(offeredShare(amount, offer(500n)), 500n);
+  for (const share of [1n, 749n]) assert.ok(soundOffer(amount, offer(share)));
+  for (const share of [-1n, 0n, 750n, 9_000n]) assert.ok(!soundOffer(amount, offer(share)));
+  assert.ok(soundOffer(amount, offer(9_000n, 0n)), "no offer is open");
 });
 
 test("an invitation carries everything the freelancer needs, and a damaged one is noticed", () => {

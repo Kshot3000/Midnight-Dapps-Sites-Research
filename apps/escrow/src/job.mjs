@@ -30,6 +30,16 @@ export async function readNote(job, sealed) {
 /** The freelancer's share in the open or agreed split. */
 export const offeredShare = (job, { splitSeal, splitRound }) => splitSeal - splitPad(job.nonce, splitRound);
 
+/**
+ * Could the client's open offer be paid? The contract only takes offers that leave both sides something,
+ * but whoever deploys it can write one in beforehand. Accepting more than is locked would freeze the money.
+ */
+export function soundOffer(job, state) {
+  if (state.splitFrom !== 1n) return true;
+  const share = offeredShare(job, state);
+  return share > 0n && share < job.amount;
+}
+
 /** What one side gets when the job is over. Nothing while it still runs. */
 export function dueTo(job, state, asFreelancer) {
   const phase = Number(state.phase);

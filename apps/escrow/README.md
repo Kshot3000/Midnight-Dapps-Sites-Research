@@ -10,7 +10,7 @@ Live: [midnight.kshot.tech/ideas/freelance-escrow/simulator/](https://midnight.k
 
 1. The client writes down the work, the pay and how long it may take, and confirms twice in their wallet: once to open the contract, once to put the money in.
 2. The page makes a link for the freelancer. The part after the `#` holds the title, the amount and an invitation. Browsers don't send that part to any server.
-3. The freelancer opens the link. Before the button to take the job works, their page checks the contract on the network: is it this contract, can nobody change it, is the agreed money really in it, and is it still untouched? Then it sets a key for the freelancer that the client doesn't know.
+3. The freelancer opens the link. Before the button to take the job works, their page checks the contract on the network: is it this contract, can nobody change it, is the agreed money really in it, is it still untouched, and are its deadlines ones this page gives? A client could otherwise write a review time of a hundred years, and their silence would never pay. Then it sets a key for the freelancer that the client doesn't know.
 4. The freelancer says the work is done and adds a link or a short note, which only the client can read.
 5. The client pays, or says nothing until the review time is over. The freelancer then collects the money to any wallet.
 

@@ -2,14 +2,30 @@
 // the time. The network's clock runs a little behind and a proof takes a while,
 // so each deadline comes a minute early here, and what follows it half a minute late.
 export const LIMIT = 10_000;
-const EARLY = 60, LATE = 30, DAY = 24 * 60 * 60;
+const EARLY = 60, LATE = 30, DAY = 24 * 60 * 60, SHORTEST = 30 * 60, LONGEST = 3 * DAY;
 
 /** So many seconds to deliver, then as long again to check the work and for an arbiter, but between half an hour and three days. */
 export function timetable(seconds, now = Math.floor(Date.now() / 1000)) {
-  const after = Math.min(Math.max(seconds, 30 * 60), 3 * DAY) + EARLY;
+  const after = Math.min(Math.max(seconds, SHORTEST), LONGEST) + EARLY;
   // Locking the money takes a few minutes of the client's own.
   const deliver = now + seconds + 5 * 60 + EARLY, review = deliver + after;
   return [deliver, review, review + after].map(BigInt);
+}
+
+/**
+ * Does a job somebody was sent leave the times this page gives? Whoever deploys a contract writes its
+ * deadlines. With a review that ends in a hundred years, a silent client never pays. With an arbiter's
+ * time that is already over, a client can dispute and take the money back while the work goes on.
+ */
+export function fairTimes({ deliveryDeadline, reviewDeadline, resolveDeadline }) {
+  return [reviewDeadline - deliveryDeadline, resolveDeadline - reviewDeadline].every((gap) => gap >= SHORTEST && gap <= LONGEST + EARLY);
+}
+
+/** How long the client has to look at the work, in words. */
+export function reviewTime({ deliveryDeadline, reviewDeadline }) {
+  const minutes = Math.floor((Number(reviewDeadline - deliveryDeadline) - EARLY) / 60);
+  const [count, unit] = minutes < 120 ? [minutes, "minute"] : minutes < 1440 ? [Math.floor(minutes / 60), "hour"] : [Math.floor(minutes / 1440), "day"];
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
 }
 
 export const NAMES = ["open", "funded", "delivered", "disputed", "released", "refunded", "split"];
