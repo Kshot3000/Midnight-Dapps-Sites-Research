@@ -1,0 +1,244 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// One auction where every bid is real money. Each bid locks its own amount in this
+// contract as a shielded coin, so a bid is never a bluff, and nobody can read how
+// much is locked. When the gavel falls, the winning coin can only go to the host,
+// and every other coin can only go back to whoever bid it.
+
+struct Bid {
+  amount: Uint<32>,
+  seal: Field
+}
+
+struct SealedBid {
+  domain: Bytes<32>,
+  auction: Bytes<32>,
+  bid: Bid
+}
+
+// What an opened bid leaves on the ledger for the host. Both parts are masked with
+// secrets that only the bidder and the host can compute.
+struct Handoff {
+  point: JubjubPoint,
+  maskedAmount: Field,
+  maskedSeal: Field
+}
+
+struct SharedSecret {
+  domain: Bytes<32>,
+  auction: Bytes<32>,
+  x: Field,
+  y: Field
+}
+
+struct Best {
+  slot: Uint<8>,
+  price: Uint<32>
+}
+
+export sealed ledger lot: Opaque<"string">;
+export sealed ledger auctionId: Bytes<32>;
+export sealed ledger token: Bytes<32>;
+export sealed ledger commitDeadline: Uint<64>;
+export sealed ledger revealDeadline: Uint<64>;
+export sealed ledger finalizeDeadline: Uint<64>;
+export sealed ledger hostKey: JubjubPoint;
+export sealed ledger reserveDigest: Field;
+
+export ledger bidCount: Uint<8>;
+export ledger bids: Map<Uint<8>, Field>;
+// A bid is open once its amount is here for the host.
+export ledger handoffs: Map<Uint<8>, Handoff>;
+// 0 running, 1 sold, 2 not sold, 3 ended because the host never closed it.
+export ledger outcome: Uint<8>;
+export ledger winningSlot: Uint<8>;
+export ledger clearingPrice: Uint<32>;
+// The bids whose money has left the contract.
+export ledger collected: Set<Uint<8>>;
+
+witness theBid(): Bid;
+witness bidSecret(): Bytes<32>;
+witness handoffScalar(): JubjubScalar;
+witness hostSecret(): JubjubScalar;
+witness reserve(): Bid;
+witness openedBids(): Vector<8, Bid>;
+// Where a locked coin sits in the network's tree of coins, and who gets it.
+witness coinIndex(): Uint<64>;
+witness payTo(): ZswapCoinPublicKey;
+
+constructor(lotName: Opaque<"string">, tag: Bytes<32>, color: Bytes<32>,
+            commitsEnd: Uint<64>, revealsEnd: Uint<64>, finalizeEnd: Uint<64>,
+            key: JubjubPoint, lowest: Field) {
+  const commitEnd = disclose(commitsEnd);
+  const revealEnd = disclose(revealsEnd);
+  const closeEnd = disclose(finalizeEnd);
+  assert(disclose(tag) != default<Bytes<32>>, "Auction id must be nonzero");
+  assert(disclose(color) != default<Bytes<32>>, "The token must be nonzero");
+  assert(commitEnd > 0 && commitEnd < revealEnd && revealEnd < closeEnd, "Deadlines must be positive and ordered");
+  assert(disclose(key) != ecMulGenerator(0 as JubjubScalar), "The host's key must not be the identity point");
+  assert(disclose(lowest) != default<Field>, "Reserve commitment must be nonzero");
+
+  lot = disclose(lotName);
+  auctionId = disclose(tag);
+  token = disclose(color);
+  commitDeadline = commitEnd;
+  revealDeadline = revealEnd;
+  finalizeDeadline = closeEnd;
+  hostKey = disclose(key);
+  reserveDigest = disclose(lowest);
+}
+
+// transientHash is enough here: each value has to hold only as long as one auction.
+
+// The bidder keeps the secret and only ever shows its seal, even to the host. So
+// the host can check a bid and take the winning one, but never take a refund.
+export pure circuit sealOf(secret: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "funded-auction:seal:v1"), secret]);
+}
+
+export pure circuit bidDigest(tag: Bytes<32>, bid: Bid): Field {
+  return transientHash<SealedBid>(SealedBid { domain: pad(32, "funded-auction:bid:v1"), auction: tag, bid: bid });
+}
+
+export pure circuit reserveCommitment(tag: Bytes<32>, lowest: Bid): Field {
+  return transientHash<SealedBid>(SealedBid { domain: pad(32, "funded-auction:reserve:v1"), auction: tag, bid: lowest });
+}
+
+// The coin's own number follows from the seal, so the bidder can always find the
+// coin, the host can once the bid is open, and nobody else can recognise it.
+export pure circuit coinNonce(seal: Field): Bytes<32> {
+  return upgradeFromTransient(transientHash<[Bytes<32>, Field]>([pad(32, "funded-auction:coin:v1"), seal]));
+}
+
+export pure circuit publicHostKey(secret: JubjubScalar): JubjubPoint {
+  return ecMulGenerator(secret);
+}
+
+// Hash the coordinates, not the point: compactc 0.36.1 accepts a JubjubPoint
+// inside transientHash but then fails to generate the circuit's keys.
+pure circuit mask(domain: Bytes<32>, tag: Bytes<32>, shared: JubjubPoint): Field {
+  return transientHash<SharedSecret>(
+    SharedSecret { domain: domain, auction: tag, x: jubjubPointX(shared), y: jubjubPointY(shared) });
+}
+
+pure circuit amountMask(tag: Bytes<32>, shared: JubjubPoint): Field {
+  return mask(pad(32, "funded-auction:amount:v1"), tag, shared);
+}
+
+pure circuit sealMask(tag: Bytes<32>, shared: JubjubPoint): Field {
+  return mask(pad(32, "funded-auction:handoff:v1"), tag, shared);
+}
+
+// The host runs this in their browser to read an opened bid.
+export pure circuit readHandoff(tag: Bytes<32>, secret: JubjubScalar, handoff: Handoff): Bid {
+  const shared = ecMul(handoff.point, secret);
+  return Bid {
+    amount: (handoff.maskedAmount - amountMask(tag, shared)) as Uint<32>,
+    seal: handoff.maskedSeal - sealMask(tag, shared)
+  };
+}
+
+// The network only accepts this call together with a coin of exactly the amount
+// that is sealed in the bid. From then on only this contract can spend that coin.
+export circuit placeBid(): [] {
+  assert(outcome == 0 && blockTimeLt(commitDeadline), "Bidding is closed");
+  const slot = bidCount;
+  assert(slot < 8, "All eight places are taken");
+  const bid = theBid();
+  assert(disclose(bid.amount > 0), "A bid must be more than nothing");
+  bids.insert(slot, disclose(bidDigest(auctionId, bid)));
+  bidCount = (slot + 1) as Uint<8>;
+  receiveShielded(disclose(ShieldedCoinInfo {
+    nonce: coinNonce(bid.seal), color: token, value: bid.amount as Uint<128> }));
+}
+
+// Opening a bid hands it to the host, encrypted, in the same proof. A bidder can't
+// mark a bid as open and then keep the amount back, so no bidder can stop the gavel.
+export circuit openBid(index: Uint<8>): [] {
+  assert(outcome == 0 && blockTimeGte(commitDeadline) && blockTimeLt(revealDeadline), "Bids can't be opened now");
+  const slot = disclose(index);
+  assert(bids.member(slot), "There is no bid in this place");
+  assert(!handoffs.member(slot), "This bid is already open");
+  const bid = theBid();
+  assert(disclose(bidDigest(auctionId, bid)) == bids.lookup(slot), "This isn't the bid that was sealed");
+
+  const scalar = handoffScalar();
+  const point = ecMulGenerator(scalar);
+  assert(disclose(point != ecMulGenerator(0 as JubjubScalar)), "Handoff scalar must be nonzero");
+  const shared = ecMul(hostKey, scalar);
+  handoffs.insert(slot, disclose(Handoff {
+    point: point,
+    maskedAmount: (bid.amount as Field) + amountMask(auctionId, shared),
+    maskedSeal: bid.seal + sealMask(auctionId, shared)
+  }));
+}
+
+circuit consider(best: Best, slot: Uint<8>, bid: Bid, lowest: Uint<32>): Best {
+  if (slot >= bidCount || !handoffs.member(slot)) {
+    return best;
+  }
+  assert(disclose(bidDigest(auctionId, bid)) == bids.lookup(slot), "The host must count every opened bid");
+  if (bid.amount >= lowest && bid.amount > best.price) {
+    return Best { slot: slot, price: bid.amount };
+  }
+  return best;
+}
+
+// The host brings down the gavel. Every opened bid is counted, in the order they
+// came in, and the earlier one wins a tie. Only the winning price comes out.
+export circuit close(): [] {
+  assert(outcome == 0, "This auction is already over");
+  assert(blockTimeGte(revealDeadline), "Bidders still have time to open their bids");
+  assert(blockTimeLt(finalizeDeadline), "The host's time to close this auction is over");
+  const lowest = reserve();
+  assert(disclose(reserveCommitment(auctionId, lowest)) == reserveDigest, "This isn't the lowest price the host set");
+
+  const slots: Vector<8, Uint<8>> = [0, 1, 2, 3, 4, 5, 6, 7];
+  const best = fold(
+    (so: Best, slot: Uint<8>, bid: Bid): Best => consider(so, slot, bid, lowest.amount),
+    default<Best>, slots, openedBids()
+  );
+  const price = disclose(best.price);
+  clearingPrice = price;
+  winningSlot = disclose(best.slot);
+  if (price > 0) {
+    outcome = 1;
+  } else {
+    outcome = 2;
+  }
+}
+
+// If the host never closes it, anyone can end the auction, and everybody gets
+// their money back.
+export circuit abandon(): [] {
+  assert(outcome == 0, "This auction is already over");
+  assert(blockTimeGte(finalizeDeadline), "The host still has time to close this auction");
+  outcome = 3;
+}
+
+// Takes one bid's whole coin out of the contract, to any wallet: the winning one
+// for the host, every other one for its own bidder.
+export circuit collect(index: Uint<8>, asHost: Boolean): [] {
+  const slot = disclose(index);
+  assert(outcome != 0, "The money is locked until the auction is over");
+  assert(bids.member(slot), "There is no bid in this place");
+  assert(!collected.member(slot), "This money has already been collected");
+  const won = outcome == 1 && slot == winningSlot;
+  const bid = theBid();
+  if (disclose(asHost)) {
+    assert(won, "This money goes back to its bidder");
+    assert(disclose(publicHostKey(hostSecret()) == hostKey), "Only the host can collect the winning bid");
+  } else {
+    assert(!won, "This bid won, so its money goes to the host");
+    assert(disclose(sealOf(bidSecret()) == bid.seal), "Only its bidder can take this money back");
+  }
+  assert(disclose(bidDigest(auctionId, bid)) == bids.lookup(slot), "This isn't the bid that was sealed");
+  collected.insert(slot);
+  sendShielded(
+    disclose(QualifiedShieldedCoinInfo {
+      nonce: coinNonce(bid.seal), color: token, value: bid.amount as Uint<128>, mt_index: coinIndex() }),
+    left<ZswapCoinPublicKey, ContractAddress>(disclose(payTo())),
+    disclose(bid.amount as Uint<128>));
+}

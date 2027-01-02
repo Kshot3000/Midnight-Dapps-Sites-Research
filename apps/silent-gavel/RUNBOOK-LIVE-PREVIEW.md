@@ -52,6 +52,49 @@ Contracts: `a1bb1efa9816e0277da27545e9c25dc4850d39b8d3e6db5de5b9e0c5010d5cb3`, `
 | The second auction is cancelled |  | Read from the public indexer |
 <!-- /latest-run -->
 
+## The auction where bids are real money
+
+`contract/funded-auction.compact` is a contract of its own. Every bid locks its amount in shielded test dollars, so its run uses the page's own sender and proving files (`npm run keys`).
+
+<!-- funded-auction-run -->
+## Latest run of an auction with real bids
+
+On January 2, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 15 transactions, every circuit called at least once, and 9 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`funded-auction-run-preview.json`](live/funded-auction-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contracts: `e762dd14240133032deac99bbdecefc408e531264011e4d0e9be06a55cca5781`, `ffdb73be9960ec4cba504bd6bde66c85d454077803fa04f0bb7857062368b6da`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| Took 10,000 test dollars | `take` | `70825b2dffd69953bacbbe79bc0f2970a21f82a11fa023e76a231c3c43195087`, block 803,452 |
+| A host put a lamp up for sale, and will never come back | New contract | `b7e1fdaf253ccc01303852f8c9c83a09238b572d802f9183db4e0cce61ba257d`, block 803,456 |
+| Dora bid, and 500 test dollars were locked behind it | `placeBid` | `7ddb110bcec326eb06e8b09db8c3ae1503ce89da006c5192027d7d7c5dbab64e`, block 803,461 |
+| Another host put a watch up for sale, with a secret lowest price | New contract | `c700917fa3b8d2df3a64d2a0d0255a80bae7b938cffca314dcd8d0a14c3d5310`, block 803,465 |
+| A bid of nothing is no bid | `placeBid` | Refused: "A bid must be more than nothing" |
+| Ann bid | `placeBid` | `5c517dca03082972b486c3423480928a0ff04d3e20597a1f9909050324d23429`, block 803,470 |
+| Ben bid | `placeBid` | `54a545d06c5b26b2a42648bc46f89355a9acda61847298a8ddbeaf637bbbf568`, block 803,475 |
+| Cleo bid the most | `placeBid` | `ef652a78c081b590ce07c39422d409bc3d57b5953c58cb6dd05bab9cca379707`, block 803,480 |
+| It is this page's contract, nobody can change it, and there are three coins behind three bids |  | Read from the public indexer |
+| Ann can't take her money back while bidding is on | `collect` | Refused: "The money is locked until the auction is over" |
+| Nobody can bid any more | `placeBid` | Refused: "Bidding is closed" |
+| Ann can't change her bid when she opens it | `openBid` | Refused: "This isn't the bid that was sealed" |
+| Ann opened her bid for the host | `openBid` | `cc1e5c33054302f0e0a640cb3cf15f353d8624f63dbfa0cf5838a5b79c835ab6`, block 803,540 |
+| Ben opened his. Cleo never did | `openBid` | `4807195fdacb61de64529d2462aaa00e70abc93e9feccbbcd42d41fdc1b5956e`, block 803,544 |
+| The host read both amounts. Everybody else sees numbers that say nothing |  | Read from the public indexer |
+| The lamp's host never closed the auction, so anyone could end it | `abandon` | `4926b99bea48316c6102c19b86d54fc03ae0b5fc039ac87922a7e672c642ebf4`, block 803,571 |
+| Dora took her 500 test dollars back | `collect` | `af188d64450887b7ea5754d1cc0cb67dc13809ff992c85f3f25f88cd1e02bf05`, block 803,576 |
+| The host can't leave Ben out | `close` | Refused: "The host must count every opened bid" |
+| The host brought down the gavel | `close` | `7574604c519be6c74e0fccf11cc590ae06656e49f87a800eaa825d09a53440a8`, block 803,605 |
+| Ben won at 431, the only amount that came out |  | Read from the public indexer |
+| The host can't keep Ann's money too | `collect` | Refused: "This money goes back to its bidder" |
+| Not even by saying it was the host's own bid | `collect` | Refused: "Only its bidder can take this money back" |
+| Ben can't take his money back after winning | `collect` | Refused: "This bid won, so its money goes to the host" |
+| The host collected 431 test dollars | `collect` | `623bec0d11080ba628985a02d45b734685e89b7a0b9daaa0b5a8726291106554`, block 803,611 |
+| The host can't collect twice | `collect` | Refused: "This money has already been collected" |
+| Ann took her 300 back | `collect` | `2a63170dc964d1448193c9c376f92ff2734f316a401630517c8b54c428288e34`, block 803,616 |
+| Cleo took her 900 back. Nobody ever learned how much it was | `collect` | `4427dcb15d50de239ce21b8e7c054ce9b3e36b9cfd251359ea925c791a5ae812`, block 803,621 |
+| Every test dollar that went into the two auctions came back out |  | Read from the public indexer |
+<!-- /funded-auction-run -->
+
 ## Stack (pinned, as run)
 
 - Compact toolchain **0.36.1**, language **0.28.0** (contract compiled

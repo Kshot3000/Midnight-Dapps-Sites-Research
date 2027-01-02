@@ -6,10 +6,11 @@ set -euo pipefail
 # are skipped here. Each app's own workflow still does the full compile.
 cd "$(dirname "$0")/.."
 
-# Escrow, Payroll and Savings Circle pay with test dollars, which are a contract of their own. So are a payday, a real circle, a real vote, a real guest list, a real study and a real box.
-for app in escrow payroll rosca; do compactc --skip-zk apps/escrow/contract/test-dollars.compact "apps/$app/managed/test-dollars"; done
+# Escrow, Payroll, Savings Circle and Silent Gavel pay with test dollars, which are a contract of their own. So are a payday, a real circle, a real auction, a real vote, a real guest list, a real study and a real box.
+for app in escrow payroll rosca silent-gavel; do compactc --skip-zk apps/escrow/contract/test-dollars.compact "apps/$app/managed/test-dollars"; done
 compactc --skip-zk apps/payroll/contract/payday.compact apps/payroll/managed/payday
 compactc --skip-zk apps/rosca/contract/real-circle.compact apps/rosca/managed/real-circle
+compactc --skip-zk apps/silent-gavel/contract/funded-auction.compact apps/silent-gavel/managed/funded-auction
 compactc --skip-zk apps/veil-vote/contract/group-vote.compact apps/veil-vote/managed/group-vote
 compactc --skip-zk apps/nightpass/contract/guest-list.compact apps/nightpass/managed/guest-list
 compactc --skip-zk apps/nightward/contract/real-consent.compact apps/nightward/managed/real-consent

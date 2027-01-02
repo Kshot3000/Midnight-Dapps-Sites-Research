@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'apps/silent-gavel/**'
+      - 'apps/escrow/contract/test-dollars.compact'
       - 'sites/world/loop.mjs'
       - 'sites/hub/ideas/assets/obsidian-study.webp'
       - 'scripts/setup-compact-ci.sh'
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'apps/silent-gavel/**'
+      - 'apps/escrow/contract/test-dollars.compact'
       - 'sites/world/loop.mjs'
       - 'sites/hub/ideas/assets/obsidian-study.webp'
       - 'scripts/setup-compact-ci.sh'
@@ -37,7 +39,10 @@ jobs:
       - run: npm ci
       # The full compile, with proving keys, so a circuit that no longer fits fails here.
       - run: compactc contract/silent-gavel.compact managed/silent-gavel
+      - run: compactc contract/funded-auction.compact managed/funded-auction
+      - run: compactc --skip-zk ../escrow/contract/test-dollars.compact managed/test-dollars
       - run: npm test
+      # The page and its tests make real proofs with these.
       - run: npm run keys
       - run: npm run build
       - run: npx --no-install playwright install --with-deps --only-shell chromium
