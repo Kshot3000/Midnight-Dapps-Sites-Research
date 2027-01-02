@@ -3,11 +3,11 @@
 import { Buffer } from "buffer/";
 import { openBook } from "./book.mjs";
 import { PHASE, TEST_DOLLARS, amountCommitment, arbiterKey, clientKey, escrow, freelancerKey, inviteKey, testDollars } from "./contracts.mjs";
-import { dueTo, lockedCoin, offeredShare, readNote, sealNote } from "./job.mjs";
+import { dueTo, lockedCoin, offeredShare, readNote, sealNote, soundOffer } from "./job.mjs";
 import { arbiterCode, invitation, publicKey, readArbiterCode, readLink } from "./links.mjs";
 import { connectWallet, findWallets } from "./midnight-wallet.mjs";
 import { explain } from "./reasons.mjs";
-import { clock, stepsFor, timetable } from "./rules.mjs";
+import { clock, fairTimes, reviewTime, stepsFor, timetable } from "./rules.mjs";
 
 globalThis.Buffer ??= Buffer; // Midnight's runtime needs it as soon as a contract makes a coin, and browsers have none.
 
@@ -68,6 +68,9 @@ function hats() {
 }
 const fits = () => Boolean(job.nonce) && amountCommitment(record.escrowId, job.amount, job.nonce) === record.amountDigest;
 
+const RIGGED = "The deadlines or the offer in this job weren’t made by this page, and could cost you your pay. Don’t start work for it, and ask the client for a new link.";
+const rigged = (state) => !fairTimes(state) || !soundOffer(job, state);
+
 async function look() {
   const here = address, { ledger } = await chain.readContract(NETWORK, here);
   if (here !== address) return;
@@ -102,6 +105,7 @@ const DO = {
     const before = await chain.readContract(NETWORK, address), { inspect } = await import("./send.mjs");
     say("Checking the contract and the money in it…");
     await inspect(before, { contract: escrow, address, coin: lockedCoin(job, color), color, prover });
+    if (rigged(before.ledger)) throw new Error(RIGGED);
     book.note(address, { freelancer: job.freelancer ?? random() });
     job = book.of(address);
     const mine = freelancerKey(job.freelancer);
@@ -210,6 +214,7 @@ function render() {
   $("job-more").hidden = !split && !less.length;
   $("job-fine").textContent = [
     !role && "You’re looking in from outside. This is all anybody else can see.",
+    role === "invited" && `Once you hand in the work, the client has ${reviewTime(record)} to look at it. If they say nothing, you get paid.`,
     role === "invited" && record.arbiterDigest && `If you two disagree, the holder of this code decides: ${arbiterCode(record.arbiterDigest)}. Ask them that it’s really theirs.`,
     role === "invited" && !record.arbiterDigest && "There is no arbiter, so nobody can decide for you if you two disagree.",
     (role === "client" || role === "freelancer") && "Your key is only in this browser. Without it nobody can act or collect for you.",
@@ -325,6 +330,7 @@ async function visit() {
     if (link.offer && hats().includes("invited")) role = "invited";
     say("");
     if (job.nonce && !fits()) { record = undefined; say("The amount in this link isn’t the one in the contract. Don’t start work for it, and ask the client for a new link.", true); }
+    else if (role === "invited" && rigged(record)) { record = undefined; say(RIGGED, true); }
   } catch (error) {
     console.warn(error);
     say(/no contract/.test(error?.message) ? "There is no job at this link on the test network. A new one can take a minute to show up." : "This job can’t be read right now. Try again later.", true);

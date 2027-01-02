@@ -63,14 +63,14 @@ async function open(t, network, { hash = "", knows, ...options } = {}) {
 }
 
 /** A job on the network, moved along without proofs, which other tests check. */
-async function jobOn(t, network, { arbiter, seconds = 86_400 } = {}) {
+async function jobOn(t, network, { arbiter, seconds = 86_400, times = (usual) => usual } = {}) {
   t.mock.method(globalThis, "fetch", async (_, { body }) => Response.json(network.answer(JSON.parse(body).variables.address)));
   const id = random(), color = Buffer.from(TEST_DOLLARS.color, "hex"), job = { title: "A logo for my bakery", amount: 750n, nonce: random(), invite: random() };
   const [client, freelancer, judge] = [random(), random(), random()];
   let address;
   await deploy({
     api: { balanceUnsealedTransaction: async (tx) => ({ tx }), submitTransaction: async (tx) => network.submit(tx) }, network: "preview", contract: escrow, prover, onAddress: (made) => { address = made; },
-    args: [id, color, clientKey(client), inviteKey(job.invite), arbiter ? arbiterKey(judge) : 0n, amountCommitment(id, job.amount, job.nonce), ...timetable(seconds, Math.floor(network.time() / 1000))],
+    args: [id, color, clientKey(client), inviteKey(job.invite), arbiter ? arbiterKey(judge) : 0n, amountCommitment(id, job.amount, job.nonce), ...times(timetable(seconds, Math.floor(network.time() / 1000)))],
   });
   const verifier = { lookupKey: async (circuit) => ({ verifierKey: await prover.verifierKey(circuit) }) };
   return {
@@ -102,6 +102,7 @@ test("each side sees what it can do at every point, and outsiders see no amount"
   assert.equal(new URL(await client.copied()).hash, link);
   await invited.sees("750 test dollars are waiting for you in this contract.");
   await invited.sees("Take the job");
+  await invited.sees("the client has 1 day to look at it. If they say nothing, you get paid.");
   await outsider.sees("You’re looking in from outside.");
   assert.doesNotMatch(await outsider.real.innerText(), /750/);
   await Promise.all([client.shoot("20-real-locked"), invited.shoot("21-real-invited-phone"), outsider.shoot("22-real-outsider")]);
@@ -166,6 +167,13 @@ test("a job nobody delivers, a broken link and an arbiter’s code", { timeout: 
   const later = smallNetwork(), { address, job } = await jobOn(t, later);
   const cheat = await open(t, later, { hash: new URL(invitation("http://x/", address, { ...job, amount: 9_000n })).hash });
   await cheat.sees("The amount in this link isn’t the one in the contract.");
+  // A client who never has to answer: silence would pay in a hundred years.
+  const slow = smallNetwork(), rigged = await jobOn(t, slow, { times: ([deliver, review, resolve]) => [deliver, review + 3_153_600_000n, resolve + 3_153_600_000n] });
+  await rigged.step("fund");
+  const careful = await open(t, slow, { hash: rigged.link, viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 });
+  await careful.sees("The deadlines or the offer in this job weren’t made by this page");
+  assert.equal(await careful.real.getByRole("button", { name: "Take the job" }).count(), 0);
+  await careful.shoot("29-real-rigged-phone");
 });
 
 test("a client and a freelancer do a whole job, and the test dollars change wallets", { timeout: 600_000 }, async (t) => {
