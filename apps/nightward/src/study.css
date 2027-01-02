@@ -1,3 +1,10 @@
+/* Until somebody brings a wallet: three films on a rail, each with a code and an answer. */
+.study > .wrap { position: relative; } .films .tag { opacity: 1; transform: translateY(-1.5rem) rotate(-3deg); } .films svg { display: block; width: 100%; } .films text { font-family: var(--head); } .said text { font-size: 25px; font-weight: 700; fill: #04121a; } .says-yes .no, .changes .yes { opacity: 0; }
+.study:has(:is(#study-mine, #study-new, #study-desk, #study-seat):not([hidden])) .films, .study.visiting .films { display: none; }
+@media (min-width: 62.01rem) { .study:not(.visiting, :has(:is(#study-mine, #study-new, #study-desk, #study-seat):not([hidden]))) > .wrap { min-height: 24rem; padding-right: 37rem; } .films { position: absolute; top: 0; right: 0; width: 35rem; } }
+@media (max-width: 62rem) { .films { max-width: 32rem; margin: 0 auto 2rem; } }
+@media (prefers-reduced-motion: no-preference) { .changes .yes { animation: blink 6s infinite steps(1); } .changes .no { animation: blink 6s -3s infinite steps(1); } @keyframes blink { 0% { opacity: 1; } 50%, 100% { opacity: 0; } } }
+
 /* The real study: the desk's pale paper, a sticker for the data, and a board of little lamps. */
 .study { color-scheme: light; --paper: #dff6ff; --dark: #04121a; margin-top: clamp(4rem, 9vw, 7rem); padding-bottom: clamp(3.5rem, 8vw, 6.5rem); background: var(--paper); color: var(--dark); scroll-margin-top: 0; }
 .study:focus { outline: none; } .study :focus-visible { outline-color: #0b6b93; }

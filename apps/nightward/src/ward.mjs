@@ -72,3 +72,10 @@ export const DOOR = `<svg viewBox="0 0 400 500" aria-hidden="true">
 <rect x="46" y="28" width="308" height="112" rx="10" fill="#0a1c26"/><rect x="58" y="40" width="284" height="88" rx="4" class="lamp"/>
 <text x="200" y="110" text-anchor="middle" font-size="72" font-weight="700" class="sign"></text>
 </svg>`;
+
+// Three films on a rail: a code where the name would be, and what each person said. One changes their mind.
+const film = ([code, lamp], i) => `<g transform="translate(${18 + i * 196} ${[44, 62, 40][i]}) rotate(${[-2.2, 1.6, -1][i]} 94 0)">${XRAY
+  .replace("<svg ", '<svg width="188" height="235" ').replace('class="tag-top"></text>', 'class="tag-top">Code</text>').replace('class="tag-what"></text>', `class="tag-what">${code}</text>`)
+  .replaceAll(/(id="|url\(#)(filmlight|flesh|beat|sheet)/g, `$1film-${i}-$2`).replace("M150 0h34v26h-34zM216 0h34v26h-34z", "M146-26h42v56h-42zM212-26h42v56h-42z")}
+  <g class="said ${lamp}" transform="translate(94 282)"><rect x="-62" y="-26" width="124" height="52" rx="8" fill="#04121a"/><g class="yes"><rect x="-55" y="-19" width="110" height="38" rx="4" fill="#6bf5ae"/><text y="10" text-anchor="middle">YES</text></g><g class="no"><rect x="-55" y="-19" width="110" height="38" rx="4" fill="#ff7a6b"/><text y="10" text-anchor="middle">NO</text></g></g></g>`;
+export const FILMS = `<svg viewBox="0 0 616 382" aria-hidden="true"><path d="M0 22h616v20H0z" fill="#04121a"/>${[["K7F 2QX", "says-yes"], ["9TB 4MH", "changes"], ["W3D 8PC", "says-yes"]].map(film).join("")}</svg>`;
