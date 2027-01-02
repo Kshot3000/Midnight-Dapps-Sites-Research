@@ -1,4 +1,4 @@
-import { DOOR, VISITORS, XRAY } from "./ward.mjs";
+import { DOOR, FILMS, VISITORS, XRAY } from "./ward.mjs";
 import { STUDY, TRAIN_AI, openSimulator } from "./browser-simulator.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,6 +16,7 @@ const CALLERS = [
 ];
 
 $("film").innerHTML = XRAY;
+$("films").innerHTML = FILMS;
 $("door").innerHTML = DOOR;
 const ward = $("ward"), buttons = $("choices"), status = $("ward-status");
 const visitor = ward.querySelector(".visitor"), sign = ward.querySelector(".sign");
