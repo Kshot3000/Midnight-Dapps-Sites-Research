@@ -383,17 +383,17 @@
             <img class="app-art" src="./assets/worlds/nightward.webp" width="640" height="1386" alt="" loading="lazy" decoding="async">
             <div class="app-main">
               <h4 id="nightward">NightWard</h4>
-              <p>Check that a data request falls inside the consent someone gave.</p>
+              <p>Ask people what you may do with their data. They answer by code, and can take it back.</p>
             </div>
             <details class="app-more">
               <summary aria-label="About NightWard"><span>About</span></summary>
               <div class="more-body">
-                <p>The person can take that consent back themselves, and the organization that recorded it can’t answer for them.</p>
+                <p>Each person gets a code to put on their data instead of their name. Look it up before you use the file, and you see what they say today.</p>
                 <dl class="split">
-                  <div class="seen"><dt>On the ledger</dt><dd>That an asker’s request was answered, and a licence’s purpose, group and payment</dd></div>
-                  <div class="kept"><dt>Kept off it</dt><dd>The records and the donor’s identity</dd></div>
+                  <div class="seen"><dt>On the ledger</dt><dd>How many people were asked, and a yes or no behind each code</dd></div>
+                  <div class="kept"><dt>Kept off it</dt><dd>Which code is whose, what the study asks, and the data</dd></div>
                 </dl>
-                <p class="limit"><strong>Limit:</strong> an answer isn’t tied to one person, so someone else with the same consent could answer.</p>
+                <p class="limit"><strong>Limit:</strong> it can’t make anybody look up a code, or delete a copy they have. A yes here isn’t legal consent.</p>
                 <p class="more-links"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run" aria-label="NightWard testnet run, 1 January 2027">Testnet run</a> <a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/tree/main/apps/nightward" aria-label="NightWard source code">Source</a></p>
               </div>
             </details>
@@ -634,7 +634,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="runs-title">Check the testnet runs</h2>
-          <p>On 1 and 2 January 2027 the current version of fifteen contracts ran on Midnight’s Preview testnet with real proofs, in 235 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
+          <p>On 1 and 2 January 2027 the current version of sixteen contracts ran on Midnight’s Preview testnet with real proofs, in 241 transactions. Each name links to its steps and transaction IDs, so you can look them up yourself.</p>
         </div>
         <table class="runs">
           <thead>
@@ -730,6 +730,12 @@
               <td data-label="Deployed in block">802,811</td>
               <td data-label="Address"><code>02be9aa7d890cf405b6ccab969d030c4e1b327b7a59c2724e95413e6f36d5935</code></td>
               <td data-label="Rejected as designed">A used invitation, a made-up one, an envelope without a seat, a second envelope and a seat after closing time</td>
+            </tr>
+            <tr data-run="real-consent">
+              <th scope="row"><a href="https://github.com/Kshot3000/Midnight-Dapps-Sites-Research/blob/main/apps/nightward/RUNBOOK-LIVE-PREVIEW.md#latest-run-of-a-real-study">NightWard, real study</a></th>
+              <td data-label="Deployed in block">803,010</td>
+              <td data-label="Address"><code>67d43101cf742914d4c8dd5702be03de6dd64eb966a74adb0485e40b752969a6</code></td>
+              <td data-label="Rejected as designed">A used invitation, a made-up one, an answer without a code and a yes after the study ended</td>
             </tr>
           </tbody>
         </table>

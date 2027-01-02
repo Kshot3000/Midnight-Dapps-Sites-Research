@@ -8,10 +8,10 @@ import { describeRun, placeOf } from "../scripts/testnet/notes.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(root + path, "utf8");
 const apps = readdirSync(root + "scripts/testnet/apps").map((file) => file.replace(".mjs", ""));
-const contracts = { blackbox: "blackbox/contract/threshold-escrow", payday: "payroll/contract/payday", "real-circle": "rosca/contract/real-circle", "group-vote": "veil-vote/contract/group-vote", "guest-list": "nightpass/contract/guest-list", "real-box": "blackbox/contract/real-box" };
+const contracts = { blackbox: "blackbox/contract/threshold-escrow", payday: "payroll/contract/payday", "real-circle": "rosca/contract/real-circle", "group-vote": "veil-vote/contract/group-vote", "guest-list": "nightpass/contract/guest-list", "real-box": "blackbox/contract/real-box", "real-consent": "nightward/contract/real-consent" };
 
-test("fifteen contracts have a testnet run", () => {
-  assert.deepEqual(apps.sort(), ["blackbox", "eligibility", "escrow", "group-vote", "guest-list", "nightattest", "nightpass", "nightward", "payday", "payroll", "real-box", "real-circle", "rosca", "silent-gavel", "veil-vote"]);
+test("sixteen contracts have a testnet run", () => {
+  assert.deepEqual(apps.sort(), ["blackbox", "eligibility", "escrow", "group-vote", "guest-list", "nightattest", "nightpass", "nightward", "payday", "payroll", "real-box", "real-circle", "real-consent", "rosca", "silent-gavel", "veil-vote"]);
 });
 
 for (const app of apps) {

@@ -66,6 +66,35 @@ Contract: `1cd4ba40ad6e8c837a1b92ebb59549b3448347a04ade8adeffa560d2b0e010a5`
 | The public data shows the licence and its price, and no donor |  | Read from the public indexer |
 <!-- /latest-run -->
 
+## A real study
+
+`contract/real-consent.compact` is a contract of its own. A group answers under codes what may be done with their data, and everybody can change their own answer until the study ends. Its run uses the page's own sender and proving files (`npm run keys`).
+
+<!-- real-consent-run -->
+## Latest run of a real study
+
+On January 2, 2027 the contract as it is now ran on the Preview **testnet** with real proofs: 6 transactions, every circuit called at least once, and 4 things it should refuse, refused. A refusal comes from the contract's own rule, checked against the chain's current data before a proof is made, so nothing was sent for it. The people and values are made up, and one test wallet paid for everybody. The same steps are in [`real-consent-run-preview.json`](live/real-consent-run-preview.json), and [`scripts/testnet`](../../scripts/testnet/README.md) runs them again.
+
+Contract: `67d43101cf742914d4c8dd5702be03de6dd64eb966a74adb0485e40b752969a6`
+
+| Step | Circuit | Result |
+| --- | --- | --- |
+| Ada asked three people what she may do with their scans | New contract | `23061f88ee51490dc5c32ad64471436428a5dae59835e65330cca0dfdcd652e8`, block 803,010 |
+| It is this page's contract, and nobody can change it |  | Read from the public indexer |
+| Ben swapped his invitation for a code | `join` | `b4bb572147db0a45433c4c4f7b3b6b927fc8e4efc3d058534b55ce43580a6a76`, block 803,014 |
+| Cleo swapped hers | `join` | `ad3d603a18c58a2778c9e631ed1efa185d19505f8564cd0c97d6799fe6db8c2e`, block 803,018 |
+| An invitation works once | `join` | Refused: "This invitation was used already" |
+| Nobody can make up an invitation | `join` | Refused: "This invitation was used already, or isn't for this study" |
+| Dev was asked but has no code yet | `answer` | Refused: "This seat isn't in the study" |
+| Somebody said yes to both uses. It was Ben, but Ada can't tell | `answer` | `eee797e2f1aa9a1e318b61fdaf470f78822be6dab001b24dd0919b48a8f6bd8f`, block 803,022 |
+| Somebody said yes to the AI and no to sharing | `answer` | `b3e04cd574afb7a6bc4ff99eab96d38dd1e003e7f3637e4e782a1035f27b7b87`, block 803,026 |
+| The lab looks up each code and reads the right answer |  | Read from the public indexer |
+| Ben took it all back | `answer` | `c88e5bd2a06728be8084c6d8336457b705148e9daa53226255c00a695e44b05c`, block 803,030 |
+| His code says no now. Cleo's answer is the same as before |  | Read from the public indexer |
+| After the study nobody can say yes any more | `answer` | Refused: "This study is over" |
+| The study is over. The public data shows two codes with their answers, and no names |  | Read from the public indexer |
+<!-- /real-consent-run -->
+
 ## Stack (project matrix)
 
 Compact 0.36.1 / language 0.28.0 · Midnight.js 5.0.1 · Wallet SDK 2.0.1 ·

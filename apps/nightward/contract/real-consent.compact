@@ -1,0 +1,88 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// NightWard for real people. One contract is one study.
+//
+// Somebody asks a group what they may do with the data the group gives them. Each
+// person swaps an invitation for a seat that only their own browser knows, and answers
+// yes or no to each use under a code. The code goes on the data instead of a name.
+// Whoever holds the data looks the code up before they use it, and the answer there is
+// always the last one this person gave.
+//
+// Public: how many people there can be, when the study ends, which invitations are
+// still unused, and for each code the yes or no to each numbered use, and when it
+// changed. What the study is called and what the uses are is locked with its link.
+//
+// What this cannot do: make anybody look a code up, delete data somebody already has,
+// hide a person when nearly nobody else has a seat, or stop whoever sends the
+// invitations from using some themselves.
+
+export sealed ledger about: Bytes<512>;
+export sealed ledger size: Uint<8>;
+export sealed ledger ends: Uint<64>;
+
+export ledger invitations: Set<Field>;
+export ledger seats: HistoricMerkleTree<5, Bytes<32>>;
+// Code to answers, one for each use. A code can't be matched to a seat.
+export ledger answers: Map<Field, Vector<4, Boolean>>;
+// How often somebody answered, so a page can see that something changed.
+export ledger said: Counter;
+
+witness invitation(): Field;
+witness seatSecret(): Field;
+witness place(seat: Bytes<32>): MerkleTreePath<5, Bytes<32>>;
+
+// Random secrets, so the cheap hash will do.
+export pure circuit invitationCode(secret: Field): Field {
+  return transientHash<Vector<2, Field>>(["nightward:invitation:v1" as Field, secret]);
+}
+export pure circuit seatCode(secret: Field): Bytes<32> {
+  return upgradeFromTransient(transientHash<Vector<2, Field>>(["nightward:seat:v1" as Field, secret]));
+}
+export pure circuit dataCode(secret: Field): Field {
+  return transientHash<Vector<2, Field>>(["nightward:data:v1" as Field, secret]);
+}
+
+// The seats' fingerprint, worked out from one seat's place.
+export pure circuit rootFrom(path: MerkleTreePath<5, Bytes<32>>): MerkleTreeDigest {
+  return merkleTreePathRootNoLeafHash<5>(path);
+}
+
+// Room for 24 invitations. The ones past `people` are ignored.
+constructor(locked: Bytes<512>, people: Uint<8>, last: Uint<64>, codes: Vector<24, Field>) {
+  assert(disclose(people) >= 2 && disclose(people) <= 24, "A study has two to twenty-four people");
+  about = disclose(locked);
+  size = disclose(people);
+  ends = disclose(last);
+  const counted = fold((count: Uint<8>, code: Field): Uint<8> => {
+    if (count < disclose(people)) {
+      invitations.insert(disclose(code));
+      return (count + 1) as Uint<8>;
+    } else {
+      return count;
+    }
+  }, 0 as Uint<8>, codes);
+  assert(invitations.size() == (disclose(people) as Uint<64>), "Every invitation has to be different");
+}
+
+// Swaps an invitation for a seat. Everybody can see that this invitation was used,
+// but not the secret behind the seat.
+export circuit join(): [] {
+  assert(blockTimeLt(ends), "This study is over");
+  const code = disclose(invitationCode(invitation()));
+  assert(invitations.member(code), "This invitation was used already, or isn't for this study");
+  invitations.remove(code);
+  seats.insertHash(disclose(seatCode(seatSecret())));
+}
+
+// Answers every use at once, and replaces this person's last answer. Saying no to
+// everything takes it all back. Nobody else can do this for them.
+export circuit answer(yes: Vector<4, Boolean>): [] {
+  assert(blockTimeLt(ends), "This study is over");
+  const secret = seatSecret(), seat = seatCode(secret), path = place(seat);
+  assert(disclose(path.leaf == seat), "This seat isn't in the study");
+  assert(seats.checkRoot(disclose(rootFrom(path))), "This seat isn't in the study");
+  answers.insert(disclose(dataCode(secret)), disclose(yes));
+  said.increment(1);
+}

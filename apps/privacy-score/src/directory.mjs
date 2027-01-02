@@ -158,15 +158,15 @@ export const DIRECTORY = [
     page: "https://midnight.kshot.tech/ideas/nightward/simulator/",
     network: "Preview testnet",
     summary:
-      "Shows a data buyer or auditor that a donor's consent covers the use they asked about. The page is a simulator, and the contract completed a run on Preview (testnet) on 2027-01-01, both with invented donors. Caveats from its README: a consent proof is not legal compliance, and revoking consent cannot take back a copy that was already delivered.",
+      "Asks two to twenty-four people on Preview (testnet) what may be done with data they give. Each answers under a code that goes on the data instead of a name, and can change the answer until the study ends. The page also has a practice part that is a simulator, with a contract of its own. Both contracts completed a run there with made-up people. Caveats from its README: a yes is not legal consent, and nobody can be made to look up a code or to delete a copy they already have.",
     shares: [
-      { item: "consent commitment (an opaque hash), its slot, end date, whether it is active, and whether the donor or the controller ended it", sensitive: false },
-      { item: "a one-time key for each answered request, when it was answered and whether it was a check, an audit or a licence", sensitive: false },
-      { item: "each licence's purpose, data class and payment (public by design)", sensitive: false },
+      { item: "how many people were asked, and when the study ends", sensitive: false },
+      { item: "a hash of every invitation, and which ones were used", sensitive: false },
+      { item: "a yes or no to each numbered question behind every code, and when it changed", sensitive: false },
     ],
-    proves: ["a live consent covers exactly the purpose and data class the asker named"],
-    keepsPrivate: ["donor secret (the data controller never receives it)", "which consent answered", "Merkle path"],
-    collectsOffChain: ["the donor's records — a data controller holds them, and a licensed copy would go to the buyer off-chain (delivery is not built)"],
+    proves: ["an answer comes from somebody with a seat in the study, and only they can replace it, without showing which seat"],
+    keepsPrivate: ["which code is whose", "what the study asks, from everyone without its link", "the names, which stay in the asker's browser"],
+    collectsOffChain: ["the data itself — whoever holds a file can use or copy it without looking up its code"],
   },
   {
     id: "rosca",

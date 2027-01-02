@@ -19,8 +19,10 @@ const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
 // What a call may use on the network. Somebody else's call can land between this
 // one's proof and its turn. Then there is more to write and less to clear away than
 // was worked out here, and a call that goes over its budget is dropped, fee and all.
+// The ledger keeps a small map in one piece, so the second entry writes the first one again.
+const SMALL_MAP = 4000n;
 const withRoom = (transcript) => transcript && { ...transcript, gas: {
-  readTime: transcript.gas.readTime * 3n / 2n, computeTime: transcript.gas.computeTime * 3n / 2n, bytesWritten: transcript.gas.bytesWritten * 3n, bytesDeleted: 0n,
+  readTime: transcript.gas.readTime * 3n / 2n, computeTime: transcript.gas.computeTime * 3n / 2n, bytesWritten: transcript.gas.bytesWritten * 3n + SMALL_MAP, bytesDeleted: 0n,
 } };
 // The network refuses a small transaction at once ("Custom error: 231") when the part it has to
 // check before it can charge the fee may take over 15 ms, and the fee itself takes 2.7 ms or more.

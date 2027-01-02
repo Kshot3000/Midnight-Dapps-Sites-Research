@@ -7,3 +7,8 @@ if (document.documentElement.matches(".has-3d:not(.pictures)")) {
 }
 
 import("./shift.mjs");
+// Asking a real group is a second part of the page, with a contract of its own.
+import("./live-study.mjs").then(({ start }) => start()).catch((error) => {
+  console.warn("The real study did not start.", error);
+  document.getElementById("study-status").textContent = "This part needs a newer browser. The practice ward above still works.";
+});
